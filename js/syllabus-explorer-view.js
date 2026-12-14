@@ -67,12 +67,18 @@
   });
  }
  function load(){
-  if(window.SXP_DATA){data=window.SXP_DATA;home();return}
+  if(window.SXP_DONE){data=window.SXP_DATA;home();return}
   box.textContent='লোড হচ্ছে…';
-  var sc=el('script');sc.src='js/syllabus-explorer-data.js?v=2026.12.14';
-  sc.onload=function(){data=window.SXP_DATA||[];home()};
-  sc.onerror=function(){sc.remove();box.textContent='ডেটা লোড হয়নি। js/syllabus-explorer-data.js ফাইলটি আছে কিনা দেখে আবার খোলো।'};
-  document.head.appendChild(sc);
+  /* TEST COPY: data split into js/sxp-data-1..5.js (single file too large to push) */
+  var n=0;
+  (function next(){
+   n++;
+   if(n>5){data=window.SXP_DATA||[];home();return}
+   var sc=el('script');sc.src='js/sxp-data-'+n+'.js?v=2026.12.15';
+   sc.onload=next;
+   sc.onerror=function(){sc.remove();box.textContent='ডেটা লোড হয়নি। js/sxp-data-'+n+'.js ফাইলটি আছে কিনা দেখে আবার খোলো।'};
+   document.head.appendChild(sc);
+  })();
  }
  function close(){if(!root||root.hidden)return;root.hidden=true;document.body.style.overflow=prevOverflow}
  function open(){

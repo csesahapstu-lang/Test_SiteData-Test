@@ -292,4 +292,68 @@ en:'<h3>🏅 Topic Badges — study earns a badge beside your name (new)</h3><ol
 '<li>See all your badges and how far the next one is in <b>Account / Sync</b> under <b>🏅 আমার টপিক ব্যাজ</b> (My topic badges), with a progress bar and criteria per topic.</li>' +
 '<li>Each badge is <b>valid for 30 days</b> — this small record (which badge you earned) is kept in the cloud for 30 days. Keep studying that topic and the validity renews; with no progress for 30 days the badge stops showing beside your name until you earn it again. Badges update by themselves.</li></ol>'});
 
+
+/* ---------- ১৭. নতুন ফিচারে গাইড আইকন জ্বলজ্বল ---------- */
+window.addGuideFeature({id:'guide-glow-guide',
+bn:'<h3>✨ নতুন ফিচার এলে গাইড আইকন জ্বলজ্বল করবে (নতুন)</h3><ol>' +
+'<li>যখনই নতুন ফিচার বা মোড চালু হবে, তার বিবরণ এই <b>গাইড</b> সেকশনেই লেখা থাকবে — কী, কোথায় চাপতে হবে, ধাপে ধাপে নিয়ম আর সীমা।</li>' +
+'<li>নতুন কিছু এলে সাইডবার ও উপরের <b>গাইড আইকন জ্বলজ্বল করবে</b> আর পাশে ছোট <b>NEW</b> চিহ্ন দেখাবে, যাতে সহজেই বোঝা যায় নতুন কিছু চালু হয়েছে।</li>' +
+'<li>গাইড খুললেই জ্বলজ্বল থেমে যাবে। গাইডের ভিতরে নতুন সেকশনগুলো <b>✨ নতুন</b> চিহ্ন দিয়ে আলাদা করে দেখানো হবে।</li>' +
+'<li>এই "দেখা হয়েছে" তথ্যটা শুধু আপনার ডিভাইসেই থাকে, cloud-এ যায় না। পরেরবার নতুন ফিচার এলে আইকন আবার জ্বলজ্বল করবে।</li></ol>',
+en:'<h3>✨ The Guide icon glows when a new feature arrives (new)</h3><ol>' +
+'<li>Whenever a new feature or mode launches, its explanation is written here in the <b>Guide</b> — what it is, where to tap, step by step, and its limits.</li>' +
+'<li>When something new arrives, the <b>Guide icon glows</b> in the sidebar and at the top, with a small <b>NEW</b> badge, so it is easy to notice.</li>' +
+'<li>Opening the Guide stops the glow. Inside, the new sections are marked <b>✨ NEW</b>.</li>' +
+'<li>This “seen” marker stays only on your device, never in the cloud. The icon glows again at the next new feature.</li></ol>'});
+
+/* নতুন গাইড এন্ট্রির version — নতুন ফিচার যোগ হলেই version বাড়াতে হবে,
+   তাহলেই গাইড আইকন আবার জ্বলজ্বল করবে। */
+window.GUIDE_LATEST={version:'2026.12.16e',
+ ids:['mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
+ titles:['মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
+(function(){
+ var KEY='turingGuideSeen_v1',L=window.GUIDE_LATEST,unseen=false;
+ try{unseen=localStorage.getItem(KEY)!==L.version}catch(e){unseen=true}
+ function btns(){return document.querySelectorAll('[data-go="help"],#helpBtn')}
+ function apply(){
+  btns().forEach(function(b){
+   b.classList.toggle('guide-glow',unseen);
+   var d=b.querySelector('.guide-new-dot');
+   if(unseen&&!d){d=document.createElement('span');d.className='guide-new-dot';d.textContent='NEW';b.appendChild(d)}
+   if(!unseen&&d)d.remove();
+   if(unseen)b.setAttribute('aria-label',(b.getAttribute('aria-label')||b.title||'Guide')+' — নতুন ফিচার এসেছে / new feature');
+  });
+ }
+ function markSeen(){
+  if(!unseen)return;unseen=false;
+  try{localStorage.setItem(KEY,L.version)}catch(e){}
+  apply();
+ }
+ function highlight(){
+  var gr=document.getElementById('guideRoot');if(!gr)return;
+  gr.querySelectorAll('.gd-sec').forEach(function(sec){
+   if(sec.classList.contains('gd-new-sec'))return;
+   var sum=sec.querySelector('summary');if(!sum)return;
+   var hit=L.titles.some(function(t){return sum.textContent.indexOf(t)>-1});
+   if(!hit)return;
+   sec.classList.add('gd-new-sec');
+   var bd=document.createElement('span');bd.className='gd-new-badge';bd.textContent='✨ নতুন / NEW';
+   sum.appendChild(bd);
+  });
+ }
+ function init(){
+  apply();
+  document.addEventListener('click',function(e){
+   var t=e.target.closest&&e.target.closest('[data-go="help"],#helpBtn');
+   if(t){highlight();setTimeout(markSeen,60)}
+  },true);
+  var gr=document.getElementById('guideRoot');
+  if(gr&&window.MutationObserver){
+   new MutationObserver(function(){if(!gr.hidden){highlight();markSeen()}}).observe(gr,{attributes:true,attributeFilter:['hidden'],childList:true});
+  }
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ window.GuideGlow={isUnseen:function(){return unseen},markSeen:markSeen,refresh:apply,version:L.version};
+})();
+
 })();

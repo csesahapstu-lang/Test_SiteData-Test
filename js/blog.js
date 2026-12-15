@@ -83,6 +83,14 @@
     var list = (window.ITQA_ADMINS || []).map(function (x) { return String(x).toLowerCase(); });
     return !!(C && C.email && list.indexOf(String(C.email).toLowerCase()) >= 0);
   }
+  /* নাম না থাকা পুরনো লেখাতেও নাম দেখাবে — Anonymous + uid-র ছোট অংশ,
+     যাতে mention করা যায় (full Gmail কখনো নয়) */
+  function displayName(m) {
+    var n = (profiles[m.uid] && profiles[m.uid].name) || m.name || '';
+    n = String(n).replace(/\s+/g, ' ').trim();
+    if (!n || n === 'পরীক্ষার্থী') n = 'Anonymous ' + String(m.uid || '').slice(0, 4);
+    return n.slice(0, 30);
+  }
   function myName() {
     var P = window.ITQA_PROFILE;
     var n = P && P.examName ? String(P.examName() || '') : '';
@@ -115,7 +123,7 @@
     var out = esc(text);
     var names = [];
     msgs.concat(older).forEach(function (m) {
-      var n = (profiles[m.uid] && profiles[m.uid].name) || m.name;
+      var n = displayName(m);
       if (n && names.indexOf(n) < 0) names.push(n);
     });
     names.sort(function (a, b) { return b.length - a.length; });
@@ -126,7 +134,7 @@
   }
   function msgHTML(m) {
     var C = cloud(), p = profiles[m.uid] || {};
-    var name = p.name || m.name || 'পরীক্ষার্থী';
+    var name = displayName(m);
     var P = window.ITQA_PRESENCE;
     var ava = P ? P.avatarHTML(name, p.photo || '', p.lastActive || 0)
                 : '<span class="pres-ava">' + esc(name.charAt(0).toUpperCase()) + '</span>';
@@ -267,7 +275,7 @@
   function mentionNames() {
     var seen = {}, out = [], me = myName();
     msgs.concat(older).forEach(function (m) {
-      var n = (profiles[m.uid] && profiles[m.uid].name) || m.name;
+      var n = displayName(m);
       if (n && n !== me && !seen[n]) { seen[n] = 1; out.push(n); }
     });
     return out.slice(0, 40);
@@ -306,7 +314,7 @@
   }
   function notifyMention(m) {
     var t = document.createElement('div');
-    t.textContent = '🔔 ' + (m.name || 'কেউ') + ' ব্লগে আপনাকে mention করেছেন';
+    t.textContent = '🔔 ' + displayName(m) + ' ব্লগে আপনাকে mention করেছেন';
     t.style.cssText = 'position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)';
     document.body.appendChild(t);
     setTimeout(function () { t.remove(); }, 4500);

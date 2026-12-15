@@ -233,6 +233,7 @@ bn:'<h3>✍️ ব্লগ — সবার আলোচনা (নতুন)</
 '<li>নিচের বাক্সে লিখে <b>পাঠান</b> চাপুন। <b>শুধু লেখা</b> পাঠানো যায় — ছবি, ফাইল বা ভিডিও নয়। একবারে সর্বোচ্চ <b>৫০০ অক্ষর</b>।</li>'+
 '<li>কাউকে ডাকতে লেখার মধ্যে <b>@</b> লিখুন — সাম্প্রতিক লেখকদের নামের তালিকা আসবে, নাম বেছে নিলেই <b>@নাম</b> বসে যাবে। যাকে mention করবেন, ব্লগ/সাইট খোলা থাকলে তিনি ভাসমান notification পাবেন।</li>'+
 '<li>প্রতিটা লেখা <b>২৪ ঘণ্টা</b> পর নিজে থেকে মুছে যায়। লেখার পাশে কতক্ষণ থাকবে তা দেখা যায়, তাই দরকারি কিছু থাকলে নিজের কাছে রেখে দিন।</li>'+
+'<li>নাম set করা না থাকলে আপনার <b>Gmail মিলিয়ে একটা নাম automatic</b> বসে যাবে, যাতে ব্লগে নাম দেখায় আর mention করা যায় — পরে <b>Account / Sync</b> প্যানেল থেকে যেকোনো সময় বদলাতে পারবেন। পুরনো নামহীন লেখায় <b>Anonymous</b> নাম দেখাবে।</li>'+
 '<li>অন্যরা শুধু আপনার <b>নাম ও ছবি</b> দেখবেন, Gmail নয়। নামের পাশে সবুজ ডট থাকলে তিনি এখনই অ্যাক্টিভ।</li>'+
 '<li>নিজের লেখা 🗑 চেপে মুছতে পারবেন। ভিড় এড়াতে দুটো লেখার মাঝে ১০ সেকেন্ড বিরতি থাকে, দিনে একজন সর্বোচ্চ ৫০টা লেখা পাঠাতে পারবেন।</li>'+
 '<li>ব্লগ আইকনে আবার চাপ দিলে ব্লগ বন্ধ হয়ে যাবে।</li></ol>',
@@ -242,6 +243,7 @@ en:'<h3>✍️ Blog — community discussion (new)</h3>'+
 '<li>Type in the box below and tap <b>পাঠান</b> (Send). <b>Text only</b> — no photos, files or videos. Maximum <b>500 characters</b> per post.</li>'+
 '<li>Type <b>@</b> to mention someone — pick from the recent authors list and <b>@name</b> is inserted. They get a floating notification while the blog/site is open.</li>'+
 '<li>Every post is deleted automatically after <b>24 hours</b>. Each post shows how long it will stay, so keep your own copy of anything important.</li>'+
+'<li>If you never set a name, one is <b>created automatically from your Gmail</b> so your blog posts show a name and you can be mentioned — change it any time in <b>Account / Sync</b>. Old nameless posts show as <b>Anonymous</b>.</li>'+
 '<li>Others see only your <b>name and photo</b>, never your Gmail. A green dot beside a name means that user is active now.</li>'+
 '<li>Delete your own post with 🗑. To avoid flooding there is a 10-second gap between posts and a limit of 50 posts per person per day.</li>'+
 '<li>Tap the Blog icon again to close the blog.</li></ol>'});
@@ -324,9 +326,25 @@ en:'<h3>🎨 Icon Sets — choose from 5 sets (new)</h3>'+
 '<li><b>Tap any set</b> and every icon in both the rail and the drawer changes instantly. The chosen set shows a <b>✓</b>.</li>'+
 '<li>Your choice is remembered on the device — reopening the app/site keeps the same set. Change it any time.</li></ul>'});
 
-window.GUIDE_LATEST={version:'2026.12.16t',
- ids:['icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
- titles:['আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
+
+/* ---------- দুর্বলতা রাডার (Next Read-এর সঙ্গে) ---------- */
+window.addGuideFeature({id:'weakness-radar-guide',
+bn:'<h3>🎯 দুর্বলতা রাডার — কোন topic-এ দুর্বল, নিজেই বলবে (নতুন)</h3>'+
+'<p>MCQ অংশে Next Read বারের ঠিক নিচে <b>🎯 দুর্বলতা রাডার</b> দেখা যাবে। এটা নতুন করে কোনো data জমায় না — আপনার <b>Next Read-এ জমা ভুল</b> আর <b>MCQ progress</b> থেকেই হিসাব করে, ফোনেই। Cloud খরচ শূন্য।</p><ol>'+
+'<li>প্রতিটা topic-এর পাশে দেখাবে কতটা উত্তর দিয়েছেন, <b>সঠিক হার</b>, কতটা <b>কভার</b> হয়েছে, আর কয়টা ভুল <b>Next Read</b>-এ জমে আছে। সেই অনুযায়ী চিহ্ন: <b>দুর্বল / মাঝারি / শক্তিশালী / অজানা</b> (৫টার কম উত্তর দিলে অজানা)।</li>'+
+'<li>দুর্বল বা মাঝারি topic-এর পাশে <b>▶ এখন এই ২০টা পড়ো</b> চাপলেই ওই topic-এর প্রশ্ন খুলবে — আগে Next Read-এর ভুলগুলো, তারপর না-পড়া প্রশ্ন।</li>'+
+'<li>সেই প্রশ্নে <b>সঠিক উত্তর</b> দিলে ওটা Next Read থেকে নিজে সরে যাবে, রাডারেও topic-টা ভালো হতে থাকবে। ভুল হলে Next Read-এই থেকে যাবে।</li>'+
+'<li>নতুন user বা data কম থাকলে <b>🧪 ২০ প্রশ্নের diagnostic</b> বাটন আসবে — সব topic মিলিয়ে ২০টা প্রশ্ন, ভুলগুলো Next Read-এ জমবে আর রাডার চালু হয়ে যাবে। Diagnostic চাপলে Wrong ট্র্যাকিং নিজে চালু হয়ে যায়।</li></ol>',
+en:'<h3>🎯 Weakness Radar — it tells you your weak topics (new)</h3>'+
+'<p>In the MCQ section, right below the Next Read bar, you will see the <b>🎯 Weakness Radar</b>. It collects no new data — it calculates from your <b>Next Read wrong answers</b> and <b>MCQ progress</b>, on the phone itself. Zero cloud cost.</p><ol>'+
+'<li>Each topic shows how many you attempted, your <b>accuracy</b>, <b>coverage</b>, and how many wrong answers sit in <b>Next Read</b> — labelled <b>Weak / Medium / Strong / Unknown</b> (under 5 attempts is Unknown).</li>'+
+'<li>Tap <b>▶ Study these 20 now</b> beside a weak or medium topic to open its questions — Next Read wrong ones first, then unread ones.</li>'+
+'<li>Answer <b>correctly</b> and that question leaves Next Read by itself; the topic improves on the radar. Answer wrongly and it stays in Next Read.</li>'+
+'<li>New users, or anyone with little data, get a <b>🧪 20-question diagnostic</b> button — 20 questions across topics; wrong ones land in Next Read and the radar wakes up. Starting it turns Wrong tracking on.</li></ol>'});
+
+window.GUIDE_LATEST={version:'2026.12.16u',
+ ids:['weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
+ titles:['দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){
  var KEY='turingGuideSeen_v1',L=window.GUIDE_LATEST,unseen=false;
  try{unseen=localStorage.getItem(KEY)!==L.version}catch(e){unseen=true}

@@ -263,6 +263,11 @@
   }
   if(key==='reminisce'){setRail(true);openDrawer();showPanel('reminisce');return}
   if(key==='daily'){setRail(true);openDrawer();showPanel('daily');return}
+  if(key==='blog'){
+   closeDrawer();
+   try{if(window.Blog&&typeof window.Blog.open==='function')window.Blog.open();else toastMsg('ব্লগ লোড হয়নি। পেজ রিফ্রেশ করো।')}catch(e){toastMsg('ব্লগ খুলতে সমস্যা হয়েছে। পেজ রিফ্রেশ করো।')}
+   return;
+  }
   if(key==='circulars'){
    closeDrawer();
    try{if(window.Circulars&&typeof window.Circulars.open==='function')window.Circulars.open()}catch(e){}
@@ -284,7 +289,7 @@
  }
 
  /* ===== মডিউল: আইকনে অন/অফ, রেল সবসময় দৃশ্যমান ===== */
- var MODULES={circulars:'Circulars',syllabus:'SylAPI',flashcards:'Flashcards',self:'SelfAssessment',skim:'SkimThrough',cloze:'ClozeMode',compare:'CompareCards',visual:'VisualizationLab',logic:'LogicPuzzle',explorer:'SylExplorer',help:null};
+ var MODULES={blog:'Blog',circulars:'Circulars',syllabus:'SylAPI',flashcards:'Flashcards',self:'SelfAssessment',skim:'SkimThrough',cloze:'ClozeMode',compare:'CompareCards',visual:'VisualizationLab',logic:'LogicPuzzle',explorer:'SylExplorer',help:null};
  var current=null; /* {key, el, style} */
 
  function shown(el){
@@ -351,7 +356,7 @@
   nav.querySelectorAll('[data-go="'+m.key+'"]').forEach(function(b){b.classList.remove('active')});
  }
  var hiddenByUs=[];
- var KNOWN={circulars:'#circRoot',flashcards:'#fcRoot',syllabus:'#sylRoot',self:'#saRoot',skim:'.skim-md',cloze:'.smx',compare:'.smx',visual:'.vis-md',logic:'#lpRoot',explorer:'#sxRoot',help:'#guideRoot,#helpPanel'};
+ var KNOWN={blog:'#blogRoot',circulars:'#circRoot',flashcards:'#fcRoot',syllabus:'#sylRoot',self:'#saRoot',skim:'.skim-md',cloze:'.smx',compare:'.smx',visual:'.vis-md',logic:'#lpRoot',explorer:'#sxRoot',help:'#guideRoot,#helpPanel'};
  function moduleEl(key){
   if(current&&current.key===key&&current.el&&shown(current.el))return current.el;
   var sel=KNOWN[key];if(!sel)return null;

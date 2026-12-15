@@ -124,11 +124,20 @@
       .then(function () { return true; })
       .catch(function () { return false; }); /* rules publish না হলে চুপচাপ ব্যর্থ, UI-তে নোট থাকে */
   }
-  function recordActivity() {
+  function recordActivity(correct) {
     var today = dayNum();
     var a = jget('itqa_activity', null);
     if (!a || a.day !== today) a = { day: today, count: 0 };
     a.count++; jset('itqa_activity', a);
+    if (correct === true || correct === false) {
+      var ds = jget('itqa_daystats', null);
+      if (!ds || typeof ds !== 'object') ds = {};
+      var d0 = ds[today] || { a: 0, c: 0 };
+      d0.a++; if (correct) d0.c++;
+      ds[today] = d0;
+      Object.keys(ds).forEach(function (k) { if (+k < today - 30) delete ds[k]; });
+      jset('itqa_daystats', ds);
+    }
     var s = streakData();
     if (s.days.indexOf(today) < 0) {
       s.days.push(today);
@@ -220,7 +229,7 @@
       if (!fresh) return;
       var x = byId(id);
       if (x) bookAnswer(id, +pick === x.ans);
-      recordActivity();
+      recordActivity(x ? +pick === x.ans : null);
       if (ov && tab === 'book') renderTab();
     };
   }
@@ -496,7 +505,7 @@
           s.points = (+s.points || 0) + (correct ? 10 : 0);
           jset('itqa_lucky', s);
           if (!correct) bookAnswer(x.id, false);
-          recordActivity();
+          recordActivity(correct);
           renderTab();
         };
       });
@@ -559,7 +568,7 @@
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov) close(); });
 
-  window.Interactive = { open: open, close: close, streakNow: streakNow,
+  window.Interactive = { open: open, close: close, streakNow: streakNow, recordActivity: recordActivity, dayNum: dayNum,
     dueCount: function () { seedBook(); return dueIds(book(), dayNum()).length; } };
   renderStreakPill();
   setTimeout(renderStreakPill, 2000);

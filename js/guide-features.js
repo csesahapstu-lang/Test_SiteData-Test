@@ -241,4 +241,21 @@ en:'<h3>✍️ Blog — community discussion (new)</h3>'+
 '<li>Delete your own post with 🗑. To avoid flooding there is a 10-second gap between posts and a limit of 50 posts per person per day.</li>'+
 '<li>Tap the Blog icon again to close the blog.</li></ol>'});
 
+/* ---------- ১৪. স্টাডি প্ল্যান ---------- */
+window.addGuideFeature({id:'study-plan-guide',
+bn:'<h3>🗓️ স্টাডি প্ল্যান — ১ থেকে ৭ দিনের টার্গেট (নতুন)</h3><ol>'+
+'<li>সাইডবারের <b>স্টাডি প্ল্যান</b> খুলুন। নাম, শুরুর তারিখ আর <b>১–৭ দিন</b> বেছে <b>প্ল্যান বানান</b> চাপুন।</li>'+
+'<li>প্রতিটা দিনের জন্য <b>টার্গেট যোগ করুন</b>: বিষয়, তারিখ, শুরুর সময়, কতক্ষণ পড়বেন, আর পরিমাণ (যেমন ৫০টা MCQ)। টার্গেট বদলানো বা মোছাও যায়।</li>'+
+'<li><b>রিমাইন্ডার:</b> প্ল্যান বানানোর সময় বেছে নিন কত মিনিট আগে মনে করিয়ে দেবে (৫/১০/১৫/৩০)। সময় হলে পর্দার নিচে <b>ভাসমান কার্ড</b> আসবে — <b>এখনই শুরু করি</b>, <b>৫ মিনিট পরে মনে করাও</b> বা বন্ধ করা যাবে। চাইলে <b>ব্রাউজার নোটিফিকেশন</b>-ও চালু করতে পারবেন। মনে রাখুন: সাইট/অ্যাপ খোলা থাকলেই রিমাইন্ডার আসে; অ্যাপ পুরো বন্ধ থাকলে আসবে না।</li>'+
+'<li>টার্গেট শেষ হলে <b>✅ সম্পন্ন করেছি</b> চাপুন। সময় পেরিয়ে গেলে আর সম্পন্ন না করলে টার্গেটটা নিজে থেকে <b>❌ ফেইল / মিসড</b> marked হয়ে থেকে যাবে — উপরে সাফল্যের শতাংশও দেখা যাবে।</li>'+
+'<li>ফেইল টার্গেট <b>আগামীকাল একই সময়ে</b> সরিয়ে আবার চেষ্টা করা যায়।</li>'+
+'<li>প্ল্যান আপনার অ্যাকাউন্টে সিঙ্ক হয়, তাই অন্য ডিভাইসে লগইন করলেও পাবেন। আইকনে আবার চাপ দিলে প্ল্যান বন্ধ হবে।</li></ol>',
+en:'<h3>🗓️ Study Plan — 1 to 7 day targets (new)</h3><ol>'+
+'<li>Open <b>স্টাডি প্ল্যান</b> (Study Plan) in the sidebar. Choose a name, start date and <b>1–7 days</b>, then tap <b>প্ল্যান বানান</b> (Create plan).</li>'+
+'<li>Add a <b>target</b> for each day: topic, date, start time, how long, and an amount (e.g. 50 MCQs). Targets can be edited or deleted.</li>'+
+'<li><b>Reminder:</b> when creating the plan choose how many minutes before to be reminded (5/10/15/30). A <b>floating card</b> appears at the bottom — start now, snooze 5 minutes, or dismiss. You can also enable <b>browser notifications</b>. Note: reminders arrive while the site/app is open; they will not arrive if the app is fully closed.</li>'+
+'<li>Tap <b>✅ সম্পন্ন করেছি</b> (Done) when finished. If the time passes without it, the target is automatically marked <b>❌ Failed / Missed</b> and stays in your history, with a success percentage at the top.</li>'+
+'<li>A failed target can be moved to <b>tomorrow at the same time</b> to try again.</li>'+
+'<li>Your plan syncs to your account, so it is there when you log in on another device. Tap the icon again to close.</li></ol>'});
+
 })();

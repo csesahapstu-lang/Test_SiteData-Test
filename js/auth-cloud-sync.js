@@ -36,7 +36,7 @@
 
   var st = { armed: false, uid: null, email: '', status: 'idle', offline: false };
   var lastPushed = {};   // key -> শেষ পাঠানো মান
-  var remoteN = {};      // key -> রিমোটে কয়টি chunk আছে
+  var remoteN = (META.rn && typeof META.rn === 'object') ? META.rn : {};   // key -> রিমোটে কয়টি chunk আছে (pull বাদ গেলেও মনে থাকে)
   var lastRemote = {};   // key -> { v, t } (শেষ pull-এর ক্লাউড অবস্থা)
   var DAYMS = 864e5;
   var mig = { cands: [], busy: false, serving: false, recv: null, unsub: null };
@@ -103,6 +103,20 @@
   /* ---------------- Firebase handles (লোড হলে ভরে) ---------------- */
   var M = null, auth = null, fdb = null;
   function col() { return M.fs.collection(fdb, 'users', st.uid, 'data'); }
+  /* ---- read বাঁচানো: পুরো collection-এ real-time listener নয়, একটা ছোট meta doc ----
+     data বদলালে meta-র t বদলায়; অন্য ডিভাইস শুধু এই ১টা doc শোনে (১ read),
+     আর login-এ meta না বদলালে পুরো collection pull-ই হয় না। */
+  function syncMetaRef() { return M.fs.doc(fdb, 'users', st.uid, 'meta', 'sync'); }
+  var bumpTmr = null, bumpDev = null;
+  function bumpSyncMeta(dev) {
+    bumpDev = dev || DEV;
+    clearTimeout(bumpTmr);
+    bumpTmr = setTimeout(function () {
+      if (!M || !st.uid || st.offline) return;
+      var t = Date.now(); META.metaT = t; saveMeta();
+      M.fs.setDoc(syncMetaRef(), { t: t, dev: bumpDev }, { merge: true }).catch(function () {});
+    }, 1500);
+  }
   /* অ্যাক্টিভিটি লগ + ইউজার প্রোফাইল (অ্যাডমিন প্যানেলের জন্য) */
   function logEv(ev, d) {
     try {
@@ -170,12 +184,14 @@
     for (i = parts.length; i < (remoteN[k] || 1); i++) b.delete(M.fs.doc(fdb, 'users', st.uid, 'data', base + '~' + i));
     await b.commit();
     remoteN[k] = parts.length; (META.base = META.base || {})[k] = t;
+    bumpSyncMeta(devOver || DEV);
   }
   async function delRemote(k) {
     var base = encKey(k), b = M.fs.writeBatch(fdb), n = Math.max(remoteN[k] || 1, 1), i;
     for (i = 0; i < n; i++) b.delete(M.fs.doc(fdb, 'users', st.uid, 'data', i ? base + '~' + i : base));
     await b.commit();
     delete remoteN[k];
+    bumpSyncMeta(DEV);
   }
   var CONF = {};
   function jparse(v) { try { return JSON.parse(v); } catch (e) { return null; } }
@@ -268,7 +284,15 @@
   }
 
   /* ---------------- pull (ক্লাউড → লোকাল) ---------------- */
-  async function pull() {
+  async function pull(force) {
+    var metaT = 0;
+    try {
+      var ms = await M.fs.getDoc(syncMetaRef());
+      if (ms.exists()) metaT = +(ms.data() || {}).t || 0;
+    } catch (e) {}
+    /* কিছু বদলায়নি + শেষ full pull ২৪ ঘণ্টার মধ্যে: পুরো collection টানা হবে না।
+       ২৪ ঘণ্টা পর একবার full pull হয়, যাতে পুরোনো code-এর লেখাও ধরা পড়ে। */
+    if (!force && META.uid === st.uid && metaT && (META.metaT || 0) >= metaT && Date.now() - (META.lastPullAt || 0) < DAYMS) return false;
     var snap = await M.fs.getDocs(col());
     var parts = {};
     snap.forEach(function (d) {
@@ -321,7 +345,9 @@
         if (cview(k, l) !== null) { META.dirty[k] = 1; META.mod[k] = META.mod[k] || Date.now(); }   // ক্লাউডে নেই → আপলোড (৭ দিনের পুরনো হলে নয়)
       }
     });
-    saveMeta(); if (Object.keys(CONF).length) setTimeout(showConf, 0);
+    META.metaT = Math.max(META.metaT || 0, metaT); META.lastPullAt = Date.now(); META.rn = remoteN;
+    saveMeta(); if (!metaT) bumpSyncMeta(DEV);
+    if (Object.keys(CONF).length) setTimeout(showConf, 0);
     return changed;
   }
 
@@ -330,21 +356,16 @@
   function listen() {
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
     var firstSnap = true;
-    unsub = M.fs.onSnapshot(col(), function (snap) {
+    unsub = M.fs.onSnapshot(syncMetaRef(), function (snap) {
       if (firstSnap) { firstSnap = false; return; }
-      var other = false;
-      snap.docChanges().forEach(function (ch) {
-        if (ch.doc.metadata.hasPendingWrites) return;
-        var x = ch.doc.data(); if (x && (x.dev === DEV || x.dev === 'sys')) return;
-        if (ch.type === 'removed' && x && Date.now() - (+x.t || 0) > 7 * DAYMS) return;   // মেয়াদ শেষে অটো-মোছা, ব্যানার নয়
-        other = true;
-      });
-      if (other) banner();
+      if (!snap.exists()) return;
+      var x = snap.data() || {}, t = +x.t || 0;
+      if (!t || t <= (META.metaT || 0) || x.dev === DEV) return;
+      if (x.dev === 'sys') { META.metaT = t; saveMeta(); return; }   // মেয়াদ-ছাঁটাই, ব্যানার নয়
+      banner();
     }, function () {});
     if (unsubP) { try { unsubP(); } catch (e) {} unsubP = null; }
-    var fp = true;
     unsubP = M.fs.onSnapshot(M.fs.doc(fdb, 'users', st.uid, 'admin', 'purge'), function (snap) {
-      if (fp) { fp = false; return; }
       if (!snap.exists() || !((+snap.data().t || 0) > (META.purged || 0))) return;
       purgeNow();
     }, function () {});
@@ -352,7 +373,7 @@
   async function purgeNow() {                       // অ্যাডমিন ডেটা মুছলে এই ডিভাইস থেকেও সাথে সাথে মুছে রিলোড
     try {
       clearTimeout(tmr);
-      var ch = await pull();
+      var ch = await pull(true);
       if (ch && canReload()) { location.reload(); return; }
       clearReloadGuard(); setStatus('ok');
     } catch (e) {}
@@ -363,7 +384,7 @@
     setStatus('syncing');
     try {
       await flush();
-      var changed = await pull();
+      var changed = await pull(true);
       if (changed && !Object.keys(CONF).length && canReload()) { location.reload(); return; }
       clearReloadGuard();
       await flush(); setStatus('ok');

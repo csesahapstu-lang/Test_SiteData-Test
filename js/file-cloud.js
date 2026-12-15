@@ -24,6 +24,17 @@
   function fdoc(id) { var c = C(); return c.M.fs.doc(c.fdb, 'users', c.uid, 'files', id); }
   function pdoc(id, i) { var c = C(); return c.M.fs.doc(c.fdb, 'users', c.uid, 'files', id, 'parts', String(i)); }
   function fid(name) { return C().enc(name).slice(0, 150); }
+  /* read বাঁচানো: files collection-এ listener নয়, একটা ছোট meta doc */
+  function mref() { var c = C(); return c.M.fs.doc(c.fdb, 'users', c.uid, 'meta', 'files'); }
+  function myDev() { try { return localStorage.getItem('itqa_sync_dev') || ''; } catch (e) { return ''; } }
+  var bumpT = null;
+  function bumpMeta() {
+    clearTimeout(bumpT);
+    bumpT = setTimeout(function () {
+      if (!ready()) return;
+      C().M.fs.setDoc(mref(), { t: Date.now(), dev: myDev() }, { merge: true }).catch(function () {});
+    }, 1500);
+  }
 
   function toB64(blob) {
     return new Promise(function (res, rej) {
@@ -44,6 +55,7 @@
     var c = C(), fs = c.M.fs, snap = await fs.getDocs(pcol(id)), b = fs.writeBatch(c.fdb);
     b.delete(fdoc(id)); snap.forEach(function (d) { b.delete(d.ref); });
     await b.commit();
+    bumpMeta();
   }
   async function cdelAll() {
     var snap = await C().M.fs.getDocs(fcol()), ids = [];
@@ -64,6 +76,7 @@
     b2.set(fdoc(id), { name: name, type: type || '', size: blob.size || 0, ts: ts, n: parts.length });
     extra.forEach(function (r) { b2.delete(r); });
     await b2.commit();
+    bumpMeta();
     return ts;
   }
   async function download(R) {
@@ -173,8 +186,9 @@
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
     if (!ready()) return;
     var first = true;
-    unsub = C().M.fs.onSnapshot(fcol(), function () {
+    unsub = C().M.fs.onSnapshot(mref(), function (snap) {
       if (first) { first = false; return; }
+      if (!snap.exists() || (snap.data() || {}).dev === myDev()) return;
       clearTimeout(deb); deb = setTimeout(function () { enq(syncRun).catch(function () {}); }, 1500);
     }, function () {});
   }

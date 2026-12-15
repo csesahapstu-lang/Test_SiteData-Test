@@ -2284,3 +2284,20 @@ header:before{display:none!important}
 .guide-glow{box-shadow:none!important;animation:guideGlowNB 1.6s ease-in-out infinite!important}
 @keyframes guideGlowNB{0%,100%{filter:drop-shadow(0 0 2px rgba(250,204,21,.55)) brightness(1)}50%{filter:drop-shadow(0 0 8px rgba(250,204,21,.95)) brightness(1.35)}}
 @media (prefers-reduced-motion:reduce){.guide-glow{animation:none!important;box-shadow:none!important;filter:drop-shadow(0 0 6px rgba(250,204,21,.8))}}
+
+/* Sidebar nc: drawer panel-এর কাটা ধারও নেই — background edge fade, ভিতরের সব box borderless */
+header,header#studyDrawer,body.menu header,body:not(.side-off) header{
+ background:linear-gradient(90deg,rgba(13,17,29,.96) 0%,rgba(13,17,29,.94) 78%,rgba(13,17,29,0) 100%)!important;
+ border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important;
+ -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);
+ mask-image:linear-gradient(180deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);
+ scrollbar-width:none!important}
+header::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
+header input,header select,header textarea,header button,header .pill,header .chips>*,header .chip,
+header .progress-wrap,header .help-panel,header .ad-box,header .opt-group,header .side-bucket,
+header .ctl,header .o,header .ibtn,header .acctrow{
+ border:0!important;outline:none!important;box-shadow:none!important}
+header input,header select,header textarea{background:rgba(255,255,255,.08)!important;border-radius:10px!important}
+header .progress-wrap,header .help-panel,header .ad-box,header .side-bucket{background:transparent!important}
+header .progress-track{border:0!important;box-shadow:none!important}
+#scrim{border:0!important;box-shadow:none!important}

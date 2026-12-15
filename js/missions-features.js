@@ -534,7 +534,8 @@
     else { body.innerHTML = boxHTML(); bindBox(body); }
   }
 
-  function open() {
+  function open(tabName) {
+    if (tabName) tab = tabName;
     if (ov) { renderTab(); return; }
     missionNow();
     ov = document.createElement('div');
@@ -553,6 +554,74 @@
     document.body.style.overflow = '';
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov) close(); });
+
+
+  /* ---------- existing module-এ বসানো (sidebar-এ নতুন item নেই) ---------- */
+  function hostBtn(label, tabName) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap';
+    b.onclick = function () { open(tabName); };
+    return b;
+  }
+  function hostCard(html) {
+    var c = document.createElement('div');
+    c.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
+    c.innerHTML = html;
+    return c;
+  }
+  function injectHosts() {
+    /* 🎯 মিশন + ⏱️ ফোকাস + 🎁 বাক্স → স্টাডি প্ল্যানের উপরে */
+    var plan = document.getElementById('planRoot');
+    if (plan && !plan.querySelector('[data-mis-host]')) {
+      var m = missionNow();
+      var md = jget('itqa_missions', null), opened = jget('itqa_box', null);
+      var bs = boxState(md && md.days, dayNum(), opened && opened.week);
+      var c = hostCard('<b>🎯 আজকের মিশন</b><span style="color:var(--mut);font-size:12.5px">' +
+        bn(m.state.doneCount) + '/৩ শেষ · ⭐ ' + bn(pointsTotal()) + ' point · 🎁 বাক্স ' +
+        bn(bs.count) + '/' + bn(bs.need) + ' দিন</span>');
+      c.setAttribute('data-mis-host', '1');
+      c.appendChild(hostBtn('🎯 মিশন', 'mission'));
+      c.appendChild(hostBtn('⏱️ ২৫ মিনিট ফোকাস', 'focus'));
+      c.appendChild(hostBtn('🎁 রহস্য বাক্স', 'box'));
+      plan.insertBefore(c, plan.firstChild);
+    }
+    /* 🗺️ সিলেবাস যাত্রা → সিলেবাস এক্সপ্লোরারের উপরে */
+    var sx = document.getElementById('sxRoot');
+    if (sx && !sx.querySelector('[data-mis-journey]')) {
+      var j = journey(mcqs(), mcqDoneMap());
+      var c2 = hostCard('<b>🗺️ সিলেবাস যাত্রা</b><span style="color:var(--mut);font-size:12.5px">পুরো যাত্রা ' + bn(j.overall) + '%</span>');
+      c2.setAttribute('data-mis-journey', '1');
+      c2.appendChild(hostBtn('পথ দেখুন', 'journey'));
+      sx.insertBefore(c2, sx.firstChild);
+    }
+    /* 🤝 পড়ার সঙ্গী → ব্লগের header-এ বাটন */
+    var blogCh = document.querySelector('.blogov .ch');
+    if (blogCh && !blogCh.querySelector('[data-mis-buddy]')) {
+      var bb = hostBtn('🤝 পড়ার সঙ্গী', 'buddy');
+      bb.setAttribute('data-mis-buddy', '1');
+      blogCh.insertBefore(bb, blogCh.lastChild);
+    }
+    /* 📈 নিজের রেকর্ড → Self Assessment-এ বাটন */
+    var sa = document.getElementById('saRoot');
+    if (sa && !sa.querySelector('[data-mis-record]')) {
+      var c3 = hostCard('<b>📈 নিজের রেকর্ড ভাঙো</b><span style="color:var(--mut);font-size:12.5px">গত সপ্তাহ বনাম এই সপ্তাহের accuracy</span>');
+      c3.setAttribute('data-mis-record', '1');
+      c3.appendChild(hostBtn('রেকর্ড দেখুন', 'record'));
+      sa.insertBefore(c3, sa.firstChild);
+    }
+    /* 🎁 বাক্স + ⭐ point → Account panel */
+    var acct = document.getElementById('sp-account');
+    if (acct && !acct.querySelector('[data-mis-acct]')) {
+      var c4 = hostCard('<b>⭐ ' + bn(pointsTotal()) + ' point</b>');
+      c4.setAttribute('data-mis-acct', '1');
+      c4.appendChild(hostBtn('🎯 মিশন', 'mission'));
+      c4.appendChild(hostBtn('🎁 রহস্য বাক্স', 'box'));
+      acct.appendChild(c4);
+    }
+  }
+  setInterval(injectHosts, 1600);
+  setTimeout(injectHosts, 900);
 
   window.Missions = { open: open, close: close, missionNow: missionNow, pointsTotal: pointsTotal };
 })();

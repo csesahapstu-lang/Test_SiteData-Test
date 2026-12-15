@@ -539,7 +539,8 @@
     }
   }
 
-  function open() {
+  function open(tabName) {
+    if (tabName) tab = tabName;
     if (ov) { renderTab(); return; }
     seedBook(); renderStreakPill();
     ov = document.createElement('div');
@@ -567,6 +568,77 @@
     document.body.style.overflow = '';
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov) close(); });
+
+
+  /* ---------- existing module-এ বসানো (sidebar-এ নতুন item নেই) ---------- */
+  function hostBtn(label, tabName) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.style.cssText = 'border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap';
+    b.onclick = function () { open(tabName); };
+    return b;
+  }
+  function injectHosts() {
+    /* 🧠 ভুলের খাতা → MCQ / Next Read-এর নিচে কার্ড */
+    var anchor = document.getElementById('wrBar') || document.getElementById('nrBar');
+    if (anchor && !document.getElementById('intBookCard')) {
+      seedBook();
+      var card = document.createElement('div');
+      card.id = 'intBookCard';
+      card.style.cssText = 'margin:0 0 10px;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
+      anchor.parentNode.insertBefore(card, anchor.nextSibling);
+    }
+    var bc = document.getElementById('intBookCard');
+    if (bc) {
+      seedBook();
+      var due = dueIds(book(), dayNum()), total = Object.keys(book()).length;
+      var html = '<b>🧠 ভুলের খাতা</b> <span style="color:var(--mut);font-size:12.5px">আজ due ' + bn(due.length) +
+        'টি · খাতায় ' + bn(total) + 'টি · ১/৩/৭ দিনের রিভিশন</span> ';
+      bc.innerHTML = html;
+      if (due.length) {
+        var go = hostBtn('▶ আজকের রিভিশন (' + bn(due.length) + ')', 'book');
+        go.onclick = function () { openQueue(dueIds(book(), dayNum())); };
+        bc.appendChild(go);
+      }
+      bc.appendChild(hostBtn('খাতা দেখুন', 'book'));
+    }
+    /* 🎲 ভাগ্য পরীক্ষা + 🔥 স্ট্রিক → হোম (modebar-এর নিচে) */
+    var mb = document.querySelector('.modebar');
+    if (mb && !document.getElementById('intHomeCard')) {
+      var hc = document.createElement('div');
+      hc.id = 'intHomeCard';
+      hc.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
+      mb.parentNode.insertBefore(hc, mb.nextSibling);
+    }
+    var hc2 = document.getElementById('intHomeCard');
+    if (hc2) {
+      var ls = luckyState(), doneToday = ls.day === dayNum();
+      hc2.innerHTML = '<b>🎲 ভাগ্য পরীক্ষা</b><span style="color:var(--mut);font-size:12.5px">' +
+        (doneToday ? 'আজকেরটা দেওয়া হয়েছে · ⭐ ' + bn(+ls.points || 0) + ' point' : 'আজকের surprise প্রশ্ন তৈরি · সঠিক হলে +১০ point') +
+        '</span><span style="color:#ea580c;font-weight:800">🔥 ' + bn(streakNow()) + ' দিন</span>';
+      hc2.appendChild(hostBtn(doneToday ? 'ফলাফল দেখুন' : '🎲 খেলুন', 'lucky'));
+      hc2.appendChild(hostBtn('🔥 স্ট্রিক', 'streak'));
+    }
+    /* 👥 পড়ার রুম → ব্লগের header-এ বাটন */
+    var blogCh = document.querySelector('.blogov .ch');
+    if (blogCh && !blogCh.querySelector('[data-int-room]')) {
+      var rb = hostBtn('👥 পড়ার রুম', 'room');
+      rb.setAttribute('data-int-room', '1');
+      blogCh.insertBefore(rb, blogCh.lastChild);
+    }
+    /* 🏆 সাপ্তাহিক লিগ → Self Assessment-এর উপরে কার্ড */
+    var sa = document.getElementById('saRoot');
+    if (sa && !sa.querySelector('[data-int-league]')) {
+      var lc = document.createElement('div');
+      lc.setAttribute('data-int-league', '1');
+      lc.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
+      lc.innerHTML = '<b>🏆 সাপ্তাহিক লিগ</b><span style="color:var(--mut);font-size:12.5px">শেষ ৭ দিনের দৈনিক পরীক্ষার ranking</span>';
+      lc.appendChild(hostBtn('লিগ দেখুন', 'league'));
+      sa.insertBefore(lc, sa.firstChild);
+    }
+  }
+  setInterval(injectHosts, 1600);
+  setTimeout(injectHosts, 800);
 
   window.Interactive = { open: open, close: close, streakNow: streakNow, recordActivity: recordActivity, dayNum: dayNum,
     dueCount: function () { seedBook(); return dueIds(book(), dayNum()).length; } };

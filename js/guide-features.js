@@ -501,9 +501,56 @@ en:'<h3>🔁 Revenge Test — weekly test of your most-missed questions (new)</h
 '<li>All correct means 🎉 full revenge — those questions are yours now. The rest stay in the book for another round.</li></ol>'});
 
 
-window.GUIDE_LATEST={version:'2026.12.16aa',
- ids:['daily-puzzle-guide','one-minute-read-guide','revenge-test-guide','daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
- titles:['দিনের পাজল','Daily Puzzle','এক মিনিটের পড়া','One-minute Read','প্রতিশোধ পরীক্ষা','Revenge Test','আজকের মিশন',"Today's Missions",'সিলেবাস যাত্রা','Syllabus Journey','২৫ মিনিট ফোকাস','25-minute Focus','পড়ার সঙ্গী','Study Buddy','নিজের রেকর্ড ভাঙো','Beat Your Record','রহস্য বাক্স','Mystery Box','ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
+window.addGuideFeature({id:'target-lock-guide',
+bn:'<h3>🎯 টার্গেট লক — এক অধ্যায় শেষ না হওয়া পর্যন্ত ওইটাই (নতুন)</h3><ol>' +
+'<li>হোমপেজে প্রস্তুতির মিটার কার্ডে <b>🎯 টার্গেট লক</b> চেপে একটা অধ্যায় বেছে লক করুন।</li>' +
+'<li>লক থাকলে MCQ-তে <b>শুধু ওই অধ্যায়ের</b> প্রশ্নই দেখাবে — মন এদিক-ওদিক যাবে না।</li>' +
+'<li>শেষ হলে বা মন বদলালে একই জায়গা থেকে <b>🔓 Unlock</b> করুন।</li></ol>',
+en:'<h3>🎯 Target Lock — one chapter until finished (new)</h3><ol>' +
+'<li>Tap <b>🎯 Target Lock</b> on the home readiness card and lock one chapter.</li>' +
+'<li>While locked, MCQ shows <b>only that chapter</b> — no drifting.</li>' +
+'<li>Unlock anytime from the same place with <b>🔓 Unlock</b>.</li></ol>'});
+
+window.addGuideFeature({id:'readiness-meter-guide',
+bn:'<h3>📊 প্রস্তুতির মিটার — পরীক্ষার জন্য কতটা তৈরি (নতুন)</h3><ol>' +
+'<li>হোমপেজে <b>📊 প্রস্তুতির মিটার</b> শতাংশে দেখাবে আপনি কতটা তৈরি।</li>' +
+'<li>হিসাব: কতটা প্রশ্নের উত্তর দিয়েছেন (coverage), কতটা সঠিক (accuracy), আর ভুলের খাতায় কয়টা দুর্বল প্রশ্ন বাকি।</li>' +
+'<li>প্রতিদিন MCQ উত্তর দিলে আর ভুল শুধরালে মিটার বাড়বে।</li></ol>',
+en:'<h3>📊 Readiness Meter — how exam-ready you are (new)</h3><ol>' +
+'<li>The <b>📊 Readiness Meter</b> on the home page shows your readiness as a percentage.</li>' +
+'<li>It counts coverage (answered), accuracy (correct), and weak questions left in the Mistake Book.</li>' +
+'<li>Answer MCQs daily and fix mistakes to raise the meter.</li></ol>'});
+
+window.addGuideFeature({id:'bedtime-revision-guide',
+bn:'<h3>🌙 ঘুমানোর আগের রিভিশন — ৫টা কার্ড, তারপর ঘুম (নতুন)</h3><ol>' +
+'<li>হোম কার্ডে <b>🌙 ঘুমানোর আগের রিভিশন</b> চাপলেই আজকের ৫টা প্রশ্ন কার্ড আকারে আসবে।</li>' +
+'<li>নিজে ভেবে <b>👁 উত্তর দেখুন</b> চাপুন, পরের কার্ডে যান। ৫টা শেষ হলে +১০ point আর streak বাঁচবে।</li></ol>',
+en:'<h3>🌙 Bedtime Revision — 5 cards, then sleep (new)</h3><ol>' +
+'<li>Tap <b>🌙 Bedtime Revision</b> on the home card for today\'s 5 question cards.</li>' +
+'<li>Think first, tap <b>👁 Show answer</b>, move on. Finishing all 5 earns +10 points and saves your streak.</li></ol>'});
+
+window.addGuideFeature({id:'speed-run-guide',
+bn:'<h3>🏃 স্পিড রান — ৬০ সেকেন্ডে কয়টা সঠিক (নতুন)</h3><ol>' +
+'<li>হোম কার্ডে <b>🏃 স্পিড রান</b> চাপলেই ৬০ সেকেন্ডের timer চালু, একটার পর একটা MCQ।</li>' +
+'<li>যত বেশি সঠিক, তত ভালো। নিজের সেরা রেকর্ড জমা থাকবে — পরেরবার সেটা ভাঙার চেষ্টা করুন।</li></ol>',
+en:'<h3>🏃 Speed Run — how many correct in 60 seconds (new)</h3><ol>' +
+'<li>Tap <b>🏃 Speed Run</b> on the home card to start a 60-second MCQ sprint.</li>' +
+'<li>Your best score is saved as your personal record — beat it next time.</li></ol>'});
+
+window.addGuideFeature({id:'certificate-guide',
+bn:'<h3>🎓 অধ্যায় সার্টিফিকেট — শেষ করলেই নামসহ সার্টিফিকেট (নতুন)</h3><ol>' +
+'<li>হোম কার্ডে <b>🎓 সার্টিফিকেট</b> চাপলে প্রতিটা অধ্যায়ের অগ্রগতি দেখা যাবে।</li>' +
+'<li>কোনো অধ্যায়ের <b>সব MCQ শেষ</b> হলেই নামসহ সার্টিফিকেট ছবি তৈরি হবে — <b>Download</b> বা <b>Share</b> করা যাবে।</li>' +
+'<li>নাম Account panel-এর profile নাম থেকে আসবে।</li></ol>',
+en:'<h3>🎓 Chapter Certificate — finish a chapter, earn it with your name (new)</h3><ol>' +
+'<li>Tap <b>🎓 Certificate</b> on the home card to see every chapter\'s progress.</li>' +
+'<li>Finish <b>every MCQ of a chapter</b> to generate a certificate image with your name — <b>Download</b> or <b>Share</b> it.</li>' +
+'<li>The name comes from your Account panel profile.</li></ol>'});
+
+
+window.GUIDE_LATEST={version:'2026.12.16ab',
+ ids:['target-lock-guide','readiness-meter-guide','bedtime-revision-guide','speed-run-guide','certificate-guide','daily-puzzle-guide','one-minute-read-guide','revenge-test-guide','daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
+ titles:['টার্গেট লক','Target Lock','প্রস্তুতির মিটার','Readiness Meter','ঘুমানোর আগের রিভিশন','Bedtime Revision','স্পিড রান','Speed Run','অধ্যায় সার্টিফিকেট','Chapter Certificate','দিনের পাজল','Daily Puzzle','এক মিনিটের পড়া','One-minute Read','প্রতিশোধ পরীক্ষা','Revenge Test','আজকের মিশন',"Today's Missions",'সিলেবাস যাত্রা','Syllabus Journey','২৫ মিনিট ফোকাস','25-minute Focus','পড়ার সঙ্গী','Study Buddy','নিজের রেকর্ড ভাঙো','Beat Your Record','রহস্য বাক্স','Mystery Box','ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){
  var KEY='turingGuideSeen_v1',L=window.GUIDE_LATEST,unseen=false;
  try{unseen=localStorage.getItem(KEY)!==L.version}catch(e){unseen=true}

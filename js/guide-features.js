@@ -164,7 +164,7 @@ en:'<h3>🏠 Home &amp; sidebar — what is where</h3>'+
 '<li><b>Reminisce</b> — today’s study log; <b>Day to day progress</b> — last 7 days.</li>'+
 '<li><b>Recent circulars &amp; exams</b> — government circulars and bank exam news.</li>'+
 '<li><b>Theme, language &amp; font</b> — appearance; <b>Help &amp; Support</b> — this guide; <b>Account / Sync</b> — login, user panel, sync.</li></ul>'+
-'<p>সাইডবারের প্রতিটা আইকন এখন <b>রঙিন টাইল</b> আকারে — প্রতিটা মডিউলের নিজের রঙ, যাতে চোখে সহজে ধরা পড়ে; যেটা খোলা আছে সেটা গাঢ় রঙে জ্বলবে।</p>'+
+'<p>সাইডবারে এখন শুধু <b>রঙিন আইকন</b> — কোনো বর্ডার বা টাইল নেই, প্রতিটা মডিউলের নিজের রঙ; যেটা খোলা আছে তার আইকন গাঢ় রঙে দেখাবে আর নিচে ছোট্ট dot থাকবে।</p>'+
 '<p><b>Search the guide:</b> type a word in <b>Search the guide…</b> at the top (e.g. “video”, “circular”, “visualization”) to jump to that section. <b>Expand all</b> opens every section.</p>'});
 
 /* ---------- ৯. প্রশ্নের পার্ট: Previous / Custom / Website ---------- */

@@ -2227,3 +2227,26 @@ img.sa-ava{object-fit:cover}
 .gn-ico.gi svg{width:19px;height:19px;stroke-width:2.15}
 .gn-item.active .gn-ico.gi{background:linear-gradient(145deg,var(--ic),color-mix(in srgb,var(--ic) 62%,#1e293b))!important;color:#fff!important}
 @media (prefers-reduced-motion:reduce){#appRail button.ri{transition:none}#appRail button.ri:hover{transform:none}}
+
+/* Sidebar icons: borderless — শুধু রঙিন আইকন, কোনো tile/border নয় (v=2026.12.16g) */
+#appRail button.ri:not(.rail-brand){
+ background:transparent!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;position:relative;
+ color:color-mix(in srgb,var(--ic) 82%,var(--fg))!important;
+ font-size:22px!important;transition:transform .16s,color .16s}
+#appRail button.ri:not(.rail-brand):hover{background:transparent!important;border:0!important;
+ box-shadow:none!important;transform:scale(1.14);
+ color:color-mix(in srgb,var(--ic) 94%,var(--fg))!important}
+#appRail button.ri.active{background:transparent!important;border:0!important;
+ box-shadow:none!important;color:var(--ic)!important;transform:scale(1.1)}
+#appRail button.ri.active::after{content:"";position:absolute;left:50%;bottom:1px;
+ width:5px;height:5px;border-radius:50%;background:var(--ic);transform:translateX(-50%)}
+#appRail button.ri svg{width:24px!important;height:24px!important;stroke-width:2.2!important}
+.gn-ico,.gn-ico.gi{background:transparent!important;border:0!important;
+ box-shadow:none!important;border-radius:0!important}
+.gn-ico.gi{color:color-mix(in srgb,var(--ic) 84%,var(--fg))!important}
+.gn-ico.gi svg{width:22px;height:22px;stroke-width:2.2}
+.gn-item.active .gn-ico.gi{background:transparent!important;color:var(--ic)!important}
+.gn-item.active .gn-label{color:var(--ic);font-weight:700}
+@media (prefers-reduced-motion:reduce){#appRail button.ri{transition:none}
+ #appRail button.ri:hover,#appRail button.ri.active{transform:none}}

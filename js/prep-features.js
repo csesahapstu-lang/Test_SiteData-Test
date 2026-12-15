@@ -153,12 +153,11 @@ function cardBtn(label,fn){var b=document.createElement('button');b.type='button
  b.style.cssText='border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap';
  b.onclick=fn;return b}
 function inject(){
- var mb=document.querySelector('.modebar');
- if(mb&&!document.getElementById('pfHomeCard')){
+ var sa=document.getElementById('saRoot');
+ if(sa&&!document.getElementById('pfHomeCard')){
   var hc=document.createElement('div');hc.id='pfHomeCard';
   hc.style.cssText='margin:0 0 10px;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
-  var anchor=document.getElementById('dfHomeCard')||document.getElementById('intHomeCard')||mb;
-  anchor.parentNode.insertBefore(hc,anchor.nextSibling);
+  sa.insertBefore(hc,sa.firstChild);
  }
  var hc2=document.getElementById('pfHomeCard');
  if(hc2){var r=readinessNow(),l=lock(),hour=new Date().getHours();

@@ -126,21 +126,32 @@ function cardBtn(label,fn){var b=document.createElement('button');b.type='button
  b.style.cssText='border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap';
  b.onclick=fn;return b}
 function inject(){
- var mb=document.querySelector('.modebar');
- if(mb&&!document.getElementById('dfHomeCard')){
-  var hc=document.createElement('div');hc.id='dfHomeCard';
-  hc.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
-  var anchor=document.getElementById('intHomeCard')||mb;
-  anchor.parentNode.insertBefore(hc,anchor.nextSibling);
+ /* 🧩 দিনের পাজল → Logic Puzzle module-এর ভিতরে */
+ var lp=document.querySelector('#lpRoot .lp-in');
+ if(lp&&!document.getElementById('dfPuzzleCard')){
+  var pc=document.createElement('div');pc.id='dfPuzzleCard';
+  pc.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
+  var top=lp.querySelector('.lp-top');
+  if(top&&top.nextSibling)lp.insertBefore(pc,top.nextSibling);else lp.insertBefore(pc,lp.firstChild);
  }
- var hc2=document.getElementById('dfHomeCard');
- if(hc2){var today=dayNum(),pz=jget('itqa_dailypuzzle',{points:0}),om=jget('itqa_onemin',{points:0});
-  hc2.innerHTML='<b>🧩 '+(en()?'Daily Puzzle':'দিনের পাজল')+'</b><span style="color:var(--mut);font-size:12.5px">'+
-   (pz.day===today?(en()?'done today':'আজ দেওয়া হয়েছে'):(en()?'same for everyone · +15':'সবার একই · +১৫ point'))+'</span>'+
-   '<b>📚 '+(en()?'One-minute Read':'এক মিনিটের পড়া')+'</b><span style="color:var(--mut);font-size:12.5px">'+
-   (om.day===today?(en()?'done · streak saved':'শেষ · streak বেঁচেছে'):(en()?'save today\'s streak':'আজকের streak বাঁচান'))+'</span>';
-  hc2.appendChild(cardBtn('🧩 '+(en()?'Play':'খেলুন'),openPuzzle));
-  hc2.appendChild(cardBtn('📚 '+(en()?'Read':'পড়ুন'),openRead));
+ var pc2=document.getElementById('dfPuzzleCard');
+ if(pc2){var today=dayNum(),pz=jget('itqa_dailypuzzle',{points:0});
+  pc2.innerHTML='<b>🧩 '+(en()?'Daily Puzzle':'দিনের পাজল')+'</b><span style="color:var(--mut);font-size:12.5px">'+
+   (pz.day===today?(en()?'done today':'আজ দেওয়া হয়েছে'):(en()?'same for everyone · +15':'সবার একই · +১৫ point'))+'</span>';
+  pc2.appendChild(cardBtn('🧩 '+(en()?'Play':'খেলুন'),openPuzzle));
+ }
+ /* 📚 এক মিনিটের পড়া → Study Plan-এর ভিতরে */
+ var plan=document.getElementById('planRoot');
+ if(plan&&!document.getElementById('dfReadCard')){
+  var rc0=document.createElement('div');rc0.id='dfReadCard';
+  rc0.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)';
+  plan.insertBefore(rc0,plan.firstChild);
+ }
+ var rc3=document.getElementById('dfReadCard');
+ if(rc3){var today2=dayNum(),om=jget('itqa_onemin',{points:0});
+  rc3.innerHTML='<b>📚 '+(en()?'One-minute Read':'এক মিনিটের পড়া')+'</b><span style="color:var(--mut);font-size:12.5px">'+
+   (om.day===today2?(en()?'done · streak saved':'শেষ · streak বেঁচেছে'):(en()?'save today\'s streak':'আজকের streak বাঁচান'))+'</span>';
+  rc3.appendChild(cardBtn('📚 '+(en()?'Read':'পড়ুন'),openRead));
  }
  var anchor2=document.getElementById('intBookCard')||document.getElementById('wrBar')||document.getElementById('nrBar');
  if(anchor2&&!document.getElementById('dfRevengeCard')){

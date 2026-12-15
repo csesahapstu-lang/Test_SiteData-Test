@@ -342,9 +342,25 @@ en:'<h3>🎯 Weakness Radar — it tells you your weak topics (new)</h3>'+
 '<li>Answer <b>correctly</b> and that question leaves Next Read by itself; the topic improves on the radar. Answer wrongly and it stays in Next Read.</li>'+
 '<li>New users, or anyone with little data, get a <b>🧪 20-question diagnostic</b> button — 20 questions across topics; wrong ones land in Next Read and the radar wakes up. Starting it turns Wrong tracking on.</li></ol>'});
 
-window.GUIDE_LATEST={version:'2026.12.16u',
- ids:['weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
- titles:['দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
+
+/* ---------- সার্কুলার থেকে প্ল্যান ---------- */
+window.addGuideFeature({id:'circular-plan-guide',
+bn:'<h3>📢 সার্কুলার থেকে প্ল্যান — পরীক্ষা পর্যন্ত countdown প্ল্যান (নতুন)</h3><ol>' +
+'<li>সাইডবারের <b>স্টাডি প্ল্যান</b> খুলুন। <b>📢 সার্কুলার থেকে প্ল্যান</b> কার্ডে সাম্প্রতিক সার্কুলার/পরীক্ষার তালিকা থেকে একটা বেছে নিন (IT-সংশ্লিষ্টগুলো আগে, 💻 চিহ্নসহ)।</li>' +
+'<li>কার্ডেই দেখা যাবে তারিখটা কীসের — <b>পরীক্ষার তারিখ</b> হলে সেটাই, আর সার্কুলার হলে পরীক্ষার তারিখ এখনো জানা নেই বলে <b>আবেদনের শেষ তারিখ</b> ধরে প্ল্যান হবে, সেটা পরিষ্কার লেখা থাকবে। আর কত দিন বাকি তাও দেখাবে।</li>' +
+'<li>প্রতিদিনের শুরুর সময়, কতক্ষণ পড়বেন আর রিমাইন্ডার কত মিনিট আগে — বেছে <b>📢 এই সার্কুলার থেকে প্ল্যান বানান</b> চাপুন।</li>' +
+'<li>তারিখ <b>৩০ দিনের মধ্যে</b> হলে প্রতিদিনের টার্গেট তৈরি হবে; বেশি হলে <b>সাপ্তাহিক milestone + শেষ ৭ দিন প্রতিদিন</b> (শেষ দিনগুলোতে মক টেস্ট আর রিভিশন)। দুর্বলতা রাডারে data থাকলে <b>দুর্বল topic বেশি বার</b> আসবে।</li>' +
+'<li>তৈরি টার্গেটগুলো সাধারণ স্টাডি প্ল্যানেরই টার্গেট — <b>বদলানো, সম্পন্ন করা, রিমাইন্ডার, সময় পেরোলে ❌ ফেইল marking</b> সব আগের নিয়মেই চলবে। প্ল্যানের উপরে countdown আর official notice-এর link-ও থাকবে। আবেদন/পরীক্ষার আগে official notice-এ তারিখ যাচাই করে নিন।</li></ol>',
+en:'<h3>📢 Circular-to-Plan — countdown plan to your exam (new)</h3><ol>' +
+'<li>Open <b>স্টাডি প্ল্যান</b> (Study Plan) in the sidebar. In the <b>📢 সার্কুলার থেকে প্ল্যান</b> card, pick a recent circular/exam (IT-related ones first, marked 💻).</li>' +
+'<li>The card says what the date is — the <b>exam date</b>, or for a circular the <b>application deadline</b> (exam date not known yet), clearly labelled, with days left.</li>' +
+'<li>Choose daily start time, minutes per day and reminder minutes, then tap <b>📢 এই সার্কুলার থেকে প্ল্যান বানান</b>.</li>' +
+'<li>Within <b>30 days</b> you get daily targets; further away, <b>weekly milestones + daily targets in the final 7 days</b> (mock tests and revision at the end). Weak topics from the Weakness Radar appear more often.</li>' +
+'<li>The targets are normal study-plan targets — <b>editing, done marking, reminders and ❌ failed marking</b> all work as before, with a countdown and the official notice link on top. Always verify the date on the official notice.</li></ol>'});
+
+window.GUIDE_LATEST={version:'2026.12.16w',
+ ids:['circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
+ titles:['সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){
  var KEY='turingGuideSeen_v1',L=window.GUIDE_LATEST,unseen=false;
  try{unseen=localStorage.getItem(KEY)!==L.version}catch(e){unseen=true}

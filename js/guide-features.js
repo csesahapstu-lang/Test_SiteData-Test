@@ -74,18 +74,18 @@ bn:'<h3>🎬 অ্যালগরিদম ল্যাব: অ্যানি�
 '<li>ভিডিওর নাম হবে <b>টপিকের নাম + তারিখ-সময়</b>, যেমন <b>Bubble_2026-12-15_22-48-55.mp4</b>।</li>'+
 '<li>সেভ করা ভিডিও তালিকা থেকে চালান, <b>স্লো মোশন ০.২৫x / ০.৫x / ০.৭৫x / ১x</b> বেছে নিন, loop-ও চালু করা যায়।</li>'+
 '<li><b>মেয়াদ:</b> অ্যাপের ভেতরের কপি <b>মাত্র ৩ দিন</b> থাকে (“আর ২ দিন থাকবে” দেখায়), তারপর নিজে মুছে যায়। আগেই মুছতে চাইলে <b>🗑 ডিলিট</b> বাটন আছে।</li>'+
-'<li>চিরদিন রাখতে <b>📁 ফাইল ম্যানেজারে সেভ করো</b> চাপুন — ওই কপির কোনো মেয়াদ নেই।</li>'+
+'<li>চিরদিন রাখতে সেভ করা ভিডিওর নিচে <b>💻 কম্পিউটারে সেভ করো</b> (কম্পিউটারের ব্রাউজারে) বা <b>📁 ফাইল ম্যানেজারে সেভ করো</b> (অ্যাপ/মোবাইলে) চাপুন — ওই কপির কোনো মেয়াদ নেই। কম্পিউটারে চাপলে কোন ফোল্ডারে রাখবেন তা বেছে নেওয়ার উইন্ডো খুলবে (না খুললে Downloads ফোল্ডারে ডাউনলোড হবে); অ্যাপে চাপলে ভিডিও সরাসরি ফোনের <b>Downloads</b> ফোল্ডারে যাবে, ফাইল ম্যানেজার থেকে চালাতে পারবেন।</li>'+
 '<li><b>ভিডিওর কিছুই ক্লাউডে যায় না</b> — সব আপনার ডিভাইসেই থাকে, ইন্টারনেট ছাড়াই চলবে।</li>'+
 '<li>কখনো ভিডিও বানানো না গেলে error-এর পাশে ছোট কোড দেখাবে (যেমন <b>R-EMPTY-WebM</b>) — ওটা জানালে ঠিক কোন ধাপে সমস্যা বোঝা যাবে।</li></ol>',
 en:'<h3>🎬 Algorithm Lab: save animation as video (new)</h3>'+
-'<p>Save the whole Algorithm Lab animation as a video on your device, to watch again and again in slow motion. Videos are <b>720p (1280×720), 16:9, 24fps</b> with three portions in one frame: <b>graph</b> on the left, <b>pseudocode &amp; stats</b> top-right (running line highlighted), <b>complexity</b> bottom-right. A small preview shows what is being recorded.</p><ol>'+
+'<p>Save the whole Algorithm Lab animation as a video on your device, to watch again and again in slow motion. Videos are <b>720p (1280×720), 16:9, 24fps</b> with three portions in one frame: <b>graph</b> on the left, <b>pseudocode &amp; stats</b> top-right (running line highlighted), <b>complexity</b> bottom-right. Tap <b>👁 Preview</b> before saving to see the exact frame that will be recorded; the same preview shows while recording.</p><ol>'+
 '<li>Open <b>Algorithm Lab</b> from the sidebar and pick a topic. The <b>🎬 Save video</b> card sits under the graph.</li>'+
 '<li>Choose a <b>duration of 10 to 30 seconds</b> on the slider. The whole animation, start to finish, is fitted into that time — slowed down if short, sped up if long.</li>'+
 '<li>Tap <b>Save video</b>; progress is shown and you can cancel. Format is <b>MP4</b> first; if your device cannot make MP4, it uses a supported format (MKV/WebM) and tells you which.</li>'+
 '<li>The file name is <b>topic + date-time</b>, e.g. <b>Bubble_2026-12-15_22-48-55.mp4</b>.</li>'+
 '<li>Play saved videos from the list with <b>slow motion 0.25x / 0.5x / 0.75x / 1x</b>, and loop if you like.</li>'+
 '<li><b>Expiry:</b> the in-app copy lasts <b>only 3 days</b> (it shows how many days remain), then deletes itself. Use the <b>🗑 delete</b> button to remove it sooner.</li>'+
-'<li>To keep it forever, tap <b>📁 Save to file manager</b> — that copy never expires.</li>'+
+'<li>To keep it forever, tap <b>💻 Save to computer</b> (desktop browser) or <b>📁 Save to file manager</b> (app/mobile) under the saved video — that copy never expires. On a computer a folder-picker opens (otherwise it downloads to Downloads); in the app the video goes straight to the phone <b>Downloads</b> folder.</li>'+
 '<li><b>Nothing about the video goes to the cloud</b> — it stays on your device and plays offline.</li>'+
 '<li>If a video ever fails, a small code appears beside the error (e.g. <b>R-EMPTY-WebM</b>) — sharing that code shows exactly which step failed.</li></ol>'});
 

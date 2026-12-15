@@ -88,4 +88,138 @@ en:'<h3>🎬 Algorithm Lab: save animation as video (new)</h3>'+
 '<li>To keep it forever, tap <b>📁 Save to file manager</b> — that copy never expires.</li>'+
 '<li><b>Nothing about the video goes to the cloud</b> — it stays on your device and plays offline.</li>'+
 '<li>If a video ever fails, a small code appears beside the error (e.g. <b>R-EMPTY-WebM</b>) — sharing that code shows exactly which step failed.</li></ol>'});
+
+/* ---------- ৬. ভিজুয়ালাইজেশন / অ্যালগরিদম ল্যাব ---------- */
+window.addGuideFeature({id:'visualization-lab',
+bn:'<h3>📊 ভিজুয়ালাইজেশন — অ্যালগরিদম ল্যাব</h3>'+
+'<p>অ্যালগরিদম মুখস্থ না করে <b>চোখে দেখে</b> শেখার জায়গা। প্রতিটা ধাপে বার/নোড নড়ে, নিচে বাংলায় ব্যাখ্যা আসে, পাশে সিউডোকোডের চলমান লাইন হাইলাইট হয়।</p><ol>'+
+'<li>সাইডবারের <b>ভিজুয়ালাইজেশন</b> খুলুন। উপরে ধরন বাছুন: <b>সর্টিং, সার্চিং, ডেটা স্ট্রাকচার, ট্রি ও হিপ, গ্রাফ অ্যালগরিদম, Expression Conversion, Database, নেটওয়ার্ক, অপ্টিমাইজেশন</b>।</li>'+
+'<li>তার নিচের ট্যাব থেকে টপিক বাছুন — যেমন বাবল/মার্জ/কুইক সর্ট, লিনিয়ার/বাইনারি সার্চ, স্ট্যাক, কিউ, লিঙ্কড লিস্ট, বাইনারি সার্চ ট্রি, মিন-হিপ, হ্যাশ টেবিল, BFS/DFS, ডাইকস্ট্রা, ক্রুসকাল, প্রিম, Infix/Prefix/Postfix রূপান্তর, ACID, OSI ও TCP/IP, ন্যাপস্যাক, ট্রাভেলিং সেলসম্যান।</li>'+
+'<li>নিজের সংখ্যা দিয়ে দেখতে চাইলে উপরের ঘরে কমা দিয়ে সংখ্যা লিখুন (যেমন 5, 3, 8, 1, 4), সার্চিংয়ে খোঁজার সংখ্যাও দিন, তারপর <b>শুরু করো</b> চাপুন। <b>এলোমেলো</b> চাপলে নতুন এলোমেলো সংখ্যা আসবে।</li>'+
+'<li><b>চালাও</b> চাপলে অ্যানিমেশন চলবে, আবার চাপলে থামবে। <b>◀ ▶</b> দিয়ে এক ধাপ করে আগান/পেছান, <b>⏮</b> দিয়ে শুরুতে ফিরুন, মাঝের স্লাইডার টেনে যেকোনো ধাপে যান। <b>গতি</b> স্লাইডারে ধীর/দ্রুত করুন। কীবোর্ডে Space = চালাও/থামাও, ← → = ধাপ, Home = শুরু।</li>'+
+'<li>প্রতিটা ধাপে নিচের নোট পড়ুন — কেন তুলনা/অদলবদল হচ্ছে তা বাংলায় লেখা থাকে। মাঝে মাঝে <b>হ্যাঁ/না</b> অনুমান প্রশ্ন আসে; আগে নিজে ভাবুন, তারপর উত্তর দিন — এতে মনে থাকে বেশি।</li>'+
+'<li>পাশের <b>সিউডোকোড</b> কার্ডে এখন কোন লাইন চলছে তা হাইলাইট হয়। <b>Complexity</b> কার্ডে Time ও Space Complexity, Best/Average/Worst কেস আর এই উদাহরণে কত তুলনা লাগল তা দেখায় — পরীক্ষার জন্য এই অংশটা খুব কাজের।</li>'+
+'<li>সর্টিংয়ে <b>🏁 রেস মোড</b>: একই ইনপুটে দুটি সর্ট পাশাপাশি চালিয়ে দেখুন কোনটা কম ধাপে শেষ করে।</li>'+
+'<li><b>📝 কুইজ</b> থাকলে টপিক শেষে নিজেকে যাচাই করুন, স্কোর দেখাবে।</li>'+
+'<li>পুরো অ্যানিমেশন ভিডিও করে রাখতে Graph-এর নিচের <b>🎬 ভিডিও সেভ করো</b> দেখুন (আলাদা section-এ বিস্তারিত আছে)।</li></ol>'+
+'<p><b>শেখার টিপস:</b> প্রথমে ধীর গতিতে ধাপে ধাপে দেখুন, তারপর নিজের সংখ্যা দিয়ে চালান, শেষে Complexity কার্ড পড়ে মুখে বলুন কেন এই জটিলতা।</p>',
+en:'<h3>📊 Visualization — Algorithm Lab</h3>'+
+'<p>Learn algorithms by <b>watching</b> them instead of memorising. Bars/nodes move step by step, a Bengali note explains each step, and the running pseudocode line is highlighted beside it.</p><ol>'+
+'<li>Open <b>ভিজুয়ালাইজেশন</b> (Visualization) in the sidebar. Pick a category at the top: <b>Sorting, Searching, Data Structures, Tree &amp; Heap, Graph Algorithms, Expression Conversion, Database, Network, Optimisation</b>.</li>'+
+'<li>Pick a topic tab below — e.g. Bubble/Merge/Quick Sort, Linear/Binary Search, Stack, Queue, Linked List, Binary Search Tree, Min-Heap, Hash Table, BFS/DFS, Dijkstra, Kruskal, Prim, Infix/Prefix/Postfix conversion, ACID, OSI &amp; TCP/IP, Knapsack, Travelling Salesman.</li>'+
+'<li>To use your own numbers, type them comma-separated in the top box (e.g. 5, 3, 8, 1, 4), add the target for searching, then tap <b>শুরু করো</b> (Start). <b>এলোমেলো</b> (Random) gives fresh numbers.</li>'+
+'<li><b>চালাও</b> (Play) runs the animation, tap again to pause. <b>◀ ▶</b> step one at a time, <b>⏮</b> returns to the start, drag the middle slider to jump to any step, and use the <b>গতি</b> (speed) slider. Keyboard: Space = play/pause, ← → = step, Home = start.</li>'+
+'<li>Read the note under each step — it explains in Bengali why a comparison/swap happens. Occasional <b>yes/no</b> prediction questions appear; think first, then answer.</li>'+
+'<li>The <b>pseudocode</b> card highlights the line running now. The <b>Complexity</b> card shows time/space complexity, best/average/worst cases and how many comparisons this example took.</li>'+
+'<li>In sorting, <b>🏁 Race mode</b> runs two sorts side by side on the same input.</li>'+
+'<li>Where a <b>📝 quiz</b> is available, test yourself at the end; your score is shown.</li>'+
+'<li>To keep the whole animation as a video, see <b>🎬 Save video</b> under the graph (detailed in its own section).</li></ol>'+
+'<p><b>Tip:</b> watch slowly step by step first, then run your own numbers, then read the Complexity card and say aloud why that complexity holds.</p>'});
+
+/* ---------- ৭. সিলেবাস এক্সপ্লোরার ---------- */
+window.addGuideFeature({id:'syllabus-explorer',
+bn:'<h3>🧭 সিলেবাস এক্সপ্লোরার</h3>'+
+'<p>বইয়ের সূচিপত্র ধরে অধ্যায় → টপিক → সেই টপিকের প্রশ্ন, এক জায়গায়। কোন টপিকে কতটা পড়া বাকি তা বোঝার জন্য সবচেয়ে ভালো জায়গা।</p><ol>'+
+'<li>সাইডবারের <b>সিলেবাস এক্সপ্লোরার</b> খুলুন। বামে/উপরে <b>সূচিপত্র</b> — অধ্যায়ের তালিকা, প্রতিটায় কত টপিক শেষ হয়েছে (যেমন ৩/১০) দেখায়।</li>'+
+'<li>অধ্যায় বাছলে তার টপিকগুলো আসে। টপিকে চাপ দিলে <b>মূল কথা</b>, সেই টপিকের <b>রিটেন প্রশ্নোত্তর</b> আর <b>এমসিকিউ</b> (সঠিক উত্তরসহ) একসাথে দেখায়।</li>'+
+'<li>টপিক পড়া শেষ হলে <b>পড়া শেষ</b> টিক দিন — সূচিপত্রের হিসাব সঙ্গে সঙ্গে বদলে যাবে।</li>'+
+'<li>উপরের সার্চে শব্দ লিখে টপিক খুঁজুন। কিছু না মিললে অন্য শব্দ দিয়ে খুঁজুন।</li>'+
+'<li>নিচের <b>আগের অধ্যায় / পরের অধ্যায়</b> দিয়ে অধ্যায় বদলান, <b>বন্ধ</b> চেপে বেরিয়ে আসুন।</li>'+
+'<li>কোনো টপিকে “এই টপিকের কোনো প্রশ্ন ডেটা ফাইলে পাওয়া যায়নি” এলে বুঝবেন ওই টপিকের প্রশ্ন এখনো যোগ হয়নি — মূল কথাটা পড়ে নিন।</li></ol>'+
+'<p>নিজের বানানো সিলেবাসের জন্য আলাদা <b>📚 সিলেবাস</b> section আছে; এক্সপ্লোরার হলো বইয়ের তৈরি সূচিপত্র।</p>',
+en:'<h3>🧭 Syllabus Explorer</h3>'+
+'<p>Chapter → topic → that topic’s questions, following the book’s table of contents. The best place to see how much of each topic remains.</p><ol>'+
+'<li>Open <b>সিলেবাস এক্সপ্লোরার</b> (Syllabus Explorer) in the sidebar. The <b>contents</b> list shows chapters with how many topics are done (e.g. 3/10).</li>'+
+'<li>Pick a chapter to see its topics. Tap a topic for its <b>key points</b>, <b>written Q&amp;A</b> and <b>MCQs</b> with correct answers, all together.</li>'+
+'<li>Tick <b>পড়া শেষ</b> (done) when a topic is finished — the contents count updates at once.</li>'+
+'<li>Search topics by keyword at the top; try another word if nothing matches.</li>'+
+'<li>Use <b>previous / next chapter</b> at the bottom, and <b>বন্ধ</b> (close) to leave.</li>'+
+'<li>“No questions found for this topic” means questions are not added yet — read the key points meanwhile.</li></ol>'+
+'<p>For your own syllabus see the separate <b>📚 Syllabus</b> section; the Explorer is the book’s ready-made contents.</p>'});
+
+/* ---------- ৮. হোম ও সাইডবার ম্যাপ ---------- */
+window.addGuideFeature({id:'home-sidebar-map',
+bn:'<h3>🏠 হোম ও সাইডবার — কোনটা কোথায়</h3>'+
+'<p>নতুন হলে প্রথমে এই ম্যাপটা দেখে নিন। বামের সরু আইকন সারি (রেল) আর <b>সব অপশন</b> (☰) চাপলে পুরো সাইডবার — দুটোতেই একই জায়গায় যাওয়া যায়। উপরের <b>T</b> চাপলে সাইডবার বন্ধ/খোলে।</p><ul>'+
+'<li><b>হোম / Dashboard</b> — মূল প্রশ্নের পেজে ফিরে যাওয়া।</li>'+
+'<li><b>সার্চ, ফিল্টার ও প্রগ্রেস</b> — কিওয়ার্ড/#ট্যাগ সার্চ, ফিল্টার রিসেট, সময় মুছুন, গাইড বাটন।</li>'+
+'<li><b>MCQ Practice</b> — MCQ মোড; <b>Wrong Tracking / Next Read</b> — ভুল করা MCQ আবার পড়া (শুধু MCQ মোডে)।</li>'+
+'<li><b>Self Assessment</b> — সময়বাঁধা পরীক্ষা ও দৈনিক পরীক্ষা।</li>'+
+'<li><b>সিলেবাস</b> — নিজের সিলেবাস; <b>সিলেবাস এক্সপ্লোরার</b> — বইয়ের সূচিপত্র ধরে পড়া।</li>'+
+'<li><b>ফ্ল্যাশকার্ড, লজিক পাজল, Skim through, শূন্যস্থান পূরণ, কম্পেয়ার কার্ড, ভিজুয়ালাইজেশন</b> — অনুশীলনের আলাদা আলাদা মোড, প্রতিটার বিস্তারিত এই গাইডেই আছে।</li>'+
+'<li><b>Reminisce</b> — আজকের পড়ার লগ; <b>Day to day progress</b> — গত ৭ দিন।</li>'+
+'<li><b>সাম্প্রতিক সার্কুলার ও পরীক্ষা</b> — সরকারি সার্কুলার/ব্যাংক পরীক্ষার খবর।</li>'+
+'<li><b>থিম, ভাষা ও ফন্ট</b> — সাজসজ্জা; <b>Help &amp; Support</b> — এই গাইড; <b>Account / Sync</b> — লগইন, ইউজার প্যানেল, সিঙ্ক।</li></ul>'+
+'<p><b>গাইডে খুঁজুন:</b> গাইডের উপরে <b>গাইডে খুঁজুন…</b> ঘরে শব্দ লিখলেই (যেমন “ভিডিও”, “সার্কুলার”, “ভিজুয়ালাইজেশন”) সেই section চলে আসবে। <b>সব খুলুন</b> চাপলে সব section একসাথে খোলে।</p>',
+en:'<h3>🏠 Home &amp; sidebar — what is where</h3>'+
+'<p>New here? Start with this map. The slim icon rail and the full sidebar (<b>সব অপশন</b> ☰) go to the same places. The <b>T</b> at the top closes/opens the sidebar.</p><ul>'+
+'<li><b>Home / Dashboard</b> — back to the main questions page.</li>'+
+'<li><b>Search, filter &amp; progress</b> — keyword/#tag search, filter reset, clear time, guide button.</li>'+
+'<li><b>MCQ Practice</b> — MCQ mode; <b>Wrong Tracking / Next Read</b> — re-read wrong MCQs (MCQ mode only).</li>'+
+'<li><b>Self Assessment</b> — timed exams and the daily exam.</li>'+
+'<li><b>Syllabus</b> — your own syllabus; <b>Syllabus Explorer</b> — study by the book’s contents.</li>'+
+'<li><b>Flashcards, Logic Puzzle, Skim through, Fill in the blanks, Compare cards, Visualization</b> — separate practice modes, each detailed in this guide.</li>'+
+'<li><b>Reminisce</b> — today’s study log; <b>Day to day progress</b> — last 7 days.</li>'+
+'<li><b>Recent circulars &amp; exams</b> — government circulars and bank exam news.</li>'+
+'<li><b>Theme, language &amp; font</b> — appearance; <b>Help &amp; Support</b> — this guide; <b>Account / Sync</b> — login, user panel, sync.</li></ul>'+
+'<p><b>Search the guide:</b> type a word in <b>Search the guide…</b> at the top (e.g. “video”, “circular”, “visualization”) to jump to that section. <b>Expand all</b> opens every section.</p>'});
+
+/* ---------- ৯. প্রশ্নের পার্ট: Previous / Custom / Website ---------- */
+window.addGuideFeature({id:'question-parts',
+bn:'<h3>🗂 প্রশ্নের পার্ট — Previous Year, Custom Made, Website</h3>'+
+'<p>উপরে <b>✍️ Written / 📝 MCQ</b> মোড বাছুন, তার নিচের চিপে পার্ট বাছুন। প্রতিটা চিপে প্রশ্নের সংখ্যাও দেখায়।</p><ul>'+
+'<li><b>Previous Year</b> — বিগত বছরের আসল পরীক্ষার প্রশ্ন। Written-এ এর ভেতরে আবার <b>Exam Wise</b> (পরীক্ষা অনুযায়ী, প্রশ্নের পাশে পরীক্ষার নামের ট্যাগ) ও <b>Chapter Wise</b> (অধ্যায় অনুযায়ী) আছে।</li>'+
+'<li><b>Custom Made</b> — বিশেষভাবে তৈরি অনুশীলনী প্রশ্ন।</li>'+
+'<li><b>Website</b> (MCQ-তে) — ওয়েবসাইট থেকে সংগ্রহ করা MCQ।</li>'+
+'<li>প্রতিটা পার্টের ফিল্টার, অগ্রগতি আর শেষ অবস্থা আলাদা মনে থাকে — পার্ট বদলালে আগের পার্টের পড়া হারায় না।</li>'+
+'<li>নিচে <b>আরও দেখুন / আরও MCQ</b> চেপে আরও প্রশ্ন আনুন। প্রশ্ন কম দেখালে ফিল্টার/সার্চ চালু আছে কিনা দেখুন, দরকারে <b>রিসেট</b> চাপুন।</li></ul>',
+en:'<h3>🗂 Question parts — Previous Year, Custom Made, Website</h3>'+
+'<p>Choose <b>✍️ Written / 📝 MCQ</b> at the top, then a part chip below; each chip shows its question count.</p><ul>'+
+'<li><b>Previous Year</b> — real past exam questions. In Written it splits into <b>Exam Wise</b> (by exam, with exam-name tags) and <b>Chapter Wise</b> (by chapter).</li>'+
+'<li><b>Custom Made</b> — specially prepared practice questions.</li>'+
+'<li><b>Website</b> (in MCQ) — MCQs collected from websites.</li>'+
+'<li>Each part keeps its own filters, progress and last position — switching parts never loses your reading.</li>'+
+'<li>Tap <b>আরও দেখুন / আরও MCQ</b> (show more) for more questions. If too few show, check filters/search or tap <b>Reset</b>.</li></ul>'});
+
+/* ---------- ১০. অ্যাকাউন্ট, লগইন, ব্যাকআপ ---------- */
+window.addGuideFeature({id:'account-login-backup',
+bn:'<h3>🔐 অ্যাকাউন্ট, লগইন ও ব্যাকআপ</h3><ol>'+
+'<li>প্রথমবার <b>নতুন অ্যাকাউন্ট খুলুন</b>: ইমেইল (Gmail) ও পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) দিন, তারপর ইমেইলে আসা লিংকে <b>ইমেইল যাচাই</b> করুন। যাচাই না হলে প্রশ্ন খুলবে না।</li>'+
+'<li>পরে <b>লগইন</b> করুন ইমেইল-পাসওয়ার্ড দিয়ে। পাসওয়ার্ড ভুলে গেলে <b>পাসওয়ার্ড ভুলে গেছেন?</b> চেপে রিসেট লিংক নিন। প্রথম লগইনে ইন্টারনেট লাগবে; পরে প্রশ্ন ডিভাইসে ক্যাশ থাকে।</li>'+
+'<li>লগইন থাকলে অগ্রগতি, স্টার, রিভিশন, সিলেবাস, ফ্ল্যাশকার্ড ইত্যাদি <b>Cloud Sync</b>-এ অন্য ডিভাইসেও যায় (বিস্তারিত Cloud Sync section-এ)। <b>Account / Sync</b>-এ <b>⟳ সিঙ্ক</b> চেপে এখনই পাঠাতে পারেন, <b>লগআউট</b> দিয়ে বেরোতে পারেন।</li>'+
+'<li><b>ব্যাকআপ:</b> গাইডের একদম উপরে <b>⬇ আমার ডেটার ব্যাকআপ</b> চাপলে আপনার ডেটার ফাইল নামবে; নতুন ডিভাইসে <b>⬆ ব্যাকআপ ফিরিয়ে আনুন</b> দিয়ে সেই ফাইল বেছে ফিরিয়ে আনুন।</li>'+
+'<li>প্রশ্ন পুরনো দেখালে বা আটকে গেলে <b>🧹 প্রশ্নের ক্যাশ মুছুন</b> চাপুন — পরেরবার তাজা প্রশ্ন নামবে (ইন্টারনেট লাগবে)। আপনার অগ্রগতি মুছবে না।</li></ol>',
+en:'<h3>🔐 Account, login &amp; backup</h3><ol>'+
+'<li>First time, <b>create an account</b> with email (Gmail) and a password (at least 8 characters), then <b>verify your email</b> from the link sent to you. Questions stay locked until verified.</li>'+
+'<li>Afterwards <b>log in</b> with email and password. Forgot it? Use <b>Forgot password?</b> for a reset link. First login needs internet; questions are then cached on the device.</li>'+
+'<li>While logged in, progress, stars, revision, syllabus, flashcards etc. sync to other devices via <b>Cloud Sync</b> (see its section). In <b>Account / Sync</b>, tap <b>⟳ Sync</b> to send now, or <b>Logout</b> to leave.</li>'+
+'<li><b>Backup:</b> at the very top of this guide, <b>⬇ আমার ডেটার ব্যাকআপ</b> downloads your data file; on a new device use <b>⬆ ব্যাকআপ ফিরিয়ে আনুন</b> and pick that file to restore.</li>'+
+'<li>If questions look stale or stuck, tap <b>🧹 প্রশ্নের ক্যাশ মুছুন</b> (clear question cache) — fresh questions download next time (internet needed). Your progress is not deleted.</li></ol>'});
+
+/* ---------- ১১. ডাউনলোডস, রিসাইকেল বিন, মাইগ্রেশন (বিস্তারিত) ---------- */
+window.addGuideFeature({id:'downloads-recycle-migration',
+bn:'<h3>📥 ডাউনলোডস, ♻️ রিসাইকেল বিন ও 📦 ডাটা মাইগ্রেশন</h3><ul>'+
+'<li><b>📥 ডাউনলোডস</b> — তৈরি করা সব PDF/ছবি রিপোর্ট এক জায়গায়। যেকোনোটা খুলে দেখুন, ফাইলে সেভ/শেয়ার করুন, বা একটি/সব মুছে ফেলুন। লগইন থাকলে রিপোর্ট ফাইল ক্লাউডেও যায় (সর্বোচ্চ ১০টি, প্রতিটি ৩ MB)।</li>'+
+'<li><b>♻️ রিসাইকেল বিন</b> — ভুলে Reminisce লগ বা পড়ার সময় মুছে ফেললে পরের দিন রাত ১১:৫৯ পর্যন্ত এখান থেকে ফিরিয়ে আনা যায়। তারপর স্থায়ীভাবে মুছে যায়, তাই দরকার হলে দ্রুত ফিরিয়ে আনুন।</li>'+
+'<li><b>📦 ডাটা মাইগ্রেশন</b> — অন্য ডিভাইসের পুরনো ডেটা (৭ দিনের বেশি পুরনো) এই ডিভাইসে আনতে। শর্ত: ওই ডিভাইসে অ্যাপ খোলা ও একই অ্যাকাউন্টে লগইন থাকতে হবে, দুটোতেই ইন্টারনেট লাগবে। নির্দেশনা মেনে <b>হ্যাঁ, মাইগ্রেট করুন</b> চাপুন।</li></ul>',
+en:'<h3>📥 Downloads, ♻️ Recycle Bin &amp; 📦 Data migration</h3><ul>'+
+'<li><b>📥 Downloads</b> — every generated PDF/image report in one place. Open, save/share, or delete one or all. While logged in, report files also sync to the cloud (max 10, 3 MB each).</li>'+
+'<li><b>♻️ Recycle Bin</b> — deleted Reminisce logs and reading times can be restored until 11:59 PM the next day, then they are gone for good — restore quickly if needed.</li>'+
+'<li><b>📦 Data migration</b> — bring older data (more than 7 days) from your other device. That device must have the app open and logged into the same account, with internet on both. Follow the prompts and confirm.</li></ul>'});
+
+/* ---------- ১২. Skim through (বিস্তারিত) ---------- */
+window.addGuideFeature({id:'skim-detail',
+bn:'<h3>⚡ Skim through — দ্রুত রিভিশন (বিস্তারিত)</h3>'+
+'<p>পরীক্ষার আগে পুরো অধ্যায় ঝটপট ঝালাই করার মোড।</p><ol>'+
+'<li>সাইডবারের <b>Skim through</b> খুলে অধ্যায় বাছুন।</li>'+
+'<li>লিখিত প্রশ্নে প্রথমে <b>মূল পয়েন্ট</b> দেখায় — নিজে মনে করার চেষ্টা করুন, তারপর <b>পুরো উত্তর</b> খুলে মিলিয়ে নিন। MCQ-তে সঠিক উত্তর ও ব্যাখ্যা দেখায়।</li>'+
+'<li>মনে থাকলে <b>বুঝেছি</b> টিক দিন — অগ্রগতি গোনা হবে, কোনটা বাকি তা বোঝা যাবে।</li>'+
+'<li>যেটা মনে নেই সেটা টিক না দিয়ে রেখে দিন, পরে আবার Skim করলে সেগুলোতেই মনোযোগ দিন।</li></ol>',
+en:'<h3>⚡ Skim through — fast revision (detail)</h3>'+
+'<p>Quickly refresh a whole chapter before an exam.</p><ol>'+
+'<li>Open <b>Skim through</b> in the sidebar and pick a chapter.</li>'+
+'<li>Written questions show <b>key points</b> first — try to recall, then open the <b>full answer</b> to check. MCQs show the correct answer and explanation.</li>'+
+'<li>Tick <b>বুঝেছি</b> (Got it) when you remember — progress is counted so you can see what remains.</li>'+
+'<li>Leave forgotten ones unticked and focus on those next time.</li></ol>'});
+
 })();

@@ -30,6 +30,10 @@
   }
   /* quota হিসাব (simulation/report-এর জন্য): users জন, প্রত্যেকে দিনে
      posts টা পাঠায়, opens বার ব্লগ খোলে, প্রতিবার page টা message পড়ে */
+  function filterNames(names, q) {
+    q = String(q || '').toLowerCase();
+    return (names || []).filter(function (n) { return n && n.toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+  }
   function quotaModel(users, posts, opens, page) {
     page = page || PAGE;
     var writes = users * posts;
@@ -40,7 +44,7 @@
 
   if (typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) {
-      module.exports = { bn: bn, esc: esc, cleanText: cleanText, timeText: timeText, leftText: leftText, quotaModel: quotaModel, PAGE: PAGE, MAXLEN: MAXLEN };
+      module.exports = { bn: bn, esc: esc, cleanText: cleanText, timeText: timeText, leftText: leftText, quotaModel: quotaModel, filterNames: filterNames, PAGE: PAGE, MAXLEN: MAXLEN };
     }
     return;
   }
@@ -271,34 +275,61 @@
     }).catch(function () { loadingOlder = false; err = 'আরো পুরনো লেখা আনা যায়নি।'; render(true); });
   }
 
-  var mSel = 0, mItems = [], seenIds = null;
+  var mSel = 0, mItems = [], seenIds = null, dirNames = null, dirLoading = false;
+  /* @mention সাজেশনের উৎস: সাম্প্রতিক লেখক + cache করা profile +
+     নিজের নাম + (প্রথম @-এ একবার) publicProfiles থেকে সর্বোচ্চ
+     ৩০ জন user — session-এ cache, তাই বারবার read খরচ হয় না।
+     আগে শুধু সাম্প্রতিক লেখক ছিল বলে ব্লগ খালি/নিজের লেখা
+     থাকলেই সাজেশন আসত না। */
   function mentionNames() {
-    var seen = {}, out = [], me = myName();
-    msgs.concat(older).forEach(function (m) {
-      var n = displayName(m);
-      if (n && n !== me && !seen[n]) { seen[n] = 1; out.push(n); }
-    });
-    return out.slice(0, 40);
+    var seen = {}, out = [];
+    function add(n) {
+      n = String(n || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      if (n && n !== 'পরীক্ষার্থী' && !seen[n]) { seen[n] = 1; out.push(n); }
+    }
+    msgs.concat(older).forEach(function (m) { add(displayName(m)); });
+    Object.keys(profiles).forEach(function (u) { add(profiles[u] && profiles[u].name); });
+    (dirNames || []).forEach(add);
+    add(myName());
+    return out.slice(0, 60);
+  }
+  function ensureDirectory() {
+    var C = cloud();
+    if (!C || dirNames || dirLoading) return;
+    dirLoading = true;
+    var F = C.M.fs;
+    F.getDocs(F.query(F.collection(C.fdb, 'publicProfiles'), F.limit(30))).then(function (snap) {
+      dirNames = [];
+      snap.forEach(function (d) {
+        var x = d.data() || {};
+        var n = String(x.name || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+        if (n.length >= 2) dirNames.push(n);
+        if (!profiles[d.id]) profiles[d.id] = { name: n, photo: x.photo || '', lastActive: x.lastActive || 0, badges: x.badges };
+      });
+      dirLoading = false;
+      if (ov) showMention();
+    }).catch(function () { dirLoading = false; dirNames = []; if (ov) showMention(); });
   }
   function mentionQuery(ta) {
     var upto = ta.value.slice(0, ta.selectionStart);
-    var m = upto.match(/@([^@\s]{0,30})$/);
-    return m ? { q: m[1], start: upto.length - m[0].length } : null;
+    var m = upto.match(/(?:^|\s)@([\p{L}\p{M}\p{N}._-]*(?: [\p{L}\p{M}\p{N}._-]+)*)$/u);
+    return m ? { q: m[1], start: upto.length - m[1].length - 1 } : null;
   }
   function hideMention() { var d = ov && ov.querySelector('.mdd'); if (d) d.remove(); mItems = []; }
   function showMention() {
+    if (!ov) return;
     var ta = ov.querySelector('#blogText'); var mq = mentionQuery(ta);
     hideMention();
     if (!mq) return;
-    var q = mq.q.toLowerCase();
-    mItems = mentionNames().filter(function (n) { return n.toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
-    if (!mItems.length) return;
+    ensureDirectory();
+    mItems = filterNames(mentionNames(), mq.q);
     mSel = 0;
+    var me = myName();
     var d = document.createElement('div'); d.className = 'mdd';
-    d.innerHTML = mItems.map(function (n, i) {
-      return '<button type="button" data-mi="' + i + '" class="' + (i === 0 ? 'on' : '') + '">@' + esc(n) + '</button>';
-    }).join('');
-    d.addEventListener('mousedown', function (e) {
+    d.innerHTML = mItems.length ? mItems.map(function (n, i) {
+      return '<button type="button" data-mi="' + i + '" class="' + (i === 0 ? 'on' : '') + '">@' + esc(n) + (n === me ? ' <span style="color:var(--mut)">(আপনি)</span>' : '') + '</button>';
+    }).join('') : '<button type="button" disabled style="color:var(--mut)">' + (dirLoading ? 'নাম খোঁজা হচ্ছে…' : 'কোনো user পাওয়া যায়নি') + '</button>';
+    d.addEventListener('pointerdown', function (e) {
       var b = e.target.closest('[data-mi]'); if (!b) return;
       e.preventDefault(); pickMention(+b.getAttribute('data-mi'));
     });

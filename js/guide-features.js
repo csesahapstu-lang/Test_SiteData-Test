@@ -231,7 +231,7 @@ bn:'<h3>✍️ ব্লগ — সবার আলোচনা (নতুন)</
 '<p>সাইডবারের <b>ব্লগ</b> হলো সব ইউজারের আলোচনার জায়গা — পড়া, পরীক্ষা বা যেকোনো বিষয়ে লিখতে পারবেন।</p><ol>'+
 '<li>সাইডবারের <b>ব্লগ</b> খুলুন। সর্বশেষ ৩০টা লেখা দেখা যাবে, আরো পুরনো দেখতে নিচের <b>আরো পুরনো দেখুন</b> চাপুন।</li>'+
 '<li>নিচের বাক্সে লিখে <b>পাঠান</b> চাপুন। <b>শুধু লেখা</b> পাঠানো যায় — ছবি, ফাইল বা ভিডিও নয়। একবারে সর্বোচ্চ <b>৫০০ অক্ষর</b>।</li>'+
-'<li>কাউকে ডাকতে লেখার মধ্যে <b>@</b> লিখুন — সাম্প্রতিক লেখকদের নামের তালিকা আসবে, নাম বেছে নিলেই <b>@নাম</b> বসে যাবে। যাকে mention করবেন, ব্লগ/সাইট খোলা থাকলে তিনি ভাসমান notification পাবেন।</li>'+
+'<li>কাউকে ডাকতে লেখার মধ্যে <b>@</b> লিখুন — সব user-এর নামের সাজেশন আসবে (নাম লিখতে থাকলে তালিকা ছোট হবে), নাম বেছে নিলেই <b>@নাম</b> বসে যাবে। যাকে mention করবেন, ব্লগ/সাইট খোলা থাকলে তিনি ভাসমান notification পাবেন।</li>'+
 '<li>প্রতিটা লেখা <b>২৪ ঘণ্টা</b> পর নিজে থেকে মুছে যায়। লেখার পাশে কতক্ষণ থাকবে তা দেখা যায়, তাই দরকারি কিছু থাকলে নিজের কাছে রেখে দিন।</li>'+
 '<li>নাম set করা না থাকলে আপনার <b>Gmail মিলিয়ে একটা নাম automatic</b> বসে যাবে, যাতে ব্লগে নাম দেখায় আর mention করা যায় — পরে <b>Account / Sync</b> প্যানেল থেকে যেকোনো সময় বদলাতে পারবেন। পুরনো নামহীন লেখায় <b>Anonymous</b> নাম দেখাবে।</li>'+
 '<li>অন্যরা শুধু আপনার <b>নাম ও ছবি</b> দেখবেন, Gmail নয়। নামের পাশে সবুজ ডট থাকলে তিনি এখনই অ্যাক্টিভ।</li>'+
@@ -241,7 +241,7 @@ en:'<h3>✍️ Blog — community discussion (new)</h3>'+
 '<p>The sidebar <b>ব্লগ</b> (Blog) is where all users discuss study, exams and anything else.</p><ol>'+
 '<li>Open <b>ব্লগ</b> in the sidebar. The latest 30 posts show first; tap <b>আরো পুরনো দেখুন</b> (Show older) for more.</li>'+
 '<li>Type in the box below and tap <b>পাঠান</b> (Send). <b>Text only</b> — no photos, files or videos. Maximum <b>500 characters</b> per post.</li>'+
-'<li>Type <b>@</b> to mention someone — pick from the recent authors list and <b>@name</b> is inserted. They get a floating notification while the blog/site is open.</li>'+
+'<li>Type <b>@</b> to mention someone — pick from the username suggestions (keep typing to narrow the list) and <b>@name</b> is inserted. They get a floating notification while the blog/site is open.</li>'+
 '<li>Every post is deleted automatically after <b>24 hours</b>. Each post shows how long it will stay, so keep your own copy of anything important.</li>'+
 '<li>If you never set a name, one is <b>created automatically from your Gmail</b> so your blog posts show a name and you can be mentioned — change it any time in <b>Account / Sync</b>. Old nameless posts show as <b>Anonymous</b>.</li>'+
 '<li>Others see only your <b>name and photo</b>, never your Gmail. A green dot beside a name means that user is active now.</li>'+

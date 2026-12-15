@@ -164,6 +164,7 @@ en:'<h3>🏠 Home &amp; sidebar — what is where</h3>'+
 '<li><b>Reminisce</b> — today’s study log; <b>Day to day progress</b> — last 7 days.</li>'+
 '<li><b>Recent circulars &amp; exams</b> — government circulars and bank exam news.</li>'+
 '<li><b>Theme, language &amp; font</b> — appearance; <b>Help &amp; Support</b> — this guide; <b>Account / Sync</b> — login, user panel, sync.</li></ul>'+
+'<p>সাইডবারের প্রতিটা আইকন এখন <b>রঙিন টাইল</b> আকারে — প্রতিটা মডিউলের নিজের রঙ, যাতে চোখে সহজে ধরা পড়ে; যেটা খোলা আছে সেটা গাঢ় রঙে জ্বলবে।</p>'+
 '<p><b>Search the guide:</b> type a word in <b>Search the guide…</b> at the top (e.g. “video”, “circular”, “visualization”) to jump to that section. <b>Expand all</b> opens every section.</p>'});
 
 /* ---------- ৯. প্রশ্নের পার্ট: Previous / Custom / Website ---------- */
@@ -308,7 +309,7 @@ en:'<h3>✨ The Guide icon glows when a new feature arrives (new)</h3><ol>' +
 
 /* নতুন গাইড এন্ট্রির version — নতুন ফিচার যোগ হলেই version বাড়াতে হবে,
    তাহলেই গাইড আইকন আবার জ্বলজ্বল করবে। */
-window.GUIDE_LATEST={version:'2026.12.16e',
+window.GUIDE_LATEST={version:'2026.12.16f',
  ids:['mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
  titles:['মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){

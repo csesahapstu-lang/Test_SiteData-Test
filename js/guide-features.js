@@ -548,9 +548,25 @@ en:'<h3>🎓 Chapter Certificate — finish a chapter, earn it with your name (n
 '<li>The name comes from your Account panel profile.</li></ol>'});
 
 
-window.GUIDE_LATEST={version:'2026.12.16ab',
+
+/* ---------- ভাইভা পোর্টাল ---------- */
+window.addGuideFeature({id:'viva-portal-guide',
+bn:'<h3>🎤 ভাইভা পোর্টাল — বাংলা voice উত্তরে মূল্যায়ন (নতুন)</h3><ol>' +
+'<li>যেখানে: <b>🎯 Self Assessment</b> খুললেই উপরে <b>🎤 ভাইভা পোর্টাল</b> কার্ড। এক session-এ <b>১০টা written প্রশ্ন</b>।</li>' +
+'<li>প্রতিটা প্রশ্নে <b>🎙 রেকর্ড</b> চেপে বাংলায় voice-এ উত্তর বলুন (সর্বোচ্চ ২ মিনিট), অথবা লিখে উত্তর দিন। Mic permission চাইলে দিন; app-এ mic না চললে লিখে দেওয়া যাবে।</li>' +
+'<li><b>প্রতি ৩ মিনিটে একটা</b> করে প্রশ্নে attend করা যাবে — পরের প্রশ্নের countdown দেখাবে। কারণ Gemini-এর ফ্রি সীমা দিনে ৫০০ request, সবাই যাতে সুযোগ পায়। একজনের দিনে সর্বোচ্চ ৫০টা মূল্যায়ন।</li>' +
+'<li>মূল্যায়নে পাবেন <b>১০-এ নম্বর</b>, কোন point ঠিক বলেছেন, কোনটা বাদ গেছে, আর বাংলায় মন্তব্য।</li>' +
+'<li>⚠️ <b>Gemini সংযোগ বাকি</b> লেখা থাকলে এখন demo মূল্যায়ন চলছে (আসল AI না)। Admin Worker বসিয়ে URL দিলেই আসল Gemini মূল্যায়ন চালু হবে। API key কখনো app-এ বসে না।</li></ol>',
+en:'<h3>🎤 Viva Portal — Bengali voice answers, evaluated (new)</h3><ol>' +
+'<li>Where: open <b>🎯 Self Assessment</b>; the <b>🎤 Viva Portal</b> card is at the top. One session has <b>10 written questions</b>.</li>' +
+'<li>For each question, tap <b>🎙 Record</b> and answer in Bengali by voice (max 2 minutes), or type your answer. Allow mic permission when asked; if the mic does not work in the app, typing always works.</li>' +
+'<li>You can attend <b>one question every 3 minutes</b> — a countdown shows when the next opens. This keeps everyone within Gemini\'s free 500 requests/day. Max 50 evaluations per person per day.</li>' +
+'<li>Evaluation gives a <b>score out of 10</b>, points you got right, points you missed, and feedback in Bengali.</li>' +
+'<li>⚠️ If it says <b>Gemini not connected yet</b>, a labelled demo evaluation runs instead (not real AI). Real Gemini evaluation starts once the admin connects the Worker URL. The API key never lives in the app.</li></ol>'});
+
+window.GUIDE_LATEST={version:'2026.12.16ae',
  ids:['target-lock-guide','readiness-meter-guide','bedtime-revision-guide','speed-run-guide','certificate-guide','daily-puzzle-guide','one-minute-read-guide','revenge-test-guide','daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
- titles:['টার্গেট লক','Target Lock','প্রস্তুতির মিটার','Readiness Meter','ঘুমানোর আগের রিভিশন','Bedtime Revision','স্পিড রান','Speed Run','অধ্যায় সার্টিফিকেট','Chapter Certificate','দিনের পাজল','Daily Puzzle','এক মিনিটের পড়া','One-minute Read','প্রতিশোধ পরীক্ষা','Revenge Test','আজকের মিশন',"Today's Missions",'সিলেবাস যাত্রা','Syllabus Journey','২৫ মিনিট ফোকাস','25-minute Focus','পড়ার সঙ্গী','Study Buddy','নিজের রেকর্ড ভাঙো','Beat Your Record','রহস্য বাক্স','Mystery Box','ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
+ titles:['ভাইভা পোর্টাল','Viva Portal','টার্গেট লক','Target Lock','প্রস্তুতির মিটার','Readiness Meter','ঘুমানোর আগের রিভিশন','Bedtime Revision','স্পিড রান','Speed Run','অধ্যায় সার্টিফিকেট','Chapter Certificate','দিনের পাজল','Daily Puzzle','এক মিনিটের পড়া','One-minute Read','প্রতিশোধ পরীক্ষা','Revenge Test','আজকের মিশন',"Today's Missions",'সিলেবাস যাত্রা','Syllabus Journey','২৫ মিনিট ফোকাস','25-minute Focus','পড়ার সঙ্গী','Study Buddy','নিজের রেকর্ড ভাঙো','Beat Your Record','রহস্য বাক্স','Mystery Box','ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){
  var KEY='turingGuideSeen_v1',L=window.GUIDE_LATEST,unseen=false;
  try{unseen=localStorage.getItem(KEY)!==L.version}catch(e){unseen=true}

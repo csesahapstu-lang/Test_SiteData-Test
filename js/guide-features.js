@@ -474,9 +474,36 @@ en:'<h3>🎁 Mystery Box — the weekly reward (new)</h3><ol>' +
 '<li>Track progress via <b>🎁 Mystery Box</b> on the <b>Study Plan</b> or <b>Account panel</b> card; when unlocked, tap <b>Open the box</b>.</li>' +
 '<li>Inside may be <b>+50 bonus points</b>, a <b>special hard question</b> with its answer, or the <b>🏅 Warrior of the Week</b> title. Once per week.</li></ol>'});
 
-window.GUIDE_LATEST={version:'2026.12.16z',
- ids:['daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
- titles:['আজকের মিশন',"Today's Missions",'সিলেবাস যাত্রা','Syllabus Journey','২৫ মিনিট ফোকাস','25-minute Focus','পড়ার সঙ্গী','Study Buddy','নিজের রেকর্ড ভাঙো','Beat Your Record','রহস্য বাক্স','Mystery Box','ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
+window.addGuideFeature({id:'daily-puzzle-guide',
+bn:'<h3>🧩 দিনের পাজল — সবার একই পাজল, প্রতিদিন নতুন (নতুন)</h3><ol>' +
+'<li>হোমপেজে <b>🧩 দিনের পাজল</b> কার্ডে <b>খেলুন</b> চাপুন। সেদিন সবার জন্য একই পাজল — সংখ্যার ধারা, বাইনারি, CPU scheduling বা page fault থেকে একটা।</li>' +
+'<li>সঠিক উত্তর হলে <b>+১৫ point</b> আর ব্যাখ্যা দেখা যাবে। দিনে একবারই খেলা যাবে, পরের দিন নতুন পাজল।</li></ol>',
+en:'<h3>🧩 Daily Puzzle — same puzzle for everyone, new every day (new)</h3><ol>' +
+'<li>Tap <b>Play</b> on the <b>🧩 Daily Puzzle</b> card on the home page. Everyone gets the same puzzle that day — a number sequence, binary, CPU scheduling or page-fault question.</li>' +
+'<li>A correct answer earns <b>+15 points</b> with an explanation. Once per day; a new puzzle tomorrow.</li></ol>'});
+
+window.addGuideFeature({id:'one-minute-read-guide',
+bn:'<h3>📚 এক মিনিটের পড়া — ব্যস্ত দিনে streak বাঁচান (নতুন)</h3><ol>' +
+'<li>হোমপেজে <b>📚 এক মিনিটের পড়া</b> কার্ডে <b>পড়ুন</b> চাপলেই সেদিনের একটা Written প্রশ্ন-উত্তর আসবে।</li>' +
+'<li>পুরো <b>১ মিনিট</b> পড়লেই +৫ point আর আজকের <b>🔥 streak বেঁচে যাবে</b> — যেদিন পড়ার সময় নেই, সেদিনের জন্য।</li></ol>',
+en:'<h3>📚 One-minute Read — save your streak on a busy day (new)</h3><ol>' +
+'<li>Tap <b>Read</b> on the <b>📚 One-minute Read</b> home card for that day\'s Written question and answer.</li>' +
+'<li>Read for the full <b>1 minute</b> to earn +5 points and save today\'s <b>🔥 streak</b> — made for days with no study time.</li></ol>'});
+
+window.addGuideFeature({id:'revenge-test-guide',
+bn:'<h3>🔁 প্রতিশোধ পরীক্ষা — সবচেয়ে বেশি ভুল করা প্রশ্নের সাপ্তাহিক পরীক্ষা (নতুন)</h3><ol>' +
+'<li>MCQ অংশে ভুলের খাতার নিচে <b>🔁 প্রতিশোধ পরীক্ষা</b> কার্ডে <b>শুরু করুন</b> চাপুন।</li>' +
+'<li>ভুলের খাতা আর Next Read থেকে <b>সবচেয়ে বেশি আটকে থাকা ১০টা প্রশ্ন</b> আসবে। প্রতিটা সঠিক উত্তরে +৫ point।</li>' +
+'<li>সব সঠিক হলে 🎉 পুরো প্রতিশোধ — প্রশ্নগুলো এখন আপনার। বাকিগুলো খাতায় থেকে আবার সুযোগ পাবে।</li></ol>',
+en:'<h3>🔁 Revenge Test — weekly test of your most-missed questions (new)</h3><ol>' +
+'<li>Tap <b>Start</b> on the <b>🔁 Revenge Test</b> card below the Mistake Book in the MCQ section.</li>' +
+'<li>Your <b>10 most-stuck questions</b> from the Mistake Book and Next Read appear. Each correct answer earns +5 points.</li>' +
+'<li>All correct means 🎉 full revenge — those questions are yours now. The rest stay in the book for another round.</li></ol>'});
+
+
+window.GUIDE_LATEST={version:'2026.12.16aa',
+ ids:['daily-puzzle-guide','one-minute-read-guide','revenge-test-guide','daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
+ titles:['দিনের পাজল','Daily Puzzle','এক মিনিটের পড়া','One-minute Read','প্রতিশোধ পরীক্ষা','Revenge Test','আজকের মিশন',"Today's Missions",'সিলেবাস যাত্রা','Syllabus Journey','২৫ মিনিট ফোকাস','25-minute Focus','পড়ার সঙ্গী','Study Buddy','নিজের রেকর্ড ভাঙো','Beat Your Record','রহস্য বাক্স','Mystery Box','ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){
  var KEY='turingGuideSeen_v1',L=window.GUIDE_LATEST,unseen=false;
  try{unseen=localStorage.getItem(KEY)!==L.version}catch(e){unseen=true}

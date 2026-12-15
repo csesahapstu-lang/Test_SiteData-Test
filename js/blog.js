@@ -180,16 +180,27 @@
 
   /* মেয়াদ শেষ message সুযোগমতো মোছা: একবারে সর্বোচ্চ ২০টা,
      যাতে delete quota-তে চাপ না পড়ে। */
+  /* মেয়াদ (২৪ ঘণ্টা) শেষ লেখা Firestore থেকে সত্যিই মুছে ফেলা হয়:
+     ব্লগ খুললেই batch ধরে (একবারে ২০টা, সর্বোচ্চ ৫ batch = ১০০টা)
+     delete চলে, যাতে delete quota-তে চাপ না পড়ে। Free plan-এ
+     server-side TTL নেই, তাই শারীরিক delete হয় পরেরবার ব্লগ
+     খোলার সময় — তবে ২৪ ঘণ্টা পেরোলেই লেখা আর কেউ দেখতে পায় না। */
   function cleanup() {
     var C = cloud(); if (!C || cleaned) return; cleaned = true;
-    var F = C.M.fs;
-    var q = F.query(F.collection(C.fdb, 'blogMessages'),
-      F.where('expireAt', '<=', F.Timestamp.fromMillis(Date.now())), F.limit(20));
-    F.getDocs(q).then(function (snap) {
-      var jobs = [];
-      snap.forEach(function (d) { jobs.push(F.deleteDoc(d.ref).catch(function () {})); });
-      return Promise.all(jobs);
-    }).catch(function () {});
+    var F = C.M.fs, batches = 0;
+    function step() {
+      var q = F.query(F.collection(C.fdb, 'blogMessages'),
+        F.where('expireAt', '<=', F.Timestamp.fromMillis(Date.now())), F.limit(20));
+      F.getDocs(q).then(function (snap) {
+        var jobs = [];
+        snap.forEach(function (d) { jobs.push(F.deleteDoc(d.ref).catch(function () {})); });
+        return Promise.all(jobs).then(function () {
+          batches++;
+          if (jobs.length >= 20 && batches < 5) step();
+        });
+      }).catch(function () {});
+    }
+    step();
   }
 
   function listen() {

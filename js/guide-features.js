@@ -358,9 +358,63 @@ en:'<h3>📢 Circular-to-Plan — countdown plan to your exam (new)</h3><ol>' +
 '<li>Within <b>30 days</b> you get daily targets; further away, <b>weekly milestones + daily targets in the final 7 days</b> (mock tests and revision at the end). Weak topics from the Weakness Radar appear more often.</li>' +
 '<li>The targets are normal study-plan targets — <b>editing, done marking, reminders and ❌ failed marking</b> all work as before, with a countdown and the official notice link on top. Always verify the date on the official notice.</li></ol>'});
 
-window.GUIDE_LATEST={version:'2026.12.16w',
- ids:['circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
- titles:['সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
+
+/* ---------- ইন্টার‌্যাক্টিভ হাব: ভুলের খাতা / লিগ / ভাগ্য / রুম / স্ট্রিক ---------- */
+window.addGuideFeature({id:'mistake-book-guide',
+bn:'<h3>🧠 ভুলের খাতা — ভুল প্রশ্ন ১, ৩, ৭ দিন পর ফিরে আসবে (নতুন)</h3><ol>' +
+'<li>সাইডবারে <b>🎮 ইন্টার‌্যাক্টিভ</b> খুলুন, প্রথম tab-ই <b>🧠 ভুলের খাতা</b>। MCQ-তে ভুল করা প্রশ্ন নিজে থেকেই এখানে জমে (Next Read-এর ভুলও প্রথমবার তুলে নেওয়া হয়)।</li>' +
+'<li>ভুলের <b>১ দিন পর</b> প্রশ্নটা আবার due হবে। সঠিক করলে <b>৩ দিন পর</b>, আবার সঠিক করলে <b>৭ দিন পর</b> — তিনবারই সঠিক হলে খাতা থেকে মুছে যাবে 🎓, মানে শেখা শেষ।</li>' +
+'<li>কোনো ধাপে আবার ভুল হলে প্রশ্নটা <b>প্রথম ধাপে</b> ফিরে যাবে, পরের দিন আবার আসবে।</li>' +
+'<li><b>▶ আজকের রিভিশন শুরু</b> চাপলেই আজ due প্রশ্নগুলো MCQ-তে খুলবে। খাতা ফোনে থাকে আর বিদ্যমান sync-এ অন্য ডিভাইসেও যায় — বাড়তি cloud খরচ নেই।</li></ol>',
+en:'<h3>🧠 Mistake Book — wrong questions return after 1, 3, 7 days (new)</h3><ol>' +
+'<li>Open <b>🎮 ইন্টার‌্যাক্টিভ</b> (Interactive) in the sidebar; the first tab is <b>🧠 Mistake Book</b>. MCQs you answer wrongly land here automatically (existing Next Read wrong answers are picked up the first time).</li>' +
+'<li>A wrong question is due again after <b>1 day</b>. Correct then, it returns after <b>3 days</b>, then <b>7 days</b> — correct all three times and it leaves the book 🎓, learned for good.</li>' +
+'<li>Answer wrongly at any stage and it goes back to <b>stage one</b>, due the next day.</li>' +
+'<li>Tap <b>▶ Start today\'s revision</b> to open today\'s due questions in MCQ. The book lives on the phone and travels via the existing sync — no extra cloud cost.</li></ol>'});
+
+window.addGuideFeature({id:'weekly-league-guide',
+bn:'<h3>🏆 সাপ্তাহিক লিগ — শেষ ৭ দিনের ranking (নতুন)</h3><ol>' +
+'<li><b>🎮 ইন্টার‌্যাক্টিভ</b> → <b>🏆 সাপ্তাহিক লিগ</b> tab-এ শেষ ৭ দিনের <b>দৈনিক পরীক্ষার</b> মোট নম্বর অনুযায়ী সবার ranking দেখাবে, প্রথম তিনজনের 🥇🥈🥉।</li>' +
+'<li>নিজের সারিটা আলাদা রঙে চিহ্নিত থাকবে। নামের পাশে ছবি, টপিক ব্যাজ আর 🔥 streak-ও দেখাবে — <b>Gmail কখনো নয়</b>।</li>' +
+'<li>উপরে উঠতে প্রতিদিন <b>দৈনিক পরীক্ষা</b> দিন। Ranking ১০ মিনিট cache থাকে, তাই নম্বর বসতে একটু দেরি হতে পারে।</li></ol>',
+en:'<h3>🏆 Weekly League — last 7 days ranking (new)</h3><ol>' +
+'<li>In <b>🎮 Interactive</b> → <b>🏆 Weekly League</b>, everyone is ranked by total <b>Daily Exam</b> score over the last 7 days, with 🥇🥈🥉 for the top three.</li>' +
+'<li>Your own row is highlighted. Photo, topic badges and 🔥 streak show beside the name — <b>never Gmail</b>.</li>' +
+'<li>Play the <b>Daily Exam</b> every day to climb. The ranking is cached for 10 minutes, so a new score may take a little while to appear.</li></ol>'});
+
+window.addGuideFeature({id:'lucky-test-guide',
+bn:'<h3>🎲 ভাগ্য পরীক্ষা — প্রতিদিন একটা surprise প্রশ্ন (নতুন)</h3><ol>' +
+'<li><b>🎮 ইন্টার‌্যাক্টিভ</b> → <b>🎲 ভাগ্য পরীক্ষা</b> tab-এ প্রতিদিন একটা surprise MCQ থাকবে — <b>সবার জন্য একই প্রশ্ন</b>, তারিখ থেকে বাছাই করা।</li>' +
+'<li>সঠিক হলে <b>+১০ bonus point</b>, ভুল হলে প্রশ্নটা <b>ভুলের খাতায়</b> যাবে যাতে পরে শেখা হয়। দিনে <b>একবারই</b> চেষ্টা করা যাবে।</li>' +
+'<li>মোট bonus point tab-এর উপরেই দেখাবে, অন্য ডিভাইসেও sync হয়ে যাবে।</li></ol>',
+en:'<h3>🎲 Lucky Test — one surprise question a day (new)</h3><ol>' +
+'<li>In <b>🎮 Interactive</b> → <b>🎲 Lucky Test</b> there is one surprise MCQ every day — <b>the same question for everyone</b>, picked from the date.</li>' +
+'<li>Correct earns <b>+10 bonus points</b>; wrong sends the question to your <b>Mistake Book</b> so you learn it later. <b>One attempt</b> per day.</li>' +
+'<li>Your total bonus points show at the top of the tab and sync to your other devices.</li></ol>'});
+
+window.addGuideFeature({id:'study-room-guide',
+bn:'<h3>👥 পড়ার রুম — topic ধরে একসঙ্গে পড়ুন (নতুন)</h3><ol>' +
+'<li><b>🎮 ইন্টার‌্যাক্টিভ</b> → <b>👥 পড়ার রুম</b> tab-এ topic বেছে <b>রুমে ঢুকুন</b> চাপুন।</li>' +
+'<li>কোন রুমে কারা পড়ছে দেখা যাবে — নাম, ছবি, <b>সবুজ dot</b> (active), টপিক ব্যাজ, 🔥 streak আর <b>আজ কয়টা উত্তর</b> দিয়েছে। Gmail কখনো দেখায় না।</li>' +
+'<li><b>রুম ছাড়ুন</b> চাপলে বা app বন্ধ করলে কিছুক্ষণের মধ্যে নাম সরে যাবে। রুমের তালিকা শুধু এই tab খোলা থাকলেই update হয়, quota বাঁচাতে।</li></ol>',
+en:'<h3>👥 Study Room — study together by topic (new)</h3><ol>' +
+'<li>In <b>🎮 Interactive</b> → <b>👥 Study Room</b>, pick a topic and tap <b>Join room</b>.</li>' +
+'<li>See who is studying in each room — name, photo, <b>green dot</b> (active), topic badges, 🔥 streak and <b>how many answered today</b>. Gmail is never shown.</li>' +
+'<li>Tap <b>Leave room</b>, or close the app, and your name disappears shortly after. The room list only updates while this tab is open, to save quota.</li></ol>'});
+
+window.addGuideFeature({id:'streak-guide',
+bn:'<h3>🔥 স্ট্রিক — টানা পড়ার দিনের আগুন (নতুন)</h3><ol>' +
+'<li>প্রতিদিন অন্তত <b>একটা MCQ উত্তর</b> দিলেই সেই দিনটা streak-এ যোগ হবে। <b>একদিন বাদ গেলেই</b> আগুন নিভে streak শূন্য থেকে শুরু হবে।</li>' +
+'<li><b>🎮 ইন্টার‌্যাক্টিভ</b> → <b>🔥 স্ট্রিক</b> tab-এ টানা দিন, সেরা streak আর শেষ ৭ দিনের ছবি দেখা যাবে। আজ পড়া না হলে সতর্কবার্তাও আসবে।</li>' +
+'<li>Streak <b>নামের পাশে</b> Account panel, ব্লগ, সাপ্তাহিক লিগ আর পড়ার রুমে দেখায় — অন্যরাও বুঝবে আপনি নিয়মিত পড়ছেন।</li></ol>',
+en:'<h3>🔥 Streak — the flame of consecutive study days (new)</h3><ol>' +
+'<li>Answer at least <b>one MCQ every day</b> and the day joins your streak. <b>Miss one day</b> and the flame goes out — the streak restarts from zero.</li>' +
+'<li>In <b>🎮 Interactive</b> → <b>🔥 Streak</b> you see your current run, best streak and the last 7 days, with a warning if you have not studied today.</li>' +
+'<li>Your streak shows <b>beside your name</b> in the Account panel, Blog, Weekly League and Study Room — others can see you study regularly.</li></ol>'});
+
+window.GUIDE_LATEST={version:'2026.12.16x',
+ ids:['mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
+ titles:['ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){
  var KEY='turingGuideSeen_v1',L=window.GUIDE_LATEST,unseen=false;
  try{unseen=localStorage.getItem(KEY)!==L.version}catch(e){unseen=true}

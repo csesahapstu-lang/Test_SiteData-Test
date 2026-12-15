@@ -197,6 +197,7 @@ function jstPctPaint(){
  if(lab)lab.textContent=(jstEn()?'Loading questions… ':'প্রশ্ন লোড হচ্ছে… ')+bn(p)+'%';
  if(fill)fill.style.width=p+'%';
  if(bar)bar.setAttribute('aria-valuenow',String(p));
+ try{if(window.__tsp)window.__tsp.data(p)}catch(e){}
 }
 function jstTick(){
  if(JST_TICK)return;
@@ -257,7 +258,7 @@ function jstRender(){
 })();
 function jstDone(){
  Object.keys(JST.files).forEach(function(n){if(JST.files[n].st==='loading')JST.files[n]={st:'fail',info:'net'}});
- JST.phase='done';jstRender();
+ JST.phase='done';try{if(window.__tsp)window.__tsp.data(100)}catch(e){}jstRender();
  var el=document.getElementById('jsonStatus');
  if(el&&el.classList.contains('ok')){
   var tries=0;(function w(){

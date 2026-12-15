@@ -7,9 +7,12 @@
      বাড়তি Firestore read নেই।
    - স্তর: Starter ২৫ · Pro ১০০ · Premium ২৫০ (কমপক্ষে ৩০ MCQ সঠিক)
      · Master ৫০০ (কমপক্ষে ৮০ MCQ সঠিক ও নির্ভুলতা ৬০%+)।
-   - সেরা ৩ ব্যাজ publicProfiles/{uid}.badges-এ প্রকাশ হয় (শুধু
-     বদলালে একবার write), যাতে অন্য user-রা নামের পাশে দেখতে পায়
-     কে কতটা পড়েছে। Gmail কখনো প্রকাশ হয় না।
+   - সেরা ৩ ব্যাজ publicProfiles/{uid}.badges-এ প্রকাশ হয় (ছোট
+     data, শুধু বদলালে একবার write), যাতে অন্য user-রা নামের পাশে
+     দেখতে পায় কে কতটা পড়েছে। Gmail কখনো প্রকাশ হয় না।
+   - ব্যাজের মেয়াদ ৩০ দিন (SUBRATA, 2026-12-16): প্রতিটা ব্যাজে
+     exp (মেয়াদ শেষের সময়) থাকে; ওই টপিকে পড়া/MCQ চালিয়ে গেলে
+     মেয়াদ আবার ৩০ দিন বাড়ে, না হলে ৩০ দিন পর ব্যাজ আর দেখায় না।
    - নিজের ব্যাজ গ্যালারি Account / Sync প্যানেলে: পাওয়া ব্যাজ,
      পরের ব্যাজের progress bar ও শর্ত।
    ====================================================================== */
@@ -112,7 +115,8 @@
   /* নামের পাশে ছোট pill: সেরা ব্যাজটা (আরো থাকলে +n) */
   function pillHTML(badges) {
     if (!Array.isArray(badges) || !badges.length) return '';
-    var clean = badges.filter(function (b) { return b && b.t && TIER_ICON[b.tier]; }).slice(0, 3);
+    var now = Date.now();
+    var clean = badges.filter(function (b) { return b && b.t && TIER_ICON[b.tier] && (!b.exp || +b.exp > now); }).slice(0, 3);
     if (!clean.length) return '';
     var b = clean[0];
     var title = clean.map(function (x) { return x.t + ' ' + x.tier; }).join(' · ');
@@ -150,14 +154,32 @@
 
   /* সেরা ব্যাজ publicProfiles-এ প্রকাশ — শুধু বদলালে একবার write */
   var PUB_KEY = 'turingBadgesPub';
+  var VALID_MS = 30 * 86400000;   /* ব্যাজের মেয়াদ ৩০ দিন */
   function publish() {
     var C = window.ITQA_CLOUD;
     if (!C || !C.ready || !C.uid) return;
-    var top = topBadges(myTopics(), 3);
-    var sig = C.uid + ':' + JSON.stringify(top);
-    try { if (localStorage.getItem(PUB_KEY) === sig) return; } catch (e) {}
-    C.M.fs.setDoc(C.M.fs.doc(C.fdb, 'publicProfiles', C.uid), { badges: top }, { merge: true })
-      .then(function () { try { localStorage.setItem(PUB_KEY, sig); } catch (e) {} })
+    var all = badgesFrom(myTopics());
+    var top = all.filter(function (b) { return b.tier; }).slice(0, 3);
+    /* activity signature: সেরা টপিকগুলোর পয়েন্ট বদলালেই মেয়াদ refresh */
+    var actSig = top.map(function (b) { return b.topic + ':' + b.tier + ':' + b.pts; }).join('|');
+    var prev = null;
+    try { prev = JSON.parse(localStorage.getItem(PUB_KEY) || 'null'); } catch (e) {}
+    if (!prev || prev.uid !== C.uid) prev = null;
+    var now = Date.now();
+    var prevByTopic = {};
+    if (prev && Array.isArray(prev.badges)) prev.badges.forEach(function (b) { prevByTopic[b.t] = b; });
+    var refreshed = !prev || prev.actSig !== actSig;
+    var badges = top.map(function (b) {
+      var old = prevByTopic[b.topic];
+      var exp = (!refreshed && old && old.tier === b.tier && +old.exp > now) ? +old.exp : now + VALID_MS;
+      return { t: b.topic, tier: b.tier, exp: exp };
+    }).filter(function (b) { return b.exp > now; });
+    var sig = JSON.stringify(badges.map(function (b) { return b.t + ':' + b.tier; }));
+    if (prev && prev.sig === sig && !refreshed) return;   /* বদল নেই, write নয় */
+    C.M.fs.setDoc(C.M.fs.doc(C.fdb, 'publicProfiles', C.uid), { badges: badges }, { merge: true })
+      .then(function () {
+        try { localStorage.setItem(PUB_KEY, JSON.stringify({ uid: C.uid, sig: sig, actSig: actSig, badges: badges })); } catch (e) {}
+      })
       .catch(function () { /* rules publish না হলে পরে আবার চেষ্টা হবে */ });
   }
 

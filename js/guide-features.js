@@ -314,17 +314,17 @@ window.addGuideFeature({id:'icon-sets-guide',
 bn:'<h3>🎨 আইকন সেট — ৫টা সেট থেকে বেছে নিন (নতুন)</h3>'+
 '<p>সাইডবারের আইকনগুলোর চেহারা এখন নিজে বেছে নেওয়া যায়। কোনো সেটেই আইকনের চারপাশে বর্ডার বা বাক্স থাকে না — শুধু আইকন।</p><ul>'+
 '<li>যেখানে যাবেন: সাইডবারে <b>থিম, ভাষা ও ফন্ট</b> খুলুন, নিচে <b>🎨 আইকন সেট</b> অংশে ৫টা সেট দেখা যাবে, প্রতিটার ছোট্ট preview-সহ।</li>'+
-'<li>সেটগুলো: <b>জুয়েল রঙিন</b> (প্রতিটা module-এর নিজের রঙ), <b>নেভি-সোনালি</b> (সব সোনালি, classy), <b>নরম প্যাস্টেল</b> (হালকা শান্ত রঙ), <b>নিয়ন জ্বলজ্বলে</b> (উজ্জ্বল glow), <b>মিনিমাল সাদা-কালো</b> (একরঙা)।</li>'+
+'<li>সেটগুলো সম্পূর্ণ ভিন্ন design-এর: <b>রঙিন ইমোজি</b> 🏠📚, <b>লাইন আইকন</b> (রঙিন outline), <b>ডুয়োটোন ভরা</b> (ভরা আকৃতি), <b>জ্যামিতিক আকৃতি</b> ◆▲●, <b>সেরিফ অক্ষর</b> (সোনালি H W M অক্ষর)।</li>'+
 '<li>যেকোনো একটা সেটে <b>চাপ দিলেই</b> rail আর drawer — দুই জায়গার সব আইকন সঙ্গে সঙ্গে বদলে যাবে। বেছে নেওয়া সেটে <b>✓</b> চিহ্ন থাকবে।</li>'+
 '<li>পছন্দটা ডিভাইসে মনে থাকবে — অ্যাপ/সাইট আবার খুললেও একই সেট থাকবে। যেকোনো সময় আবার বদলানো যায়।</li></ul>',
 en:'<h3>🎨 Icon Sets — choose from 5 sets (new)</h3>'+
 '<p>You can now choose how the sidebar icons look. No set has borders or boxes around icons — just the icons.</p><ul>'+
 '<li>Where: open <b>Theme, Language &amp; Font</b> in the sidebar; below it, <b>🎨 Icon Set</b> shows 5 sets, each with a mini preview.</li>'+
-'<li>The sets: <b>Jewel Colourful</b> (each module its own colour), <b>Navy + Gold Editorial</b> (all gold, classy), <b>Soft Pastel</b> (light calm colours), <b>Neon Glow</b> (bright glow), <b>Minimal Mono</b> (single colour).</li>'+
+'<li>Five genuinely different designs: <b>Colourful Emoji</b>, <b>Line Icons</b> (coloured outlines), <b>Duotone Filled</b> (filled shapes), <b>Geometric Shapes</b>, <b>Serif Monogram</b> (gold letters).</li>'+
 '<li><b>Tap any set</b> and every icon in both the rail and the drawer changes instantly. The chosen set shows a <b>✓</b>.</li>'+
 '<li>Your choice is remembered on the device — reopening the app/site keeps the same set. Change it any time.</li></ul>'});
 
-window.GUIDE_LATEST={version:'2026.12.16h',
+window.GUIDE_LATEST={version:'2026.12.16r',
  ids:['icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
  titles:['আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){

@@ -1,45 +1,59 @@
-/* আইকন সেট — থিম সেটিংসে ৫টা সেট, চাপলেই rail+drawer-এর সব আইকন বদলে যায়।
-   সব সেটই borderless: কোনো tile/border/box নেই, শুধু আইকন। (SUBRATA, 2026-12-16) */
+/* আইকন সেট — ৫টা সত্যিকারের ভিন্ন design (শুধু রঙ বদল নয়):
+   emoji / line SVG / duotone filled / geometric shapes / serif monogram.
+   শুধু আইকন glyph বদলায়; theme bar/drawer/rail container-এর design অপরিবর্তিত।
+   আইকনের চারপাশে কোনো border/tile/box/background নয়। (SUBRATA, 2026-12-16) */
 (function(){
 'use strict';
 var KEY='itqa_iconset';
 var SETS=[
- {id:'jewel',   bn:'জুয়েল রঙিন',        en:'Jewel Colourful'},
- {id:'editorial',bn:'নেভি-সোনালি',      en:'Navy + Gold Editorial'},
- {id:'pastel',  bn:'নরম প্যাস্টেল',       en:'Soft Pastel'},
- {id:'neon',    bn:'নিয়ন জ্বলজ্বলে',      en:'Neon Glow'},
- {id:'mono',    bn:'মিনিমাল সাদা-কালো',   en:'Minimal Mono'}
+ {id:'emoji', bn:'রঙিন ইমোজি', en:'Colourful Emoji'},
+ {id:'line', bn:'লাইন আইকন', en:'Line Icons'},
+ {id:'duotone', bn:'ডুয়োটোন ভরা', en:'Duotone Filled'},
+ {id:'geo', bn:'জ্যামিতিক আকৃতি', en:'Geometric Shapes'},
+ {id:'mono-letter', bn:'সেরিফ অক্ষর', en:'Serif Monogram'}
 ];
 function valid(id){return SETS.some(function(s){return s.id===id})}
-var cur='jewel';
+var cur='emoji';
 try{var saved=localStorage.getItem(KEY);if(valid(saved))cur=saved}catch(e){}
 
-/* ---- CSS: প্রতিটা সেট শুধু আইকনের রঙ/ধরন বদলায়, border কখনোই নয় ---- */
+var COLOR={home:'#3b82f6',search:'#06b6d4',written:'#f97316',mcq:'#10b981',wrong:'#f43f5e',self:'#ec4899',syllabus:'#6366f1',explorer:'#0d9488',flashcards:'#0ea5e9',logic:'#a855f7',skim:'#f59e0b',cloze:'#8b5cf6',compare:'#0ea5e9',visual:'#22c55e',reminisce:'#8b5cf6',daily:'#eab308',circulars:'#0891b2',blog:'#db2777',plan:'#16a34a',settings:'#14b8a6',help:'#3b82f6',account:'#0ea5e9'};
+var EMOJI={home:'🏠',search:'🔎',written:'✍️',mcq:'✅',wrong:'🎯',self:'⏱️',syllabus:'📚',explorer:'🧭',flashcards:'🃏',logic:'🧩',skim:'⚡',cloze:'✏️',compare:'⚖️',visual:'📊',reminisce:'↩️',daily:'📅',circulars:'📣',blog:'📝',plan:'🗓️',settings:'🎨',help:'❓',account:'👤'};
+var GEO={home:'⬟',search:'◎',written:'▲',mcq:'⬢',wrong:'◉',self:'◐',syllabus:'■',explorer:'◆',flashcards:'▦',logic:'✚',skim:'⚡',cloze:'△',compare:'◧',visual:'▥',reminisce:'◑',daily:'▤',circulars:'▶',blog:'✦',plan:'☰',settings:'✿',help:'?',account:'●'};
+var LETTER={home:'H',search:'S',written:'W',mcq:'M',wrong:'✕',self:'A',syllabus:'B',explorer:'E',flashcards:'F',logic:'L',skim:'»',cloze:'C',compare:'⇄',visual:'V',reminisce:'R',daily:'D',circulars:'N',blog:'✒',plan:'P',settings:'T',help:'?',account:'U'};
+/* duotone: ভরা আকৃতি, দুই স্তরের opacity — line set থেকে সম্পূর্ণ আলাদা আকৃতি */
+var DUO={
+home:'<path d="M12 2 22 11h-3v11h-5v-7h-4v7H5V11H2z"/>',
+search:'<circle cx="10" cy="10" r="7" opacity=".45"/><path d="m15 15 7 7-2.5 2.5-7-7z"/>',
+written:'<path d="M3 21l1-5L16.5 3.5a2.1 2.1 0 0 1 3 3L7 19z"/><path d="M3 21h18v2H3z" opacity=".45"/>',
+mcq:'<rect x="3" y="3" width="18" height="18" rx="4" opacity=".35"/><path d="m8 12.5 3 3 6-7 2 1.8-8 9-5-5z"/>',
+wrong:'<circle cx="12" cy="12" r="10" opacity=".35"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
+self:'<circle cx="12" cy="13" r="9" opacity=".4"/><path d="M12 8v5l4 3-1.5 2L10 14.5V8z"/><path d="M9 2h6v3H9z"/>',
+syllabus:'<path d="M12 5C10 3.5 6 3 3 3v16c3 0 7 .5 9 2 2-1.5 6-2 9-2V3c-3 0-7 .5-9 2z" opacity=".5"/><path d="M12 5v16"/>',
+explorer:'<circle cx="12" cy="12" r="10" opacity=".35"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/>',
+flashcards:'<rect x="7" y="2" width="14" height="17" rx="2" opacity=".4"/><rect x="3" y="6" width="14" height="17" rx="2"/>',
+logic:'<path d="M9 3h6v4a2.5 2.5 0 1 0 5 0h2v14H3V8h6z" opacity=".55"/><circle cx="12" cy="14" r="3"/>',
+skim:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+cloze:'<path d="M4 4h16v4H4z" opacity=".4"/><path d="m6 18 9-9 3 3-9 9H6z"/>',
+compare:'<rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2" opacity=".45"/>',
+visual:'<rect x="3" y="12" width="4" height="9"/><rect x="10" y="5" width="4" height="16" opacity=".55"/><rect x="17" y="9" width="4" height="12"/>',
+reminisce:'<path d="M12 3a9 9 0 1 1-8.5 6H1l4-5 4 5H6.6A7 7 0 1 0 12 5z"/><path d="M11 8h2v5l4 2-1 1.8-5-2.8z"/>',
+daily:'<rect x="3" y="5" width="18" height="17" rx="3" opacity=".4"/><rect x="3" y="5" width="18" height="5"/><circle cx="8" cy="15" r="1.6"/><circle cx="12" cy="15" r="1.6"/><circle cx="16" cy="15" r="1.6"/>',
+circulars:'<path d="M3 10v4l14 6V4z"/><path d="M7 15v5a2 2 0 0 0 4 0v-3.5z" opacity=".55"/><path d="M20 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2"/>',
+blog:'<rect x="4" y="3" width="16" height="18" rx="3" opacity=".4"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+plan:'<rect x="4" y="3" width="16" height="18" rx="3" opacity=".4"/><path d="m8 13 3 3 5-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+settings:'<circle cx="12" cy="12" r="10" opacity=".4"/><circle cx="8" cy="10" r="2"/><circle cx="13" cy="7" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="16" r="2"/>',
+help:'<circle cx="12" cy="12" r="10" opacity=".4"/><path d="M9.5 9.5A2.8 2.8 0 1 1 12 13v2h-2v-3a2.8 2.8 0 0 0-.5-2.5z" transform="translate(1 0)"/><circle cx="12" cy="18" r="1.4"/>',
+account:'<circle cx="12" cy="8" r="4.5"/><path d="M3 22a9 9 0 0 1 18 0z" opacity=".55"/>'};
+
 var css=[
-'#appRail button.ri,.gn-ico.gi{background:transparent!important;border:0!important;box-shadow:none!important}',
-/* ১. জুয়েল রঙিন — প্রতিটা module-এর নিজের jewel রঙ (default) */
-'body[data-iconset="jewel"] #appRail button.ri:not(.rail-brand){color:color-mix(in srgb,var(--ic) 82%,var(--fg))!important}',
-'body[data-iconset="jewel"] .gn-ico.gi{color:color-mix(in srgb,var(--ic) 84%,var(--fg))!important}',
-/* ২. নেভি-সোনালি editorial — সব আইকন সোনালি, খোলা থাকলে গাঢ় সোনা */
-'body[data-iconset="editorial"] #appRail button.ri:not(.rail-brand),body[data-iconset="editorial"] .gn-ico.gi{color:color-mix(in srgb,#c9a227 78%,var(--fg))!important}',
-'body[data-iconset="editorial"] #appRail button.ri.active,body[data-iconset="editorial"] .gn-item.active .gn-ico.gi{color:#e3b93c!important}',
-'body[data-iconset="editorial"] #appRail button.ri.active::after{background:#e3b93c!important}',
-'body[data-iconset="editorial"] .gn-item.active .gn-label{color:#c9a227!important}',
-/* ৩. নরম প্যাস্টেল — হালকা, শান্ত রঙ */
-'body[data-iconset="pastel"] #appRail button.ri:not(.rail-brand),body[data-iconset="pastel"] .gn-ico.gi{color:color-mix(in srgb,var(--ic) 52%,#fff)!important}',
-'body[data-iconset="pastel"] #appRail button.ri svg,body[data-iconset="pastel"] .gn-ico.gi svg{filter:saturate(.6) brightness(1.12)}',
-'body[data-iconset="pastel"] #appRail button.ri.active,body[data-iconset="pastel"] .gn-item.active .gn-ico.gi{color:color-mix(in srgb,var(--ic) 72%,#fff)!important}',
-/* ৪. নিয়ন — উজ্জ্বল রঙ + জ্বলজ্বলে glow */
-'body[data-iconset="neon"] #appRail button.ri:not(.rail-brand),body[data-iconset="neon"] .gn-ico.gi{color:var(--ic)!important}',
-'body[data-iconset="neon"] #appRail button.ri svg,body[data-iconset="neon"] .gn-ico.gi svg{filter:saturate(1.9) drop-shadow(0 0 5px var(--ic))}',
-'body[data-iconset="neon"] #appRail button.ri.active svg,body[data-iconset="neon"] .gn-item.active .gn-ico.gi svg{filter:saturate(2.1) drop-shadow(0 0 9px var(--ic))}',
-/* ৫. মিনিমাল mono — একরঙা, শান্ত */
-'body[data-iconset="mono"] #appRail button.ri:not(.rail-brand),body[data-iconset="mono"] .gn-ico.gi{color:var(--mut)!important}',
-'body[data-iconset="mono"] #appRail button.ri svg,body[data-iconset="mono"] .gn-ico.gi svg{filter:grayscale(1)}',
-'body[data-iconset="mono"] #appRail button.ri.active,body[data-iconset="mono"] .gn-item.active .gn-ico.gi{color:var(--fg)!important}',
-'body[data-iconset="mono"] #appRail button.ri.active::after{background:var(--fg)!important}',
-'body[data-iconset="mono"] .gn-item.active .gn-label{color:var(--fg)!important}',
-/* picker */
+/* শুধু আইকন glyph: চারপাশে border/tile/box/background নেই (container অপরিবর্তিত) */
+'#appRail button.ri:not(.rail-brand),.gn-ico,.gn-ico.gi{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}',
+'#appRail button.ri.active{background:transparent!important;border:0!important;box-shadow:none!important}',
+'.gn-item.active .gn-ico.gi{background:transparent!important;box-shadow:none!important}',
+'.guide-glow{box-shadow:none!important;filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}',
+'.is-glyph{display:inline-grid;place-items:center;width:24px;height:24px;font-size:21px;line-height:1}',
+'.is-glyph svg{width:23px;height:23px;fill:currentColor}',
+'.is-letter{font-family:Cinzel,Georgia,serif;font-weight:700;color:#c9a227;font-size:20px}',
 '.iconset-box{margin-top:16px}',
 '.iconset-title{font-weight:700;font-size:14.5px;margin-bottom:4px}',
 '.iconset-hint{opacity:.75;font-size:12.5px;margin-bottom:10px}',
@@ -47,8 +61,7 @@ var css=[
 '.iconset-btn{border:0!important;outline:none!important;box-shadow:none!important;background:rgba(127,127,127,.10)!important;border-radius:14px;padding:12px 10px;cursor:pointer;text-align:left;color:var(--fg);font:inherit}',
 '.iconset-btn:hover{background:rgba(127,127,127,.18)!important}',
 '.iconset-btn.sel{background:color-mix(in srgb,var(--accent,#3b82f6) 20%,transparent)!important}',
-'.iconset-btn .prev{display:flex;gap:10px;margin-bottom:8px}',
-'.iconset-btn .prev svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}',
+'.iconset-btn .prev{display:flex;gap:10px;margin-bottom:8px;align-items:center}',
 '.iconset-btn .nm{font-weight:700;font-size:13.5px;display:block}',
 '.iconset-btn .en{opacity:.7;font-size:11.5px;display:block}',
 '.iconset-btn .tick{float:right;font-weight:800}'
@@ -56,10 +69,46 @@ var css=[
 var st=document.createElement('style');st.id='iconSetsCss';st.textContent=css;
 (document.head||document.documentElement).appendChild(st);
 
+/* original line SVG সংরক্ষণ (line set) */
+var originals=new WeakMap();
+function keyOf(el){
+ var go=el.getAttribute&&el.getAttribute('data-go');
+ if(go)return go;
+ var item=el.closest&&el.closest('[data-go]');
+ if(item)return item.getAttribute('data-go');
+ var sum=el.closest&&el.closest('summary');
+ if(sum){var t=sum.textContent||'';if(/Written/.test(t))return 'written';if(/MCQ/.test(t))return 'mcq'}
+ return null;
+}
+function glyphHTML(setId,key){
+ if(setId==='emoji')return '<span class="is-glyph" aria-hidden="true">'+(EMOJI[key]||'•')+'</span>';
+ if(setId==='duotone')return '<span class="is-glyph" aria-hidden="true" style="color:'+(COLOR[key]||'#888')+'"><svg viewBox="0 0 24 24">'+(DUO[key]||'')+'</svg></span>';
+ if(setId==='geo')return '<span class="is-glyph" aria-hidden="true" style="color:'+(COLOR[key]||'#888')+'">'+(GEO[key]||'●')+'</span>';
+ if(setId==='mono-letter')return '<span class="is-glyph is-letter" aria-hidden="true">'+(LETTER[key]||'•')+'</span>';
+ return null; /* line = original */
+}
+function setGlyph(host,setId,key){
+ if(!originals.has(host))originals.set(host,host.innerHTML);
+ var dot=host.querySelector('.guide-new-dot');
+ var html=glyphHTML(setId,key);
+ host.innerHTML=(html===null?originals.get(host):html);
+ if(dot&&!host.querySelector('.guide-new-dot'))host.appendChild(dot);
+ if(setId==='line')host.style.color=COLOR[key]||'';
+ else if(setId==='emoji'||setId==='mono-letter')host.style.color='';
+}
+function applyGlyphs(setId){
+ document.querySelectorAll('#appRail button.ri[data-go]').forEach(function(b){
+  var k=b.getAttribute('data-go');if(COLOR[k])setGlyph(b,setId,k);
+ });
+ document.querySelectorAll('.gn-ico').forEach(function(ic){
+  var k=keyOf(ic);if(k&&COLOR[k])setGlyph(ic,setId,k);
+ });
+}
 function apply(id,save){
- if(!valid(id))id='jewel';
+ if(!valid(id))id='emoji';
  cur=id;
  document.body.setAttribute('data-iconset',id);
+ applyGlyphs(id);
  if(save){try{localStorage.setItem(KEY,id)}catch(e){}}
  document.querySelectorAll('.iconset-btn').forEach(function(b){
   var on=b.getAttribute('data-iconset-pick')===id;
@@ -68,20 +117,16 @@ function apply(id,save){
   var t=b.querySelector('.tick');if(t)t.textContent=on?'✓':'';
  });
 }
-
-/* mini preview-এর নমুনা আইকন (home, book, chart, chat) */
-var SAMPLE=[
- {c:'#3b82f6',p:'<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/>'},
- {c:'#f97316',p:'<path d="M2.5 4.5H8a4 4 0 0 1 4 4V21a3 3 0 0 0-3-3H2.5z"/><path d="M21.5 4.5H16a4 4 0 0 0-4 4V21a3 3 0 0 1 3-3h6.5z"/>'},
- {c:'#22c55e',p:'<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'},
- {c:'#db2777',p:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/>'}
-];
-function previewStyle(setId,color){
- if(setId==='editorial')return 'color:#c9a227';
- if(setId==='pastel')return 'color:'+color+';opacity:.55;filter:saturate(.6) brightness(1.15)';
- if(setId==='neon')return 'color:'+color+';filter:saturate(1.9) drop-shadow(0 0 5px '+color+')';
- if(setId==='mono')return 'color:var(--mut);filter:grayscale(1)';
- return 'color:'+color;
+var SAMPLE=['home','written','visual','blog'];
+var LINE_SAMPLE={home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11h4v-6h6v6h4V9" fill="none" stroke="currentColor" stroke-width="2"/>',
+written:'<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="2"/>',
+visual:'<path d="M4 20V10M10 20V4M16 20v-7" fill="none" stroke="currentColor" stroke-width="2"/>',
+blog:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z" fill="none" stroke="currentColor" stroke-width="2"/>'};
+function previewHTML(setId){
+ return SAMPLE.map(function(k){
+  if(setId==='line')return '<span class="is-glyph" style="color:'+COLOR[k]+'"><svg viewBox="0 0 24 24">'+LINE_SAMPLE[k]+'</svg></span>';
+  return glyphHTML(setId,k);
+ }).join('');
 }
 function buildPicker(){
  var host=document.getElementById('sp-settings');
@@ -89,13 +134,12 @@ function buildPicker(){
  var box=document.createElement('div');
  box.className='iconset-box';box.id='iconSetBox';
  var html='<div class="iconset-title">🎨 আইকন সেট / Icon Set</div>'+
-  '<div class="iconset-hint">একটা সেটে চাপ দিলেই সাইডবারের সব আইকন সেই সেটে বদলে যাবে। পছন্দটা মনে থাকবে। / Tap a set and every sidebar icon changes instantly. Your choice is remembered.</div>'+
+  '<div class="iconset-hint">৫টা সম্পূর্ণ ভিন্ন design-এর সেট। একটায় চাপ দিলেই সাইডবারের সব আইকন সেই design-এ বদলে যাবে। পছন্দটা মনে থাকবে। / Five genuinely different designs. Tap one and every sidebar icon changes. Your choice is remembered.</div>'+
   '<div class="iconset-grid">';
  SETS.forEach(function(s){
   html+='<button type="button" class="iconset-btn" data-iconset-pick="'+s.id+'" aria-pressed="false">'+
-   '<span class="tick"></span><span class="prev">'+
-   SAMPLE.map(function(x){return '<svg viewBox="0 0 24 24" aria-hidden="true" style="'+previewStyle(s.id,x.c)+'">'+x.p+'</svg>'}).join('')+
-   '</span><span class="nm">'+s.bn+'</span><span class="en">'+s.en+'</span></button>';
+   '<span class="tick"></span><span class="prev">'+previewHTML(s.id)+'</span>'+
+   '<span class="nm">'+s.bn+'</span><span class="en">'+s.en+'</span></button>';
  });
  html+='</div>';
  box.innerHTML=html;
@@ -107,6 +151,5 @@ function buildPicker(){
 }
 function init(){buildPicker();apply(cur,false)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-apply(cur,false);
 window.IconSets={apply:function(id){apply(id,true)},current:function(){return cur},sets:SETS.map(function(s){return s.id})};
 })();

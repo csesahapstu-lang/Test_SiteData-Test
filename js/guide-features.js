@@ -25,10 +25,12 @@ en:'<h3>✨ Opening: logo &amp; loading (new)</h3>'+
 window.addGuideFeature({id:'sidebar-t-logic',
 bn:'<h3>🧩 সাইডবারের T বাটন ও লজিক পাজল (নতুন)</h3><ul>'+
 '<li>সাইডবারের একদম উপরের <b>T</b> আইকনে চাপ দিলে পুরো সাইডবার <b>বন্ধ</b> হবে, আবার চাপ দিলে <b>খুলবে</b>। বড় স্ক্রিন আর মোবাইল দুটোতেই কাজ করে। সাইডবার খোলা থাকলে T-এর জায়গায় <b>✕</b> দেখায়।</li>'+
+'<li>সাইডবারের উপরে ডানদিকের <b>✕</b> চাপলেও সাইডবার বন্ধ হবে — বড় স্ক্রিন আর মোবাইল দুটোতেই। অ্যাপের নামের নিচে আপনার ডিভাইসের সময় অনুযায়ী <b>শুভ সকাল / শুভ দুপুর / শুভ বিকেল / শুভ সন্ধ্যা / শুভ রাত্রি</b> লিখে আপনার নামসহ শুভেচ্ছা দেখাবে (নাম বদলাতে Account / Sync প্যানেল থেকে বদলান)।</li>'+
 '<li>পড়ার জায়গা বড় করে দেখতে চাইলে সাইডবার বন্ধ করে নিন, দরকার হলে T চেপে আবার খুলুন।</li>'+
 '<li>সাইডবারের <b>লজিক পাজল</b> চাপলে পাজল মডিউল খুলবে, আবার চাপলে বন্ধ হবে। উত্তর বেছে নিন, তারপর <b>পরের পাজল</b> চেপে নতুন পাজলে যান।</li></ul>',
 en:'<h3>🧩 Sidebar T button &amp; logic puzzle (new)</h3><ul>'+
 '<li>Tap the <b>T</b> icon at the very top of the sidebar to <b>close</b> the whole sidebar, tap again to <b>open</b> it. Works on big screens and mobile. While open it shows <b>✕</b> instead of T.</li>'+
+'<li>The <b>✕</b> at the top-right of the sidebar also closes it, on big screens and mobile. Under the app name you will see a greeting by your device time — <b>good morning / midday / afternoon / evening / night</b> in Bengali — with your name (change it in Account / Sync).</li>'+
 '<li>Close the sidebar for a bigger reading area; tap T again when you need it.</li>'+
 '<li>Tap <b>Logic Puzzle</b> in the sidebar to open the puzzle module, tap again to close. Pick an answer, then tap <b>next puzzle</b> for a new one.</li></ul>'});
 

@@ -277,4 +277,19 @@ en:'<h3>💭 How is your mind today? — Mood-based Study Plan (new)</h3><ol>' +
 '<li>Tap <b>✅ শেষ</b> (Done) when a step is finished; progress shows at the top. If your mood changes, pick a new mood from the dropdown, or tap <b>🔄 প্ল্যান আবার বানান</b> (Regenerate) to start fresh.</li>' +
 '<li>The mood plan is <b>never stored in the cloud</b> — it lives only on this device while the app/website is open and vanishes when you close it. It sits beside the 1–7 day plan — both can be used together.</li></ol>'});
 
+/* ---------- ১৬. টপিক ব্যাজ ---------- */
+window.addGuideFeature({id:'topic-badges-guide',
+bn:'<h3>🏅 টপিক ব্যাজ — পড়লেই নামের পাশে ব্যাজ (নতুন)</h3><ol>' +
+'<li>যে টপিক আপনি বেশি পড়বেন আর MCQ সঠিক করবেন, সেই টপিকের <b>ব্যাজ</b> পাবেন — যেমন <b>⭐ Database Pro</b> বা <b>💎 Database Premium</b>। টপিকগুলো আসল অধ্যায় থেকেই: Database, Programming, Operating Systems, Networking, Cybersecurity ইত্যাদি।</li>' +
+'<li><b>পয়েন্টের হিসাব:</b> Written প্রশ্ন পড়া = ২ পয়েন্ট, MCQ সঠিক = ৩ পয়েন্ট। স্তর চারটা: <b>🌱 Starter</b> ২৫ পয়েন্ট · <b>⭐ Pro</b> ১০০ পয়েন্ট · <b>💎 Premium</b> ২৫০ পয়েন্ট ও কমপক্ষে ৩০টা MCQ সঠিক · <b>👑 Master</b> ৫০০ পয়েন্ট, কমপক্ষে ৮০টা MCQ সঠিক ও নির্ভুলতা ৬০% বা বেশি।</li>' +
+'<li>আপনার <b>সেরা ৩ ব্যাজ</b> নামের পাশে ছোট pill হিসেবে অন্য user-রাও দেখতে পাবে — ব্লগে, দৈনিক পরীক্ষার ড্যাশবোর্ডে আর ইউজার তালিকায়। এতে বোঝা যাবে কে কোন টপিকে কতটা পড়েছে। আপনার Gmail আগের মতোই লুকানো থাকবে।</li>' +
+'<li>নিজের সব ব্যাজ আর পরের ব্যাজ পেতে কতটা বাকি, তা দেখতে <b>Account / Sync</b> প্যানেলে <b>🏅 আমার টপিক ব্যাজ</b> অংশটা দেখুন — প্রতিটা টপিকের progress bar ও শর্ত লেখা আছে।</li>' +
+'<li>ব্যাজ নিজে থেকে হালনাগাদ হয়; আলাদা করে কিছু করতে হয় না। শুধু পড়তে থাকুন আর MCQ প্র্যাকটিস করুন।</li></ol>',
+en:'<h3>🏅 Topic Badges — study earns a badge beside your name (new)</h3><ol>' +
+'<li>The more you read a topic and answer its MCQs correctly, the higher your <b>badge</b> for that topic — e.g. <b>⭐ Database Pro</b> or <b>💎 Database Premium</b>. Topics come from the real chapters: Database, Programming, Operating Systems, Networking, Cybersecurity and more.</li>' +
+'<li><b>Points:</b> a Written question read = 2 points, a correct MCQ = 3 points. Four tiers: <b>🌱 Starter</b> 25 points · <b>⭐ Pro</b> 100 points · <b>💎 Premium</b> 250 points and at least 30 correct MCQs · <b>👑 Master</b> 500 points, at least 80 correct MCQs and 60%+ accuracy.</li>' +
+'<li>Your <b>top 3 badges</b> show as a small pill beside your name for other users too — in the blog, the daily-exam dashboard and the user list — so everyone can see who has studied what. Your Gmail stays hidden as before.</li>' +
+'<li>See all your badges and how far the next one is in <b>Account / Sync</b> under <b>🏅 আমার টপিক ব্যাজ</b> (My topic badges), with a progress bar and criteria per topic.</li>' +
+'<li>Badges update by themselves; just keep reading and practising MCQs.</li></ol>'});
+
 })();

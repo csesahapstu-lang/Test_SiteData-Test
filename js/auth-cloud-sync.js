@@ -954,6 +954,7 @@
     get ready() { return !!(M && st.uid && !st.offline); },
     get M() { return M; }, get fdb() { return fdb; },
     get uid() { return st.uid; }, get email() { return st.email; },
+    get auth() { return auth; }, get user() { return auth ? auth.currentUser : null; },
     log: logEv, enc: encKey, migrate: function () { return checkMig(true); }
   };
   boot();

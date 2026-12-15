@@ -67,7 +67,7 @@ en:'<h3>👤 User panel, name &amp; photo, green dot (new)</h3><ol>'+
 /* ---------- ৫. অ্যালগরিদম ল্যাব ভিডিও সেভ ---------- */
 window.addGuideFeature({id:'lab-video-save',
 bn:'<h3>🎬 অ্যালগরিদম ল্যাব: অ্যানিমেশন ভিডিও সেভ (নতুন)</h3>'+
-'<p>অ্যালগরিদম ল্যাবের পুরো অ্যানিমেশন ভিডিও বানিয়ে ডিভাইসে সেভ রাখতে পারবেন, পরে বারবার স্লো মোশনে দেখার জন্য।</p><ol>'+
+'<p>অ্যালগরিদম ল্যাবের পুরো অ্যানিমেশন ভিডিও বানিয়ে ডিভাইসে সেভ রাখতে পারবেন, পরে বারবার স্লো মোশনে দেখার জন্য। ভিডিও হবে <b>720p (1280×720), ১৬:৯, 24fps</b> — এক ফ্রেমে তিনটা অংশ: বামে <b>Graph</b>, ডানে উপরে <b>সিউডোকোড ও স্ট্যাটস</b> (চলমান লাইন হাইলাইটসহ), ডানে নিচে <b>Complexity</b>। রেকর্ডের সময় ছোট preview-তেও দেখতে পাবেন কী সেভ হচ্ছে।</p><ol>'+
 '<li>সাইডবার থেকে <b>অ্যালগরিদম ল্যাব</b> খুলে একটা টপিক বাছুন। Graph-এর নিচে <b>🎬 ভিডিও সেভ করো</b> অংশ পাবেন।</li>'+
 '<li><b>ডিউরেশন</b> স্লাইডারে <b>১০ থেকে ৩০ সেকেন্ড</b> বেছে নিন। পুরো অ্যানিমেশন শুরু থেকে শেষ ওই সময়ের মধ্যে সাজিয়ে ভিডিও হবে — ছোট হলে ধীরে, বড় হলে দ্রুত।</li>'+
 '<li><b>ভিডিও সেভ করো</b> চাপুন, progress দেখাবে, চাইলে বাতিলও করা যায়। ফরম্যাট প্রথমে <b>MP4</b>; ডিভাইসে MP4 বানানো না গেলে যেই ফরম্যাট সাপোর্ট করে (MKV/WebM) সেটাই হবে, আসল ফরম্যাট জানিয়ে দেবে।</li>'+
@@ -78,7 +78,7 @@ bn:'<h3>🎬 অ্যালগরিদম ল্যাব: অ্যানি�
 '<li><b>ভিডিওর কিছুই ক্লাউডে যায় না</b> — সব আপনার ডিভাইসেই থাকে, ইন্টারনেট ছাড়াই চলবে।</li>'+
 '<li>কখনো ভিডিও বানানো না গেলে error-এর পাশে ছোট কোড দেখাবে (যেমন <b>R-EMPTY-WebM</b>) — ওটা জানালে ঠিক কোন ধাপে সমস্যা বোঝা যাবে।</li></ol>',
 en:'<h3>🎬 Algorithm Lab: save animation as video (new)</h3>'+
-'<p>Save the whole Algorithm Lab animation as a video on your device, to watch again and again in slow motion.</p><ol>'+
+'<p>Save the whole Algorithm Lab animation as a video on your device, to watch again and again in slow motion. Videos are <b>720p (1280×720), 16:9, 24fps</b> with three portions in one frame: <b>graph</b> on the left, <b>pseudocode &amp; stats</b> top-right (running line highlighted), <b>complexity</b> bottom-right. A small preview shows what is being recorded.</p><ol>'+
 '<li>Open <b>Algorithm Lab</b> from the sidebar and pick a topic. The <b>🎬 Save video</b> card sits under the graph.</li>'+
 '<li>Choose a <b>duration of 10 to 30 seconds</b> on the slider. The whole animation, start to finish, is fitted into that time — slowed down if short, sped up if long.</li>'+
 '<li>Tap <b>Save video</b>; progress is shown and you can cancel. Format is <b>MP4</b> first; if your device cannot make MP4, it uses a supported format (MKV/WebM) and tells you which.</li>'+

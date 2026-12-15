@@ -262,4 +262,19 @@ en:'<h3>🗓️ Study Plan — 1 to 7 day targets (new)</h3><ol>'+
 '<li>A failed target can be moved to <b>tomorrow at the same time</b> to try again.</li>'+
 '<li>Your plan syncs to your account, so it is there when you log in on another device. Tap the icon again to close.</li></ol>'});
 
+/* ---------- ১৫. মুড-ভিত্তিক স্টাডি প্ল্যান ---------- */
+window.addGuideFeature({id:'mood-study-plan-guide',
+bn:'<h3>💭 আজ মন কেমন? — মুড অনুযায়ী স্টাডি প্ল্যান (নতুন)</h3><ol>' +
+'<li>সাইডবারের <b>স্টাডি প্ল্যান</b> খুলুন। একদম উপরে <b>💭 আজ মন কেমন?</b> কার্ডে ড্রপডাউন তালিকা থেকে এখনকার মনের অবস্থা বেছে নিন — মোট <b>১০ ধরনের</b> অপশন আছে: খুব এনার্জি আছে, পুরো ফোকাসড, সাধারণ/ঠিকঠাক, আত্মবিশ্বাসী-চ্যালেঞ্জ চাই, ক্লান্ত, ঘুম ঘুম, স্ট্রেসড, মন বসছে না, বোরিং লাগছে, মন খারাপ।</li>' +
+'<li>বেছে নিলেই সেই মুড অনুযায়ী <b>২–৪ ধাপের সেশন প্ল্যান</b> তৈরি হয়ে যাবে — প্রতিটা ধাপে কত মিনিট আর কতটা প্রশ্ন, তা লেখা থাকবে। এনার্জি/আত্মবিশ্বাস থাকলে কঠিন ও লম্বা সেশন, ক্লান্ত/ঘুম ঘুম হলে ছোট সহজ রিভিশন, স্ট্রেসড হলে টাইমার-চাপ ছাড়া শান্ত পড়া, মন না বসলে বা বোরিং লাগলে পাজল-অ্যানিমেশনের ছোট ধাপ।</li>' +
+'<li>প্রতিটা ধাপের <b>▶ পড়তে যান</b> চাপলেই সেই ধরনের প্রশ্ন/মডিউল সরাসরি খুলে যাবে — যেমন MCQ, Written, ফ্ল্যাশকার্ড, Skim, ভিজুয়ালাইজেশন বা লজিক পাজল।</li>' +
+'<li>ধাপ শেষ হলে <b>✅ শেষ</b> চাপুন; উপরে দেখা যাবে কয়টা ধাপ শেষ হলো। মন বদলে গেলে ড্রপডাউন থেকে নতুন মুড বেছে নিন, বা <b>🔄 প্ল্যান আবার বানান</b> চেপে নতুন করে শুরু করুন।</li>' +
+'<li>আজকের মুড প্ল্যান আপনার অ্যাকাউন্টে সিঙ্ক হয়, অন্য ডিভাইসেও পাবেন। এটা ১–৭ দিনের প্ল্যানের পাশাপাশি আলাদা অপশন — দুটোই একসঙ্গে ব্যবহার করা যায়।</li></ol>',
+en:'<h3>💭 How is your mind today? — Mood-based Study Plan (new)</h3><ol>' +
+'<li>Open <b>স্টাডি প্ল্যান</b> (Study Plan) in the sidebar. At the top, in the <b>💭 আজ মন কেমন?</b> (How is your mind today?) card, pick your current mood from the dropdown — <b>10 options</b>: full of energy, fully focused, normal/okay, confident and wanting a challenge, tired, sleepy, stressed, cannot concentrate, bored, or feeling low.</li>' +
+'<li>A <b>2–4 step session plan</b> is generated for that mood, each step showing minutes and question count. Energy/confidence gets a harder, longer session; tired/sleepy gets short easy revision; stressed gets calm study with no timer pressure; distracted/bored gets short puzzle and animation steps.</li>' +
+'<li>Tap <b>▶ পড়তে যান</b> (Go study) on any step and that type of questions/module opens directly — MCQ, Written, flashcards, Skim, visualization or logic puzzle.</li>' +
+'<li>Tap <b>✅ শেষ</b> (Done) when a step is finished; progress shows at the top. If your mood changes, pick a new mood from the dropdown, or tap <b>🔄 প্ল্যান আবার বানান</b> (Regenerate) to start fresh.</li>' +
+'<li>Today’s mood plan syncs to your account and appears on other devices. It sits beside the 1–7 day plan — both can be used together.</li></ol>'});
+
 })();

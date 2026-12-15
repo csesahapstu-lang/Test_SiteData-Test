@@ -122,7 +122,7 @@ en:'<h3>📊 Visualization — Algorithm Lab</h3>'+
 window.addGuideFeature({id:'syllabus-explorer',
 bn:'<h3>🧭 সিলেবাস এক্সপ্লোরার</h3>'+
 '<p>বইয়ের সূচিপত্র ধরে অধ্যায় → টপিক → সেই টপিকের প্রশ্ন, এক জায়গায়। কোন টপিকে কতটা পড়া বাকি তা বোঝার জন্য সবচেয়ে ভালো জায়গা।</p><ol>'+
-'<li>সাইডবারের <b>সিলেবাস এক্সপ্লোরার</b> খুলুন। বামে/উপরে <b>সূচিপত্র</b> — অধ্যায়ের তালিকা, প্রতিটায় কত টপিক শেষ হয়েছে (যেমন ৩/১০) দেখায়।</li>'+
+'<li>সাইডবারের <b>সিলেবাস</b> খুলে উপরের <b>🧭 এক্সপ্লোরার</b> tab চাপুন। বামে/উপরে <b>সূচিপত্র</b> — অধ্যায়ের তালিকা, প্রতিটায় কত টপিক শেষ হয়েছে (যেমন ৩/১০) দেখায়।</li>'+
 '<li>অধ্যায় বাছলে তার টপিকগুলো আসে। টপিকে চাপ দিলে <b>মূল কথা</b>, সেই টপিকের <b>রিটেন প্রশ্নোত্তর</b> আর <b>এমসিকিউ</b> (সঠিক উত্তরসহ) একসাথে দেখায়।</li>'+
 '<li>টপিক পড়া শেষ হলে <b>পড়া শেষ</b> টিক দিন — সূচিপত্রের হিসাব সঙ্গে সঙ্গে বদলে যাবে।</li>'+
 '<li>উপরের সার্চে শব্দ লিখে টপিক খুঁজুন। কিছু না মিললে অন্য শব্দ দিয়ে খুঁজুন।</li>'+
@@ -131,7 +131,7 @@ bn:'<h3>🧭 সিলেবাস এক্সপ্লোরার</h3>'+
 '<p>নিজের বানানো সিলেবাসের জন্য আলাদা <b>📚 সিলেবাস</b> section আছে; এক্সপ্লোরার হলো বইয়ের তৈরি সূচিপত্র।</p>',
 en:'<h3>🧭 Syllabus Explorer</h3>'+
 '<p>Chapter → topic → that topic’s questions, following the book’s table of contents. The best place to see how much of each topic remains.</p><ol>'+
-'<li>Open <b>সিলেবাস এক্সপ্লোরার</b> (Syllabus Explorer) in the sidebar. The <b>contents</b> list shows chapters with how many topics are done (e.g. 3/10).</li>'+
+'<li>Open <b>সিলেবাস</b> (Syllabus) in the sidebar and tap the <b>🧭 এক্সপ্লোরার</b> tab at the top. The <b>contents</b> list shows chapters with how many topics are done (e.g. 3/10).</li>'+
 '<li>Pick a chapter to see its topics. Tap a topic for its <b>key points</b>, <b>written Q&amp;A</b> and <b>MCQs</b> with correct answers, all together.</li>'+
 '<li>Tick <b>পড়া শেষ</b> (done) when a topic is finished — the contents count updates at once.</li>'+
 '<li>Search topics by keyword at the top; try another word if nothing matches.</li>'+
@@ -147,9 +147,9 @@ bn:'<h3>🏠 হোম ও সাইডবার — কোনটা কোথ�
 '<li><b>সার্চ, ফিল্টার ও প্রগ্রেস</b> — কিওয়ার্ড/#ট্যাগ সার্চ, ফিল্টার রিসেট, সময় মুছুন, গাইড বাটন।</li>'+
 '<li><b>MCQ Practice</b> — MCQ মোড; <b>Wrong Tracking / Next Read</b> — ভুল করা MCQ আবার পড়া (শুধু MCQ মোডে)।</li>'+
 '<li><b>Self Assessment</b> — সময়বাঁধা পরীক্ষা ও দৈনিক পরীক্ষা।</li>'+
-'<li><b>সিলেবাস</b> — নিজের সিলেবাস; <b>সিলেবাস এক্সপ্লোরার</b> — বইয়ের সূচিপত্র ধরে পড়া।</li>'+
+'<li><b>সিলেবাস</b> — একটাই item, ভিতরে দুটো tab: নিজের সিলেবাস আর এক্সপ্লোরার (বইয়ের সূচিপত্র)।</li>'+
 '<li><b>ফ্ল্যাশকার্ড, লজিক পাজল, Skim through, শূন্যস্থান পূরণ, কম্পেয়ার কার্ড, ভিজুয়ালাইজেশন</b> — অনুশীলনের আলাদা আলাদা মোড, প্রতিটার বিস্তারিত এই গাইডেই আছে।</li>'+
-'<li><b>Reminisce</b> — আজকের পড়ার লগ; <b>Day to day progress</b> — গত ৭ দিন।</li>'+
+'<li><b>Reminisce</b> — একটাই item, ভিতরে দুটো tab: আজকের পড়ার লগ আর Day to day progress (গত ৭ দিন)।</li>'+
 '<li><b>সাম্প্রতিক সার্কুলার ও পরীক্ষা</b> — সরকারি সার্কুলার/ব্যাংক পরীক্ষার খবর।</li>'+
 '<li><b>থিম, ভাষা ও ফন্ট</b> — সাজসজ্জা; <b>Help &amp; Support</b> — এই গাইড; <b>Account / Sync</b> — লগইন, ইউজার প্যানেল, সিঙ্ক।</li></ul>'+
 '<p><b>গাইডে খুঁজুন:</b> গাইডের উপরে <b>গাইডে খুঁজুন…</b> ঘরে শব্দ লিখলেই (যেমন “ভিডিও”, “সার্কুলার”, “ভিজুয়ালাইজেশন”) সেই section চলে আসবে। <b>সব খুলুন</b> চাপলে সব section একসাথে খোলে।</p>',
@@ -161,7 +161,7 @@ en:'<h3>🏠 Home &amp; sidebar — what is where</h3>'+
 '<li><b>Self Assessment</b> — timed exams and the daily exam.</li>'+
 '<li><b>Syllabus</b> — your own syllabus; <b>Syllabus Explorer</b> — study by the book’s contents.</li>'+
 '<li><b>Flashcards, Logic Puzzle, Skim through, Fill in the blanks, Compare cards, Visualization</b> — separate practice modes, each detailed in this guide.</li>'+
-'<li><b>Reminisce</b> — today’s study log; <b>Day to day progress</b> — last 7 days.</li>'+
+'<li><b>Reminisce</b> — one item with two tabs inside: today’s study log and Day to day progress (last 7 days).</li>'+
 '<li><b>Recent circulars &amp; exams</b> — government circulars and bank exam news.</li>'+
 '<li><b>Theme, language &amp; font</b> — appearance; <b>Help &amp; Support</b> — this guide; <b>Account / Sync</b> — login, user panel, sync.</li></ul>'+
 '<p>সাইডবারে এখন শুধু <b>রঙিন আইকন</b> — কোনো বর্ডার বা টাইল নেই, প্রতিটা মডিউলের নিজের রঙ; যেটা খোলা আছে তার আইকন গাঢ় রঙে দেখাবে আর নিচে ছোট্ট dot থাকবে।</p>'+
@@ -426,7 +426,7 @@ en:'<h3>🎯 Today\'s Missions — three goals every day (new)</h3><ol>' +
 
 window.addGuideFeature({id:'syllabus-journey-guide',
 bn:'<h3>🗺️ সিলেবাস যাত্রা — chapter ধরে পথ (নতুন)</h3><ol>' +
-'<li><b>সিলেবাস এক্সপ্লোরার</b>-এর উপরে <b>🗺️ সিলেবাস যাত্রা</b> কার্ডে <b>পথ দেখুন</b> চাপলে সব chapter পথের node হিসেবে সাজানো।</li>' +
+'<li>সিলেবাসের <b>এক্সপ্লোরার</b> tab-এর উপরে <b>🗺️ সিলেবাস যাত্রা</b> কার্ডে <b>পথ দেখুন</b> চাপলে সব chapter পথের node হিসেবে সাজানো।</li>' +
 '<li>Chapter-এর MCQ উত্তর দিলে সেই node-এর শতাংশ বাড়বে; <b>১০০%</b> হলে সবুজ ✓। জ্বলজ্বলে <b>📍 node</b>-টাই আপনার এখনকার অবস্থান।</li>' +
 '<li>সব chapter শেষ হলে পথের শেষে <b>🏁</b> — পুরো সিলেবাস শেষ।</li></ol>',
 en:'<h3>🗺️ Syllabus Journey — the path through chapters (new)</h3><ol>' +

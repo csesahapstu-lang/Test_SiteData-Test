@@ -322,8 +322,9 @@
  }
  function closeModule(){
   var m=current;if(!m)return;
+  var el=m.el&&shown(m.el)?m.el:moduleEl(m.key);
   undock();current=null;
-  var el=m.el,api=window[MODULES[m.key]];
+  var api=window[MODULES[m.key]];
   if(m.key==='help'){click('helpBtn')}
   else if(api&&typeof api.close==='function'){try{api.close()}catch(e){}}
   if(el&&shown(el)){
@@ -341,14 +342,23 @@
    if(m.forced)hiddenByUs.push(el);
   }
   rail.querySelectorAll('[data-go="'+m.key+'"]').forEach(function(b){b.classList.remove('active')});
+  nav.querySelectorAll('[data-go="'+m.key+'"]').forEach(function(b){b.classList.remove('active')});
  }
  var hiddenByUs=[];
+ var KNOWN={circulars:'#circRoot',flashcards:'#fcRoot',syllabus:'.syl-md',self:'.sa-md',skim:'.skim-md',cloze:'.smx',compare:'.smx',visual:'.vis-md',logic:'#lpRoot',explorer:'#sxRoot',help:'#guideRoot,#helpPanel'};
+ function moduleEl(key){
+  if(current&&current.key===key&&current.el&&shown(current.el))return current.el;
+  var sel=KNOWN[key];if(!sel)return null;
+  var list=Array.prototype.filter.call(document.querySelectorAll(sel),shown);
+  return list[0]||null;
+ }
+ function moduleOpen(key){return !!moduleEl(key)}
  function watchOpen(key,before){
   var mine=current={key:key,el:null,style:null};
   [60,250,700,1500,3000,6000].forEach(function(ms){
    setTimeout(function(){
     if(current!==mine||mine.el)return;
-    var known={circulars:'#circRoot',flashcards:'#fcRoot',syllabus:'#sylRoot',cloze:'.smx',compare:'.smx',logic:'#lpRoot'}[key];
+    var known=KNOWN[key];
     var list=known?Array.prototype.filter.call(document.querySelectorAll(known),shown):candidates();
     var fresh=list.filter(function(el){return before.indexOf(el)<0});
     if(!fresh.length)return;
@@ -357,26 +367,48 @@
    },ms);
   });
  }
- /* capture ফেজ: মডিউলের নিজের হ্যান্ডলারের আগেই চলে */
+ /* capture ফেজ: মডিউলের নিজের হ্যান্ডলারের আগেই চলে।
+    সব আইকন toggle: একই আইকনে আবার চাপলে ওই মডিউল/প্যানেল বন্ধ, অন্য আইকনে আগেরটা বন্ধ হয়ে নতুনটা খোলে। */
+ var PANELS={search:'search',settings:'settings',account:'account',reminisce:'reminisce',daily:'daily',wrong:'wrong',admin:'admin',filters:'search',progress:'search'};
+ var lastMode=null;
  document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('#appRail [data-go], #glossyNav [data-go]');
   if(!b)return;
   var key=b.getAttribute('data-go');
-  var open=current&&current.el&&shown(current.el);
   if(MODULES.hasOwnProperty(key)){
-   if(open&&current.key===key){e.preventDefault();e.stopImmediatePropagation();closeModule();closeDrawer();return}
-   if(open)closeModule();else{undock();current=null}
+   lastMode=null;
+   if(current&&current.key===key&&moduleOpen(key)){
+    e.preventDefault();e.stopImmediatePropagation();closeModule();closeDrawer();return;
+   }
+   if(current&&moduleOpen(current.key))closeModule();
+   else{undock();current=null}
    hiddenByUs.splice(0).forEach(function(el){el.hidden=false;el.style.display=''});
    watchOpen(key,candidates());
    return;
   }
-  if(open)closeModule();
-  /* ড্রয়ার প্যানেল: একই আইকনে আবার চাপলে বন্ধ */
-  var sp=header&&header.querySelector('.sp.on');
-  if(body.classList.contains('menu')&&sp&&sp.getAttribute('data-sp')===key){
-   e.preventDefault();e.stopImmediatePropagation();closeDrawer();
-   b.classList.remove('active');
+  if(current&&moduleOpen(current.key))closeModule();
+  if(PANELS.hasOwnProperty(key)){
+   lastMode=null;
+   var sp=header&&header.querySelector('.sp.on');
+   var panelOpen=sidebarVisible()&&sp&&sp.getAttribute('data-sp')===PANELS[key];
+   if(panelOpen){
+    e.preventDefault();e.stopImmediatePropagation();
+    showPanel('nav');
+    if(!isDesktop())closeDrawer();
+    rail.querySelectorAll('[data-go]').forEach(function(x){x.classList.toggle('active',x.getAttribute('data-go')==='home')});
+    markNavActive('home',null);
+   }
+   return;
   }
+  /* home / written / mcq (+ sub-part): একইটা আবার চাপলে হোমে ফিরে যাবে */
+  if(key!=='home'&&lastMode===key){
+   e.preventDefault();e.stopImmediatePropagation();lastMode=null;
+   markNavActive('home',null);
+   rail.querySelectorAll('[data-go]').forEach(function(x){x.classList.toggle('active',x.getAttribute('data-go')==='home')});
+   closeDrawer();window.scrollTo({top:0,behavior:'smooth'});
+   return;
+  }
+  lastMode=key==='home'?null:key;
  },true);
  window.addEventListener('resize',dockModule);
 

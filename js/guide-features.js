@@ -140,7 +140,7 @@ en:'<h3>🧭 Syllabus Explorer</h3>'+
 /* ---------- ৮. হোম ও সাইডবার ম্যাপ ---------- */
 window.addGuideFeature({id:'home-sidebar-map',
 bn:'<h3>🏠 হোম ও সাইডবার — কোনটা কোথায়</h3>'+
-'<p>নতুন হলে প্রথমে এই ম্যাপটা দেখে নিন। বামের সরু আইকন সারি (রেল) আর <b>সব অপশন</b> (☰) চাপলে পুরো সাইডবার — দুটোতেই একই জায়গায় যাওয়া যায়। উপরের <b>T</b> চাপলে সাইডবার বন্ধ/খোলে।</p><ul>'+
+'<p>নতুন হলে প্রথমে এই ম্যাপটা দেখে নিন। বামের সরু আইকন সারি (রেল) আর <b>সব অপশন</b> (☰) চাপলে পুরো সাইডবার — দুটোতেই একই জায়গায় যাওয়া যায়। উপরের <b>T</b> চাপলে সাইডবার বন্ধ/খোলে। <b>প্রতিটা আইকনই toggle:</b> একবার চাপলে ওই মডিউল/প্যানেল খুলবে, একই আইকনে আবার চাপলে বন্ধ হয়ে হোমে ফিরবেন; অন্য আইকনে চাপলে আগেরটা বন্ধ হয়ে নতুনটা খুলবে।</p><ul>'+
 '<li><b>হোম / Dashboard</b> — মূল প্রশ্নের পেজে ফিরে যাওয়া।</li>'+
 '<li><b>সার্চ, ফিল্টার ও প্রগ্রেস</b> — কিওয়ার্ড/#ট্যাগ সার্চ, ফিল্টার রিসেট, সময় মুছুন, গাইড বাটন।</li>'+
 '<li><b>MCQ Practice</b> — MCQ মোড; <b>Wrong Tracking / Next Read</b> — ভুল করা MCQ আবার পড়া (শুধু MCQ মোডে)।</li>'+
@@ -152,7 +152,7 @@ bn:'<h3>🏠 হোম ও সাইডবার — কোনটা কোথ�
 '<li><b>থিম, ভাষা ও ফন্ট</b> — সাজসজ্জা; <b>Help &amp; Support</b> — এই গাইড; <b>Account / Sync</b> — লগইন, ইউজার প্যানেল, সিঙ্ক।</li></ul>'+
 '<p><b>গাইডে খুঁজুন:</b> গাইডের উপরে <b>গাইডে খুঁজুন…</b> ঘরে শব্দ লিখলেই (যেমন “ভিডিও”, “সার্কুলার”, “ভিজুয়ালাইজেশন”) সেই section চলে আসবে। <b>সব খুলুন</b> চাপলে সব section একসাথে খোলে।</p>',
 en:'<h3>🏠 Home &amp; sidebar — what is where</h3>'+
-'<p>New here? Start with this map. The slim icon rail and the full sidebar (<b>সব অপশন</b> ☰) go to the same places. The <b>T</b> at the top closes/opens the sidebar.</p><ul>'+
+'<p>New here? Start with this map. The slim icon rail and the full sidebar (<b>সব অপশন</b> ☰) go to the same places. The <b>T</b> at the top opens/closes the sidebar. <b>Every icon toggles:</b> tap once to open that module/panel, tap the same icon again to close it and return home; tapping another icon closes the previous one and opens the new one.</p><ul>'+
 '<li><b>Home / Dashboard</b> — back to the main questions page.</li>'+
 '<li><b>Search, filter &amp; progress</b> — keyword/#tag search, filter reset, clear time, guide button.</li>'+
 '<li><b>MCQ Practice</b> — MCQ mode; <b>Wrong Tracking / Next Read</b> — re-read wrong MCQs (MCQ mode only).</li>'+

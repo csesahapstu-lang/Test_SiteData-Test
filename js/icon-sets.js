@@ -1,5 +1,5 @@
 /* আইকন সেট — ৫টা সত্যিকারের ভিন্ন design (শুধু রঙ বদল নয়):
-   emoji / line SVG / duotone filled / geometric shapes / neon glow outline.
+   emoji / line SVG / duotone filled / geometric shapes / glossy 3D gradient.
    শুধু আইকন glyph বদলায়; theme bar/drawer/rail container-এর design অপরিবর্তিত।
    আইকনের চারপাশে কোনো border/tile/box/background নয়। (SUBRATA, 2026-12-16) */
 (function(){
@@ -10,40 +10,48 @@ var SETS=[
  {id:'line', bn:'লাইন আইকন', en:'Line Icons'},
  {id:'duotone', bn:'ডুয়োটোন ভরা', en:'Duotone Filled'},
  {id:'geo', bn:'জ্যামিতিক আকৃতি', en:'Geometric Shapes'},
- {id:'neon', bn:'নিয়ন জ্বলজ্বলে', en:'Neon Glow'}
+ {id:'glossy', bn:'গ্লসি 3D', en:'Glossy 3D'}
 ];
 function valid(id){return SETS.some(function(s){return s.id===id})}
 var cur='emoji';
-try{var saved=localStorage.getItem(KEY);if(valid(saved))cur=saved}catch(e){}
+try{var saved=localStorage.getItem(KEY);if(saved==='neon')saved='glossy';if(valid(saved))cur=saved}catch(e){}
 
 var COLOR={home:'#3b82f6',search:'#06b6d4',written:'#f97316',mcq:'#10b981',wrong:'#f43f5e',self:'#ec4899',syllabus:'#6366f1',explorer:'#0d9488',flashcards:'#0ea5e9',logic:'#a855f7',skim:'#f59e0b',cloze:'#8b5cf6',compare:'#0ea5e9',visual:'#22c55e',reminisce:'#8b5cf6',daily:'#eab308',circulars:'#0891b2',blog:'#db2777',plan:'#16a34a',settings:'#14b8a6',help:'#3b82f6',account:'#0ea5e9'};
 var EMOJI={home:'🏠',search:'🔎',written:'✍️',mcq:'✅',wrong:'🎯',self:'⏱️',syllabus:'📚',explorer:'🧭',flashcards:'🃏',logic:'🧩',skim:'⚡',cloze:'✏️',compare:'⚖️',visual:'📊',reminisce:'↩️',daily:'📅',circulars:'📣',blog:'📝',plan:'🗓️',settings:'🎨',help:'❓',account:'👤'};
 var GEO={home:'⬟',search:'◎',written:'▲',mcq:'⬢',wrong:'◉',self:'◐',syllabus:'■',explorer:'◆',flashcards:'▦',logic:'✚',skim:'⚡',cloze:'△',compare:'◧',visual:'▥',reminisce:'◑',daily:'▤',circulars:'▶',blog:'✦',plan:'☰',settings:'✿',help:'?',account:'●'};
-/* neon: উজ্জ্বল রঙের outline + glow — line set থেকে আলাদা আকৃতি */
-var NEON={
-home:'<path d="M4 20V10l8-6 8 6v10"/><path d="M9.5 20v-5h5v5"/>',
-search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/>',
-written:'<path d="M5 19c4-1 11-8 13-13l2 2c-5 2-12 9-13 13z"/><path d="M4 21h16"/>',
-mcq:'<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/>',
-wrong:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
-self:'<path d="M9 3h6M12 3v3"/><circle cx="12" cy="14" r="7.5"/><path d="M12 10v4l3 2"/>',
-syllabus:'<path d="M12 6c-2-1.6-5.5-2-8-2v15c2.5 0 6 .4 8 2 2-1.6 5.5-2 8-2V4c-2.5 0-6 .4-8 2z"/><path d="M12 6v15"/>',
-explorer:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
-flashcards:'<rect x="8" y="3" width="12" height="15" rx="2"/><path d="M4 8v11a2 2 0 0 0 2 2h10"/>',
-logic:'<path d="M9 4h6v3.5a2.5 2.5 0 1 0 5 0H21v12.5H3V8h6z"/><circle cx="12" cy="14" r="2.6"/>',
-skim:'<path d="M13 2 5 13.5h5L9 22l8-11.5h-5z"/>',
-cloze:'<path d="M4 6h7M15 6h5M4 12h4M12 12h8M4 18h10"/>',
-compare:'<path d="M8 4v16M16 4v16"/><path d="m5 7 3-3 3 3M13 17l3 3 3-3"/>',
-visual:'<path d="M4 20h16"/><path d="M7 20v-6M12 20V6M17 20v-9"/>',
-reminisce:'<path d="M4 10a8 8 0 1 1-1 6"/><path d="M3 4v6h6"/><path d="M12 8v4l3 2"/>',
-daily:'<rect x="4" y="5" width="16" height="16" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/>',
-circulars:'<path d="M4 10v4l12 5V5z"/><path d="M8 14.5V19a2 2 0 0 0 4 0v-2.6"/><path d="M19.5 9.5a4 4 0 0 1 0 5"/>',
-blog:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-5A8 8 0 1 1 21 12z"/><path d="M8.5 10h7M8.5 13.5h4.5"/>',
-plan:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="m9 13.5 2.2 2.2L15.5 11"/>',
-settings:'<circle cx="12" cy="12" r="8.5"/><circle cx="8.5" cy="10" r="1.4"/><circle cx="13" cy="7.5" r="1.4"/><circle cx="15.5" cy="12.5" r="1.4"/><circle cx="10.5" cy="15.5" r="1.4"/>',
-help:'<circle cx="12" cy="12" r="9"/><path d="M9.8 9.3A2.6 2.6 0 1 1 12 12.6V14"/><circle cx="12" cy="17" r=".8" fill="currentColor"/>',
-account:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a8 8 0 0 1 15 0"/>'};
-var NEON_COLOR={home:'#22d3ee',search:'#38bdf8',written:'#fb923c',mcq:'#4ade80',wrong:'#fb7185',self:'#f472b6',syllabus:'#818cf8',explorer:'#2dd4bf',flashcards:'#38bdf8',logic:'#c084fc',skim:'#facc15',cloze:'#a78bfa',compare:'#22d3ee',visual:'#4ade80',reminisce:'#a78bfa',daily:'#fde047',circulars:'#22d3ee',blog:'#f472b6',plan:'#4ade80',settings:'#2dd4bf',help:'#38bdf8',account:'#38bdf8'};
+/* glossy: gradient-ভরা আকৃতি + উপরে highlight + নরম shadow — 3D-ভাব, border/box নেই */
+var GLOSS={
+home:'<path d="M12 2.5 21.5 11h-2.8v10h-5.2v-6.5h-3v6.5H5.3V11H2.5z"/>',
+search:'<circle cx="10.5" cy="10.5" r="7"/><circle cx="10.5" cy="10.5" r="3.6" fill="#fff" opacity=".85"/><path d="m15.5 15.5 6 6-2.6 2.6-6-6z"/>',
+written:'<path d="M20.7 3.3a2.4 2.4 0 0 0-3.4 0L6 14.6 4 21l6.4-2L21.7 7.7a2.4 2.4 0 0 0-1-4.4z"/><path d="M14.5 6.5l3 3" stroke="#fff" stroke-width="1.8" opacity=".7"/>',
+mcq:'<circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3.2 3.2L17 9.3l2 1.9-8.3 7.4-5.2-5.2z" fill="#fff"/>',
+wrong:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6" fill="#fff" opacity=".9"/><circle cx="12" cy="12" r="2.8"/>',
+self:'<path d="M9 2h6v3H9z"/><circle cx="12" cy="14" r="8"/><path d="M12 9.5v4.8l3.6 2.2-1.2 1.9-4.4-2.7V9.5z" fill="#fff"/>',
+syllabus:'<path d="M12 5.5C10 4 6.5 3.5 3.5 3.5v16c3 0 6.5.5 8.5 2 2-1.5 5.5-2 8.5-2v-16c-3 0-6.5.5-8.5 2z"/><path d="M12 5.5v16" stroke="#fff" stroke-width="1.6" opacity=".65"/>',
+explorer:'<circle cx="12" cy="12" r="10"/><path d="m16.5 7.5-2.7 6.3-6.3 2.7 2.7-6.3z" fill="#fff"/><circle cx="12" cy="12" r="1.5"/>',
+flashcards:'<rect x="8" y="2.5" width="13" height="16" rx="2.5" opacity=".55"/><rect x="3" y="6" width="13" height="16" rx="2.5"/><path d="M6.5 11h6M6.5 15h6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/>',
+logic:'<path d="M9 3h6v3.8a2.7 2.7 0 1 0 5.4 0H21V21H3V8.2h6z"/><circle cx="12" cy="14.5" r="3" fill="#fff" opacity=".9"/>',
+skim:'<path d="M13.5 1.5 4.5 14h6L9 22.5 19 10h-6.2z"/>',
+cloze:'<rect x="3" y="4" width="18" height="4.5" rx="2.2"/><path d="m6.5 20 8.8-8.8 3.2 3.2L9.7 23H6.5z" transform="translate(0 -2)"/>',
+compare:'<path d="M11 3h2v18h-2z"/><path d="M4 6l4-3 4 3a4.5 4.5 0 0 1-8 0z"/><path d="M12 18l4-3 4 3a4.5 4.5 0 0 1-8 0z" transform="translate(0 -1)"/>',
+visual:'<rect x="3" y="13" width="4.5" height="8" rx="1.2"/><rect x="9.8" y="5" width="4.5" height="16" rx="1.2"/><rect x="16.5" y="9" width="4.5" height="12" rx="1.2"/>',
+reminisce:'<path d="M12 3a9 9 0 1 1-8.6 6.2H.8L5 4l4.2 5.2H6.5A7 7 0 1 0 12 5z"/><path d="M11 8h2v5l4 2.4-1.1 1.8L11 14.4z" fill="#fff"/>',
+daily:'<rect x="3" y="5" width="18" height="17" rx="3.5"/><path d="M3 9.5h18v-1A3.5 3.5 0 0 0 17.5 5h-11A3.5 3.5 0 0 0 3 8.5z" fill="#fff" opacity=".55"/><circle cx="8" cy="15" r="1.7" fill="#fff"/><circle cx="12" cy="15" r="1.7" fill="#fff"/><circle cx="16" cy="15" r="1.7" fill="#fff"/>',
+circulars:'<path d="M3 9.5v5l13.5 6v-17z"/><path d="M7.5 15.5V20a2.2 2.2 0 0 0 4.4 0v-3.2z"/><path d="M19.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+blog:'<path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/><path d="M8 10h8M8 13.5h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+plan:'<rect x="4.5" y="3" width="15" height="18" rx="3.5"/><path d="m8.2 13.2 2.8 2.8 5-5.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+settings:'<circle cx="12" cy="12" r="10"/><circle cx="8.2" cy="10" r="2.1" fill="#fff"/><circle cx="13" cy="7.2" r="2.1" fill="#fff" opacity=".85"/><circle cx="16" cy="12.2" r="2.1" fill="#fff" opacity=".7"/><circle cx="11" cy="16.2" r="2.1" fill="#fff" opacity=".9"/>',
+help:'<circle cx="12" cy="12" r="10"/><path d="M9.6 9.2A2.9 2.9 0 1 1 12 13v2.2h-2.1v-3a2.9 2.9 0 0 0-.3-3z" fill="#fff" transform="translate(1.05 0)"/><circle cx="12" cy="18.2" r="1.5" fill="#fff"/>',
+account:'<circle cx="12" cy="8" r="4.8"/><path d="M2.8 22a9.2 9.2 0 0 1 18.4 0z"/>'};
+var GLOSS_GRAD={home:['#7dd3fc','#2563eb'],search:['#67e8f9','#0891b2'],written:['#fdba74','#ea580c'],mcq:['#6ee7b7','#059669'],wrong:['#fda4af','#e11d48'],self:['#f9a8d4','#db2777'],syllabus:['#a5b4fc','#4f46e5'],explorer:['#5eead4','#0f766e'],flashcards:['#7dd3fc','#0284c7'],logic:['#d8b4fe','#9333ea'],skim:['#fcd34d','#d97706'],cloze:['#c4b5fd','#7c3aed'],compare:['#7dd3fc','#0369a1'],visual:['#86efac','#16a34a'],reminisce:['#c4b5fd','#6d28d9'],daily:['#fde68a','#ca8a04'],circulars:['#67e8f9','#0e7490'],blog:['#f9a8d4','#be185d'],plan:['#86efac','#15803d'],settings:['#5eead4','#0d9488'],help:['#93c5fd','#1d4ed8'],account:['#7dd3fc','#0369a1']};
+function glossySVG(key){
+ var g=GLOSS_GRAD[key]||['#93c5fd','#2563eb'];
+ return '<svg viewBox="0 0 24 24"><defs><linearGradient id="gloss-'+key+'" x1="0" y1="0" x2="0" y2="1">'+
+  '<stop offset="0" stop-color="'+g[0]+'"/><stop offset="1" stop-color="'+g[1]+'"/></linearGradient>'+
+  '<clipPath id="glossclip-'+key+'">'+(GLOSS[key]||'')+'</clipPath></defs>'+
+  '<g fill="url(#gloss-'+key+')" color="'+g[1]+'">'+(GLOSS[key]||'')+'</g>'+
+  '<ellipse cx="9" cy="5" rx="6" ry="2.8" fill="#fff" opacity=".35" clip-path="url(#glossclip-'+key+')"/></svg>';
+}
 /* duotone: ভরা আকৃতি, দুই স্তরের opacity — line set থেকে সম্পূর্ণ আলাদা আকৃতি */
 var DUO={
 home:'<path d="M12 2 22 11h-3v11h-5v-7h-4v7H5V11H2z"/>',
@@ -77,7 +85,7 @@ var css=[
 '.guide-glow{box-shadow:none!important;filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}',
 '.is-glyph{display:inline-grid;place-items:center;width:24px;height:24px;font-size:21px;line-height:1}',
 '.is-glyph svg{width:23px;height:23px;fill:currentColor}',
-'.is-neon svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor)}',
+'.is-glossy svg{filter:drop-shadow(0 2px 2.5px rgba(0,0,0,.35))}',
 '.iconset-box{margin-top:16px}',
 '.iconset-title{font-weight:700;font-size:14.5px;margin-bottom:4px}',
 '.iconset-hint{opacity:.75;font-size:12.5px;margin-bottom:10px}',
@@ -108,7 +116,7 @@ function glyphHTML(setId,key){
  if(setId==='emoji')return '<span class="is-glyph" aria-hidden="true">'+(EMOJI[key]||'•')+'</span>';
  if(setId==='duotone')return '<span class="is-glyph" aria-hidden="true" style="color:'+(COLOR[key]||'#888')+'"><svg viewBox="0 0 24 24">'+(DUO[key]||'')+'</svg></span>';
  if(setId==='geo')return '<span class="is-glyph" aria-hidden="true" style="color:'+(COLOR[key]||'#888')+'">'+(GEO[key]||'●')+'</span>';
- if(setId==='neon')return '<span class="is-glyph is-neon" aria-hidden="true" style="color:'+(NEON_COLOR[key]||'#22d3ee')+'"><svg viewBox="0 0 24 24">'+(NEON[key]||'')+'</svg></span>';
+ if(setId==='glossy')return '<span class="is-glyph is-glossy" aria-hidden="true">'+glossySVG(key)+'</span>';
  return null; /* line = original */
 }
 function setGlyph(host,setId,key){
@@ -118,7 +126,7 @@ function setGlyph(host,setId,key){
  host.innerHTML=(html===null?originals.get(host):html);
  if(dot&&!host.querySelector('.guide-new-dot'))host.appendChild(dot);
  if(setId==='line')host.style.color=COLOR[key]||'';
- else if(setId==='emoji'||setId==='neon')host.style.color='';
+ else if(setId==='emoji'||setId==='glossy')host.style.color='';
 }
 function applyGlyphs(setId){
  document.querySelectorAll('#appRail button.ri[data-go]').forEach(function(b){

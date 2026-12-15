@@ -74,8 +74,10 @@
   /* ---------- মুড-ভিত্তিক প্ল্যান: "আজ মন কেমন?" ----------
      ড্রপডাউনে ১০ ধরনের মনের অবস্থা; মুড অনুযায়ী ২–৪ ধাপের সেশন
      প্ল্যান তৈরি হয়। প্রতিটা ধাপে চাপ দিলে আসল মডিউল/প্রশ্ন খোলে
-     (data-go নেভিগেশন)। আজকের মুড প্ল্যান itqa_studyplan-এর ভেতরেই
-     থাকে, তাই বিদ্যমান cloud sync-এই সিঙ্ক হয় — বাড়তি read নেই। */
+     (data-go নেভিগেশন)। মুড প্ল্যান cloud-এ একদমই যায় না: শুধু
+     sessionStorage-এ থাকে যতক্ষণ অ্যাপ/ওয়েবসাইট খোলা, বন্ধ করলেই
+     মুছে যায় (SUBRATA, 2026-12-16)। itqa_* key নয়, তাই cloud
+     sync-এও ওঠে না। */
   function step(go, title, desc, min, count) { return { go: go, title: title, desc: desc, min: min, count: count }; }
   var MOODS = [
     { id: 'energetic', emoji: '⚡', label: 'খুব এনার্জি আছে', note: 'শক্তি থাকতেই কঠিনটা সেরে ফেলুন — লম্বা চ্যালেঞ্জ সেশন।', steps: [
@@ -177,7 +179,6 @@
     var o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (!o || !Array.isArray(o.plans)) o = { plans: [], activeId: '' };
     o.plans = o.plans.map(cleanPlan).filter(Boolean);
-    o.mood = cleanMood(o.mood);
     if (!o.plans.some(function (p) { return p.id === o.activeId; })) o.activeId = o.plans.length ? o.plans[0].id : '';
     return o;
   }
@@ -277,11 +278,24 @@
   }
 
 
+
+  var MOOD_KEY = 'turingMoodSession';
+  function loadMood() {
+    var m = null;
+    try { m = cleanMood(JSON.parse(sessionStorage.getItem(MOOD_KEY) || 'null')); } catch (e) {}
+    return m;
+  }
+  function saveMood(m) {
+    try {
+      if (m) sessionStorage.setItem(MOOD_KEY, JSON.stringify(m));
+      else sessionStorage.removeItem(MOOD_KEY);
+    } catch (e) {}
+  }
   function moodHTML(o) {
     var today = dateStr(new Date());
-    var m = o.mood, mood = m ? moodById(m.moodId) : null;
+    var m = loadMood(), mood = m ? moodById(m.moodId) : null;
     var h = '<div class="card"><h3>💭 আজ মন কেমন?</h3>' +
-      '<p class="sub" style="margin:0 0 4px">মন যেমন, পড়ার প্ল্যানও তেমন — নিচের তালিকা থেকে এখনকার মনের অবস্থা বেছে নিন, সেই অনুযায়ী আজকের সেশন প্ল্যান তৈরি হয়ে যাবে। প্রতিটা ধাপে চাপ দিলেই সেই ধরনের প্রশ্ন খুলে যাবে।</p>' +
+      '<p class="sub" style="margin:0 0 4px">মন যেমন, পড়ার প্ল্যানও তেমন — নিচের তালিকা থেকে এখনকার মনের অবস্থা বেছে নিন, সেই অনুযায়ী আজকের সেশন প্ল্যান তৈরি হয়ে যাবে। প্রতিটা ধাপে চাপ দিলেই সেই ধরনের প্রশ্ন খুলে যাবে। এই মুড প্ল্যান cloud-এ জমা হয় না — অ্যাপ/ওয়েবসাইট খোলা থাকলেই শুধু থাকে, বন্ধ করলেই মুছে যায়।</p>' +
       '<label>আমার মন এখন…</label><select id="moodPick">' +
       '<option value="">— বেছে নিন —</option>' +
       MOODS.map(function (x) { return '<option value="' + x.id + '"' + (mood && mood.id === x.id ? ' selected' : '') + '>' + x.emoji + ' ' + esc(x.label) + '</option>'; }).join('') +
@@ -390,27 +404,27 @@
     ov.querySelector('#planX').onclick = close;
     var moodPick = ov.querySelector('#moodPick');
     if (moodPick) moodPick.onchange = function () {
-      if (!moodPick.value) { o.mood = null; }
-      else o.mood = { date: dateStr(new Date()), moodId: moodPick.value, done: [] };
-      save(o); render(true);
+      saveMood(moodPick.value ? { date: dateStr(new Date()), moodId: moodPick.value, done: [] } : null);
+      render(true);
     };
     var moodRegen = ov.querySelector('#moodRegen');
     if (moodRegen) moodRegen.onclick = function () {
-      if (o.mood) { o.mood.date = dateStr(new Date()); o.mood.done = []; save(o); render(true); }
+      var mm = loadMood();
+      if (mm) { mm.date = dateStr(new Date()); mm.done = []; saveMood(mm); render(true); }
     };
     Array.prototype.forEach.call(ov.querySelectorAll('[data-moodgo]'), function (b) {
       b.onclick = function () {
-        var mood = o.mood && moodById(o.mood.moodId);
+        var sm = loadMood(), mood = sm && moodById(sm.moodId);
         var x = mood && mood.steps[+b.getAttribute('data-moodgo')];
         if (x) moodGo(x.go);
       };
     });
     Array.prototype.forEach.call(ov.querySelectorAll('[data-mooddone]'), function (b) {
       b.onclick = function () {
-        if (!o.mood) return;
-        var i = +b.getAttribute('data-mooddone'), at = o.mood.done.indexOf(i);
-        if (at >= 0) o.mood.done.splice(at, 1); else o.mood.done.push(i);
-        save(o); render(true);
+        var sm2 = loadMood(); if (!sm2) return;
+        var i = +b.getAttribute('data-mooddone'), at = sm2.done.indexOf(i);
+        if (at >= 0) sm2.done.splice(at, 1); else sm2.done.push(i);
+        saveMood(sm2); render(true);
       };
     });
     var notif = ov.querySelector('#planNotif');

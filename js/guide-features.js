@@ -269,12 +269,12 @@ bn:'<h3>💭 আজ মন কেমন? — মুড অনুযায়ী 
 '<li>বেছে নিলেই সেই মুড অনুযায়ী <b>২–৪ ধাপের সেশন প্ল্যান</b> তৈরি হয়ে যাবে — প্রতিটা ধাপে কত মিনিট আর কতটা প্রশ্ন, তা লেখা থাকবে। এনার্জি/আত্মবিশ্বাস থাকলে কঠিন ও লম্বা সেশন, ক্লান্ত/ঘুম ঘুম হলে ছোট সহজ রিভিশন, স্ট্রেসড হলে টাইমার-চাপ ছাড়া শান্ত পড়া, মন না বসলে বা বোরিং লাগলে পাজল-অ্যানিমেশনের ছোট ধাপ।</li>' +
 '<li>প্রতিটা ধাপের <b>▶ পড়তে যান</b> চাপলেই সেই ধরনের প্রশ্ন/মডিউল সরাসরি খুলে যাবে — যেমন MCQ, Written, ফ্ল্যাশকার্ড, Skim, ভিজুয়ালাইজেশন বা লজিক পাজল।</li>' +
 '<li>ধাপ শেষ হলে <b>✅ শেষ</b> চাপুন; উপরে দেখা যাবে কয়টা ধাপ শেষ হলো। মন বদলে গেলে ড্রপডাউন থেকে নতুন মুড বেছে নিন, বা <b>🔄 প্ল্যান আবার বানান</b> চেপে নতুন করে শুরু করুন।</li>' +
-'<li>আজকের মুড প্ল্যান আপনার অ্যাকাউন্টে সিঙ্ক হয়, অন্য ডিভাইসেও পাবেন। এটা ১–৭ দিনের প্ল্যানের পাশাপাশি আলাদা অপশন — দুটোই একসঙ্গে ব্যবহার করা যায়।</li></ol>',
+'<li>মুড প্ল্যান <b>cloud-এ একদমই জমা হয় না</b> — শুধু অ্যাপ/ওয়েবসাইট খোলা থাকা অবস্থায় এই ডিভাইসেই থাকে, বন্ধ করলেই মুছে যায়। এটা ১–৭ দিনের প্ল্যানের পাশাপাশি আলাদা অপশন — দুটোই একসঙ্গে ব্যবহার করা যায়।</li></ol>',
 en:'<h3>💭 How is your mind today? — Mood-based Study Plan (new)</h3><ol>' +
 '<li>Open <b>স্টাডি প্ল্যান</b> (Study Plan) in the sidebar. At the top, in the <b>💭 আজ মন কেমন?</b> (How is your mind today?) card, pick your current mood from the dropdown — <b>10 options</b>: full of energy, fully focused, normal/okay, confident and wanting a challenge, tired, sleepy, stressed, cannot concentrate, bored, or feeling low.</li>' +
 '<li>A <b>2–4 step session plan</b> is generated for that mood, each step showing minutes and question count. Energy/confidence gets a harder, longer session; tired/sleepy gets short easy revision; stressed gets calm study with no timer pressure; distracted/bored gets short puzzle and animation steps.</li>' +
 '<li>Tap <b>▶ পড়তে যান</b> (Go study) on any step and that type of questions/module opens directly — MCQ, Written, flashcards, Skim, visualization or logic puzzle.</li>' +
 '<li>Tap <b>✅ শেষ</b> (Done) when a step is finished; progress shows at the top. If your mood changes, pick a new mood from the dropdown, or tap <b>🔄 প্ল্যান আবার বানান</b> (Regenerate) to start fresh.</li>' +
-'<li>Today’s mood plan syncs to your account and appears on other devices. It sits beside the 1–7 day plan — both can be used together.</li></ol>'});
+'<li>The mood plan is <b>never stored in the cloud</b> — it lives only on this device while the app/website is open and vanishes when you close it. It sits beside the 1–7 day plan — both can be used together.</li></ol>'});
 
 })();

@@ -6,6 +6,11 @@
      রাখা হয়, যাতে quota/storage প্রায় খরচই না হয়।
    - দৈনিক পরীক্ষায় আলাদা নাম চাওয়া হয় না; এই profile-এর নামটাই
      পরীক্ষায় ও ড্যাশবোর্ডে দেখায় (window.ITQA_PROFILE.examName)।
+   - অন্য user-রা শুধু নাম/ছবি/active অবস্থা দেখবে, Gmail কখনো নয়:
+     publicProfiles/{uid}-তে শুধু {name, photo, lastActive} থাকে
+     (email নেই), login করা user-রা পড়তে পারে, নিজে শুধু লিখতে পারে।
+   - Active থাকলে সবুজ dot: page দেখা যাচ্ছে এমন অবস্থায় প্রতি
+     ৯০ সেকেন্ডে একবার heartbeat (lastActive) লেখা হয়।
    ====================================================================== */
 (function () {
   'use strict';
@@ -45,6 +50,70 @@
       if (c && c.uid === uid) { prof.name = c.name || ''; prof.photo = c.photo || ''; prof.email = c.email || prof.email; }
     } catch (e) {}
   }
+  /* ---------------- public profile + presence ---------------- */
+  var ACTIVE_MS = 180000;               /* ৩ মিনিটের মধ্যে heartbeat = active */
+  var BEAT_MS = 90000, lastBeat = 0, beatIv = null;
+  function isActive(ts) { ts = +ts || 0; var n = Date.now(); return ts > 0 && n - ts < ACTIVE_MS && ts - n < 60000; }
+  function agoText(ts) {
+    ts = +ts || 0; if (!ts) return 'কখনো active ছিল না';
+    if (isActive(ts)) return 'এখনই অ্যাক্টিভ';
+    var m = Math.max(1, Math.round((Date.now() - ts) / 60000));
+    if (m < 60) return m + ' মিনিট আগে অ্যাক্টিভ ছিল';
+    var h = Math.round(m / 60); if (h < 24) return h + ' ঘণ্টা আগে অ্যাক্টিভ ছিল';
+    return Math.round(h / 24) + ' দিন আগে অ্যাক্টিভ ছিল';
+  }
+  function initialsOf(name) {
+    var parts = String(name || '').split(' ').filter(Boolean);
+    return ((parts[0] || 'T').charAt(0) + (parts[1] ? parts[1].charAt(0) : '')).toUpperCase();
+  }
+  /* অন্য user-এর avatar: ছবি/আদ্যক্ষর + active হলে সবুজ dot (email কখনো নয়) */
+  function avatarHTML(name, photo, ts) {
+    var on = isActive(ts);
+    return '<span class="pres-ava" title="' + esc(agoText(ts)) + '" aria-label="' + esc(name) + ' — ' + esc(agoText(ts)) + '">' +
+      (photo ? '<img alt="" src="' + esc(photo) + '">' : esc(initialsOf(name))) +
+      (on ? '<span class="pres-dot" aria-hidden="true"></span>' : '') + '</span>';
+  }
+  var pubCache = {};                    /* uid -> {t, v} ; ৬০ সেকেন্ড cache, বারবার read নয় */
+  function fetchPublic(C, uids) {
+    var out = {}, want = [], now = Date.now();
+    (uids || []).forEach(function (u) {
+      if (!u || out[u] !== undefined) return;
+      var c = pubCache[u];
+      if (c && now - c.t < 60000) out[u] = c.v; else { out[u] = null; want.push(u); }
+    });
+    if (!C || !want.length) return Promise.resolve(out);
+    return Promise.all(want.map(function (u) {
+      return C.M.fs.getDoc(C.M.fs.doc(C.fdb, 'publicProfiles', u)).then(function (s) {
+        var x = (s && s.exists && s.exists()) ? (s.data() || {}) : null;
+        var v = x ? { name: cleanName(x.name), photo: (typeof x.photo === 'string' && x.photo.indexOf('data:image/') === 0) ? x.photo : '', lastActive: +x.lastActive || 0 } : null;
+        pubCache[u] = { t: Date.now(), v: v }; out[u] = v;
+      }).catch(function () { pubCache[u] = { t: Date.now(), v: null }; });
+    })).then(function () { return out; });
+  }
+  /* নিজের public profile + heartbeat: একবারে একটাই write।
+     rules publish না হলে পুরনো users/{uid}.lastSeen-এ লেখা হয়,
+     যাতে admin তালিকায় active অবস্থা তবু ঠিক থাকে। */
+  function beat(force) {
+    var C = cloud(); if (!C || C.uid !== prof.uid) return;
+    var now = Date.now();
+    if (!force && now - lastBeat < BEAT_MS) return;
+    if (document.visibilityState && document.visibilityState !== 'visible' && !force) return;
+    lastBeat = now;
+    var payload = { name: examName(), photo: prof.photo || '', lastActive: now };
+    C.M.fs.setDoc(C.M.fs.doc(C.fdb, 'publicProfiles', C.uid), payload, { merge: true })
+      .catch(function () {
+        C.M.fs.setDoc(C.M.fs.doc(C.fdb, 'users', C.uid), { lastSeen: now }, { merge: true }).catch(function () {});
+      });
+  }
+  function startBeat() {
+    if (beatIv) return;
+    beatIv = setInterval(function () { beat(false); }, BEAT_MS);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') beat(false);
+    });
+  }
+  window.ITQA_PRESENCE = { isActive: isActive, agoText: agoText, avatarHTML: avatarHTML, fetch: fetchPublic, ACTIVE_MS: ACTIVE_MS };
+
   function announce() {
     try { window.dispatchEvent(new Event('itqa-profile')); } catch (e) {}
   }
@@ -60,7 +129,7 @@
         '<span class="up-ava" id="upAva"></span>' +
         '<span class="up-who"><b id="upNameShow"></b><small id="upMail"></small></span>' +
       '</div>' +
-      '<label class="up-lab">আপনার নাম (পরীক্ষা ও ড্যাশবোর্ডে এই নামটাই দেখাবে)' +
+      '<label class="up-lab">আপনার নাম (অন্য user-রা এই নামটাই দেখবে, আপনার Gmail দেখবে না)' +
         '<input id="upName" type="text" maxlength="30" autocomplete="name" placeholder="আপনার নাম লিখুন"></label>' +
       '<div class="up-row">' +
         '<button type="button" class="o" id="upSave">নাম সেভ করুন</button>' +
@@ -111,7 +180,7 @@
       var u = C.user;
       if (u && C.M.auth.updateProfile && patch.name != null) await C.M.auth.updateProfile(u, { displayName: patch.name || null });
     } catch (e) {}
-    cacheSave(); render(); announce();
+    cacheSave(); render(); announce(); beat(true);
     if (okText) msg(okText, true);
     return true;
   }
@@ -119,7 +188,7 @@
     var n = cleanName($('upName').value);
     if (n.length < 2) { msg('নাম কমপক্ষে ২ অক্ষরের হতে হবে।'); $('upName').focus(); return; }
     var old = prof.name; prof.name = n;
-    if (!await saveProfile({ name: n }, '✅ নাম সেভ হয়েছে। পরীক্ষায় এই নামটাই দেখাবে।')) { prof.name = old; render(); }
+    if (!await saveProfile({ name: n }, '✅ নাম সেভ হয়েছে। সব জায়গায় এই নামটাই দেখাবে।')) { prof.name = old; render(); }
   }
   /* ছবি মাঝখান থেকে বর্গ করে সর্বোচ্চ 256px JPEG — ফাইল খুব ছোট থাকে */
   function shrinkPhoto(file) {
@@ -185,7 +254,7 @@
           if (legacy.length >= 2) { prof.name = legacy; saveProfile({ name: legacy }); }
         } catch (e) {}
       }
-      prof.loaded = true; cacheSave(); render(); announce();
+      prof.loaded = true; cacheSave(); render(); announce(); startBeat(); beat(false);
     } catch (e) { /* অফলাইন/ভুল হলে cache-এর নাম/ছবিই চলবে */ render(); }
   }
 

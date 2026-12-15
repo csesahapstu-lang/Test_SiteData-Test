@@ -483,7 +483,7 @@ function viewDay(){
  var left=Math.max(0,dEnd(today)-Date.now()),opts='',i;
  for(i=0;i<DCLOUD;i++)opts+='<option value="'+(today-i)+'"'+(DS.day===today-i?' selected':'')+'>'+(i?dLabel(today-i):'আজ, '+dLabel(today))+'</option>';
  $('saBody').innerHTML='<div class="sa-card"><h3>🗓 আজকের পরীক্ষা, '+dLabel(today)+'</h3><div class="sa-hint" style="margin-top:0">প্রতিটি ২০ মার্কের। রাত ১১:৫৯:৫৯-এ বন্ধ হবে (বাকি '+nb(Math.floor(left/36e5))+' ঘণ্টা '+nb(Math.floor(left%36e5/6e4))+' মিনিট)।</div>'+
-  '<div class="sa-who">'+(photo?'<img class="sa-ava" alt="" src="'+esc(photo)+'">':'<span class="sa-ava">'+esc(name.charAt(0).toUpperCase())+'</span>')+'<span>পরীক্ষার্থী: <b>'+esc(name)+'</b>'+(hasProf?'':'<span class="sa-hint" style="display:block;margin-top:0">নাম বদলাতে Account / Sync প্যানেল থেকে আপনার নাম বসান।</span>')+'</span></div>'+
+  '<div class="sa-who"><span class="pres-ava lg" title="এখনই অ্যাক্টিভ" aria-label="'+esc(name)+' — এখনই অ্যাক্টিভ">'+(photo?'<img alt="" src="'+esc(photo)+'">':esc(name.charAt(0).toUpperCase()))+'<span class="pres-dot" aria-hidden="true"></span></span><span>পরীক্ষার্থী: <b>'+esc(name)+'</b>'+(hasProf?'':'<span class="sa-hint" style="display:block;margin-top:0">নাম বদলাতে Account / Sync প্যানেল থেকে আপনার নাম বসান।</span>')+'</span></div>'+
   LV.map(function(L,l){var r=mine.find(function(x){return x.day===today&&x.lv===l});
    return'<div class="sa-li"><div class="m"><b style="color:'+L.c+'">'+L.name+'</b><div class="sa-hint">২০ প্রশ্ন · '+ft(DQN*L.sec)+' মিনিট · ভুলে −'+fn(L.pen)+' · পাস '+nb(L.pass)+'%</div></div>'+
    (r?'<span>'+(r.status==='done'?'✅ '+fn(r.score)+'/২০':'অংশ নিয়েছেন')+'</span>':'<button class="sa-b sm" data-sa="dstart" data-i="'+l+'">▶ শুরু</button>')+'</div>'}).join('')+'</div>'+
@@ -504,13 +504,18 @@ function dRefreshMine(){var C=dCloud();if(!C)return;var min=dToday()-DCLOUD+1;
 function dDash(){var el=$('saDash'),C=dCloud(),day=DS.day,lv=DS.lv;if(!el)return;
  if(!C){el.innerHTML='<div class="sa-hint">ড্যাশবোর্ড দেখতে ইন্টারনেট ও লগইন লাগবে। সংযোগ হলে ↻ রিফ্রেশ চাপুন।</div>';return}
  el.innerHTML='<div class="sa-hint">⏳ লোড হচ্ছে…</div>';
- dQuery(C,'day',day).then(function(a){if(day!==DS.day||lv!==DS.lv||$('saDash')!==el)return;
+ dQuery(C,'day',day).then(function(a){
+  var uids=[];a.forEach(function(r){if(r.lv===lv&&r.status==='done'&&uids.indexOf(r.uid)<0)uids.push(r.uid)});
+  var P=window.ITQA_PRESENCE;
+  return (P?P.fetch(C,uids.slice(0,50)):Promise.resolve({})).then(function(pub){return{a:a,pub:pub||{}}});
+ }).then(function(res){var a=res.a,pub=res.pub;if(day!==DS.day||lv!==DS.lv||$('saDash')!==el)return;
   var all=a.filter(function(r){return r.lv===lv}),done=all.filter(function(r){return r.status==='done'}).sort(function(x,y){return y.score-x.score||x.used-y.used});
   if(!all.length){el.innerHTML='<div class="sa-hint">এই পরীক্ষায় এখনো কেউ অংশ নেয়নি।</div>';return}
   var sum=done.reduce(function(s,r){return s+(+r.score)},0);
   el.innerHTML='<div class="sa-hint">অংশগ্রহণ '+nb(all.length)+' · জমা '+nb(done.length)+(done.length?' · গড় '+fn(sum/done.length)+' · সর্বোচ্চ '+fn(+done[0].score)+' · পাস '+nb(done.filter(function(r){return r.passed}).length):'')+'</div>'+
   '<div class="sa-tw"><table class="sa-tbl"><thead><tr><th>ক্রম</th><th>নাম</th><th>মার্ক</th><th>সঠিক</th><th>ভুল</th><th>সময়</th></tr></thead><tbody>'+
-  done.map(function(r,i){return'<tr'+(r.uid===C.uid?' style="font-weight:700;background:rgba(31,106,165,.15)"':'')+'><td>'+nb(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+fn(+r.score)+'</td><td>'+nb(+r.right)+'</td><td>'+nb(+r.wrong)+'</td><td>'+ft(+r.used)+'</td></tr>'}).join('')+'</tbody></table></div>';
+  done.map(function(r,i){var p=pub[r.uid]||{},nm=p.name||r.name,P=window.ITQA_PRESENCE;
+   return'<tr'+(r.uid===C.uid?' style="font-weight:700;background:rgba(31,106,165,.15)"':'')+'><td>'+nb(i+1)+'</td><td><span class="sa-user">'+(P?P.avatarHTML(nm,p.photo,p.lastActive):'')+'<span>'+esc(nm)+'</span></span></td><td>'+fn(+r.score)+'</td><td>'+nb(+r.right)+'</td><td>'+nb(+r.wrong)+'</td><td>'+ft(+r.used)+'</td></tr>'}).join('')+'</tbody></table></div>';
  }).catch(function(e){el.innerHTML='<div class="sa-hint">লোড করা যায়নি ('+esc((e&&e.code)||'error')+')। ↻ রিফ্রেশ চাপুন।</div>'})}
 root.addEventListener('change',function(e){if(e.target.id==='saDDay'){DS.day=+e.target.value;dDash()}});
 window.addEventListener('itqa-profile',function(){if(!root.hidden&&V.view==='day'&&!ACT)render()});

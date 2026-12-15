@@ -2250,3 +2250,37 @@ img.sa-ava{object-fit:cover}
 .gn-item.active .gn-label{color:var(--ic);font-weight:700}
 @media (prefers-reduced-motion:reduce){#appRail button.ri{transition:none}
  #appRail button.ri:hover,#appRail button.ri.active{transform:none}}
+
+/* Sidebar: সম্পূর্ণ borderless — কোনো border/box/tile/background নয়, শুধু রঙিন আইকন+label+dot (v=2026.12.16nb) */
+#appRail,body.rail-on #appRail,body:not(.rail-gone) #appRail{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important}
+#appRail button,#appRail button.ri,#appRail .rail-brand,body.menu #appRail .rail-brand,
+#appRail button:hover,#appRail button.active,#appRail button:focus,#appRail button:focus-visible{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important}
+#appRail .rail-brand,body.menu #appRail .rail-brand{color:#f97316!important;font-size:24px!important}
+#appRail .rail-line{display:none!important}
+#railPeek,#railPeek:hover,#railPeek:active,#railPeek:focus-visible{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important}
+header,header#studyDrawer,body:not(.side-off) header,body.menu header{
+ border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important}
+header:before{display:none!important}
+#glossyNav{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.gn-brand,.gn-profile,.gn-bottom,.sp-title{border:0!important;box-shadow:none!important}
+.gn-mark,.gn-avatar{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:#f97316!important}
+.gn-avatar img{border:0!important}
+#gnCompact,#closeMenu,#adminBtn,header .pill{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important}
+.gn-workspace,.gn-item,.gn-group summary,.gn-child,
+.gn-workspace:hover,.gn-item:hover,.gn-item:focus,.gn-item:focus-visible,.gn-item.active,
+.gn-group summary:hover,.gn-group[open] summary,.gn-child:hover,.gn-child.active{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important}
+.gn-ico,.gn-ico.gi,.gn-item.active .gn-ico.gi{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none!important}
+.gn-separator{display:none!important}
+.gn-child:before{border-radius:50%!important}
+.gn-item.active .gn-label{font-weight:800!important}
+#sideStudyTools{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#sideStudyTools .progress-wrap{border:0!important;box-shadow:none!important}
+.guide-glow{box-shadow:none!important;animation:guideGlowNB 1.6s ease-in-out infinite!important}
+@keyframes guideGlowNB{0%,100%{filter:drop-shadow(0 0 2px rgba(250,204,21,.55)) brightness(1)}50%{filter:drop-shadow(0 0 8px rgba(250,204,21,.95)) brightness(1.35)}}
+@media (prefers-reduced-motion:reduce){.guide-glow{animation:none!important;box-shadow:none!important;filter:drop-shadow(0 0 6px rgba(250,204,21,.8))}}

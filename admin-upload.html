@@ -227,9 +227,6 @@ async function run(getText) {
   }
   log("সব শেষ। এবার js/firebase-config.js-এ ITQA_DATA_SOURCE = 'firebase' করে দিলেই site Firebase থেকে চলবে।");
 }
-  if (!r.ok) throw new Error("GitHub থেকে আসেনি (" + r.status + ")");
-  return r.text();
-});
 document.getElementById("fromFilesBtn").onclick = () => {
   const picked = {};
   [...document.getElementById("files").files].forEach(f => { picked[f.name] = f; });

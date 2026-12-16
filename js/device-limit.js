@@ -7,6 +7,9 @@
    Quota: login-এ ১টা doc read (listener) + দরকার হলে ১টা write;
    lastActive update সর্বোচ্চ ৬ ঘণ্টায় একবার। */
 (function(){'use strict';
+/* Test/staging origin আসল device হিসেবে গোনা হবে না — নইলে test+main+app
+   খুললেই আসল user-এর পুরনো device logout হয়ে যেত। Main-এই চালু হবে। */
+if(/github\.io$/.test(location.hostname)||/Test_SiteData-Test/.test(location.pathname))return;
 var MAX=2, DAY=864e5, TOUCH_MS=6*3600*1000;
 function devId(){
   try{
@@ -68,7 +71,15 @@ function listen(uid){
     var list=snap.exists()?(snap.data()||{}).list:null;
     if(!Array.isArray(list)||!list.length)return;
     if(list.some(function(d){return d&&d.id===SELF.id}))return;
-    kick(); /* তৃতীয় device login করেছে, এই পুরনো device বাদ */
+    /* সঙ্গে সঙ্গে logout নয়: ৮ সেকেন্ড পর আবার যাচাই, তখনো বাদ থাকলেই kick
+       (সাময়িক/race snapshot-এ আসল user বেরিয়ে যাবে না)। */
+    setTimeout(function(){
+      var C2=cloud();if(!C2||!C2.ready||C2.uid!==uid||kicking)return;
+      C2.M.fs.getDoc(ref(C2)).then(function(s2){
+        var l2=s2.exists()?(s2.data()||{}).list:null;
+        if(Array.isArray(l2)&&l2.length&&!l2.some(function(d){return d&&d.id===SELF.id}))kick();
+      }).catch(function(){});
+    },8000);
   },function(){});
 }
 async function kick(){

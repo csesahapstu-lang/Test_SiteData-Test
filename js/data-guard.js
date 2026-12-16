@@ -36,16 +36,9 @@ document.addEventListener('keydown',function(e){
   if(dev){e.preventDefault();warn('🛡 Developer tools দিয়ে প্রশ্ন নেওয়া যাবে না।');return}
   if((e.ctrlKey||e.metaKey)&&k==='c'&&!exempt(e)&&inQuestion(e)){e.preventDefault();warn('🛡 প্রশ্ন copy করা বন্ধ আছে।')}
 },true);
-/* DevTools docked খোলা থাকলে আকারের ফারাক ধরা পড়ে (সবসময় নয়, সতর্কবার্তা মাত্র) */
-var devWarned=0;
-setInterval(function(){
-  var dw=window.outerWidth-window.innerWidth,dh=window.outerHeight-window.innerHeight;
-  if((dw>180||dh>180)&&Date.now()-devWarned>30000){
-    devWarned=Date.now();warn('🛡 Developer tools খোলা দেখা যাচ্ছে — প্রশ্নের data এভাবে নেওয়া যাবে না।');
-  }
-},2000);
+/* আকার দেখে devtools আন্দাজ বাদ: browser sidebar/split-screen-এ আসল user-কেও ভুল warning দিত। */
 window.addEventListener('turing-abnormal-download',function(){
-  warn('একই প্রশ্ন বারবার download হচ্ছে বলে নতুন download কিছুক্ষণ থামানো হলো। Cache থেকে পড়া চলবে।');
+  warn('একই প্রশ্ন বারবার download হচ্ছে। পড়া cache থেকে চলবে, চিন্তা নেই।');
 });
 window.TuringDataGuard={warn:warn};
 })();

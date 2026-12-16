@@ -65,7 +65,7 @@ export default async function handler(req,res){
     if(!uid) return res.status(401).json({error:'login যাচাই হয়নি'});
     const now=Date.now();
     hits[uid]=(hits[uid]||[]).filter(t=>now-t<600000);
-    if(hits[uid].length>=180) return res.status(429).json({error:'অস্বাভাবিক download — ১০ মিনিট পরে আবার'});
+    if(hits[uid].length>=4000) return res.status(429) /* স্বাভাবিক প্রথম load-এই শত শত part; 180 হলে আসল user আটকাত */.json({error:'অস্বাভাবিক download — ১০ মিনিট পরে আবার'});
     hits[uid].push(now);
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const parts=String(body.path||'').split('/');

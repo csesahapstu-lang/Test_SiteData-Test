@@ -86,7 +86,7 @@
   }else{
    openDrawer();showPanel('nav');
   }
-  syncBrand();
+  syncBrand();dockModule();
  }
  function click(id){var e=document.getElementById(id);if(e)e.click();return e}
  function scrollToTarget(target){
@@ -319,7 +319,7 @@
  function shown(el){
   if(!el||!el.isConnected||!el.getClientRects().length)return false;
   var c=getComputedStyle(el);
-  return c.visibility!=='hidden'&&c.opacity!=='0';
+  return c.display!=='none'&&c.visibility!=='hidden'&&c.opacity!=='0';
  }
  function candidates(){
   return Array.prototype.filter.call(document.querySelectorAll('body *'),function(el){
@@ -341,6 +341,11 @@
   var el=current.el;
   if(!body.classList.contains('rail-on')||getComputedStyle(el).position!=='fixed')return;
   var w=Math.ceil(rail.getBoundingClientRect().right);
+  /* sidebar unhide (desktop pinned) থাকলে মডিউল তার পাশে বসবে, নিচে ঢাকা পড়বে না */
+  if(isDesktop()&&sidebarVisible()&&header){
+   var hr=header.getBoundingClientRect();
+   if(hr&&hr.right>w)w=Math.ceil(hr.right)+8;
+  }
   current.style=el.style.cssText;
   el.style.setProperty('left',w+'px','important');
   el.style.setProperty('right','0','important');

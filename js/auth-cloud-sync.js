@@ -1,20 +1,20 @@
-
-
-
-
-
-
+/* ======================================================================
+   Account + Cloud Sync (Firebase)
+   - ইমেইল + পাসওয়ার্ড রেজিস্ট্রেশন, Gmail-এ যাওয়া ভেরিফিকেশন লিংকে ক্লিক করে নিশ্চিত করা
+   - অ্যাপের সব localStorage ডেটা (itqa_*) Firestore-এ সিঙ্ক হয়
+   - লোকাল ডেটা মুছে গেলে লগইন করলেই অনলাইন থেকে ফিরে আসে
+   ====================================================================== */
 (function () {
   'use strict';
   var CFG = window.ITQA_FIREBASE || {};
   var gate = document.getElementById('authGate');
-  if (!CFG.apiKey) { if (gate) gate.remove(); return; }    
+  if (!CFG.apiKey) { if (gate) gate.remove(); return; }   // কনফিগ না থাকলে অ্যাপ আগের মতোই চলবে
 
-   
+  /* ---------------- localStorage wrapper ---------------- */
   var LS = window.localStorage, SP = Storage.prototype;
   var rawSet = SP.setItem, rawRem = SP.removeItem, rawGet = SP.getItem;
   var META_KEY = 'itqa_sync_meta', LAST_KEY = 'itqa_auth_last', DEV_KEY = 'itqa_sync_dev';
-   
+  // এই কী-গুলো সিঙ্ক হয় না: অ্যাডমিনের বড় কনটেন্ট ডিবি, ক্যাশ ও সিঙ্ক নিজের মেটা
   var DENY = { itqa_adm_lock: 1, itqa_adm: 1, itqa_db: 1, itqa_db_backup: 1, itqa_sync_meta: 1, itqa_auth_last: 1, itqa_sync_dev: 1, itqa_daily: 1, turingFlashcards_cache_v1: 1 };
   function syncable(k) { return typeof k === 'string' && !DENY[k] && (k.indexOf('itqa') === 0 || k === 'turingFlashcards_v1'); }
   function lget(k) { try { return rawGet.call(LS, k); } catch (e) { return null; } }
@@ -35,13 +35,13 @@
   if (!DEV) { DEV = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); try { lset(DEV_KEY, DEV); } catch (e) {} }
 
   var st = { armed: false, uid: null, email: '', status: 'idle', offline: false };
-  var lastPushed = {};    
-  var remoteN = (META.rn && typeof META.rn === 'object') ? META.rn : {};    
-  var lastRemote = {};    
+  var lastPushed = {};   // key -> শেষ পাঠানো মান
+  var remoteN = (META.rn && typeof META.rn === 'object') ? META.rn : {};   // key -> রিমোটে কয়টি chunk আছে (pull বাদ গেলেও মনে থাকে)
+  var lastRemote = {};   // key -> { v, t } (শেষ pull-এর ক্লাউড অবস্থা)
   var DAYMS = 864e5;
   var mig = { cands: [], busy: false, serving: false, recv: null, unsub: null };
   function RT() { return window.ITQA_RETAIN; }
-   
+  /* ক্লাউডে যাবে কেবল ৭ দিনের (নেক্সট রিড ৩০ দিনের) মধ্যের অংশ; পুরনো অংশ শুধু লোকালে থাকে */
   function cview(k, v) { try { var r = RT(); if (r && r.cloudView) return r.cloudView(k, v, META.mod[k]); } catch (e) {} return v; }
   function mback(k, l, rv) { try { var r = RT(); if (r && r.mergeBack) return r.mergeBack(k, l, rv); } catch (e) {} return rv; }
 
@@ -51,7 +51,7 @@
     rawSet.call(this, k, v);
     if (live) {
       META.mod[k] = Date.now(); META.dirty[k] = 1; delete META.del[k]; saveMeta();
-      schedule(old !== null && String(v).length < old.length);    
+      schedule(old !== null && String(v).length < old.length);   // ডেটা কমলে (ক্লিয়ার/মোছা) প্রায় সাথে সাথেই সার্ভারে যায়
     }
   };
   SP.removeItem = function (k) {
@@ -72,11 +72,11 @@
     return ks;
   }
 
-   
+  /* ---------------- helpers ---------------- */
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function isObj(x) { return x && typeof x === 'object' && !Array.isArray(x); }
-  function mergeJSON(local, remote) {             
+  function mergeJSON(local, remote) {            // প্রথমবার লগইনে লোকাল + রিমোট ডেটা মেশানো (রিমোট অগ্রাধিকার)
     if (isObj(local) && isObj(remote)) {
       var o = {}, k;
       for (k in local) o[k] = local[k];
@@ -92,7 +92,7 @@
     if (!v.length) return [''];
     while (i < v.length) {
       e = Math.min(v.length, i + CHUNK);
-      if (e < v.length) { var c = v.charCodeAt(e - 1); if (c >= 0xD800 && c <= 0xDBFF) e--; }    
+      if (e < v.length) { var c = v.charCodeAt(e - 1); if (c >= 0xD800 && c <= 0xDBFF) e--; }   // surrogate pair ভাঙা যাবে না
       out.push(v.slice(i, e)); i = e;
     }
     return out;
@@ -100,16 +100,16 @@
   function canReload() { try { var n = +(sessionStorage.getItem('itqa_rl') || 0); if (n >= 2) return false; sessionStorage.setItem('itqa_rl', String(n + 1)); } catch (e) {} return true; }
   function clearReloadGuard() { try { sessionStorage.removeItem('itqa_rl'); } catch (e) {} }
 
-   
+  /* ---------------- Firebase handles (লোড হলে ভরে) ---------------- */
   var M = null, auth = null, fdb = null;
   function col() { return M.fs.collection(fdb, 'users', st.uid, 'data'); }
-  
-
-
+  /* ---- read বাঁচানো: পুরো collection-এ real-time listener নয়, একটা ছোট meta doc ----
+     data বদলালে meta-র t বদলায়; অন্য ডিভাইস শুধু এই ১টা doc শোনে (১ read),
+     আর login-এ meta না বদলালে পুরো collection pull-ই হয় না। */
   function syncMetaRef() { return M.fs.doc(fdb, 'users', st.uid, 'meta', 'sync'); }
   var bumpTmr = null, bumpDev = null, pendingMetaKeys = {};
-  
-
+  /* meta doc-এ প্রতিটি key-র {t,n,del} তালিকা (manifest) থাকে, যাতে অন্য
+     ডিভাইস শুধু বদলানো key-টুকুই টানে, পুরো collection নয়। */
   function bumpSyncMeta(dev, key, entry) {
     bumpDev = dev || DEV;
     if (key && entry) pendingMetaKeys[key] = entry;
@@ -122,7 +122,7 @@
       M.fs.setDoc(syncMetaRef(), payload, { merge: true }).catch(function () {});
     }, 1500);
   }
-   
+  /* অ্যাক্টিভিটি লগ + ইউজার প্রোফাইল (অ্যাডমিন প্যানেলের জন্য) */
   function logEv(ev, d) {
     try {
       if (!M || !st.uid || st.offline) return Promise.resolve();
@@ -139,7 +139,7 @@
     } catch (e) {}
   }
 
-   
+  /* ---------------- UI: status / account row / banner / toast ---------------- */
   var STAT_TXT = { idle: '☁️', ok: '☁️ সিঙ্ক হয়েছে', syncing: '☁️ সিঙ্ক হচ্ছে…', err: '⚠️ সিঙ্ক ব্যর্থ', off: '📴 অফলাইন' };
   function setStatus(s) { st.status = s; renderAcct(); }
   function renderAcct() {
@@ -150,7 +150,7 @@
     var p = Object.keys(META.dirty).length;
     var s = $('acctStat');
     if (s) s.textContent = (STAT_TXT[st.status] || '') + (p && st.status !== 'syncing' && st.status !== 'ok' ? ' (' + p + ' পেন্ডিং)' : '');
-    var mbt = $('acctMig'); if (mbt) mbt.hidden = !(mig.cands && mig.cands.length && st.uid && !st.offline);    
+    var mbt = $('acctMig'); if (mbt) mbt.hidden = !(mig.cands && mig.cands.length && st.uid && !st.offline);   // ডাটা মাইগ্রেশন শুধু দরকার হলেই দেখা যায়
   }
   function toast(msg) {
     var t = document.createElement('div');
@@ -171,13 +171,13 @@
     if (window.confirm(msg)) fn();
   }
 
-   
+  /* ---------------- push (লোকাল → ক্লাউড) ---------------- */
   var tmr = null, firstDirtyAt = 0, flushing = false, again = false;
   function schedule(fast) {
     if (!st.uid || !M) { renderAcct(); return; }
     var now = Date.now(); if (!firstDirtyAt) firstDirtyAt = now;
     clearTimeout(tmr);
-    tmr = setTimeout(flush, fast ? 800 : Math.min(10000, Math.max(0, firstDirtyAt + 45000 - now)));    
+    tmr = setTimeout(flush, fast ? 800 : Math.min(10000, Math.max(0, firstDirtyAt + 45000 - now)));   // ১০ সেকেন্ড থামলে বা সর্বোচ্চ ৪৫ সেকেন্ডে একবার
     renderAcct();
   }
   async function putRemote(k, v, tOver, devOver) {
@@ -200,7 +200,7 @@
     var t = Date.now(); (META.base = META.base || {})[k] = t;
     bumpSyncMeta(DEV, k, { t: t, n: 0, del: 1, dev: DEV });
   }
-  var CONF = {}; var remoteBumpT = 0, confGap = true;  
+  var CONF = {}; var remoteBumpT = 0, confGap = true; /* অন্য ডিভাইসের meta bump না এলে flush-এ conflict-check read নয় */
   function jparse(v) { try { return JSON.parse(v); } catch (e) { return null; } }
   function isConf(k, x, l) { return !MIG_PREF.test(k) && META.dirty[k] && META.base && META.base[k] && x.t !== META.base[k] && x.dev !== DEV && x.dev !== 'sys' && l !== null && x.v !== l && x.v !== cview(k, l); }
   async function remoteConf(k) {
@@ -256,9 +256,9 @@
       try {
         var v = lget(k), cv = v === null ? null : cview(k, v);
         if (v === null) { await delRemote(k); delete lastPushed[k]; }
-        else if (cv === null) { if (remoteN[k]) await delRemote(k); delete lastPushed[k]; }    
+        else if (cv === null) { if (remoteN[k]) await delRemote(k); delete lastPushed[k]; }   // পুরোটাই ৭ দিনের পুরনো → ক্লাউডে রাখা হবে না
         else if (lastPushed[k] !== cv) { if ((confGap || remoteBumpT > ((META.base || {})[k] || 0) || !(META.base || {})[k]) && await remoteConf(k)) { showConf(); continue; } await putRemote(k, cv); lastPushed[k] = cv; }
-        if (lget(k) === v) delete META.dirty[k];           
+        if (lget(k) === v) delete META.dirty[k];          // পাঠানোর মাঝে মান বদলালে dirty থেকে যাবে
       } catch (e) { failed = true; break; }
     }
     saveMeta(); flushing = false; confGap = false;
@@ -267,7 +267,7 @@
     if (again || Object.keys(META.dirty).some(function (k) { return !CONF[k]; })) { again = false; schedule(); }
   }
 
-   
+  /* ---------------- অ্যাডমিন ডেটা-মোছা নির্দেশ (users/{uid}/admin/purge) ---------------- */
   async function checkPurge(remote, first) {
     var d;
     try { d = await M.fs.getDoc(M.fs.doc(fdb, 'users', st.uid, 'admin', 'purge')); } catch (e) { return false; }
@@ -275,7 +275,7 @@
     var x = d.data() || {}, t = +x.t || 0;
     if (!(t > (META.purged || 0))) return false;
     META.purged = t;
-    if (first) return false;                       
+    if (first) return false;                      // নতুন ডিভাইস: ক্লাউড আগেই মোছা হয়েছে
     var ks = {}; (Array.isArray(x.keys) ? x.keys : []).forEach(function (k) { ks[k] = 1; });
     if (x.all === true) { localKeys().forEach(function (k) { ks[k] = 1; }); Object.keys(remote).forEach(function (k) { ks[k] = 1; }); }
     var did = false, list = Object.keys(ks), i, k;
@@ -290,8 +290,8 @@
     return did;
   }
 
-   
-   
+  /* ---------------- pull (ক্লাউড → লোকাল) ---------------- */
+  /* একটা key-র সব chunk doc-id দিয়ে আনা (শুধু বদলানো key-র জন্য) */
   async function fetchKey(k, n) {
     var base = encKey(k), v = '', i, d, x = null;
     for (i = 0; i < Math.max(n || 1, 1); i++) {
@@ -313,14 +313,14 @@
     META.base = META.base || {};
     var baseMax = 0; Object.keys(META.base).forEach(function (k) { if (META.base[k] > baseMax) baseMax = META.base[k]; });
     if (!META.pullT && baseMax) META.pullT = baseMax;
-    
-
-
+    /* কিছু বদলায়নি + শেষ যাচাই ২৪ ঘণ্টার মধ্যে: শুধু ওই ১টা meta read-ই খরচ।
+       ২৪ ঘণ্টা পরেও পুরো collection নয় — নিচে শুধু বদলানো doc-গুলোই query হয়,
+       যাতে পুরোনো code (meta না বদলে লেখা) থেকেও পরিবর্তন ধরা পড়ে। */
     if (!force && META.uid === st.uid && metaT && (META.metaT || 0) >= metaT && Date.now() - (META.lastPullAt || 0) < DAYMS) return false;
 
     var first = !META.uid || META.uid !== st.uid;
-    
-
+    /* প্রথমবার / এই ডিভাইসে কোনো ভিত্তি নেই: তখনই কেবল পুরোটা টানা হয়।
+       এরপর থেকে ছোট বদলে শুধু বদলানো key-র doc-টুকুই আসে। */
     var full = first || (!META.pullT && !Object.keys(META.base).length);
     var remote = {}, maxT = META.pullT || 0;
     if (full) {
@@ -340,7 +340,7 @@
       });
       lastRemote = remote;
     } else {
-       
+      /* incremental: শেষ pull-এর পর বদলানো doc-গুলোই শুধু query-তে আসে */
       var qs = await M.fs.getDocs(M.fs.query(col(), M.fs.where('t', '>', META.pullT || 0)));
       var qp = {};
       qs.forEach(function (d) {
@@ -356,8 +356,8 @@
         else if (syncable(qk)) remote[qk] = { v: qs2, t: qp2.t, dev: qp2.dev, n: qp2.n };
         if (remote[qk]) { remoteN[qk] = remote[qk].n; lastRemote[qk] = remote[qk]; if (remote[qk].t > maxT) maxT = remote[qk].t; }
       }
-      
-
+      /* manifest অনুযায়ী মোছা হয়েছে, বা ঘড়ির সময়ের গরমিলে query-তে আসেনি:
+         শুধু সেই key-টুকুই আলাদা করে আনা/মোছা হয় */
       if (manifest) {
         var mkeys = Object.keys(manifest), mi;
         for (mi = 0; mi < mkeys.length; mi++) {
@@ -370,7 +370,7 @@
       }
     }
 
-    if (META.uid && META.uid !== st.uid) {          
+    if (META.uid && META.uid !== st.uid) {         // অন্য অ্যাকাউন্টের ডেটা এই ডিভাইসে থাকলে মুছে ফেলা
       wipeLocal(); META = { uid: null, mod: {}, dirty: {}, del: {}, base: {} }; lastPushed = {}; first = true;
     }
     var changed = false;
@@ -379,12 +379,12 @@
 
     var all = {}; Object.keys(remote).forEach(function (k) { all[k] = 1; });
     if (full) localKeys().forEach(function (k) { all[k] = 1; });
-    else localKeys().forEach(function (k) { if (!META.base[k] && !(manifest && manifest[k])) all[k] = 1; });    
+    else localKeys().forEach(function (k) { if (!META.base[k] && !(manifest && manifest[k])) all[k] = 1; });   // শুধু একেবারে নতুন লোকাল key
     Object.keys(all).forEach(function (k) {
       var r = remote[k], l = lget(k);
       META.base = META.base || {};
-      if (r && r.del) {                             
-        if (META.dirty[k] && (META.mod[k] || 0) > r.t) return;    
+      if (r && r.del) {                            // অন্য ডিভাইসে মোছা হয়েছে
+        if (META.dirty[k] && (META.mod[k] || 0) > r.t) return;   // লোকালের নতুন লেখা থাকবে, আবার উঠবে
         if (l !== null) { lrem(k); changed = true; }
         delete META.mod[k]; delete META.dirty[k]; delete META.del[k]; delete lastPushed[k]; delete remoteN[k];
         META.base[k] = r.t;
@@ -393,7 +393,7 @@
       if (r && isConf(k, r, l)) { CONF[k] = r; return; }
       if (r) META.base[k] = r.t;
       if (r && l === null) {
-        if (META.del[k] && META.del[k] > r.t) { META.dirty[k] = 1; }           
+        if (META.del[k] && META.del[k] > r.t) { META.dirty[k] = 1; }          // অফলাইনে মোছা হয়েছিল → ক্লাউড থেকেও মুছবে
         else { lset(k, r.v); lastPushed[k] = r.v; META.mod[k] = r.t; delete META.del[k]; changed = true; }
       } else if (r && l !== null) {
         if (l === r.v || cview(k, l) === r.v) { lastPushed[k] = r.v; META.mod[k] = META.mod[k] || r.t; }
@@ -404,22 +404,22 @@
             try { var a = JSON.parse(l), b = JSON.parse(r.v); if (isObj(a) && isObj(b)) merged = JSON.stringify(mergeJSON(a, b)); } catch (e) {}
             if (merged !== null) { if (merged !== l) { lset(k, merged); changed = true; } META.mod[k] = Date.now(); META.dirty[k] = 1; }
             else { lset(k, r.v); lastPushed[k] = r.v; META.mod[k] = r.t; changed = true; }
-          } else if (lm > r.t) { META.dirty[k] = 1; }                          
-          else {                                                               
+          } else if (lm > r.t) { META.dirty[k] = 1; }                         // লোকাল নতুন → ক্লাউডে যাবে
+          else {                                                              // ক্লাউড নতুন → নেওয়া হবে, তবে লোকালের ৭ দিনের পুরনো আইটেম হারাবে না
             var nv = mback(k, l, r.v);
             if (nv !== l) { lset(k, nv); changed = true; }
             lastPushed[k] = r.v; META.mod[k] = r.t;
           }
         }
       } else if (!r && l !== null) {
-        if (cview(k, l) !== null) { META.dirty[k] = 1; META.mod[k] = META.mod[k] || Date.now(); }    
+        if (cview(k, l) !== null) { META.dirty[k] = 1; META.mod[k] = META.mod[k] || Date.now(); }   // ক্লাউডে নেই → আপলোড (৭ দিনের পুরনো হলে নয়)
       }
     });
     META.metaT = Math.max(META.metaT || 0, metaT); META.lastPullAt = Date.now(); META.rn = remoteN;
     if (maxT > (META.pullT || 0)) META.pullT = maxT;
     saveMeta();
     if (!metaT) bumpSyncMeta(DEV);
-    else if (full) {                                
+    else if (full) {                               // manifest না থাকলে একবার বসিয়ে দেওয়া হয়, পরের বার থেকে incremental
       var seed = {}, need = false;
       Object.keys(remote).forEach(function (k) { if (!manifest || !manifest[k] || manifest[k].t !== remote[k].t) { seed[k] = { t: remote[k].t, n: remote[k].n || 1, dev: remote[k].dev || DEV }; need = true; } });
       if (need) M.fs.setDoc(syncMetaRef(), { t: metaT, keys: seed }, { merge: true }).catch(function () {});
@@ -428,7 +428,7 @@
     return changed;
   }
 
-   
+  /* ---------------- live listener (অন্য ডিভাইসের পরিবর্তন) ---------------- */
   var unsub = null, unsubP = null;
   function listen() {
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
@@ -438,7 +438,7 @@
       if (!snap.exists()) return;
       var x = snap.data() || {}, t = +x.t || 0;
       if (!t || t <= (META.metaT || 0) || x.dev === DEV) return;
-      if (x.dev === 'sys') { META.metaT = t; saveMeta(); return; }    
+      if (x.dev === 'sys') { META.metaT = t; saveMeta(); return; }   // মেয়াদ-ছাঁটাই, ব্যানার নয়
       remoteBumpT = t;
       banner();
     }, function () {});
@@ -448,7 +448,7 @@
       purgeNow();
     }, function () {});
   }
-  async function purgeNow() {                        
+  async function purgeNow() {                       // অ্যাডমিন ডেটা মুছলে এই ডিভাইস থেকেও সাথে সাথে মুছে রিলোড
     try {
       clearTimeout(tmr);
       var ch = await pull(true);
@@ -473,13 +473,13 @@
   }
 
 
-  
-
-
-
-
-
-  var MIG_PREF = /^itqa_(lang|theme|font|fsize|style2|rem_order|nr_sort|nr_on|wpart|mpart|wsec)$/;    
+  /* ======================================================================
+     ক্লাউড ছাঁটাই (৭ দিনের বেশি পুরনো অংশ ক্লাউড থেকে মোছা; লোকাল অক্ষুণ্ণ) + ডাটা মাইগ্রেশন
+     - ছাঁটাই: যেকোনো লগইন করা ডিভাইস সিঙ্কের সময় ক্লাউডের মেয়াদোত্তীর্ণ অংশ মুছে দেয়
+     - মাইগ্রেশন: নতুন ডিভাইসে ৭ দিনের পরের ডেটা না থাকলে ও অন্য ডিভাইসে থাকলে, ইউজারের সম্মতিতে
+       ওই ডিভাইস (অ্যাপ খোলা থাকলে) অস্থায়ী টুকরো করে ক্লাউডে রাখে, এই ডিভাইস নামিয়ে নিয়ে টুকরোগুলো মুছে দেয়
+     ====================================================================== */
+  var MIG_PREF = /^itqa_(lang|theme|font|fsize|style2|rem_order|nr_sort|nr_on|wpart|mpart|wsec)$/;   // শুধু সেটিংস: এগুলোর জন্য আলাদা করে মাইগ্রেশন প্রম্পট আসে না
   function devLabel() {
     var ua = navigator.userAgent || '';
     var os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Device';
@@ -500,7 +500,7 @@
     return new Blob([u], { type: type || 'application/octet-stream' });
   }
 
-   
+  /* ---- ক্লাউড ছাঁটাই ---- */
   async function trimCloud() {
     if (!M || !st.uid || st.offline || !RT() || !RT().cloudView) return;
     var ks = Object.keys(lastRemote), i, k, r, ev;
@@ -515,7 +515,7 @@
     }
   }
 
-   
+  /* ---- এই ডিভাইসে যা আছে অথচ ক্লাউডে নেই ---- */
   function oldKeys() {
     var out = [], r = RT();
     if (!r) return out;
@@ -561,7 +561,7 @@
     return c;
   }
 
-   
+  /* ---- ডাটা মাইগ্রেশন চালু হওয়ার শর্ত যাচাই ---- */
   async function checkMig(manual) {
     if (!M || !st.uid || st.offline || mig.busy) return;
     if (!manual) { try { if (Date.now() - (+localStorage.getItem('itqa_mig_check') || 0) < DAYMS) return; localStorage.setItem('itqa_mig_check', String(Date.now())); } catch (e) {} }
@@ -587,7 +587,7 @@
     if (st.uid && !st.offline && M && !mig.busy) trimCloud().then(publishInv).then(function () { return checkMig(false); }).catch(function () {});
   }, 3 * 3600 * 1000);
 
-   
+  /* ---- UI ---- */
   var BTN = 'border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;';
   var BTN_P = BTN + 'background:var(--grad,#4f46e5);color:#fff;';
   var BTN_G = BTN + 'background:transparent;color:var(--mut,#666);border:1px solid var(--border,#ddd);';
@@ -622,7 +622,7 @@
     mig.busy = false; mig.recv = null; ovClose();
   }
 
-   
+  /* ---- গ্রহণকারী ডিভাইস (B) ---- */
   async function startMig(c) {
     if (mig.busy) return; mig.busy = true;
     migProgress('অন্য ডিভাইসে অনুরোধ পাঠানো হচ্ছে…', true);
@@ -663,7 +663,7 @@
       if (!syncable(k) || (r && (r.tracked(k) || k === r.TKEY))) return;
       var e = pack.kv[k], cur = lget(k);
       if (!e || typeof e.v !== 'string') return;
-      if (cur === null) { lset(k, e.v); META.mod[k] = e.m || 1; n++; }           
+      if (cur === null) { lset(k, e.v); META.mod[k] = e.m || 1; n++; }          // সময় পুরনোই থাকে, তাই ক্লাউডে আবার উঠবে না
       else { try { var a = JSON.parse(e.v), b = JSON.parse(cur); if (isObj(a) && isObj(b)) { var mg = JSON.stringify(mergeJSON(a, b)); if (mg !== cur) { lset(k, mg); n++; } } } catch (x) {} }
     });
     if (r && pack.items) n += r.importOld(pack.items, pack.ttl);
@@ -672,7 +672,7 @@
     if (fl.length && window.FS) {
       var had = {}, i;
       try { (await window.FS.list()).forEach(function (f) { had[f.name] = 1; }); } catch (e) {}
-      window.FS._mute = 1;                                                        
+      window.FS._mute = 1;                                                       // মাইগ্রেট করা পুরনো ফাইল আবার ক্লাউডে উঠবে না
       try {
         for (i = 0; i < fl.length; i++) {
           if (had[fl[i].name]) continue;
@@ -683,7 +683,7 @@
     return n;
   }
 
-   
+  /* ---- পাঠানোর ডিভাইস (A): অ্যাপ খোলা থাকলে অনুরোধ নিজে থেকেই পূরণ করে ---- */
   async function serveMig(q) {
     if (mig.serving || !st.uid || st.offline) return;
     mig.serving = true;
@@ -719,7 +719,7 @@
     }, function () {});
   }
 
-   
+  /* ---------------- gate UI ---------------- */
   var flow = { email: '', sent: undefined };
   var resendLeft = 0, resendTimer = null;
   function showGate(on) { if (!gate) return; gate.style.display = on ? 'flex' : 'none'; document.documentElement.classList.toggle('ag-lock', on); }
@@ -769,7 +769,7 @@
     var email = $('agEmail').value.trim().toLowerCase(), pw = $('agPw').value;
     if (!email || !pw) { msg('ইমেইল ও পাসওয়ার্ড দিন।'); return; }
     flow.email = email; msg(''); setBusy(true, 'অপেক্ষা করুন…');
-    try { await M.auth.signInWithEmailAndPassword(auth, email, pw); }    
+    try { await M.auth.signInWithEmailAndPassword(auth, email, pw); }   // সফল হলে onAuthStateChanged বাকি কাজ করবে
     catch (e) { setBusy(false, 'লগইন'); msg(authErr(e)); }
   }
 
@@ -793,7 +793,7 @@
       var cred = await M.auth.createUserWithEmailAndPassword(auth, email, p1);
       try { await M.auth.sendEmailVerification(cred.user); flow.sent = true; } catch (e) { flow.sent = false; }
       if ($('agResend')) msg(flow.sent ? 'লিংক পাঠানো হয়েছে।' : 'লিংক পাঠানো যায়নি। "লিংক আবার পাঠান" চাপুন।', flow.sent);
-       
+      // এরপর onAuthStateChanged ভেরিফিকেশন পর্দা দেখাবে
     } catch (e) { setBusy(false, 'অ্যাকাউন্ট তৈরি করুন'); msg(authErr(e)); }
   }
 
@@ -804,7 +804,7 @@
       await u.reload();
       if (u.emailVerified) {
         stopPoll(); clearInterval(resendTimer);
-        try { await u.getIdToken(true); } catch (e) {}      
+        try { await u.getIdToken(true); } catch (e) {}     // নতুন টোকেনে email_verified=true থাকবে
         onUser(auth.currentUser || u); return true;
       }
       if (manual) msg('এখনো যাচাই হয়নি। ইমেইলের লিংকে ক্লিক করে আবার চাপুন।');
@@ -830,7 +830,7 @@
     if (flow.sent === false) msg('লিংক পাঠানো যায়নি। "লিংক আবার পাঠান" চাপুন।');
     else if (flow.sent) msg('লিংক পাঠানো হয়েছে।', true);
     flow.sent = undefined;
-    stopPoll(); pollTimer = setInterval(function () { checkVerified(u, false); }, 4000);    
+    stopPoll(); pollTimer = setInterval(function () { checkVerified(u, false); }, 4000);   // যাচাই হলেই নিজে এগিয়ে যায়
   }
   function startResendTimer() {
     clearInterval(resendTimer); resendLeft = 60;
@@ -857,7 +857,7 @@
     catch (e) { setBusy(false, 'লিংক পাঠান'); msg(authErr(e)); }
   }
 
-   
+  /* ---------------- auth state ---------------- */
   var booted = false;
   async function onUser(u) {
     st.joined = Date.parse((u.metadata && u.metadata.creationTime) || '') || 0;
@@ -867,7 +867,7 @@
     var changed = false;
     try { changed = await pull(); }
     catch (e) {
-      if (META.uid === u.uid) { st.offline = true; }                          
+      if (META.uid === u.uid) { st.offline = true; }                         // এই ডিভাইসে আগে সিঙ্ক হয়েছে → অফলাইনেই চলবে
       else {
         try { if (window.__tsp) window.__tsp.fail(); } catch (e) {}
         splash('ডেটা আনা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
@@ -897,13 +897,13 @@
     renderAcct(); viewLogin();
   }
 
-   
+  /* ---------------- logout ---------------- */
   async function logout() {
     setStatus('syncing'); try { await flush(); } catch (e) {}
     var left = Object.keys(META.dirty).length;
     var go = async function () {
       try { await logEv('logout'); } catch (e) {}
-      try { await M.fs.deleteDoc(M.fs.doc(fdb, 'users', st.uid, 'devices', DEV)); } catch (e) {}    
+      try { await M.fs.deleteDoc(M.fs.doc(fdb, 'users', st.uid, 'devices', DEV)); } catch (e) {}   // এই ডিভাইসের লোকাল ডেটা মুছে যাচ্ছে, তাই মাইগ্রেশন তালিকা থেকেও সরানো
       try { await M.auth.signOut(auth); } catch (e) {}
       wipeLocal(); lrem(META_KEY); lrem(LAST_KEY); try { sessionStorage.clear(); } catch (e) {}
       location.reload();
@@ -912,7 +912,7 @@
     else go();
   }
 
-   
+  /* ---------------- DOM bits ---------------- */
   function bindDom() {
     var logo = document.querySelector('.applogo'), ag = $('agLogo');
     if (logo && ag) ag.src = logo.src;
@@ -933,7 +933,7 @@
   window.addEventListener('pagehide', function () { if (st.uid) flush(); });
   setInterval(function () { if (st.uid && Object.keys(META.dirty).length && !flushing) flush(); }, 60000);
 
-   
+  /* ---------------- boot ---------------- */
   var importer = window.__itqaImport || function (u) { return import(u); };
   async function boot() {
     if (booted) return; 
@@ -942,7 +942,7 @@
       var r = await Promise.all([importer(B + 'firebase-app.js'), importer(B + 'firebase-auth.js'), importer(B + 'firebase-firestore.js')]);
       M = { app: r[0], auth: r[1], fs: r[2] };
     } catch (e) {
-       
+      // SDK লোড হয়নি (সম্ভবত অফলাইন)
       var last = null; try { last = JSON.parse(lget(LAST_KEY) || 'null'); } catch (x) {}
       if (last && last.uid && META.uid === last.uid) {
         st.armed = true; st.offline = true; st.uid = null; window.__turingAuthed = true; st.email = last.email || '';

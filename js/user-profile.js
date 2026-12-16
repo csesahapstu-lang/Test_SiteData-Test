@@ -1,35 +1,35 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+/* ======================================================================
+   User panel (নাম + ছবি)
+   - Account / Sync প্যানেলে লগইন করা user-এর নাম, email ও ছবি
+   - নাম/ছবি নিজের Firestore doc-এ (users/{uid}) থাকে: অন্য ডিভাইসেও
+     একই নাম/ছবি, logout/login-এও থাকে। ছবি ছোট করে (সর্বোচ্চ 256px)
+     রাখা হয়, যাতে quota/storage প্রায় খরচই না হয়।
+   - দৈনিক পরীক্ষায় আলাদা নাম চাওয়া হয় না; এই profile-এর নামটাই
+     পরীক্ষায় ও ড্যাশবোর্ডে দেখায় (window.ITQA_PROFILE.examName)।
+   - অন্য user-রা শুধু নাম/ছবি/active অবস্থা দেখবে, Gmail কখনো নয়:
+     publicProfiles/{uid}-তে শুধু {name, photo, lastActive} থাকে
+     (email নেই), login করা user-রা পড়তে পারে, নিজে শুধু লিখতে পারে।
+   - Active থাকলে সবুজ dot: page দেখা যাচ্ছে এমন অবস্থায় প্রতি
+     ৯০ সেকেন্ডে একবার heartbeat (lastActive) লেখা হয়।
+   ====================================================================== */
 (function () {
   'use strict';
-  var LS_KEY = 'turingProfile_v1';    
+  var LS_KEY = 'turingProfile_v1';   // itqa_* নয়, তাই cloud sync-এ আবার ওঠে না
   var prof = { uid: '', name: '', photo: '', email: '', loaded: false, auto: false };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>\"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function cloud() { var C = window.ITQA_CLOUD; return C && C.ready ? C : null; }
   function cleanName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 30); }
-  
-
+  /* নাম বসানো না থাকলে email থেকে ভদ্র একটা নাম বানানো হয়,
+     যাতে পরীক্ষা কখনো নামের জন্য আটকে না যায় (2–30 অক্ষর, rules-এর শর্ত) */
   function fallbackName(email) {
     var p = String(email || '').split('@')[0].replace(/[._\-+]+/g, ' ').replace(/[^A-Za-z\u0980-\u09FF ]/g, '').replace(/\s+/g, ' ').trim();
     p = p.split(' ').filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ').slice(0, 30).trim();
     return p.length >= 2 ? p : 'পরীক্ষার্থী';
   }
-  
-
+  /* নাম set না থাকলে Gmail-এর prefix থেকে automatic নাম (পরে edit করা যাবে);
+     prefix থেকে নাম না হলে Anonymous + uid-র ছোট অংশ, যাতে mention কাজ করে */
   function autoName(email, uid) {
     var n = fallbackName(email);
     if (n === 'পরীক্ষার্থী') n = 'Anonymous ' + String(uid || '').slice(0, 4);
@@ -57,8 +57,8 @@
       if (c && c.uid === uid) { prof.name = c.name || ''; prof.photo = c.photo || ''; prof.email = c.email || prof.email; }
     } catch (e) {}
   }
-   
-  var ACTIVE_MS = 300000;                
+  /* ---------------- public profile + presence ---------------- */
+  var ACTIVE_MS = 300000;               /* ৩ মিনিটের মধ্যে heartbeat = active */
   var BEAT_MS = 150000, lastBeat = 0, beatIv = null, beatFull = false;
   function isActive(ts) { ts = +ts || 0; var n = Date.now(); return ts > 0 && n - ts < ACTIVE_MS && ts - n < 60000; }
   function agoText(ts) {
@@ -73,14 +73,14 @@
     var parts = String(name || '').split(' ').filter(Boolean);
     return ((parts[0] || 'T').charAt(0) + (parts[1] ? parts[1].charAt(0) : '')).toUpperCase();
   }
-   
+  /* অন্য user-এর avatar: ছবি/আদ্যক্ষর + active হলে সবুজ dot (email কখনো নয়) */
   function avatarHTML(name, photo, ts) {
     var on = isActive(ts);
     return '<span class="pres-ava" title="' + esc(agoText(ts)) + '" aria-label="' + esc(name) + ' — ' + esc(agoText(ts)) + '">' +
       (photo ? '<img alt="" src="' + esc(photo) + '">' : esc(initialsOf(name))) +
       (on ? '<span class="pres-dot" aria-hidden="true"></span>' : '') + '</span>';
   }
-  var pubCache = {};                     
+  var pubCache = {};                    /* uid -> {t, v} ; ৬০ সেকেন্ড cache, বারবার read নয় */
   function fetchPublic(C, uids) {
     var out = {}, want = [], now = Date.now();
     (uids || []).forEach(function (u) {
@@ -97,9 +97,9 @@
       }).catch(function () { pubCache[u] = { t: Date.now(), v: null }; });
     })).then(function () { return out; });
   }
-  
-
-
+  /* নিজের public profile + heartbeat: একবারে একটাই write।
+     rules publish না হলে পুরনো users/{uid}.lastSeen-এ লেখা হয়,
+     যাতে admin তালিকায় active অবস্থা তবু ঠিক থাকে। */
   function beat(force) {
     var C = cloud(); if (!C || C.uid !== prof.uid) return;
     var now = Date.now();
@@ -125,7 +125,7 @@
     try { window.dispatchEvent(new Event('itqa-profile')); } catch (e) {}
   }
 
-   
+  /* ---------------- panel UI ---------------- */
   function buildPanel() {
     var host = $('sp-account');
     if (!host || $('upPanel')) return;
@@ -172,7 +172,7 @@
     var au = $('upAuto'); if (au) au.hidden = !prof.auto;
   }
 
-   
+  /* ---------------- save: name / photo ---------------- */
   function profileRef(C) { return C.M.fs.doc(C.fdb, 'users', C.uid); }
   async function saveProfile(patch, okText) {
     var C = cloud();
@@ -184,7 +184,7 @@
       msg('সেভ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
       return false;
     }
-     
+    /* Firebase Auth-এর displayName-ও মিলিয়ে রাখা (থাকলে) */
     try {
       var u = C.user;
       if (u && C.M.auth.updateProfile && patch.name != null) await C.M.auth.updateProfile(u, { displayName: patch.name || null });
@@ -199,7 +199,7 @@
     var old = prof.name; prof.name = n;
     if (!await saveProfile({ name: n }, '✅ নাম সেভ হয়েছে। সব জায়গায় এই নামটাই দেখাবে।')) { prof.name = old; render(); }
   }
-   
+  /* ছবি মাঝখান থেকে বর্গ করে সর্বোচ্চ 256px JPEG — ফাইল খুব ছোট থাকে */
   function shrinkPhoto(file) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
@@ -241,7 +241,7 @@
     if (!await saveProfile({ photo: '' }, 'ছবি মুছে ফেলা হয়েছে।')) { prof.photo = old; render(); }
   }
 
-   
+  /* ---------------- load ---------------- */
   var loadingUid = '';
   async function load() {
     var C = cloud();
@@ -256,19 +256,19 @@
       prof.name = cleanName(x.name);
       prof.photo = (typeof x.photo === 'string' && x.photo.indexOf('data:image/') === 0) ? x.photo : '';
       if (!prof.name && C.user && C.user.displayName) prof.name = cleanName(C.user.displayName);
-       
+      /* আগের দৈনিক পরীক্ষার নাম থাকলে সেটাই profile নাম হিসেবে তুলে নেওয়া */
       if (!prof.name) {
         try {
           var legacy = cleanName(localStorage.getItem('itqa_daily_name'));
           if (legacy.length >= 2) prof.name = legacy;
         } catch (e) {}
       }
-      
-
+      /* নাম একদম না থাকলে Gmail মিলিয়ে automatic নাম বসিয়ে save —
+         ব্লগ/mention/dashboard-এ নাম দেখাবে, পরে Account panel থেকে edit করা যাবে */
       if (!prof.name) { prof.name = autoName(prof.email || C.email, C.uid); prof.auto = true; }
       if (prof.name && cleanName(x.name) !== prof.name) saveProfile({ name: prof.name });
       prof.loaded = true; cacheSave(); render(); announce(); startBeat(); beat(false);
-    } catch (e) {   render(); }
+    } catch (e) { /* অফলাইন/ভুল হলে cache-এর নাম/ছবিই চলবে */ render(); }
   }
 
   window.ITQA_PROFILE = {
@@ -281,7 +281,7 @@
   window.addEventListener('itqa-auth', function () { prof.loaded = false; loadingUid = ''; load(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { buildPanel(); load(); });
   else { buildPanel(); load(); }
-   
+  /* auth তৈরি হতে দেরি হলে কয়েকবার দেখে নেওয়া */
   var tries = 0, iv = setInterval(function () {
     tries++;
     if (cloud()) { load(); clearInterval(iv); }

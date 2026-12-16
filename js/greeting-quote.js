@@ -99,7 +99,7 @@ function render(p,quote,author){
  var gone=false;
  function hide(){if(gone)return;gone=true;el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-16px)';setTimeout(function(){el.remove()},500)}
  el.addEventListener('click',hide);
- setTimeout(hide,5000);
+ setTimeout(hide,10000);
 }
 function renderSpecial(sp,quote,author){
  var n=name();
@@ -118,7 +118,7 @@ function renderSpecial(sp,quote,author){
  var gone=false;
  function hide(){if(gone)return;gone=true;el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-16px)';setTimeout(function(){el.remove()},500)}
  el.addEventListener('click',hide);
- setTimeout(hide,5000);
+ setTimeout(hide,10000);
 }
 /* TEST PREVIEW: on the test site (github.io) or with ?greet=preview the
    card shows on EVERY load and a replay button appears, so it can be

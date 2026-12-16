@@ -113,18 +113,66 @@
      Remote part starts are paced; a rapid sequential burst pauses briefly.
      Normal first load stays smooth: first 30 parts unpaced, then 120ms spacing. */
   var fetchStarts=[];
+  /* Abnormal download auto-stop (test): স্বাভাবিক প্রথম load-এ সব group একবার
+     নামে; তার বাইরে বারবার/দ্রুত part টানলে থামিয়ে দেওয়া হয়।
+     - ১০ সেকেন্ডে ৪০টার বেশি part শুরু = ১৫ সেকেন্ড pause
+     - ১ মিনিটে ১২০টার বেশি = ৬০ সেকেন্ড pause
+     - ১ ঘণ্টায় ৪০০টার বেশি remote part = ১০ মিনিট বন্ধ (cache থেকে পড়া চলবে) */
+  function abnormalStop(){
+    try{
+      var now=Date.now(),rec=JSON.parse(localStorage.getItem('itqa_part_fetch_log')||'[]')
+        .filter(function(t){return now-t<3600000});
+      rec.push(now);
+      localStorage.setItem('itqa_part_fetch_log',JSON.stringify(rec.slice(-500)));
+      if(rec.length>400){
+        try{window.dispatchEvent(new Event('turing-abnormal-download'))}catch(e){}
+        return 10*60*1000;
+      }
+    }catch(e){}
+    return 0;
+  }
   function pace(){
-    var now=Date.now(); fetchStarts=fetchStarts.filter(function(t){return now-t<10000});
+    var stop=abnormalStop();
+    if(stop)return new Promise(function(r){setTimeout(r,stop)});
+    var now=Date.now(); fetchStarts=fetchStarts.filter(function(t){return now-t<60000});
     fetchStarts.push(now);
+    var in10=fetchStarts.filter(function(t){return now-t<10000}).length;
     var wait=0;
-    if(fetchStarts.length>60) wait=4000; /* burst pause */
-    else if(fetchStarts.length>30) wait=120;
+    if(fetchStarts.length>120) wait=60000;
+    else if(in10>40) wait=15000;
+    else if(in10>30) wait=120;
+    if(wait>=15000){try{window.dispatchEvent(new Event('turing-abnormal-download'))}catch(e){}}
     return wait?new Promise(function(r){setTimeout(r,wait)}):Promise.resolve();
+  }
+  /* Server-token chunk gate (ঐচ্ছিক, test): window.ITQA_CHUNK_GATE_URL বসালে
+     content/* part সরাসরি Firestore থেকে না এসে Vercel endpoint (/api/chunk)
+     দিয়ে আসবে — Firebase ID token যাচাই + per-user rate limit সার্ভারে।
+     Cache hit-এ সার্ভারে যাওয়াই হয় না, তাই পড়া ধীর হয় না।
+     Gate চালু করতে Vercel-এ FIREBASE_SERVICE_ACCOUNT + FIREBASE_API_KEY env
+     আর Firestore rules-এ content সরাসরি read বন্ধ লাগবে (নইলে login করা
+     user gate এড়িয়ে সরাসরি Firestore পড়তে পারবে)। Gate ব্যর্থ হলে
+     test-এ সরাসরি Firestore fallback থাকে যাতে পড়া না আটকায়। */
+  function gateGet(cloud, path) {
+    var url = window.ITQA_CHUNK_GATE_URL;
+    if (!url || path.indexOf('content/') !== 0) return null;
+    var user = cloud.user || (cloud.auth && cloud.auth.currentUser);
+    if (!user || !user.getIdToken) return null;
+    return user.getIdToken().then(function (tok) {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+        body: JSON.stringify({ path: path }) });
+    }).then(function (r) {
+      if (!r.ok) throw new Error('chunk gate ' + r.status);
+      return r.json();
+    }).then(function (j) { return j && j.data ? j.data : null; });
   }
   function fsGet(cloud, path) {
     var fs = cloud.M.fs;
-    return fs.getDoc(fs.doc.apply(null, [cloud.fdb].concat(path.split('/'))))
-      .then(function (snap) { return snap.exists() ? snap.data() : null; });
+    var direct = function () {
+      return fs.getDoc(fs.doc.apply(null, [cloud.fdb].concat(path.split('/'))))
+        .then(function (snap) { return snap.exists() ? snap.data() : null; });
+    };
+    var gated = gateGet(cloud, path);
+    return gated ? gated.catch(direct) : direct();
   }
 
   /* সীমিত সংখ্যক parallel download (quota ও network দুটোই বাঁচে) */

@@ -27,7 +27,8 @@ function bn(n){return String(n).replace(/\d/g,function(d){return '০১২৩�
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function strip(x){var d=document.createElement('div');d.innerHTML=String(x||'');return d.textContent||''}
 function en(){return typeof LANG!=='undefined'&&LANG==='en'}
-function proxyUrl(){try{return localStorage.getItem('turingVivaProxy')||''}catch(e){return ''}}
+var DEFAULT_PROXY='https://csesahapstu-lang-testsitedata-test.vercel.app/api/viva';
+function proxyUrl(){try{return localStorage.getItem('turingVivaProxy')||DEFAULT_PROXY}catch(e){return DEFAULT_PROXY}}
 var ov=null,tick=null,rec=null,chunks=[],stream=null,recStart=0;
 function stopRec(){if(rec&&rec.state!=='inactive')try{rec.stop()}catch(e){}
  if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
@@ -53,7 +54,7 @@ function openPortal(){
  var main=body.querySelector('#vpMain');
  function settingsHtml(){var p=proxyUrl();
   return '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">⚙️ Gemini সংযোগ '+(p?'✅':'⚠️ বাকি')+'</summary>'+
-  (p?'<p style="font-size:13px">Proxy সংযুক্ত। বদলাতে নতুন URL বসান।</p>':'<p style="font-size:13px">⚠️ <b>Gemini সংযোগ বাকি</b> — এখন demo মূল্যায়ন চলবে (আসল AI না)। সংযোগের জন্য Cloudflare Worker বসিয়ে তার URL এখানে দিন। API key কখনো এই app-এ বসাবেন না, শুধু Worker-এর secret-এ থাকবে।</p>')+
+  (p?'<p style="font-size:13px">Gemini সংযুক্ত ✅ (default server)। বদলাতে নতুন URL বসান।</p>':'<p style="font-size:13px">⚠️ <b>Gemini সংযোগ বাকি</b> — এখন demo মূল্যায়ন চলবে (আসল AI না)। সংযোগের জন্য Cloudflare Worker বসিয়ে তার URL এখানে দিন। API key কখনো এই app-এ বসাবেন না, শুধু Worker-এর secret-এ থাকবে।</p>')+
   '<input id="vpProxy" placeholder="https://…workers.dev" value="'+esc(p)+'" style="width:100%;padding:9px;border:1.5px solid var(--border,#ccc);border-radius:10px;background:var(--bg,#fff);color:inherit">'+
   '<button type="button" id="vpSaveProxy" style="margin-top:7px;padding:8px 14px;border-radius:10px;border:none;background:var(--accent,#2563eb);color:#fff;font-weight:800;cursor:pointer">সংরক্ষণ</button></details>'}
  function bindSettings(){var b=main.querySelector('#vpSaveProxy');if(b)b.onclick=function(){

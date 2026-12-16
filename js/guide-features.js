@@ -556,13 +556,13 @@ bn:'<h3>🎤 ভাইভা পোর্টাল — বাংলা voice উ
 '<li>প্রতিটা প্রশ্নে <b>🎙 রেকর্ড</b> চেপে বাংলায় voice-এ উত্তর বলুন (সর্বোচ্চ ২ মিনিট), অথবা লিখে উত্তর দিন। Mic permission চাইলে দিন; app-এ mic না চললে লিখে দেওয়া যাবে।</li>' +
 '<li><b>প্রতি ৩ মিনিটে একটা</b> করে প্রশ্নে attend করা যাবে — পরের প্রশ্নের countdown দেখাবে। কারণ Gemini-এর ফ্রি সীমা দিনে ৫০০ request, সবাই যাতে সুযোগ পায়। একজনের দিনে সর্বোচ্চ ৫০টা মূল্যায়ন।</li>' +
 '<li>মূল্যায়নে পাবেন <b>১০-এ নম্বর</b>, কোন point ঠিক বলেছেন, কোনটা বাদ গেছে, আর বাংলায় মন্তব্য।</li>' +
-'<li>⚠️ <b>Gemini সংযোগ বাকি</b> লেখা থাকলে এখন demo মূল্যায়ন চলছে (আসল AI না)। Admin Worker বসিয়ে URL দিলেই আসল Gemini মূল্যায়ন চালু হবে। API key কখনো app-এ বসে না।</li></ol>',
+'<li>✅ <b>Gemini সংযুক্ত</b> — আসল AI মূল্যায়ন চালু, কিছু বসাতে হবে না। API key কখনো app-এ বসে না, server-এর secret-এ থাকে।</li></ol>',
 en:'<h3>🎤 Viva Portal — Bengali voice answers, evaluated (new)</h3><ol>' +
 '<li>Where: open <b>🎯 Self Assessment</b>; the <b>🎤 Viva Portal</b> card is at the top. One session has <b>10 written questions</b>.</li>' +
 '<li>For each question, tap <b>🎙 Record</b> and answer in Bengali by voice (max 2 minutes), or type your answer. Allow mic permission when asked; if the mic does not work in the app, typing always works.</li>' +
 '<li>You can attend <b>one question every 3 minutes</b> — a countdown shows when the next opens. This keeps everyone within Gemini\'s free 500 requests/day. Max 50 evaluations per person per day.</li>' +
 '<li>Evaluation gives a <b>score out of 10</b>, points you got right, points you missed, and feedback in Bengali.</li>' +
-'<li>⚠️ If it says <b>Gemini not connected yet</b>, a labelled demo evaluation runs instead (not real AI). Real Gemini evaluation starts once the admin connects the Worker URL. The API key never lives in the app.</li></ol>'});
+'<li>✅ <b>Gemini connected</b> — real AI evaluation is on, nothing to set up. The API key never lives in the app; it stays in the server secret.</li></ol>'});
 
 window.GUIDE_LATEST={version:'2026.12.16ae',
  ids:['target-lock-guide','readiness-meter-guide','bedtime-revision-guide','speed-run-guide','certificate-guide','daily-puzzle-guide','one-minute-read-guide','revenge-test-guide','daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],

@@ -1,0 +1,49 @@
+/* Greeting quote card: device-time period, once per period per day, 5s */
+(function(){
+'use strict';
+var PERIODS=[
+ {id:'morning',from:5,to:12,icon:'🌅',bn:'শুভ সকাল',en:'Good morning',quotes:[
+  'আজকের ছোট্ট শুরুই আগামীকালের বড় সাফল্য।',
+  'প্রতিদিন একটু এগিয়ে যাও, থেমে যেও না।',
+  'সকালের মন সবচেয়ে পরিষ্কার — কঠিনটা এখনই ধরো।',
+  'স্বপ্ন দেখা সহজ, আজ এক ধাপ এগিয়ে যাওয়াই আসল।']},
+ {id:'noon',from:12,to:16,icon:'☀️',bn:'শুভ দুপুর',en:'Good noon',quotes:[
+  'অর্ধেক দিন গেছে, বাকি অর্ধেক তোমার হাতে।',
+  'ক্লান্ত লাগলে বিরতি নাও, কিন্তু হাল ছেড়ো না।',
+  'একটা একটা করে শেষ করো, পাহাড়ও ছোট লাগবে।',
+  'আজকের পরিশ্রমই পরীক্ষার হলে আত্মবিশ্বাস।']},
+ {id:'afternoon',from:16,to:19,icon:'🌇',bn:'শুভ বিকেল',en:'Good afternoon',quotes:[
+  'দিন শেষ হওয়ার আগেই আজকের লক্ষ্যটা শেষ করো।',
+  'ভুলগুলোই শেখার সবচেয়ে ভালো শিক্ষক।',
+  'আরেকটু ধৈর্য, সাফল্য কাছেই আছে।',
+  'Revision দিলে পড়া মনে গেঁথে যায়।']},
+ {id:'night',from:19,to:29,icon:'🌙',bn:'শুভ রাত্রি',en:'Good night',quotes:[
+  'আজ যা শিখলে, ঘুমের মধ্যে তা গেঁথে যাবে।',
+  'শান্ত মনেই সবচেয়ে ভালো পড়া হয়।',
+  'কাল আবার নতুন সুযোগ, আজ বিশ্রামও জরুরি।',
+  'সাফল্য তাদেরই, যারা প্রতিদিন ফিরে আসে।']}
+];
+function periodFor(h){for(var i=0;i<PERIODS.length;i++){var p=PERIODS[i];var hh=h<5?h+24:h;if(hh>=p.from&&hh<p.to)return p}return PERIODS[3]}
+function dayKey(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function name(){try{var p=JSON.parse(localStorage.getItem('turingProfile_v1')||'{}');return p.name||''}catch(e){return ''}}
+function show(){
+ var now=new Date(),p=periodFor(now.getHours()),key='turingGreet_'+dayKey(now)+'_'+p.id;
+ try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+ var doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+ var q=p.quotes[(doy+PERIODS.indexOf(p))%p.quotes.length];
+ var n=name();
+ var el=document.createElement('div');
+ el.setAttribute('role','status');
+ el.style.cssText='position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-16px);z-index:9998;max-width:min(92vw,420px);background:var(--card,#1c2333);color:var(--fg,#f2f4f8);border:1px solid rgba(212,175,55,.55);border-radius:18px;padding:16px 20px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45);opacity:0;transition:opacity .45s,transform .45s;cursor:pointer;font-family:inherit';
+ el.innerHTML='<div style="font-size:26px">'+p.icon+'</div><div style="font-size:19px;font-weight:700;margin:4px 0">'+p.bn+(n?', '+n.replace(/[<>&"]/g,''):'')+'!</div><div style="font-size:14px;opacity:.88;line-height:1.55">“'+q+'”</div>';
+ document.body.appendChild(el);
+ requestAnimationFrame(function(){el.style.opacity='1';el.style.transform='translateX(-50%) translateY(0)'});
+ var gone=false;
+ function hide(){if(gone)return;gone=true;el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-16px)';setTimeout(function(){el.remove()},500)}
+ el.addEventListener('click',hide);
+ setTimeout(hide,5000);
+}
+function init(){setTimeout(show,1400)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+window.GreetingQuote={periodFor:periodFor,show:show,PERIODS:PERIODS};
+})();

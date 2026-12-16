@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turing — Firebase-এ JSON তোলা (Admin)</title>
+<title>Admin upload</title>
 <style>
   body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}
   input,button{font-size:16px;padding:10px 14px;margin:4px 0;border-radius:10px;border:1px solid #999}
@@ -13,30 +13,24 @@
 </style>
 </head>
 <body>
-<h1>Firebase-এ প্রশ্নের JSON তোলা</h1>
-<p id="ver">Page version: 2026.12.16bw — নিচে “script চালু ✓” না এলে পুরনো cache, page বন্ধ করে আবার খোলো।</p>
-<p>এই page দিয়ে questions-py.json, questions-cm.json, mcqs.json,
-flashcards.json আর syllabus-explorer.json তোমার নিজের Firebase (Firestore)-এ উঠবে। শুধু admin
-email দিয়ে login করলেই লেখা যাবে (firestore.rules অনুযায়ী)।
-শুধু বদলানো অংশটুকুই (group) আবার উঠবে, পুরো file নয়।</p>
-<p class="warn">আগে Firebase Console-এ firestore.rules publish করে নাও,
-আর rules ও js/firebase-config.js — দুই জায়গাতেই তোমার admin email বসাও।</p>
+<h1>Admin upload</h1>
+<p id="ver">Page version: 2026.12.16cp — নিচে “script চালু ✓” না এলে পুরনো cache, page বন্ধ করে আবার খোলো।</p>
+<p>শুধু অনুমোদিত admin login-এর পর file তোলা যাবে।</p>
 
 <h2>১. Register / Login</h2>
-<p>প্রথমবার হলে admin email আর একটা password দিয়ে <b>Register করো</b> চাপো।
-তোমার email-এ একটা verification link যাবে — link-এ click করে email
-যাচাই করে, তারপর এখানে এসে <b>Login করো</b> চাপো। Email যাচাই না হলে
-Firebase-এ JSON তোলা যাবে না।</p>
+<p>Admin email আর password দিয়ে <b>Login করো</b> চাপো। প্রথমবার হলে আগে <b>Register করো</b>, তারপর email যাচাই করে Login করো।</p>
 <input id="email" type="email" placeholder="Admin email" autocomplete="username"><br>
 <input id="pass" type="password" placeholder="Password" autocomplete="current-password"><br>
 <button id="registerBtn">Register করো</button>
 <button id="loginBtn">Login করো</button>
 <span id="who"></span>
 
-<h2>২. JSON তোলো</h2>
-<p>নিজের computer/phone থেকে file বেছে নাও (public GitHub থেকে আনা বন্ধ — data private):</p>
+<section id="uploadBox" hidden>
+<h2>২. File তোলো</h2>
+<p>নিজের device থেকে file বেছে নাও:</p>
 <input id="files" type="file" accept=".json" multiple>
 <button id="fromFilesBtn">বেছে নেওয়া file তোলো</button>
+</section>
 
 <h2>অগ্রগতি</h2>
 <div id="log">প্রস্তুত।</div>
@@ -46,7 +40,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-/* তোমার নিজের Firebase project-এর config (গোপন নয়) */
+
 const firebaseConfig = {
   apiKey: "AIzaSyBARgdotD27hrFV20Iru79fq0YOoQPWN28",
   authDomain: "turing-83b2b.firebaseapp.com",
@@ -56,9 +50,9 @@ const firebaseConfig = {
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
 const FILES = ["questions-py.json", "questions-cm.json", "mcqs.json", "flashcards.json", "syllabus-explorer.json", "code-key.json"];
-const GROUP_MAX_ITEMS = 25;      /* প্রতি group-এ সর্বোচ্চ 25টি item */
-const GROUP_MAX_BYTES = 700000;  /* Firestore-এর 1 MiB সীমার নিরাপদে নিচে */
-const EXTRA_INLINE_MAX = 200000; /* এর বড় top-level array-ও group হবে */
+const GROUP_MAX_ITEMS = 25;      
+const GROUP_MAX_BYTES = 700000;  
+const EXTRA_INLINE_MAX = 200000; 
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -71,20 +65,21 @@ function log(msg) {
 function authErr(e) {
   const c = (e && e.code) || "";
   const map = {
-    "auth/invalid-credential": "Email অথবা password মেলেনি। Admin email (cse.saha.pstu@gmail.com) আর সাইটে login করার passwordটাই দাও।",
+    "auth/invalid-credential": "Email অথবা password মেলেনি। Admin email আর password ঠিক করে দাও।",
     "auth/wrong-password": "Password ভুল। সাইটে login করার passwordটাই দাও।",
     "auth/user-not-found": "এই email-এ account নেই। Admin email ঠিক লিখেছো কিনা দেখো।",
     "auth/invalid-email": "Email ঠিকমতো লেখা হয়নি।",
     "auth/missing-password": "Password দেওয়া হয়নি।",
-    "auth/unauthorized-domain": "এই domain Firebase-এ অনুমোদিত নয় (csesahapstu-lang.github.io যোগ করতে হবে)।",
+    "auth/unauthorized-domain": "এই domain অনুমোদিত নয়।",
     "auth/network-request-failed": "Internet সংযোগ পাওয়া যাচ্ছে না, আবার চেষ্টা করো।",
     "auth/too-many-requests": "অনেকবার ভুল চেষ্টা হয়েছে, কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করো।",
-    "auth/operation-not-allowed": "Firebase-এ Email/Password login চালু নেই।"
+    "auth/operation-not-allowed": "Login চালু নেই।"
   };
   return (map[c] || ("Login হয়নি: " + ((e && e.message) || e))) + (c ? " [" + c + "]" : "");
 }
-log("script চালু ✓ — এবার admin email + password দিয়ে Login করো চাপো।");
+log("script চালু ✓ — এবার Login করো চাপো।");
 onAuthStateChanged(auth, (u) => {
+  document.getElementById("uploadBox").hidden = !(u && u.emailVerified);
   document.getElementById("who").textContent = u
     ? ("Login হয়েছে: " + u.email + (u.emailVerified ? " (email যাচাই করা ✓)" : " (email যাচাই হয়নি ✗)"))
     : "";
@@ -119,16 +114,16 @@ document.getElementById("loginBtn").onclick = async () => {
   try {
     const cred = await signInWithEmailAndPassword(auth, email, pass);
     if (cred.user.emailVerified) {
-      log("✓ Login সফল, email যাচাই করা আছে। এবার JSON তোলো।");
+      log("✓ Login সফল, email যাচাই করা আছে। এবার file তোলো।");
     } else {
       await sendEmailVerification(cred.user);
       log("Login হয়েছে, কিন্তু email যাচাই হয়নি। Verification link আবার পাঠানো হয়েছে।");
-      log("Email-এর link-এ click করে যাচাই করে, তারপর আবার Login করো। যাচাই ছাড়া JSON উঠবে না।");
+      log("Email-এর link-এ click করে যাচাই করে, তারপর আবার Login করো। যাচাই ছাড়া file উঠবে না।");
     }
   } catch (e) { log("✗ " + authErr(e)); }
 };
 
-/* একই JSON সবসময় একই hash দেবে, তাই key গুলো সাজিয়ে নেওয়া হয় */
+
 function canonical(v) {
   if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
   if (v && typeof v === "object") {
@@ -142,7 +137,7 @@ async function sha256(text) {
 }
 function docId(name) { return name.replace(/\./g, "_"); }
 
-/* item গুলোকে group-এ ভাগ করা: সর্বোচ্চ 25টি, আবার আকারেও সীমার মধ্যে */
+
 async function makeGroups(prefix, items) {
   const groups = [];
   let cur = [], curBytes = 2;
@@ -166,7 +161,7 @@ async function makeGroups(prefix, items) {
   return out;
 }
 
-/* একটা file-কে meta + group আকারে সাজানো (data-source.js যেভাবে পড়ে) */
+
 async function planFile(name, parsed) {
   let items, extra = {};
   if (name === "flashcards.json") {
@@ -197,9 +192,7 @@ async function planFile(name, parsed) {
   return { extra, groups, extraGroups, extraGroupMeta };
 }
 
-/* Firestore array-এর ভিতরে array রাখে না (syllabus-এর t.w/t.m-এ আছে)।
-   এমন group JSON string (itemsJson) আকারে উঠবে, data-source.js পড়ার সময়
-   আবার array বানিয়ে নেবে। Nested না থাকলে আগের items আকারই থাকবে। */
+
 function hasNestedArray(v, inArray) {
   if (Array.isArray(v)) {
     if (inArray) return true;
@@ -221,7 +214,7 @@ async function uploadOne(name, text) {
   const changed = plan.groups.filter(g => oldHash[g.id] !== g.hash);
   log(name + ": মোট " + plan.groups.length + " group, বদলেছে " + changed.length + "টি।");
 
-  /* Firestore batch-এ সর্বোচ্চ 500টি লেখা; নিরাপদে 400 করে পাঠানো হয় */
+  
   for (let i = 0; i < changed.length; i += 400) {
     const batch = writeBatch(db);
     changed.slice(i, i + 400).forEach(g => {
@@ -252,7 +245,7 @@ async function uploadOne(name, text) {
 }
 
 async function run(getText) {
-  if (!auth.currentUser) { log("আগে login করো।"); return; }
+  if (!auth.currentUser || !auth.currentUser.emailVerified) { log("আগে যাচাই করা admin login করো।"); return; }
   for (const name of FILES) {
     try {
       const text = await getText(name);
@@ -260,7 +253,7 @@ async function run(getText) {
       await uploadOne(name, text);
     } catch (e) { log("✗ " + name + ": " + e.message); }
   }
-  log("সব শেষ। এবার js/firebase-config.js-এ ITQA_DATA_SOURCE = 'firebase' করে দিলেই site Firebase থেকে চলবে।");
+  log("সব শেষ।");
 }
 document.getElementById("fromFilesBtn").onclick = () => {
   const picked = {};

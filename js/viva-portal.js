@@ -1,10 +1,12 @@
-/* 🎤 ভাইভা পোর্টাল — দুই মোড: 🎯 সিঙ্গেল ট্রায়াল (আলাদা কার্ড, দিনে ৫টা একক প্রশ্ন, জমা দিলেই সঙ্গে সঙ্গে মূল্যায়ন)
-   + 🎤 ভাইভা পরীক্ষা (আলাদা কার্ড, ৫ প্রশ্নের session, দিনে ৬টা test, প্রশ্নের মাঝে ৩ মিনিট বিরতি)।
-   একজনের দিনে সর্বোচ্চ ৩৫টা মূল্যায়ন (৫+৩০) — Gemini ফ্রি ৫০০ request/day-এর মধ্যে রাখতে।
+/* 🎤 ভাইভা পোর্টাল v3 (SUBRATA, 2026-12-16): নিজের আলাদা section, দুই মোড —
+   🎯 সিঙ্গেল ট্রায়াল (একক প্রশ্ন, জমা দিলেই সঙ্গে সঙ্গে মূল্যায়ন) + 🎤 ভাইভা পরীক্ষা
+   (দিনে সর্বোচ্চ ২টা test, প্রশ্ন সংখ্যা ১–৫ নিজে বাছাই, default ৫)।
+   দিনে মোট মূল্যায়ন pool ৩০টা — single আর test-এর প্রতিটা প্রশ্নই pool থেকে গোনা হয়,
+   প্রতি মূল্যায়নের মাঝে ২ মিনিট বিরতি। Gemini ফ্রি ৫০০ request/day-এর মধ্যে রাখতে।
    প্রশ্ন বাছাই: আঁকাআঁকি/diagram-এর প্রশ্ন বাদ, মুখে বুঝিয়ে বলা যায় এমন conceptual প্রশ্ন আগে, chapter ভিন্নতা, দিনে repeat নয়। */
 (function(){
 'use strict';
-var COOLDOWN=180000, SINGLE_CAP=5, FULL_CAP=6, SESSION_Q=5, DAILY_CAP=SINGLE_CAP+FULL_CAP*SESSION_Q, MAX_REC=120000;
+var COOLDOWN=120000, DAILY_CAP=30, FULL_CAP=2, SESSION_Q=5, MAX_REC=120000;
 function dayNum(now){return Math.floor(((now==null?Date.now():now)+216e5)/86400000)}
 function rateState(now){var s;try{s=JSON.parse(localStorage.getItem('itqa_viva')||'null')}catch(e){}
  if(!s||s.day!==dayNum(now))s={day:dayNum(now),count:0,lastAt:0,single:0,full:0,seen:[]};
@@ -14,13 +16,12 @@ function rateState(now){var s;try{s=JSON.parse(localStorage.getItem('itqa_viva')
  return s}
 function saveState(s){try{localStorage.setItem('itqa_viva',JSON.stringify(s))}catch(e){}return s}
 /* mode: 'single' | 'full'; sessionCounted=true হলে চলতি full session ইতিমধ্যে গোনা হয়েছে।
-   Single trial-এ উত্তর জমা দিলেই তখনই মূল্যায়ন, তবে পরের single শুরু ৩ মিনিট পরে (countdown দেখায়)।
-   Full viva-তেও প্রশ্নের মাঝে ৩ মিনিট বিরতি থাকে। */
+   Single trial-এ উত্তর জমা দিলেই তখনই মূল্যায়ন, তবে পরের মূল্যায়ন ২ মিনিট পরে (countdown দেখায়)।
+   Full viva-তেও প্রশ্নের মাঝে ২ মিনিট বিরতি থাকে, সবই ৩০ pool থেকে গোনা হয়। */
 function canAttend(now,mode,sessionCounted){var s=rateState(now);
  var base={count:s.count,single:s.single,full:s.full,
-  singleLeft:Math.max(0,SINGLE_CAP-s.single),fullLeft:Math.max(0,FULL_CAP-s.full)};
+  poolLeft:Math.max(0,DAILY_CAP-s.count),fullLeft:Math.max(0,FULL_CAP-s.full)};
  if(s.count>=DAILY_CAP)return Object.assign({ok:false,reason:'daily',wait:0},base);
- if(mode==='single'&&s.single>=SINGLE_CAP)return Object.assign({ok:false,reason:'single-daily',wait:0},base);
  if(mode==='full'&&!sessionCounted&&s.full>=FULL_CAP)return Object.assign({ok:false,reason:'full-daily',wait:0},base);
  var wait=s.lastAt+COOLDOWN-now;
  if(wait>0)return Object.assign({ok:false,reason:'cooldown',wait:wait},base)
@@ -85,7 +86,7 @@ function demoScore(text,model){
   correct:hit?['কিছু মূল শব্দ মিলেছে (demo হিসাব)']:[],
   missing:['আসল Gemini মূল্যায়ন সংযোগ বাকি — এটা শুধু demo keyword হিসাব'],
   feedback:'Demo মূল্যায়ন: model উত্তরের মূল শব্দের সঙ্গে মিল দেখে নম্বর। Gemini সংযোগ হলে বাংলা voice শুনে সত্যিকারের মূল্যায়ন হবে।'}}
-if(typeof document==='undefined'){if(typeof module!=='undefined'&&module.exports)module.exports={canAttend:canAttend,markAttend:markAttend,rateState:rateState,demoScore:demoScore,isVivaSuitable:isVivaSuitable,pickFrom:pickFrom,COOLDOWN:COOLDOWN,DAILY_CAP:DAILY_CAP,SINGLE_CAP:SINGLE_CAP,FULL_CAP:FULL_CAP,SESSION_Q:SESSION_Q};return}
+if(typeof document==='undefined'){if(typeof module!=='undefined'&&module.exports)module.exports={canAttend:canAttend,markAttend:markAttend,rateState:rateState,demoScore:demoScore,isVivaSuitable:isVivaSuitable,pickFrom:pickFrom,COOLDOWN:COOLDOWN,DAILY_CAP:DAILY_CAP,FULL_CAP:FULL_CAP,SESSION_Q:SESSION_Q};return}
 function bn(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d]})}
 function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function strip(x){var d=document.createElement('div');d.innerHTML=String(x||'');return d.textContent||''}
@@ -121,8 +122,8 @@ function openPortal(startMode){
   '<button type="button" id="vpSaveProxy" style="margin-top:7px;padding:8px 14px;border-radius:10px;border:none;background:var(--accent,#2563eb);color:#fff;font-weight:800;cursor:pointer">সংরক্ষণ</button></details>'}
  function bindSettings(){var b=main.querySelector('#vpSaveProxy');if(b)b.onclick=function(){
    try{localStorage.setItem('turingVivaProxy',main.querySelector('#vpProxy').value.trim())}catch(e){}render()}}
- function counterLine(g){return 'আজ: 🎯 সিঙ্গেল ট্রায়াল বাকি '+bn(g.singleLeft)+'/'+bn(SINGLE_CAP)+
-  ' · 🎤 ভাইভা পরীক্ষা বাকি '+bn(g.fullLeft)+'/'+bn(FULL_CAP)+' session · মোট মূল্যায়ন '+bn(g.count)+'/'+bn(DAILY_CAP)}
+ function counterLine(g){return 'আজ বাকি <b>'+bn(g.poolLeft)+'/'+bn(DAILY_CAP)+'</b> মূল্যায়ন'+
+  ' · 🎤 ভাইভা test বাকি '+bn(g.fullLeft)+'/'+bn(FULL_CAP)+'টা · সিঙ্গেল আজ '+bn(g.single)+'টা'}
  function backBtn(){return '<button type="button" id="vpBack" style="padding:11px 18px;border-radius:11px;border:1.5px solid var(--border,#ccc);background:none;color:inherit;font-weight:700;cursor:pointer">← মোড বাছাই</button>'}
  function bindBack(){var b=main.querySelector('#vpBack');if(b)b.onclick=function(){mode=null;render()}}
  function renderModes(){
@@ -132,19 +133,27 @@ function openPortal(startMode){
    ' style="padding:11px 18px;border-radius:11px;border:none;background:'+(disabled?'#9ca3af':'var(--accent,#2563eb)')+';color:#fff;font-weight:800;cursor:'+(disabled?'default':'pointer')+'">'+label+'</button>'};
   main.innerHTML='<div style="color:var(--mut,#666);font-size:13px">'+counterLine(g)+'</div>'+
    '<div style="border:1.5px solid var(--border,#ccc);border-radius:14px;padding:13px;margin-top:10px">'+
-   '<b>🎯 সিঙ্গেল ট্রায়াল</b><p style="font-size:13.5px;margin:5px 0 9px">একটা প্রশ্ন, উত্তর জমা দিলেই <b>সঙ্গে সঙ্গে মূল্যায়ন</b> — পুরো পরীক্ষায় বসতে হবে না। পরের single শুরু করা যাবে <b>৩ মিনিট পরে</b> (countdown দেখাবে)। দিনে <b>'+bn(SINGLE_CAP)+'টা</b> free single প্রশ্ন — আজ বাকি <b>'+bn(g.singleLeft)+'টা</b>।</p>'+
-   btn('vpSingle','একটা প্রশ্ন নিন',g.singleLeft<=0)+'</div>'+
+   '<b>🎯 সিঙ্গেল ট্রায়াল</b><p style="font-size:13.5px;margin:5px 0 9px">একটা প্রশ্ন, উত্তর জমা দিলেই <b>সঙ্গে সঙ্গে মূল্যায়ন</b> — পুরো পরীক্ষায় বসতে হবে না। পরের মূল্যায়ন <b>২ মিনিট পরে</b> (countdown দেখাবে)। প্রতিটা single আজকের মোট <b>'+bn(DAILY_CAP)+' pool</b> থেকে ১টা গোনা হয় — আজ বাকি <b>'+bn(g.poolLeft)+'টা</b>।</p>'+
+   btn('vpSingle','একটা প্রশ্ন নিন',g.poolLeft<=0)+'</div>'+
    '<div style="border:1.5px solid var(--border,#ccc);border-radius:14px;padding:13px;margin-top:10px">'+
-   '<b>🎤 ভাইভা পরীক্ষা</b><p style="font-size:13.5px;margin:5px 0 9px">এক session-এ <b>'+bn(SESSION_Q)+'টা প্রশ্ন</b> (প্রশ্নের মাঝে ৩ মিনিট বিরতি), দিনে সর্বোচ্চ <b>'+bn(FULL_CAP)+'টা session</b> ('+bn(FULL_CAP*SESSION_Q)+' প্রশ্ন) — আজ বাকি <b>'+bn(g.fullLeft)+'টা session</b>।</p>'+
-   btn('vpFull','ভাইভা পরীক্ষা শুরু',g.fullLeft<=0)+'</div>'+
-   '<p style="font-size:13px;color:var(--mut,#666)">প্রশ্ন আসবে মুখে বুঝিয়ে বলা যায় এমন conceptual ধরনের — আঁকাআঁকি/diagram-এর প্রশ্ন আসবে না, topic-ও ভিন্ন ভিন্ন থাকবে। একজনের দিনে সর্বোচ্চ '+bn(DAILY_CAP)+'টা মূল্যায়ন, যাতে Gemini-এর দিনে ৫০০ request-এর মধ্যে সবাই সুযোগ পায়।</p>'+
+   '<b>🎤 ভাইভা পরীক্ষা</b><p style="font-size:13.5px;margin:5px 0 9px">দিনে সর্বোচ্চ <b>'+bn(FULL_CAP)+'টা test</b> — আজ বাকি <b>'+bn(g.fullLeft)+'টা</b>। প্রশ্ন সংখ্যা নিজে বাছুন (<b>সর্বোচ্চ '+bn(SESSION_Q)+'টা</b>), প্রশ্নের মাঝে <b>২ মিনিট বিরতি</b>। প্রতিটা প্রশ্ন মোট '+bn(DAILY_CAP)+' pool থেকে গোনা হয়।</p>'+
+   '<label style="font-size:13.5px;font-weight:700">প্রশ্ন সংখ্যা: <select id="vpQCount" style="padding:8px;border:1.5px solid var(--border,#ccc);border-radius:9px;background:var(--bg,#fff);color:inherit;font-weight:800">'+
+   [1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===SESSION_Q?' selected':'')+'>'+bn(n)+'টা</option>'}).join('')+'</select></label> '+
+   btn('vpFull','ভাইভা পরীক্ষা শুরু',g.fullLeft<=0||g.poolLeft<=0)+'<div id="vpFullMsg" style="font-size:13px;margin-top:6px"></div></div>'+
+   '<p style="font-size:13px;color:var(--mut,#666)">প্রশ্ন আসবে মুখে বুঝিয়ে বলা যায় এমন conceptual ধরনের — আঁকাআঁকি/diagram-এর প্রশ্ন আসবে না, topic-ও ভিন্ন ভিন্ন থাকবে। দিনে মোট '+bn(DAILY_CAP)+'টা মূল্যায়ন (single + test মিলিয়ে), যাতে Gemini-এর দিনে ৫০০ request-এর মধ্যে সবাই সুযোগ পায়।</p>'+
    settingsHtml();
   bindSettings();
   var sb=main.querySelector('#vpSingle');if(sb)sb.onclick=function(){startSession('single')};
-  var fb=main.querySelector('#vpFull');if(fb)fb.onclick=function(){startSession('full')};
+  var fb=main.querySelector('#vpFull');if(fb)fb.onclick=function(){
+   var n=parseInt((main.querySelector('#vpQCount')||{}).value||SESSION_Q,10);
+   if(!(n>=1&&n<=SESSION_Q))n=SESSION_Q;
+   var gg=canAttend(Date.now());
+   if(n>gg.poolLeft){var m=main.querySelector('#vpFullMsg');
+    if(m)m.innerHTML='⚠️ আজ pool-এ বাকি মাত্র '+bn(gg.poolLeft)+'টা — প্রশ্ন সংখ্যা কমিয়ে বাছুন।';return}
+   startSession('full',n)};
  }
- function startSession(m){mode=m;idx=0;results=[];sessionCounted=false;
-  qs=pickQuestions(m==='single'?1:SESSION_Q);render()}
+ function startSession(m,n){mode=m;idx=0;results=[];sessionCounted=false;
+  qs=pickQuestions(m==='single'?1:Math.max(1,Math.min(SESSION_Q,n||SESSION_Q)));render()}
  function render(){
   if(tick){clearInterval(tick);tick=null}
   if(!mode){renderModes();return}
@@ -156,7 +165,7 @@ function openPortal(startMode){
    results.map(function(r,i){return '<p>'+bn(i+1)+'. '+esc(strip(qs[i].q).slice(0,80))+' — <b>'+bn(r.score)+'/১০</b>'+(r.demo?' (demo)':'')+'</p>'}).join('')+
    '<div style="color:var(--mut,#666);font-size:13px">'+counterLine(g)+'</div>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
-   (mode==='single'&&g.singleLeft>0?'<button type="button" id="vpAgain" style="padding:11px 18px;border-radius:11px;border:none;background:var(--accent,#2563eb);color:#fff;font-weight:800;cursor:pointer">আরেকটা single প্রশ্ন</button>':'')+
+   (mode==='single'&&g.poolLeft>0?'<button type="button" id="vpAgain" style="padding:11px 18px;border-radius:11px;border:none;background:var(--accent,#2563eb);color:#fff;font-weight:800;cursor:pointer">আরেকটা single প্রশ্ন</button>':'')+
    backBtn()+'</div>'+settingsHtml();
    bindSettings();bindBack();
    var ag=main.querySelector('#vpAgain');if(ag)ag.onclick=function(){startSession('single')};
@@ -166,18 +175,18 @@ function openPortal(startMode){
    ' · '+esc(q.chapter||'')+'<br>'+counterLine(gate)+'</div>';
   if(!gate.ok){
    var msg;
-   if(gate.reason==='cooldown')msg='<p>⏳ পরের '+(mode==='single'?'single প্রশ্ন':'প্রশ্ন')+' শুরু করা যাবে <b id="vpWait">'+fmtWait(gate.wait)+'</b> পরে। প্রতি ৩ মিনিটে একটা করে মূল্যায়ন — যাতে দিনে ৫০০ Gemini request-এর মধ্যে সবাই সুযোগ পায়।</p>';
-   else if(gate.reason==='single-daily')msg='<p>⛔ আজকের '+bn(SINGLE_CAP)+'টা সিঙ্গেল ট্রায়াল শেষ। ভাইভা পরীক্ষা বাকি থাকলে সেটা দিতে পারেন, নাহলে কাল আবার আসুন।</p>';
-   else if(gate.reason==='full-daily')msg='<p>⛔ আজকের '+bn(FULL_CAP)+'টা ভাইভা পরীক্ষা শেষ। সিঙ্গেল ট্রায়াল বাকি থাকলে সেটা দিতে পারেন, নাহলে কাল আবার আসুন।</p>';
-   else msg='<p>⛔ আজকের সীমা শেষ ('+bn(DAILY_CAP)+'টা মূল্যায়ন)। Gemini-এর দিনে ৫০০ request সবার জন্য বাঁচাতে এই সীমা। কাল আবার আসুন।</p>';
+   if(gate.reason==='cooldown')msg='<p>⏳ পরের '+(mode==='single'?'single প্রশ্ন':'প্রশ্ন')+' শুরু করা যাবে <b id="vpWait">'+fmtWait(gate.wait)+'</b> পরে। প্রতি ২ মিনিটে একটা করে মূল্যায়ন — যাতে দিনে ৫০০ Gemini request-এর মধ্যে সবাই সুযোগ পায়।</p>';
+   else if(gate.reason==='full-daily')msg='<p>⛔ আজকের '+bn(FULL_CAP)+'টা ভাইভা test শেষ। Pool-এ বাকি থাকলে সিঙ্গেল ট্রায়াল দিতে পারেন, নাহলে কাল আবার আসুন।</p>';
+   else msg='<p>⛔ আজকের মোট '+bn(DAILY_CAP)+'টা মূল্যায়ন শেষ। Gemini-এর দিনে ৫০০ request সবার জন্য বাঁচাতে এই সীমা। কাল আবার আসুন।</p>';
    main.innerHTML=head+msg+backBtn()+settingsHtml();
    bindSettings();bindBack();
    if(gate.reason==='cooldown')tick=setInterval(function(){var gg=canAttend(Date.now(),mode,sessionCounted),w=main.querySelector('#vpWait');
-    if(gg.ok){render()}else if(w)w.textContent=fmtWait(gg.wait)},1000);
+    if(gg.ok){if(window.TuringNotify)TuringNotify('🎤 ভাইভা ready','পরের মূল্যায়ন এখন দেওয়া যাবে।','viva');render()}
+    else if(w)w.textContent=fmtWait(gg.wait)},1000);
    return}
   audioBlob=null;
   main.innerHTML=head+'<p><b>'+esc(strip(q.q))+'</b></p>'+
-   '<p style="font-size:13px;color:var(--mut,#666)">🎙 বাংলায় voice-এ উত্তর বলুন (সর্বোচ্চ ২ মিনিট), অথবা নিচে লিখুন। '+(mode==='single'?'জমা দিলেই সঙ্গে সঙ্গে '+(proxyUrl()?'Gemini':'demo')+' মূল্যায়ন দেখতে পাবেন, পরের single ৩ মিনিট পর।':'জমা দিলে '+(proxyUrl()?'Gemini':'demo')+' মূল্যায়ন হবে, পরের প্রশ্ন ৩ মিনিট পর।')+'</p>'+
+   '<p style="font-size:13px;color:var(--mut,#666)">🎙 বাংলায় voice-এ উত্তর বলুন (সর্বোচ্চ ২ মিনিট), অথবা নিচে লিখুন। '+(mode==='single'?'জমা দিলেই সঙ্গে সঙ্গে '+(proxyUrl()?'Gemini':'demo')+' মূল্যায়ন দেখতে পাবেন, পরের single ২ মিনিট পর।':'জমা দিলে '+(proxyUrl()?'Gemini':'demo')+' মূল্যায়ন হবে, পরের প্রশ্ন ২ মিনিট পর।')+'</p>'+
    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="vpRec" style="padding:10px 16px;border-radius:11px;border:none;background:#dc2626;color:#fff;font-weight:800;cursor:pointer">🎙 রেকর্ড শুরু</button>'+
    '<span id="vpRecMsg"></span></div><div id="vpPlay"></div>'+
    '<textarea id="vpText" rows="3" placeholder="অথবা এখানে বাংলায় উত্তর লিখুন…" style="width:100%;margin-top:10px;padding:10px;border:1.5px solid var(--border,#ccc);border-radius:11px;background:var(--bg,#fff);color:inherit"></textarea>'+
@@ -193,6 +202,7 @@ function openPortal(startMode){
   recBtn.onclick=function(){
    if(rec&&rec.state==='recording'){stopRec();return}
    if(!navigator.mediaDevices||!window.MediaRecorder){recMsg.textContent='⚠️ এই browser/app-এ রেকর্ড চলে না — নিচে লিখে উত্তর দিন। App-এ mic-এর জন্য নতুন APK লাগতে পারে।';return}
+   /* Mic permission শুধু এই record বাটনে চাপ দিলেই চাওয়া হয় — load/module খোলায় কখনো নয় (SUBRATA, 2026-12-16)। Recording শেষে track বন্ধ। */
    navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
     stream=st;chunks=[];rec=new MediaRecorder(st);
     rec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
@@ -212,7 +222,7 @@ function openPortal(startMode){
    if(mode==='full')sessionCounted=true;
    msg.innerHTML='<p>⏳ মূল্যায়ন হচ্ছে…</p>';
    evaluate(q,audioBlob,typed).then(function(r){
-    results[idx]=r;
+    results[idx]=r;saveHistory(q,r,mode);
     msg.innerHTML='<div style="border:1.5px solid var(--border,#ccc);border-radius:13px;padding:12px;margin-top:10px">'+
      '<b style="font-size:17px">'+(r.demo?'🧪 Demo নম্বর: ':'🎓 নম্বর: ')+bn(r.score)+'/১০</b>'+
      (r.correct&&r.correct.length?'<p>✅ ঠিক বলেছেন: '+r.correct.map(esc).join(' · ')+'</p>':'')+
@@ -220,7 +230,7 @@ function openPortal(startMode){
      '<p>'+esc(r.feedback||'')+'</p></div>'+
      '<button type="button" id="vpNext" style="margin-top:10px;padding:11px 18px;border-radius:11px;border:none;background:var(--accent,#2563eb);color:#fff;font-weight:800;cursor:pointer">'+(idx+1>=qs.length?'ফলাফল দেখুন':'পরের প্রশ্ন →')+'</button>';
     msg.querySelector('#vpNext').onclick=function(){idx++;render()};
-   }).catch(function(e){msg.innerHTML='<p>⚠️ মূল্যায়ন হয়নি: '+esc(e.message||e)+' — ৩ মিনিট পর আবার চেষ্টা করুন।'+'</p>'});
+   }).catch(function(e){msg.innerHTML='<p>⚠️ মূল্যায়ন হয়নি: '+esc(e.message||e)+' — ২ মিনিট পর আবার চেষ্টা করুন।'+'</p>'});
   };
  }
  function evaluate(q,blob,typed){
@@ -246,11 +256,89 @@ function refreshCards(){
  var wait=s.lastAt+COOLDOWN-Date.now();
  var waitTxt=wait>0?' · ⏳ পরের মূল্যায়ন '+fmtWait(wait)+' পরে':'';
  var sc=document.getElementById('vivaSingleCount'),fc=document.getElementById('vivaFullCount');
- if(sc)sc.textContent='আজ বাকি '+bn(g.singleLeft)+'/'+bn(SINGLE_CAP)+'টা'+waitTxt;
- if(fc)fc.textContent='আজ বাকি '+bn(g.fullLeft)+'/'+bn(FULL_CAP)+'টা test'+waitTxt;
+ if(sc)sc.textContent='আজ বাকি '+bn(g.poolLeft)+'/'+bn(DAILY_CAP)+' মূল্যায়ন'+waitTxt;
+ if(fc)fc.textContent='আজ test বাকি '+bn(g.fullLeft)+'/'+bn(FULL_CAP)+'টা · pool বাকি '+bn(g.poolLeft)+'/'+bn(DAILY_CAP)+waitTxt;
  var sb=document.getElementById('vivaSingleOpen'),fb=document.getElementById('vivaFullOpen');
- if(sb){sb.disabled=g.singleLeft<=0;sb.style.background=g.singleLeft<=0?'#9ca3af':'var(--accent,#2563eb)'}
- if(fb){fb.disabled=g.fullLeft<=0;fb.style.background=g.fullLeft<=0?'#9ca3af':'var(--accent,#2563eb)'}
+ if(sb){sb.disabled=g.poolLeft<=0;sb.style.background=g.poolLeft<=0?'#9ca3af':'var(--accent,#2563eb)'}
+ if(fb){var fd=g.fullLeft<=0||g.poolLeft<=0;fb.disabled=fd;fb.style.background=fd?'#9ca3af':'var(--accent,#2563eb)'}
+}
+
+/* ---------- ভাইভা ইতিহাস: শুধু summary, Firebase-এ সর্বোচ্চ ৭ দিন ----------
+   রাখা হয় শুধু {প্রশ্ন, chapter, missing point, mark, mode, তারিখ} —
+   audio বা পুরো উত্তর/transcript কখনো রাখা হয় না। ৭ দিন পর expire,
+   ইতিহাস খুললেই মেয়াদ শেষগুলো delete হয়ে যায়। নিজের
+   users/{uid}/vivaHistory — বিদ্যমান rules-এই চলে, নতুন rules লাগে না। */
+var HIST_DAYS=7, histCache=null;
+function cloud(){var C=window.ITQA_CLOUD;return C&&C.ready&&C.M&&C.fdb&&C.uid?C:null}
+function histCol(C){return C.M.fs.collection(C.fdb,'users',C.uid,'vivaHistory')}
+function saveHistory(q,r,m){
+ var C=cloud();if(!C)return;
+ var F=C.M.fs,now=Date.now();
+ F.addDoc(histCol(C),{
+  q:strip(q.q).slice(0,500),chapter:String(q.chapter||'').slice(0,80),
+  missing:(r.missing||[]).slice(0,8).map(function(x){return String(x).slice(0,200)}),
+  score:typeof r.score==='number'?r.score:0,mode:m,demo:!!r.demo,
+  at:F.Timestamp.fromMillis(now),
+  expireAt:F.Timestamp.fromMillis(now+HIST_DAYS*86400000)
+ }).then(function(){histCache=null}).catch(function(){});
+}
+function loadHistory(cb){
+ var C=cloud();
+ if(!C){cb(null,'login');return}
+ if(histCache){cb(histCache);return}
+ var F=C.M.fs;
+ var qq=F.query(histCol(C),F.orderBy('at','desc'),F.limit(100));
+ F.getDocs(qq).then(function(snap){
+  var now=Date.now(),items=[],jobs=[];
+  snap.forEach(function(d){var x=d.data()||{};
+   var exp=x.expireAt&&x.expireAt.toMillis?x.expireAt.toMillis():0;
+   if(exp&&exp<=now){jobs.push(F.deleteDoc(d.ref).catch(function(){}));return}
+   items.push({q:x.q||'',chapter:x.chapter||'',missing:x.missing||[],
+    score:x.score||0,mode:x.mode||'',demo:!!x.demo,
+    at:x.at&&x.at.toMillis?x.at.toMillis():0})});
+  Promise.all(jobs).catch(function(){});
+  histCache=items;cb(items);
+ }).catch(function(e){cb(null,e&&e.message||'error')});
+}
+function fmtDate(ms){if(!ms)return'';var d=new Date(ms);
+ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+
+ ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function downloadBlob(blob,name){var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800)}
+function csvCell(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"'}
+function exportCsv(items){
+ var rows=[['তারিখ','মোড','Chapter','প্রশ্ন','Missing point','Mark (১০-এ)']];
+ items.forEach(function(x){rows.push([fmtDate(x.at),x.mode==='full'?'ভাইভা পরীক্ষা':'সিঙ্গেল ট্রায়াল',
+  x.chapter,x.q,(x.missing||[]).join(' · '),x.score])});
+ var csv='\uFEFF'+rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n');
+ downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),'viva-history.csv');
+}
+function exportPdf(items){
+ var w=window.open('','_blank');
+ if(!w)return false;
+ var rows=items.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(fmtDate(x.at))+'</td><td>'+
+  esc(x.mode==='full'?'ভাইভা পরীক্ষা':'সিঙ্গেল ট্রায়াল')+'</td><td>'+esc(x.chapter)+'</td><td>'+esc(x.q)+
+  '</td><td>'+esc((x.missing||[]).join(' · '))+'</td><td><b>'+esc(x.score)+'/10</b></td></tr>'}).join('');
+ w.document.write('<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>ভাইভা ইতিহাস</title>'+
+ '<style>body{font-family:sans-serif;padding:24px;color:#111}h1{font-size:20px}table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}th{background:#f1f5f9}</style></head><body>'+
+ '<h1>🎤 ভাইভা ইতিহাস — শেষ ৭ দিন</h1><p>শুধু প্রশ্ন, missing point আর mark — improve করার জন্য।</p>'+
+ '<table><tr><th>#</th><th>তারিখ</th><th>মোড</th><th>Chapter</th><th>প্রশ্ন</th><th>Missing point</th><th>Mark</th></tr>'+
+ rows+'</table><script>window.onload=function(){window.print()}<\/script></body></html>');
+ w.document.close();return true;
+}
+function renderHistory(box){
+ box.innerHTML='<p style="font-size:13px">⏳ ইতিহাস লোড হচ্ছে…</p>';
+ loadHistory(function(items,err){
+  if(!items){box.innerHTML='<p style="font-size:13px">⚠️ '+(err==='login'?'Login করলে ইতিহাস দেখা যাবে।':'ইতিহাস লোড হয়নি, পরে চেষ্টা করুন।')+'</p>';return}
+  if(!items.length){box.innerHTML='<p style="font-size:13px">এখনো কোনো ভাইভা ইতিহাস নেই — একটা single বা test দিলেই এখানে জমবে (৭ দিন থাকবে)।</p>';return}
+  box.innerHTML=items.map(function(x){
+   return '<div style="border-top:1px solid var(--border,#ddd);padding:8px 0;font-size:13.5px">'+
+   '<b>'+bn(x.score)+'/১০</b> · '+esc(fmtDate(x.at))+' · '+(x.mode==='full'?'🎤 ভাইভা পরীক্ষা':'🎯 সিঙ্গেল ট্রায়াল')+
+   (x.demo?' (demo)':'')+'<br>'+esc(x.q)+
+   ((x.missing||[]).length?'<br><span style="color:var(--mut,#666)">📌 Missing: '+esc(x.missing.join(' · '))+'</span>':'')+
+   '</div>'}).join('');
+ });
 }
 function inject(){
  var sa=document.getElementById('saRoot');if(!sa)return;
@@ -258,11 +346,29 @@ function inject(){
  var wrap=document.createElement('div');wrap.id='vivaCards';
  wrap.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px';
  wrap.innerHTML=
-  cardHtml('vivaSingleCard','🎯 সিঙ্গেল ট্রায়াল','একটা প্রশ্ন, উত্তর জমা দিলেই <b>সঙ্গে সঙ্গে মূল্যায়ন</b>। পরেরটা <b>৩ মিনিট পরে</b>। দিনে <b>'+bn(SINGLE_CAP)+'টা</b>। বাংলা voice-এ Gemini মূল্যায়ন।','vivaSingleOpen','সিঙ্গেল ট্রায়াল শুরু','vivaSingleCount')+
-  cardHtml('vivaFullCard','🎤 ভাইভা পরীক্ষা','এক test-এ <b>'+bn(SESSION_Q)+'টা প্রশ্ন</b>, প্রশ্নের মাঝে <b>৩ মিনিট বিরতি</b>। দিনে সর্বোচ্চ <b>'+bn(FULL_CAP)+'টা test</b>। বাংলা voice-এ Gemini মূল্যায়ন।','vivaFullOpen','ভাইভা পরীক্ষা শুরু','vivaFullCount');
+  cardHtml('vivaSingleCard','🎯 সিঙ্গেল ট্রায়াল','একটা প্রশ্ন, উত্তর জমা দিলেই <b>সঙ্গে সঙ্গে মূল্যায়ন</b>। পরেরটা <b>২ মিনিট পরে</b>। দিনে মোট <b>'+bn(DAILY_CAP)+' pool</b> থেকে গোনা হয়। বাংলা voice-এ Gemini মূল্যায়ন।','vivaSingleOpen','সিঙ্গেল ট্রায়াল শুরু','vivaSingleCount')+
+  cardHtml('vivaFullCard','🎤 ভাইভা পরীক্ষা','দিনে সর্বোচ্চ <b>'+bn(FULL_CAP)+'টা test</b>, প্রশ্ন সংখ্যা <b>১–'+bn(SESSION_Q)+'টা নিজে বাছাই</b>, মাঝে <b>২ মিনিট বিরতি</b>। বাংলা voice-এ Gemini মূল্যায়ন।','vivaFullOpen','ভাইভা পরীক্ষা শুরু','vivaFullCount')+
+  '<div id="vivaHistCard" style="flex:1 1 100%;padding:12px;border:1.5px solid var(--border,#ccc);border-radius:14px;background:var(--card,#fff)">'+
+  '<b>📋 ভাইভা ইতিহাস (৭ দিন)</b><div style="color:var(--mut,#666);font-size:13px;margin:5px 0 9px;line-height:1.6">শুধু কোন প্রশ্নে ভাইভা হয়েছে, কী <b>missing</b> হয়েছে আর কত <b>mark</b> — এই summary Firebase-এ সর্বোচ্চ <b>৭ দিন</b> থাকে, তারপর মুছে যায়। Audio বা পুরো উত্তর রাখা হয় না।</div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+  '<button type="button" id="vivaHistOpen" style="padding:9px 15px;border-radius:10px;border:none;background:var(--accent,#2563eb);color:#fff;font-weight:800;cursor:pointer">ইতিহাস দেখুন</button>'+
+  '<button type="button" id="vivaHistCsv" style="padding:9px 15px;border-radius:10px;border:1.5px solid var(--border,#ccc);background:none;color:inherit;font-weight:800;cursor:pointer">⬇ CSV</button>'+
+  '<button type="button" id="vivaHistPdf" style="padding:9px 15px;border-radius:10px;border:1.5px solid var(--border,#ccc);background:none;color:inherit;font-weight:800;cursor:pointer">⬇ PDF</button></div>'+
+  '<div id="vivaHistList"></div></div>';
  sa.insertBefore(wrap,sa.firstChild);
  wrap.querySelector('#vivaSingleOpen').onclick=function(){openPortal('single')};
  wrap.querySelector('#vivaFullOpen').onclick=function(){openPortal('full')};
+ var histBox=wrap.querySelector('#vivaHistList');
+ wrap.querySelector('#vivaHistOpen').onclick=function(){
+  if(histBox.innerHTML){histBox.innerHTML='';histCache=null;return}
+  renderHistory(histBox)};
+ wrap.querySelector('#vivaHistCsv').onclick=function(){
+  loadHistory(function(items){if(items&&items.length)exportCsv(items);
+   else histBox.innerHTML='<p style="font-size:13px">Export করার মতো ইতিহাস এখনো নেই।</p>'})};
+ wrap.querySelector('#vivaHistPdf').onclick=function(){
+  loadHistory(function(items){if(items&&items.length){if(!exportPdf(items))
+    histBox.innerHTML='<p style="font-size:13px">⚠️ PDF window খোলা যায়নি — popup allow করে আবার চেষ্টা করুন, অথবা CSV নিন।</p>'}
+   else histBox.innerHTML='<p style="font-size:13px">Export করার মতো ইতিহাস এখনো নেই।</p>'})};
  refreshCards();
 }
 setInterval(inject,500);setTimeout(inject,100);try{var _sa=document.getElementById('saRoot');if(_sa&&window.MutationObserver)new MutationObserver(function(){inject()}).observe(_sa,{childList:true})}catch(e){}

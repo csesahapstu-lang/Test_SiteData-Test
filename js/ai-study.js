@@ -1,6 +1,6 @@
 /* 🤖 AI পড়ার পরামর্শ (SUBRATA, 2026-12-16)
    Next Read + ভুলের খাতা + MCQ progress-এর topic হিসাব Gemini-কে পাঠিয়ে
-   দুর্বল concept, কেন ভুল হচ্ছে, আজকের সাজানো ৪০টা: ২০ MCQ + ১০ written + ১০ Syllabus Explorer topic (SUBRATA 2026-12-16)।
+   দুর্বল concept, কেন ভুল হচ্ছে, আজকের সাজানো suggestion percentage অনুযায়ী: ৫০% MCQ + ২৫% written + ২৫% Syllabus Explorer topic, সর্বোচ্চ ৪০টা (২০+১০+১০)। Next Read+ভুলের খাতার weak pool কম হলে মোটও অনুপাতে কমে, যেমন weak ২০ হলে ১০+৫+৫ (SUBRATA 2026-12-16)।
    - দিনে ১টা request/user, ফলাফল cache (itqa_ai_study), পরের দিন refresh।
    - ব্যক্তিগত data যায় না — শুধু topic-এর হিসাব আর ভুল প্রশ্নের লেখা (সর্বোচ্চ ১৫টা)।
    - Gemini না পেলে স্থানীয় হিসাবেই পরামর্শ (label সহ)। */
@@ -14,7 +14,11 @@ function today(){var d=new Date(Date.now()+216e5);return d.toISOString().slice(0
 function mcqs(){return typeof MCQ_DB!=='undefined'&&Array.isArray(MCQ_DB)?MCQ_DB:[]}
 function writtens(){try{return typeof DB!=='undefined'&&Array.isArray(DB)?DB:[]}catch(e){return[]}}
 function explorerSecs(){return Array.isArray(window.SXP_DATA)?window.SXP_DATA:[]}
-/* pure: topic হিসাব + আজকের ৪০টা (২০ MCQ + ১০ written + ১০ Explorer topic) — simulation-এ যাচাই হয় */
+/* pure: percentage ভাগ ৫০/২৫/২৫, যোগফল ঠিক থাকে (rounding-এ MCQ আগে) */
+function splitCounts(total){total=Math.max(0,Math.round(total));
+ var mcq=Math.round(total*0.5),written=Math.round(total*0.25);
+ return{total:total,mcq:mcq,written:written,explorer:total-mcq-written}}
+/* pure: topic হিসাব + আজকের suggestion (weak pool অনুযায়ী সর্বোচ্চ ৪০, ৫০/২৫/২৫) — simulation-এ যাচাই হয় */
 function analyze(list,done,nr,book,written,sections,readMap,expDone){
  written=written||[];sections=sections||[];readMap=readMap||{};expDone=expDone||{};
  var map={};
@@ -31,9 +35,13 @@ function analyze(list,done,nr,book,written,sections,readMap,expDone){
   o.acc=o.attempted?Math.round(o.correct*100/o.attempted):0;
   o.weakScore=(o.attempted>=3?100-o.acc:30)+o.nr*4+o.book*5+o.wrong*2;
   return o}).sort(function(a,b){return b.weakScore-a.weakScore});
+ var weakIds={};Object.keys(nr).forEach(function(id){if(nr[id])weakIds[id]=1});
+ Object.keys(book).forEach(function(id){if(book[id])weakIds[id]=1});
+ var weakTotal=Object.keys(weakIds).length;
+ var counts=splitCounts(Math.min(40,Math.max(4,weakTotal))); /* weak কম হলে অনুপাতে কম, সর্বনিম্ন ৪টা (২+১+১) */
  var byId={};list.forEach(function(x){byId[x.id]=x});
  var picked=[],seen={};
- function take(ids){ids.forEach(function(id){if(picked.length<20&&!seen[id]&&byId[id]){seen[id]=1;picked.push(id)}})}
+ function take(ids){ids.forEach(function(id){if(picked.length<counts.mcq&&!seen[id]&&byId[id]){seen[id]=1;picked.push(id)}})}
  topics.slice(0,6).forEach(function(o){
   take(o.ids.filter(function(id){return book[id]}));
   take(o.ids.filter(function(id){return nr[id]&&!book[id]}));
@@ -44,14 +52,14 @@ function analyze(list,done,nr,book,written,sections,readMap,expDone){
  var wrongSample=picked.slice(0,15).map(function(id){var x=byId[id];
   return{topic:x.chapter||'',q:String(x.q||x.question||'').slice(0,180)}})
   .filter(function(s){return s.q});
- /* ১০ written: দুর্বল অধ্যায়ের অপঠিত আগে */
+ /* written (২৫%): দুর্বল অধ্যায়ের অপঠিত আগে */
  var weakCh={};topics.slice(0,6).forEach(function(o){weakCh[o.name]=o.weakScore});
  var wSorted=written.slice().sort(function(a,b){
   var wa=(weakCh[a.chapter]||0)+(readMap[a.id]?0:50),wb=(weakCh[b.chapter]||0)+(readMap[b.id]?0:50);
   return wb-wa});
  var wids=[],wseen={};
- wSorted.forEach(function(x){if(wids.length<10&&x.id!=null&&!wseen[x.id]){wseen[x.id]=1;wids.push(x.id)}});
- /* ১০ Explorer topic: দুর্বল topic-এর শব্দ মিলিয়ে, অপঠিত আগে */
+ wSorted.forEach(function(x){if(wids.length<counts.written&&x.id!=null&&!wseen[x.id]){wseen[x.id]=1;wids.push(x.id)}});
+ /* Explorer topic (২৫%): দুর্বল topic-এর শব্দ মিলিয়ে, অপঠিত আগে */
  var words={};topics.slice(0,6).forEach(function(o){String(o.name).toLowerCase().split(/[^a-z]+/).forEach(function(w){if(w.length>3)words[w]=(words[w]||0)+o.weakScore})});
  var cand=[];
  sections.forEach(function(sec,i){(sec.t||[]).forEach(function(t,j){
@@ -60,8 +68,8 @@ function analyze(list,done,nr,book,written,sections,readMap,expDone){
   if(!expDone[i+'.'+j])score+=30;
   cand.push({sec:i,topic:j,title:t.t,section:sec.h,score:score})})});
  cand.sort(function(a,b){return b.score-a.score});
- var expTopics=cand.slice(0,10).map(function(c){return{sec:c.sec,topic:c.topic,title:c.title,section:c.section}});
- return{wids:wids,expTopics:expTopics,topics:topics.slice(0,8).map(function(o){
+ var expTopics=cand.slice(0,counts.explorer).map(function(c){return{sec:c.sec,topic:c.topic,title:c.title,section:c.section}});
+ return{wids:wids,expTopics:expTopics,weakTotal:weakTotal,counts:counts,topics:topics.slice(0,8).map(function(o){
    return{name:o.name,attempted:o.attempted,total:o.total,acc:o.acc,nr:o.nr,book:o.book}}),
   ids:picked,wrongSample:wrongSample,
   attempted:topics.reduce(function(s,o){return s+o.attempted},0)};
@@ -70,12 +78,12 @@ function localAdvice(a){
  var weak=a.topics.filter(function(t){return t.attempted>=3&&t.acc<70}).slice(0,3);
  return{weakConcepts:weak.map(function(t){return t.name+' ('+t.acc+'%)'}),
   whyWrong:['ভুলের খাতা/Next Read-এ জমা প্রশ্নগুলো আবার ভুল হচ্ছে — concept পরিষ্কার না করে মুখস্থ হচ্ছে সম্ভবত।'],
-  advice:'আজকের ৪০টা করুন: ২০ MCQ (আগে ভুলের খাতা, তারপর Next Read), ১০ written, ১০ Explorer topic।',
+  advice:'আজকের '+(a.counts?a.counts.total:40)+'টা করুন percentage অনুযায়ী: '+(a.counts?a.counts.mcq:20)+' MCQ (৫০%, আগে ভুলের খাতা, তারপর Next Read), '+(a.counts?a.counts.written:10)+' written (২৫%), '+(a.counts?a.counts.explorer:10)+' Explorer topic (২৫%)।',
   local:true};
 }
 function cached(){var c=jget(KEY,null);if(!c||c.date!==today())return null;
- if(!c.wids||!c.expTopics){var a=analyze(mcqs(),jget('itqa_mcqdone',{}),jget('itqa_nr',{}),jget('itqa_mistakebook',{}),writtens(),explorerSecs(),(typeof S!=='undefined'&&S.read)||{},jget('itqa_explorer_done',{}));
-  c.wids=a.wids;c.expTopics=a.expTopics;
+ if(!c.wids||!c.expTopics||!c.counts){var a=analyze(mcqs(),jget('itqa_mcqdone',{}),jget('itqa_nr',{}),jget('itqa_mistakebook',{}),writtens(),explorerSecs(),(typeof S!=='undefined'&&S.read)||{},jget('itqa_explorer_done',{}));
+  c.ids=a.ids;c.wids=a.wids;c.expTopics=a.expTopics;c.counts=a.counts;c.weakTotal=a.weakTotal;
   try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}}
  return c}
 var queue=null;
@@ -138,7 +146,7 @@ function itemsHTML(c){
 function cardHTML(){
  var c=cached();
  var h='<div class="card" id="aiStudyCard"><h3>🤖 AI পড়ার পরামর্শ</h3>'+
-  '<p class="sub" style="margin:0 0 8px">Next Read ও ভুলের খাতার ভুল বিশ্লেষণ করে দুর্বল concept, কেন ভুল হচ্ছে আর আজকের সাজানো ৪০টা — ২০ MCQ, ১০ written, ১০ Explorer topic। দিনে ১ বার, ব্যক্তিগত data যায় না — শুধু topic-এর হিসাব।</p>';
+  '<p class="sub" style="margin:0 0 8px">Next Read ও ভুলের খাতার ভুল বিশ্লেষণ করে দুর্বল concept, কেন ভুল হচ্ছে আর আজকের সাজানো suggestion percentage অনুযায়ী — ৫০% MCQ, ২৫% written, ২৫% Explorer topic, সর্বোচ্চ ৪০টা। Weak প্রশ্ন কম হলে মোটও অনুপাতে কমবে। দিনে ১ বার, ব্যক্তিগত data যায় না — শুধু topic-এর হিসাব।</p>';
  if(c&&c.result){
   var r=c.result;
   h+='<div style="font-size:13.5px;line-height:1.65">'+
@@ -147,7 +155,8 @@ function cardHTML(){
    '<b>কেন ভুল হচ্ছে:</b><ul style="margin:4px 0 4px 18px;padding:0">'+
    (r.whyWrong||[]).map(function(w){return '<li>'+esc(w)+'</li>'}).join('')+'</ul>'+
    '<b>আজকের পরামর্শ:</b> '+esc(r.advice||'')+'</div>'+
-   itemsHTML(c)+'<div class="row"><button type="button" class="pri" id="aiStart">▶ ২০ MCQ একসাথে শুরু করুন</button></div>'+
+   '<p class="sub" style="margin:8px 0 0">📊 আজকের মোট <b>'+((c.counts||{}).total||((c.ids||[]).length+(c.wids||[]).length+(c.expTopics||[]).length))+'টা</b> (weak প্রশ্ন '+(c.weakTotal!=null?c.weakTotal:'—')+'টা): 🎯 MCQ '+(c.ids||[]).length+'টা (৫০%) · ✍️ Written '+(c.wids||[]).length+'টা (২৫%) · 🧭 Explorer '+(c.expTopics||[]).length+'টা (২৫%)</p>'+
+   itemsHTML(c)+'<div class="row"><button type="button" class="pri" id="aiStart">▶ '+(c.ids||[]).length+' MCQ একসাথে শুরু করুন</button></div>'+
    '<p class="sub" style="margin:8px 0 0">কাল আবার নতুন পরামর্শ আসবে।</p>';
  }else{
   h+='<div class="row"><button type="button" class="pri" id="aiGen">🤖 আজকের পরামর্শ নিন</button></div>'+
@@ -167,11 +176,11 @@ function bindCard(card){
   .then(function(r){return r.json()})
   .then(function(r){
    var result=(r&&!r.error&&(r.weakConcepts||r.advice))?r:localAdvice(a);
-   try{localStorage.setItem(KEY,JSON.stringify({date:today(),result:result,ids:a.ids,wids:a.wids,expTopics:a.expTopics}))}catch(e){}
+   try{localStorage.setItem(KEY,JSON.stringify({date:today(),result:result,ids:a.ids,wids:a.wids,expTopics:a.expTopics,counts:a.counts,weakTotal:a.weakTotal}))}catch(e){}
    inject(true);
   })
   .catch(function(){
-   try{localStorage.setItem(KEY,JSON.stringify({date:today(),result:localAdvice(a),ids:a.ids,wids:a.wids,expTopics:a.expTopics}))}catch(e){}
+   try{localStorage.setItem(KEY,JSON.stringify({date:today(),result:localAdvice(a),ids:a.ids,wids:a.wids,expTopics:a.expTopics,counts:a.counts,weakTotal:a.weakTotal}))}catch(e){}
    inject(true);
   });
  };
@@ -203,5 +212,5 @@ if(window.MutationObserver){
  new MutationObserver(function(){inject(false)})
   .observe(document.body,{childList:true,subtree:true});
 }
-window.AiStudy={analyze:analyze,localAdvice:localAdvice};
+window.AiStudy={analyze:analyze,localAdvice:localAdvice,splitCounts:splitCounts};
 })();

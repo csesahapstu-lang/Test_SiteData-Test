@@ -1367,10 +1367,10 @@ header>*{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.jstat .jbar-fill{transition:none}}
 
 /* ===== railSkimCss ===== */
-#appRail .ri-skim{color:#fcd34d}#appRail .ri-skim:hover,#appRail .ri-skim.active{color:#fde68a;background:rgba(245,158,11,.16)}#appRail button.ri.ri-skim{--ic:#f59e0b}
+#appRail .ri-r06{color:#fcd34d}#appRail .ri-r06:hover,#appRail .ri-r06.active{color:#fde68a;background:rgba(245,158,11,.16)}#appRail button.ri.ri-r06{--ic:#f59e0b}
 
 /* ===== railFcCss ===== */
-#appRail .ri-fc{color:#7dd3fc}#appRail .ri-fc:hover,#appRail .ri-fc.active{color:#bae6fd;background:rgba(14,165,233,.16)}#fcBtn{display:none!important}
+#appRail .ri-r04{color:#7dd3fc}#appRail .ri-r04:hover,#appRail .ri-r04.active{color:#bae6fd;background:rgba(14,165,233,.16)}#fcBtn{display:none!important}
 
 /* ===== fsStyle ===== */
 .shmod .fslist{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;min-height:80px;max-height:55vh;border:1px solid var(--border);border-radius:12px;padding:2px 10px;margin-top:8px}
@@ -1745,17 +1745,17 @@ header>*{position:relative;z-index:1}
 /* ===== workspaceSidebarV2 ===== */
 #appRail .ri-home{color:#93c5fd}#appRail .ri-home:hover,#appRail .ri-home.active{color:#bfdbfe;background:rgba(59,130,246,.18)}
 #appRail .ri-search{color:#67e8f9}#appRail .ri-search:hover,#appRail .ri-search.active{color:#a5f3fc;background:rgba(34,211,238,.16)}
-#appRail .ri-filter{color:#fcd34d}#appRail .ri-filter:hover,#appRail .ri-filter.active{color:#fde68a;background:rgba(245,158,11,.16)}
+#appRail .ri-r18{color:#fcd34d}#appRail .ri-r18:hover,#appRail .ri-r18.active{color:#fde68a;background:rgba(245,158,11,.16)}
 #appRail .ri-write{color:#fdba74}#appRail .ri-write:hover,#appRail .ri-write.active{color:#fed7aa;background:rgba(249,115,22,.16)}
 #appRail .ri-mcq{color:#6ee7b7}#appRail .ri-mcq:hover,#appRail .ri-mcq.active{color:#a7f3d0;background:rgba(16,185,129,.16)}
-#appRail .ri-prog{color:#86efac}#appRail .ri-prog:hover,#appRail .ri-prog.active{color:#bbf7d0;background:rgba(34,197,94,.16)}
-#appRail .ri-wrong{color:#fda4af}#appRail .ri-wrong:hover,#appRail .ri-wrong.active{color:#fecdd3;background:rgba(244,63,94,.18)}
-#appRail .ri-self{color:#f9a8d4}#appRail .ri-self:hover,#appRail .ri-self.active{color:#fbcfe8;background:rgba(236,72,153,.16)}
-#appRail .ri-syl{color:#a5b4fc}#appRail .ri-syl:hover,#appRail .ri-syl.active{color:#c7d2fe;background:rgba(99,102,241,.16)}
-#appRail .ri-rem{color:#c4b5fd}#appRail .ri-rem:hover,#appRail .ri-rem.active{color:#ddd6fe;background:rgba(139,92,246,.18)}
-#appRail .ri-daily{color:#fcd34d}#appRail .ri-daily:hover,#appRail .ri-daily.active{color:#fde68a;background:rgba(245,158,11,.16)}
+#appRail .ri-r16{color:#86efac}#appRail .ri-r16:hover,#appRail .ri-r16.active{color:#bbf7d0;background:rgba(34,197,94,.16)}
+#appRail .ri-r09{color:#fda4af}#appRail .ri-r09:hover,#appRail .ri-r09.active{color:#fecdd3;background:rgba(244,63,94,.18)}
+#appRail .ri-r01{color:#f9a8d4}#appRail .ri-r01:hover,#appRail .ri-r01.active{color:#fbcfe8;background:rgba(236,72,153,.16)}
+#appRail .ri-r02{color:#a5b4fc}#appRail .ri-r02:hover,#appRail .ri-r02.active{color:#c7d2fe;background:rgba(99,102,241,.16)}
+#appRail .ri-r11{color:#c4b5fd}#appRail .ri-r11:hover,#appRail .ri-r11.active{color:#ddd6fe;background:rgba(139,92,246,.18)}
+#appRail .ri-r12{color:#fcd34d}#appRail .ri-r12:hover,#appRail .ri-r12.active{color:#fde68a;background:rgba(245,158,11,.16)}
 #appRail .ri-set{color:#cbd5e1}#appRail .ri-set:hover,#appRail .ri-set.active{color:#f1f5f9;background:rgba(148,163,184,.16)}
-#appRail .ri-admin{color:#fde047}#appRail .ri-admin:hover,#appRail .ri-admin.active{color:#fef08a;background:rgba(234,179,8,.16)}
+#appRail .ri-r17{color:#fde047}#appRail .ri-r17:hover,#appRail .ri-r17.active{color:#fef08a;background:rgba(234,179,8,.16)}
 #appRail .ri-help{color:#93c5fd}#appRail .ri-help:hover,#appRail .ri-help.active{color:#bfdbfe;background:rgba(59,130,246,.16)}
 #appRail .ri-acct{color:#7dd3fc}#appRail .ri-acct:hover,#appRail .ri-acct.active{color:#bae6fd;background:rgba(14,165,233,.16)}
 #appRail .ri-menu{color:#e2e8f0}
@@ -1771,11 +1771,11 @@ header>*{position:relative;z-index:1}
 body.menu #appRail .rail-brand{background:#34383e;border:1px solid rgba(255,255,255,.22);box-shadow:none}
 #appRail svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #appRail .ri-home{color:#93c5fd}#appRail .ri-home:hover,#appRail .ri-home.active{color:#bfdbfe;background:rgba(59,130,246,.18)}
-#appRail .ri-search{color:#67e8f9}#appRail .ri-filter{color:#fcd34d}#appRail .ri-filter:hover,#appRail .ri-filter.active{color:#fde68a;background:rgba(245,158,11,.16)}#appRail .ri-search:hover,#appRail .ri-search.active{color:#a5f3fc;background:rgba(34,211,238,.16)}
+#appRail .ri-search{color:#67e8f9}#appRail .ri-r18{color:#fcd34d}#appRail .ri-r18:hover,#appRail .ri-r18.active{color:#fde68a;background:rgba(245,158,11,.16)}#appRail .ri-search:hover,#appRail .ri-search.active{color:#a5f3fc;background:rgba(34,211,238,.16)}
 #appRail .ri-write{color:#fdba74}#appRail .ri-write:hover,#appRail .ri-write.active{color:#fed7aa;background:rgba(249,115,22,.16)}
 #appRail .ri-mcq{color:#6ee7b7}#appRail .ri-mcq:hover,#appRail .ri-mcq.active{color:#a7f3d0;background:rgba(16,185,129,.16)}
-#appRail .ri-prog{color:#c4b5fd}#appRail .ri-prog:hover,#appRail .ri-prog.active{color:#ddd6fe;background:rgba(139,92,246,.16)}
-#appRail .ri-wrong{color:#fda4af}#appRail .ri-self{color:#f9a8d4}#appRail .ri-self:hover,#appRail .ri-self.active{color:#fbcfe8;background:rgba(236,72,153,.16)}#appRail .ri-syl{color:#a5b4fc}#appRail .ri-syl:hover,#appRail .ri-syl.active{color:#c7d2fe;background:rgba(99,102,241,.16)}#appRail .ri-wrong:hover,#appRail .ri-wrong.active{color:#fecdd3;background:rgba(244,63,94,.16)}
+#appRail .ri-r16{color:#c4b5fd}#appRail .ri-r16:hover,#appRail .ri-r16.active{color:#ddd6fe;background:rgba(139,92,246,.16)}
+#appRail .ri-r09{color:#fda4af}#appRail .ri-r01{color:#f9a8d4}#appRail .ri-r01:hover,#appRail .ri-r01.active{color:#fbcfe8;background:rgba(236,72,153,.16)}#appRail .ri-r02{color:#a5b4fc}#appRail .ri-r02:hover,#appRail .ri-r02.active{color:#c7d2fe;background:rgba(99,102,241,.16)}#appRail .ri-r09:hover,#appRail .ri-r09.active{color:#fecdd3;background:rgba(244,63,94,.16)}
 #appRail .ri-set{color:#cbd5e1}#appRail .ri-set:hover,#appRail .ri-set.active{color:#f1f5f9;background:rgba(148,163,184,.16)}
 #appRail .ri-menu{color:#e2e8f0}
 .rail-line{height:1px;width:70%;background:rgba(255,255,255,.12);margin:2px 0 3px}.rail-spacer{flex:1;min-height:8px}
@@ -1960,7 +1960,7 @@ header .meta{color:var(--mut)}
 #appRail button.ri:hover,#appRail button.ri.active{background:color-mix(in srgb,var(--ic) 17%,transparent)!important;border-color:color-mix(in srgb,var(--ic) 32%,transparent)!important;color:color-mix(in srgb,var(--ic) 72%,var(--fg))!important}
 #appRail svg{width:21px!important;height:21px!important;stroke-width:2!important}
 #appRail .ri-menu,#appRail button.ri.ri-hide{--ic:var(--fg)}
-#appRail button.ri.ri-home{--ic:#3b82f6}#appRail button.ri.ri-search{--ic:#06b6d4}#appRail button.ri.ri-write{--ic:#f97316}#appRail button.ri.ri-mcq{--ic:#10b981}#appRail button.ri.ri-filter{--ic:#f59e0b}#appRail button.ri.ri-wrong{--ic:#f43f5e}#appRail button.ri.ri-self{--ic:#ec4899}#appRail button.ri.ri-syl{--ic:#6366f1}#appRail button.ri.ri-fc{--ic:#0ea5e9}#appRail button.ri.ri-rem{--ic:#8b5cf6}#appRail button.ri.ri-daily{--ic:#eab308}#appRail button.ri.ri-set{--ic:#14b8a6}#appRail button.ri.ri-help{--ic:#3b82f6}#appRail button.ri.ri-acct{--ic:#0ea5e9}
+#appRail button.ri.ri-home{--ic:#3b82f6}#appRail button.ri.ri-search{--ic:#06b6d4}#appRail button.ri.ri-write{--ic:#f97316}#appRail button.ri.ri-mcq{--ic:#10b981}#appRail button.ri.ri-r18{--ic:#f59e0b}#appRail button.ri.ri-r09{--ic:#f43f5e}#appRail button.ri.ri-r01{--ic:#ec4899}#appRail button.ri.ri-r02{--ic:#6366f1}#appRail button.ri.ri-r04{--ic:#0ea5e9}#appRail button.ri.ri-r11{--ic:#8b5cf6}#appRail button.ri.ri-r12{--ic:#eab308}#appRail button.ri.ri-set{--ic:#14b8a6}#appRail button.ri.ri-help{--ic:#3b82f6}#appRail button.ri.ri-acct{--ic:#0ea5e9}
 #appRail .rail-line{background:var(--sb-line)!important}
 body.menu #appRail .rail-brand{background:var(--sb-hover)!important;color:var(--fg)!important;border:1px solid var(--sb-line)!important}
 #appRail button:focus-visible{outline-color:var(--acc)!important}
@@ -2043,9 +2043,9 @@ header:not([data-sp=account]):not([data-sp=settings]):not([data-sp=admin]) #role
 
 
 /* ===== visualization (Algorithm Lab) ===== */
-#appRail .ri-vis{color:#86efac}
-#appRail .ri-vis:hover,#appRail .ri-vis.active{color:#bbf7d0;background:rgba(34,197,94,.16)}
-#appRail button.ri.ri-vis{--ic:#22c55e}
+#appRail .ri-r10{color:#86efac}
+#appRail .ri-r10:hover,#appRail .ri-r10.active{color:#bbf7d0;background:rgba(34,197,94,.16)}
+#appRail button.ri.ri-r10{--ic:#22c55e}
 .vis-md{position:fixed;inset:0;height:100dvh;z-index:900;display:flex;flex-direction:column;background:var(--bg);color:var(--fg)}
 .vis-top{flex:none;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--line,rgba(128,128,128,.3))}
 .vis-top b{flex:1;font-size:16px}

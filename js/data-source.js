@@ -172,7 +172,7 @@
         .then(function (snap) { return snap.exists() ? snap.data() : null; });
     };
     var gated = gateGet(cloud, path);
-    return gated ? gated.catch(direct) : direct();
+    return gated ? gated.catch(function(e){try{console.warn('chunk gate fallback',e&&e.message)}catch(_){} return direct();}) : direct();
   }
 
   /* সীমিত সংখ্যক parallel download (quota ও network দুটোই বাঁচে) */

@@ -127,7 +127,7 @@ function make(cv){
     raf=0;
     if(!visible()){t0=null;return}
     if(t0===null)t0=ts;
-    if(ts-last>=40){last=ts;draw((ts-t0)/1000)}
+    if(ts-last>=50){last=ts;draw((ts-t0)/1000)}
     raf=requestAnimationFrame(loop);
   }
   return{start:function(){
@@ -144,8 +144,6 @@ function init(){
   document.addEventListener('visibilitychange',function(){
     if(!document.hidden)instances.forEach(function(i){i.start()});
   });
-  new MutationObserver(function(){instances.forEach(function(i){i.start()})})
-    .observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['style','class']});
   setInterval(function(){instances.forEach(function(i){i.start()})},900);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();

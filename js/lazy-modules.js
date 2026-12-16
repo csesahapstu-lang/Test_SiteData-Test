@@ -1,5 +1,6 @@
-/* Security step 3 (test): sidebar labels are AES-GCM encrypted with the code key;
-   they decrypt only after login. Navigation and bundle yield are unchanged. */
+/* Security step 4 (test): sidebar labels and feature module ids are AES-GCM
+   encrypted with the code key; they decrypt only after login, so index.html
+   shows only opaque m01-m16 ids before login. Navigation/bundle yield unchanged. */
 (function(){
 'use strict';
 var loading=false,done=false,waiters=[],started=false,failedUntil=0;
@@ -10,28 +11,38 @@ function authed(){
  if(c)return !!c.uid;
  return !!window.__turingAuthed;
 }
-var namesDone=false;
+var namesDone=false,namesPromise=null;
 function fillNames(){
- if(namesDone)return;namesDone=true;
+ if(namesDone)return namesPromise;namesDone=true;
  var items=[];
+ /* module id গুলো আগে decrypt হবে, যাতে navigation তাড়াতাড়ি আসল নাম পায় */
+ document.querySelectorAll('[data-xg]').forEach(function(el){items.push([el,'go',el.getAttribute('data-xg')]);el.removeAttribute('data-xg')});
  document.querySelectorAll('[data-x]').forEach(function(el){items.push([el,'text',el.getAttribute('data-x')]);el.removeAttribute('data-x')});
  document.querySelectorAll('[data-xt]').forEach(function(el){items.push([el,'title',el.getAttribute('data-xt')]);el.removeAttribute('data-xt')});
  document.querySelectorAll('[data-xa]').forEach(function(el){items.push([el,'aria-label',el.getAttribute('data-xa')]);el.removeAttribute('data-xa')});
- if(!items.length)return;
- fetchKey().then(function(k){
+ if(!items.length){namesPromise=Promise.resolve();return namesPromise}
+ namesPromise=fetchKey().then(function(k){
   return crypto.subtle.importKey('raw',b64buf(k),{name:'AES-GCM'},false,['decrypt']);
  }).then(function(key){
-  var i=0;
-  function step(){
-   if(i>=items.length)return;
-   var it=items[i++],raw=b64buf(it[2]);
-   crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12)).then(function(buf){
-    var txt=new TextDecoder().decode(buf);
-    if(it[1]==='text')it[0].textContent=txt;else it[0].setAttribute(it[1],txt);
-   }).catch(function(){}).then(function(){return yieldNow()}).then(step);
-  }
-  step();
- }).catch(function(){namesDone=false});
+  return new Promise(function(resolve){
+   var i=0;
+   function step(){
+    if(i>=items.length){resolve();return}
+    var it=items[i++],raw=b64buf(it[2]);
+    crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12)).then(function(buf){
+     var txt=new TextDecoder().decode(buf);
+     if(it[1]==='text')it[0].textContent=txt;
+     else if(it[1]==='go')it[0].setAttribute('data-go',txt);
+     else it[0].setAttribute(it[1],txt);
+    }).catch(function(){}).then(function(){
+     /* প্রতি ৮টায় একবার yield — decrypt হালকা, main thread আটকাবে না */
+     if(i%8===0)return yieldNow();
+    }).then(step);
+   }
+   step();
+  });
+ }).catch(function(){namesDone=false;namesPromise=null});
+ return namesPromise;
 }
 function b64buf(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 var sessionKey=null,keyPromise=null;
@@ -140,7 +151,14 @@ document.addEventListener('click',function(e){
  function release(){
   if(released)return;released=true;t.style.opacity='';
   if(mySeq!==navSeq)return;
-  if(done){t.click();return}
+  if(done){
+   /* আসল module নাম এখনো decrypt না হলে সেটা শেষ হওয়া পর্যন্ত অপেক্ষা */
+   if(/^m\d+$/.test(t.getAttribute('data-go')||'')){
+    if(!namesPromise)fillNames();
+    if(namesPromise){namesPromise.then(function(){if(mySeq===navSeq)t.click()});return}
+   }
+   t.click();return;
+  }
   try{var toast=document.createElement('div');toast.textContent='একটু ধীর হচ্ছে — আবার চাপ দাও';
    toast.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.92);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000';
    document.body.appendChild(toast);setTimeout(function(){toast.remove()},2600)}catch(_){}

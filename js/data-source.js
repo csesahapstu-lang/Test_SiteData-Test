@@ -139,7 +139,7 @@
     var in10=g.abuse.filter(function(t){return now-t<600000}).length;
     if(in10>900){
       try{window.dispatchEvent(new Event('turing-abnormal-download'))}catch(e){}
-      return new Promise(function(r){setTimeout(r,60000)});
+      return Promise.resolve(); /* never block loading */
     }
     return Promise.resolve();
   }
@@ -151,18 +151,26 @@
      আর Firestore rules-এ content সরাসরি read বন্ধ লাগবে (নইলে login করা
      user gate এড়িয়ে সরাসরি Firestore পড়তে পারবে)। Gate ব্যর্থ হলে
      test-এ সরাসরি Firestore fallback থাকে যাতে পড়া না আটকায়। */
+  var gateBroken=false, gateFails=0, tokCache=null, tokAt=0;
   function gateGet(cloud, path) {
     var url = window.ITQA_CHUNK_GATE_URL;
-    if (!url || path.indexOf('content/') !== 0) return null;
+    if (!url || gateBroken || path.indexOf('content/') !== 0) return null;
     var user = cloud.user || (cloud.auth && cloud.auth.currentUser);
     if (!user || !user.getIdToken) return null;
-    return user.getIdToken().then(function (tok) {
+    var tokP = (tokCache && Date.now()-tokAt<50*60000) ? Promise.resolve(tokCache)
+      : user.getIdToken().then(function(t){tokCache=t;tokAt=Date.now();return t;});
+    return tokP.then(function (tok) {
+      var ctl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function(){try{ctl.abort()}catch(e){}}, 3500) : null;
       return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
-        body: JSON.stringify({ path: path }) });
+        body: JSON.stringify({ path: path }), signal: ctl ? ctl.signal : undefined })
+        .then(function(r){ if(timer)clearTimeout(timer); return r; },
+              function(e){ if(timer)clearTimeout(timer); throw e; });
     }).then(function (r) {
       if (!r.ok) throw new Error('chunk gate ' + r.status);
       return r.json();
-    }).then(function (j) { return j && j.data ? j.data : null; });
+    }).then(function (j) { gateFails=0; return j && j.data ? j.data : null; })
+      .catch(function(e){ if(++gateFails>=2) gateBroken=true; throw e; });
   }
   function fsGet(cloud, path) {
     var fs = cloud.M.fs;
@@ -284,7 +292,7 @@
       return fsGet(cloud, 'content/' + docId(name)).then(function (meta) {
         if (!meta) return fromCache(name);
         var ids = allGroupIds(meta);
-        return mapLimit(ids, 3, function (gid) {
+        return mapLimit(ids, 8, function (gid) {
           var wantHash = hashOf(meta, gid);
           return idbGet('groups', name + '|' + gid).then(function (rec) {
             if (rec && rec.hash === wantHash && fresh(rec)) return decryptJson(rec.enc);

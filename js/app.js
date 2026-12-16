@@ -277,7 +277,7 @@ async function fetchRemote(name){
  return r.ok?await r.text():null}
 function mergeMcqs(a){if(!Array.isArray(a))return;const ix=new Map();MCQ_DB.forEach(function(x,i){ix.set(x.id,i)});a.forEach(function(x){if(!x||!x.id)return;if(ix.has(x.id))MCQ_DB[ix.get(x.id)]=x;else{ix.set(x.id,MCQ_DB.length);MCQ_DB.push(x)}})}
 async function load(){
- let data=JSON.parse($('seed').textContent);
+ let data=null; /* perf: seed (574KB) আর index-এ inline নয়; server/local copy না পেলেই seed.json lazy আসবে */
  JST.phase='loading';JST.files={};JST_NAMES.forEach(function(n){jstSet(n,'loading')});
  try{
   const nul=function(){return null};
@@ -307,6 +307,8 @@ async function load(){
    if(REMOTE_FP&&j.base!==REMOTE_FP){try{await idbPut('itqa_db_backup',{questions:j.questions,base:j.base});await idbDel('itqa_db')}catch(e){}}
    else{data=j;local=true;JST.src.q='local'}}
  }catch(e){}
+ if(!data){try{const sr=await fetch('seed.json',{cache:'force-cache'});if(sr.ok){const sj=await sr.json();if(sj&&Array.isArray(sj.questions))data=sj}}catch(e){}}
+ if(!data)data={questions:[]};
  try{const m=localStorage.getItem('itqa');if(m)S=JSON.parse(m)}catch(e){}
  S.read=S.read||{};S.star=S.star||{};S.rev=S.rev||{};S.dis=S.dis||{};S.rtag=(S.rtag&&typeof S.rtag==='object'&&!Array.isArray(S.rtag))?S.rtag:{};S.time=(S.time&&typeof S.time==='object'&&!Array.isArray(S.time))?S.time:{};S.lastRead=(S.lastRead&&typeof S.lastRead==='object'&&!Array.isArray(S.lastRead))?S.lastRead:{};
  if(!S.v2){ // one-time: old versions saved auto-flagged slow questions permanently in S.rev; drop those (questions with recorded time), keep manual ones

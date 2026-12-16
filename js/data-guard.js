@@ -45,7 +45,7 @@ setInterval(function(){
   }
 },2000);
 window.addEventListener('turing-abnormal-download',function(){
-  warn('🛡 অস্বাভাবিক download ধরা পড়েছে — কিছুক্ষণের জন্য প্রশ্ন download বন্ধ রাখা হলো।');
+  warn('একই প্রশ্ন বারবার download হচ্ছে বলে নতুন download কিছুক্ষণ থামানো হলো। Cache থেকে পড়া চলবে।');
 });
 window.TuringDataGuard={warn:warn};
 })();

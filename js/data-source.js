@@ -109,40 +109,39 @@
   }
 
   /* ---------- Firestore থেকে একটা document পড়া ---------- */
-  /* Anti-fetch pacing: no bulk endpoint exists (parts only, max 25/group).
-     Remote part starts are paced; a rapid sequential burst pauses briefly.
-     Normal first load stays smooth: first 30 parts unpaced, then 120ms spacing. */
-  var fetchStarts=[];
-  /* Abnormal download auto-stop (test): স্বাভাবিক প্রথম load-এ সব group একবার
-     নামে; তার বাইরে বারবার/দ্রুত part টানলে থামিয়ে দেওয়া হয়।
-     - ১০ সেকেন্ডে ৪০টার বেশি part শুরু = ১৫ সেকেন্ড pause
-     - ১ মিনিটে ১২০টার বেশি = ৬০ সেকেন্ড pause
-     - ১ ঘণ্টায় ৪০০টার বেশি remote part = ১০ মিনিট বন্ধ (cache থেকে পড়া চলবে) */
-  function abnormalStop(){
-    try{
-      var now=Date.now(),rec=JSON.parse(localStorage.getItem('itqa_part_fetch_log')||'[]')
-        .filter(function(t){return now-t<3600000});
-      rec.push(now);
-      localStorage.setItem('itqa_part_fetch_log',JSON.stringify(rec.slice(-500)));
-      if(rec.length>400){
-        try{window.dispatchEvent(new Event('turing-abnormal-download'))}catch(e){}
-        return 10*60*1000;
-      }
-    }catch(e){}
-    return 0;
+  /* Download guard (test, false-positive fix 2026-12-16):
+     আগের logic প্রতিটা remote part গুনত, তাই স্বাভাবিক প্রথম load-এই
+     (শত শত unique part) "অস্বাভাবিক download" warning + pause আসত।
+     নতুন নিয়ম: unique part-এর প্রথম download আর একবার repeat
+     (answer update / cache clear-এর পর আবার নামা) কখনোই গোনা হয় না,
+     warning-ও আসে না, pause-ও না। Cache hit তো আগেই এখানে আসে না।
+     শুধু একই part ১ ঘণ্টার মধ্যে ৩য় বার থেকে নামলে সেটা abuse point;
+     ১০ মিনিটে ৯০০+ abuse point (মানে পুরো bank বারবার re-download loop)
+     হলেই নতুন download ৬০ সেকেন্ড থামে, cache থেকে পড়া চলতেই থাকে। */
+  try{localStorage.removeItem('itqa_part_fetch_log')}catch(e){}
+  var dlGuard=null;
+  function dlLoad(){
+    if(dlGuard)return dlGuard;
+    try{dlGuard=JSON.parse(localStorage.getItem('itqa_part_dl_guard_v2')||'null')}catch(e){}
+    if(!dlGuard||typeof dlGuard!=='object')dlGuard={parts:{},abuse:[]};
+    return dlGuard;
   }
-  function pace(){
-    var stop=abnormalStop();
-    if(stop)return new Promise(function(r){setTimeout(r,stop)});
-    var now=Date.now(); fetchStarts=fetchStarts.filter(function(t){return now-t<60000});
-    fetchStarts.push(now);
-    var in10=fetchStarts.filter(function(t){return now-t<10000}).length;
-    var wait=0;
-    if(fetchStarts.length>120) wait=60000;
-    else if(in10>40) wait=15000;
-    else if(in10>30) wait=120;
-    if(wait>=15000){try{window.dispatchEvent(new Event('turing-abnormal-download'))}catch(e){}}
-    return wait?new Promise(function(r){setTimeout(r,wait)}):Promise.resolve();
+  function dlSave(){try{localStorage.setItem('itqa_part_dl_guard_v2',JSON.stringify(dlGuard))}catch(e){}}
+  function pace(key){
+    var now=Date.now(),g=dlLoad();
+    g.abuse=g.abuse.filter(function(t){return now-t<3600000});
+    Object.keys(g.parts).forEach(function(k){if(now-g.parts[k].t>=3600000)delete g.parts[k]});
+    var rec=key?g.parts[key]:null;
+    if(!rec){ if(key)g.parts[key]={n:1,t:now}; dlSave(); return Promise.resolve(); }
+    rec.n++;
+    if(rec.n<=2){dlSave();return Promise.resolve();}
+    g.abuse.push(now); dlSave();
+    var in10=g.abuse.filter(function(t){return now-t<600000}).length;
+    if(in10>900){
+      try{window.dispatchEvent(new Event('turing-abnormal-download'))}catch(e){}
+      return new Promise(function(r){setTimeout(r,60000)});
+    }
+    return Promise.resolve();
   }
   /* Server-token chunk gate (ঐচ্ছিক, test): window.ITQA_CHUNK_GATE_URL বসালে
      content/* part সরাসরি Firestore থেকে না এসে Vercel endpoint (/api/chunk)
@@ -290,7 +289,7 @@
           return idbGet('groups', name + '|' + gid).then(function (rec) {
             if (rec && rec.hash === wantHash && fresh(rec)) return decryptJson(rec.enc);
             /* শুধু বদলানো group-ই download হবে */
-            return pace().then(function(){return fsGet(cloud, 'content/' + docId(name) + '/parts/' + gid)})
+            return pace(name+'|'+gid).then(function(){return fsGet(cloud, 'content/' + docId(name) + '/parts/' + gid)})
               .then(function (part) {
                 if (!part || !Array.isArray(part.items)) throw new Error('part missing: ' + gid);
                 return encryptJson(part.items).then(function (encRec) {

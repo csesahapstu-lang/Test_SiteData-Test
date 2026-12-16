@@ -3,7 +3,8 @@
    login ছাড়া সরাসরি fetch করলে শুধু ciphertext পাওয়া যায়, code পড়া
    যায় না। Decrypt-এর key Firestore-এর content/code-key_json doc-এ,
    যেটা শুধু verified login করা user পড়তে পারে (rules: signedIn)।
-   Login হলেই key (১টা read, পরে device cache) + bundle (HTTP cache)
+   Security ধাপ ১ (test, ci): key শুধু memory/session-এ, device-এ জমা
+   থাকে না; পুরনো জমা key মুছে যায়। Login-এ key (১টা read) + bundle
    এনে decrypt করে module গুলো চালু হয়। ব্যর্থ হলে প্রশ্ন পড়া আটকায়
    না, পরের click-এ আবার চেষ্টা হয়। */
 (function(){
@@ -22,8 +23,10 @@ function fillNames(){
  document.querySelectorAll('[data-xa]').forEach(function(el){el.setAttribute('aria-label',dec(el.getAttribute('data-xa')));el.removeAttribute('data-xa')});
 }
 function b64buf(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+var sessionKey=null;
+try{localStorage.removeItem('turing_ck')}catch(e){}
 function fetchKey(){
- try{var k=localStorage.getItem('turing_ck');if(k)return Promise.resolve(k)}catch(e){}
+ if(sessionKey)return Promise.resolve(sessionKey);
  var c=window.ITQA_CLOUD;
  if(!c||!c.M||!c.M.fs||!c.fdb)return Promise.reject(new Error('cloud not ready'));
  var fs=c.M.fs;
@@ -31,7 +34,7 @@ function fetchKey(){
   var d=snap.exists()?snap.data():null;
   var key=d&&d.extra&&d.extra.key;
   if(!key)throw new Error('code key missing');
-  try{localStorage.setItem('turing_ck',key)}catch(e){}
+  sessionKey=key;
   return key;
  });
 }
@@ -79,7 +82,7 @@ function loadAll(cb){
   loading=false;started=false;failedUntil=Date.now()+20000;
   try{console.warn('feature bundle load failed, will retry',e&&e.message)}catch(_){}
   /* key ভুল/পুরনো হলে cache মুছে পরের চেষ্টায় নতুন key আনবে */
-  try{localStorage.removeItem('turing_ck')}catch(_){}
+  sessionKey=null;try{localStorage.removeItem('turing_ck')}catch(_){}
   waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});
  });
 }

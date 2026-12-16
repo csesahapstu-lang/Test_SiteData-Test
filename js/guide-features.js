@@ -721,3 +721,6 @@ window.GUIDE_LATEST={version:'2026.12.16bj',
 
 })();
 
+window.addGuideFeature({id:'nav-foreground-fix',
+bn:'<h3>🧭 সাইডবার থেকে যেকোনো জায়গায় যাওয়া</h3><ul><li>যেকোনো মডিউলে থাকা অবস্থায় সাইডবার/রেলের অন্য আইকনে চাপ দিলে আগের মডিউল বন্ধ হয়ে নতুনটা সামনে খুলবে — background-এ কিছু আটকে থাকবে না।</li><li><b>হোম</b> আইকনে চাপ দিলে সিলেবাসসহ যেকোনো মডিউল থেকে সরাসরি হোমে ফিরবেন।</li><li>সাইডবার ও আইকন রেল সব মডিউলের ওপরে দেখাবে, শুধু hide বাটন নয়।</li></ul>',
+en:'<h3>🧭 Moving anywhere from the sidebar</h3><ul><li>From any module, tapping another sidebar/rail icon closes the current module and opens the new one in front — nothing stays stuck in the background.</li><li>Tap <b>Home</b> to return home directly from any module, including Syllabus.</li><li>The sidebar and icon rail always show above modules, not just the hide button.</li></ul>'});

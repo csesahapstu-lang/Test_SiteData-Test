@@ -14,7 +14,7 @@
 </head>
 <body>
 <h1>Firebase-এ প্রশ্নের JSON তোলা</h1>
-<p id="ver">Page version: 2026.12.16bq — নিচে “script চালু ✓” না এলে পুরনো cache, page বন্ধ করে আবার খোলো।</p>
+<p id="ver">Page version: 2026.12.16br — নিচে “script চালু ✓” না এলে পুরনো cache, page বন্ধ করে আবার খোলো।</p>
 <p>এই page দিয়ে questions-py.json, questions-cm.json, mcqs.json,
 flashcards.json আর syllabus-explorer.json তোমার নিজের Firebase (Firestore)-এ উঠবে। শুধু admin
 email দিয়ে login করলেই লেখা যাবে (firestore.rules অনুযায়ী)।
@@ -168,10 +168,11 @@ async function makeGroups(prefix, items) {
 
 /* একটা file-কে meta + group আকারে সাজানো (data-source.js যেভাবে পড়ে) */
 async function planFile(name, parsed) {
-  if (name === "flashcards.json") {
-    return { extra: { value: parsed }, groups: [], extraGroups: {}, extraGroupMeta: [] };
-  }
   let items, extra = {};
+  if (name === "flashcards.json") {
+    items = parsed.flashcards || [];
+    extra = { ...parsed }; delete extra.flashcards;
+  } else
   if (name === "mcqs.json") {
     if (Array.isArray(parsed)) { items = parsed; extra.shape = "array"; }
     else { items = parsed.mcqs || []; extra = { ...parsed }; delete extra.mcqs; }
@@ -196,6 +197,18 @@ async function planFile(name, parsed) {
   return { extra, groups, extraGroups, extraGroupMeta };
 }
 
+/* Firestore array-এর ভিতরে array রাখে না (syllabus-এর t.w/t.m-এ আছে)।
+   এমন group JSON string (itemsJson) আকারে উঠবে, data-source.js পড়ার সময়
+   আবার array বানিয়ে নেবে। Nested না থাকলে আগের items আকারই থাকবে। */
+function hasNestedArray(v, inArray) {
+  if (Array.isArray(v)) {
+    if (inArray) return true;
+    return v.some(x => hasNestedArray(x, true));
+  }
+  if (v && typeof v === "object") return Object.values(v).some(x => hasNestedArray(x, false));
+  return false;
+}
+
 async function uploadOne(name, text) {
   const parsed = JSON.parse(text);
   const plan = await planFile(name, parsed);
@@ -213,7 +226,9 @@ async function uploadOne(name, text) {
     const batch = writeBatch(db);
     changed.slice(i, i + 400).forEach(g => {
       batch.set(doc(db, "content", docId(name), "parts", g.id),
-        { hash: g.hash, items: g.items });
+        hasNestedArray(g.items, false)
+          ? { hash: g.hash, itemsJson: JSON.stringify(g.items) }
+          : { hash: g.hash, items: g.items });
     });
     await batch.commit();
     log("  …" + Math.min(i + 400, changed.length) + "/" + changed.length + " group উঠেছে");
@@ -222,7 +237,8 @@ async function uploadOne(name, text) {
     name: name,
     version: (old && old.version ? old.version : 0) + 1,
     updatedAt: Date.now(),
-    extra: plan.extra,
+    extra: hasNestedArray(plan.extra, false) ? {} : plan.extra,
+    extraJson: hasNestedArray(plan.extra, false) ? JSON.stringify(plan.extra) : null,
     extraGroups: plan.extraGroups,
     extraGroupMeta: plan.extraGroupMeta,
     groups: plan.groups

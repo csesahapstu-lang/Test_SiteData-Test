@@ -215,6 +215,14 @@
       var arr = groupItems[g.id] || [];
       for (var i = 0; i < arr.length; i++) items.push(arr[i]);
     });
+    if (name === 'syllabus-explorer.json') {
+      var subs = [], byS = {};
+      items.forEach(function (it) {
+        if (!byS[it.s]) { byS[it.s] = { h: it.h, t: [] }; subs[it.s] = byS[it.s]; }
+        byS[it.s].t.push(it.t);
+      });
+      return subs.filter(Boolean);
+    }
     var out = {};
     Object.keys(extra).forEach(function (k) { out[k] = extra[k]; });
     Object.keys(meta.extraGroups || {}).forEach(function (field) {

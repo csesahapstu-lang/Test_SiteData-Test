@@ -3,7 +3,7 @@
    এই file-এ key বসাবেন না। Deploy-এর পর portal URL: https://<domain>/api/viva */
 const MODEL = 'gemini-3.5-flash-lite';
 const DAILY_LIMIT = 500;
-let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {};
+let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {}, studyLastByIp = {};
 export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -13,14 +13,15 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({error:'POST only'});
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({error:'GEMINI_API_KEY বসানো হয়নি'});
   const today = new Date().toISOString().slice(0,10);
-  if (dayKey !== today) { dayKey = today; dayCount = 0; lastByIp = {}; studyByIp = {}; }
+  if (dayKey !== today) { dayKey = today; dayCount = 0; lastByIp = {}; studyByIp = {}; studyLastByIp = {}; }
   if (dayCount >= DAILY_LIMIT) return res.status(429).json({error:'আজকের ৫০০ মূল্যায়নের সীমা শেষ, কাল আবার'});
   const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   const now = Date.now();
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const isStudy = body.mode === 'study';
   if (isStudy) {
-    if ((studyByIp[ip] || 0) >= 3) return res.status(429).json({error:'আজকের AI পরামর্শের সীমা শেষ, কাল আবার'});
+    if ((studyByIp[ip] || 0) >= 8) return res.status(429).json({error:'আজকের AI পরামর্শের সীমা (৮টা) শেষ, কাল আবার'});
+    if (studyLastByIp[ip] && now - studyLastByIp[ip] < 3600000) return res.status(429).json({error:'প্রতি ১ ঘণ্টায় একটা করে AI পরামর্শ'});
   } else if (lastByIp[ip] && now - lastByIp[ip] < 110000)
     return res.status(429).json({error:'প্রতি ২ মিনিটে একটা করে মূল্যায়ন'});
   const prompt = isStudy
@@ -41,7 +42,7 @@ export default async function handler(req, res) {
     body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0.2}})
   });
   if (!r.ok) return res.status(502).json({error:'Gemini '+r.status});
-  dayCount++; if (isStudy) studyByIp[ip] = (studyByIp[ip] || 0) + 1; else lastByIp[ip] = now;
+  dayCount++; if (isStudy) { studyByIp[ip] = (studyByIp[ip] || 0) + 1; studyLastByIp[ip] = now; } else lastByIp[ip] = now;
   const j = await r.json();
   const text = j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('') || '{}';
   let out; try { out = JSON.parse(text); } catch { out = {score:0,correct:[],missing:[],feedback:text}; }

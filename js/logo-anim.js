@@ -5,26 +5,40 @@ var SRC="data:image/webp;base64,UklGRvQNAQBXRUJQVlA4WAoAAAAQAAAAnwEAnwEAQUxQSMJ+
 var reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
 var img=new Image(),ready=false,instances=[];
 img.onload=function(){ready=true;instances.forEach(function(i){i.start()})};
+img.onerror=function(){setTimeout(function(){img.src=SRC},1000)};
 img.src=SRC;
 function make(cv){
-  var ctx=cv.getContext('2d'),N=cv.width,CX=N*560/1024,CY=N*585/1024,t0=null,raf=0,last=0;
+  var ctx=cv.getContext('2d'),N=cv.width,CX=N*560/1024,CY=N*585/1024,t0=null,raf=0,last=0,timer=0;
   function draw(t){
     ctx.clearRect(0,0,N,N);
     if(!ready)return;
-    var front=Math.min(1,Math.max(0,(t-.15)/1.5));front=front*front*(3-2*front);
-    var pulse=.5+.5*Math.sin(t*2.2);
-    ctx.globalAlpha=.38;ctx.drawImage(img,0,0,N,N);ctx.globalAlpha=1;
-    ctx.save();ctx.beginPath();
-    ctx.arc(CX,CY,front*N*.95,0,6.2832);ctx.clip();
+    /* Obvious repeating cycle: light spreads, holds, then spreads again. */
+    var cycle=t%3.4;
+    var front=Math.min(1,Math.max(0,(cycle-.15)/1.65));
+    front=front*front*(3-2*front);
+    var pulse=.5+.5*Math.sin(t*3.4);
+    ctx.globalAlpha=.22+.13*pulse;ctx.drawImage(img,0,0,N,N);ctx.globalAlpha=1;
+    ctx.save();ctx.globalAlpha=cycle<2.8?1:Math.max(.35,1-(cycle-2.8)/.6*.65);ctx.beginPath();
+    ctx.arc(CX,CY,Math.max(1,front*N*.98),0,6.2832);ctx.clip();
     ctx.drawImage(img,0,0,N,N);ctx.restore();
+    if(front>0&&front<1){
+      ctx.beginPath();ctx.arc(CX,CY,front*N*.98,0,6.2832);
+      ctx.strokeStyle='rgba(255,190,70,.9)';ctx.lineWidth=Math.max(3,N*.012);
+      ctx.shadowColor='rgba(255,180,50,.95)';ctx.shadowBlur=N*.045;ctx.stroke();ctx.shadowBlur=0;
+    }
     ctx.globalCompositeOperation='lighter';
-    var r=N*(.16+.05*pulse),g=ctx.createRadialGradient(CX,CY,0,CX,CY,r);
-    g.addColorStop(0,'rgba(255,225,150,'+(.55*front)+')');
+    var r=N*(.20+.07*pulse),g=ctx.createRadialGradient(CX,CY,0,CX,CY,r);
+    g.addColorStop(0,'rgba(255,230,160,'+(.45*front)+')');
+    g.addColorStop(.45,'rgba(255,190,70,'+(.20*front)+')');
     g.addColorStop(1,'rgba(255,180,60,0)');
     ctx.fillStyle=g;ctx.fillRect(0,0,N,N);
     ctx.globalCompositeOperation='source-over';
   }
-  function visible(){return cv.isConnected&&cv.offsetParent!==null&&!document.hidden}
+  function visible(){
+    if(!cv.isConnected||document.hidden)return false;
+    var r=cv.getBoundingClientRect();
+    return r.width>0&&r.height>0&&cv.getClientRects().length>0;
+  }
   function loop(ts){
     raf=0;
     if(!visible()){t0=null;return}
@@ -33,9 +47,10 @@ function make(cv){
     raf=requestAnimationFrame(loop);
   }
   return{start:function(){
-    if(reduce){draw(9);return}
+    if(reduce){if(ready)draw(2);return}
+    if(!ready)return;
     if(!raf&&visible())raf=requestAnimationFrame(loop);
-    else if(!raf)setTimeout(this.start.bind(this),400);
+    else if(!raf&&!timer){var self=this;timer=setTimeout(function(){timer=0;self.start()},350)}
   }};
 }
 function init(){
@@ -46,7 +61,8 @@ function init(){
     if(!document.hidden)instances.forEach(function(i){i.start()});
   });
   new MutationObserver(function(){instances.forEach(function(i){i.start()})})
-    .observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['style','class']});
+    .observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['style','class']});
+  setInterval(function(){instances.forEach(function(i){i.start()})},1200);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

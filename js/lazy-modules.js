@@ -110,6 +110,14 @@ function loadAll(cb){
   waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});
  });
 }
+window.__decText=function(s){
+ return fetchKey().then(function(k){
+  return crypto.subtle.importKey('raw',b64buf(k),{name:'AES-GCM'},false,['decrypt']);
+ }).then(function(key){
+  var raw=b64buf(s);
+  return withTimeout(crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12)),8000,'decrypt timeout');
+ }).then(function(buf){return new TextDecoder().decode(buf)});
+};
 window.__lazyLoadAll=loadAll;
 window.__lazyDone=function(){return done};
 var navSeq=0;

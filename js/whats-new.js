@@ -13,6 +13,8 @@ var KEY='itqa_whatsnew';
    bn:'শিরোনাম — এক লাইনে কী',en:'Title — one line'} */
 var CHANGELOG=[
  /* ---- 2026-12-16 ---- */
+ {id:'ai-study',date:'2026-12-16',group:'🤖 AI',bn:'AI পড়ার পরামর্শ — ভুল বিশ্লেষণ করে দুর্বল concept ও আজকের ২০ প্রশ্ন (Study Plan-এ)',en:'AI study advice — analyses your mistakes for weak concepts and today\'s 20 questions (in Study Plan)'},
+ {id:'whats-new',date:'2026-12-16',group:'✨ নতুন',bn:'নতুন কী এসেছে panel — গত দুই দিনের feature, Don\'t show again সহ',en:'What\'s New panel — last two days of features, with Don\'t show again'},
  {id:'followup-viva',date:'2026-12-16',group:'🎤 ভাইভা',bn:'Follow-up ভাইভা — উত্তরের ভিত্তিতে পরের প্রশ্ন, দিনে ৩ session × ৫ প্রশ্ন, শেষে report',en:'Follow-up viva — next question based on your answer, 3 sessions × 5 questions a day, report at the end'},
  {id:'viva-v3',date:'2026-12-16',group:'🎤 ভাইভা',bn:'ভাইভার আলাদা section — দিনে মোট ৩০ মূল্যায়ন, ২ মিনিট বিরতি, single trial ১৫টা, test ২টা (১–৫ প্রশ্ন বাছাই)',en:'Own viva section — 30 evaluations a day, 2-minute gap, 15 single trials, 2 tests (choose 1–5 questions)'},
  {id:'viva-history',date:'2026-12-16',group:'🎤 ভাইভা',bn:'ভাইভা ইতিহাস ৭ দিন — শুধু প্রশ্ন, missing point ও mark; CSV/PDF download',en:'7-day viva history — question, missing points and marks only; CSV/PDF download'},

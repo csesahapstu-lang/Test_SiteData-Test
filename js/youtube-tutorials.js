@@ -7,7 +7,7 @@
 var ENDPOINT='https://csesahapstu-lang-testsitedata-test.vercel.app/api/youtube';
 var WEEK=7*24*3600*1000;
 var TOPICS=['Database','Operating System','Computer Network','Programming in C','Data Structure','Algorithm','Computer Architecture','Digital Logic','Software Engineering','Cyber Security','Web Development','Artificial Intelligence'];
-var root=null,cur=TOPICS[0];
+var root=null,cur=TOPICS[0],curated=null,curatedP=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function bn(n){return String(n).replace(/\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d]})}
 function cacheGet(t){try{var j=JSON.parse(localStorage.getItem('turingYt_'+t)||'null');
@@ -33,8 +33,9 @@ function build(){
   var chip=e.target.closest&&e.target.closest('[data-yt-topic]');
   if(chip){cur=chip.getAttribute('data-yt-topic');render();load();return}
   var play=e.target.closest&&e.target.closest('[data-yt-play]');
-  if(play){var id=play.getAttribute('data-yt-play');
-   play.outerHTML='<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0" title="YouTube tutorial" allow="accelerometer;autoplay;encrypted-media;picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
+  if(play){var id=play.getAttribute('data-yt-play'),kind=play.getAttribute('data-yt-kind');
+   var src=kind==='playlist'?'https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(id)+'&autoplay=1&rel=0':'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0';
+   play.outerHTML='<div style="position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000"><iframe src="'+src+'" title="YouTube tutorial" allow="accelerometer;autoplay;encrypted-media;picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>';
    return}
   if(e.target.closest&&e.target.closest('[data-yt-close]'))close();
  });
@@ -46,7 +47,7 @@ function render(body){
  root.innerHTML='<div style="max-width:980px;margin:0 auto">'+tabBar('yt')+
  '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:4px 0">📺 Topic-wise Tutorial</h2>'+
  '<button type="button" data-yt-close aria-label="বন্ধ করুন" style="border:1.5px solid var(--border,#ccc);background:var(--card,transparent);color:var(--fg,inherit);border-radius:999px;padding:6px 14px;font-weight:800;cursor:pointer">✕ বন্ধ</button></div>'+
- '<p style="opacity:.85;margin:4px 0 12px">প্রতি topic-এর সেরা tutorial এক জায়গায় — বাংলা আগে, তারপর English। তালিকা সপ্তাহে একবার হালনাগাদ হয়, video এখানেই চলবে।</p>'+
+ '<p style="opacity:.85;margin:4px 0 12px">প্রতি topic-এর সেরা tutorial এক জায়গায় — বাংলা আগে, তারপর English। সেরা বাংলা tutorial-এর link save করা আছে, video এখানেই চলবে।</p>'+
  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+TOPICS.map(function(t){
    var on=t===cur;
    return '<button type="button" data-yt-topic="'+esc(t)+'" aria-pressed="'+on+'" style="border:1.5px solid var(--border,#ccc);border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer;background:'+(on?'var(--accent,#2563eb)':'var(--card,transparent)')+';color:'+(on?'#fff':'var(--fg,inherit)')+'">'+esc(t)+'</button>'}).join('')+'</div>'+
@@ -64,30 +65,34 @@ function showVideos(videos){
  if(!videos||!videos.length)return fallback('এই topic-এ এখনো tutorial পাওয়া যায়নি। YouTube-এ সরাসরি খুঁজে দেখুন:');
  return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">'+videos.map(function(v){
   return '<article style="border:1.5px solid var(--border,#ccc);border-radius:14px;padding:10px;background:var(--card,transparent)">'+
-  '<button type="button" data-yt-play="'+esc(v.id)+'" aria-label="চালান: '+esc(v.title)+'" style="display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;position:relative">'+
-  (v.thumb?'<img src="'+esc(v.thumb)+'" alt="" loading="lazy" style="width:100%;border-radius:10px;display:block">':'')+
+  '<button type="button" data-yt-play="'+esc(v.id)+'" data-yt-kind="'+esc(v.kind||'video')+'" aria-label="চালান: '+esc(v.title)+'" style="display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;position:relative">'+
+  (v.thumb?'<img src="'+esc(v.thumb)+'" alt="" loading="lazy" style="width:100%;border-radius:10px;display:block">':'<span style="display:block;height:150px;border-radius:10px;background:linear-gradient(135deg,#14532d,#2563eb)"></span>')+
   '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)">▶</span></button>'+
   '<h3 style="font-size:15px;margin:10px 0 4px;line-height:1.4">'+esc(v.title)+'</h3>'+
   '<p style="margin:0;opacity:.8;font-size:13px">'+esc(v.channel)+' · '+(v.lang==='bn'?'বাংলা':'English')+'</p></article>'}).join('')+'</div>'+
- '<p style="opacity:.7;font-size:13px;margin-top:12px">মোট '+bn(videos.length)+'টা tutorial · তালিকা সপ্তাহে একবার হালনাগাদ হয়</p>';
+ '<p style="opacity:.7;font-size:13px;margin-top:12px">মোট '+bn(videos.length)+'টা বাছাই করা tutorial · link save করা আছে, API ছাড়াই চলবে</p>';
+}
+function loadCurated(){
+ if(curated)return Promise.resolve(curated);
+ if(!curatedP)curatedP=fetch('tutorials.json?v=2026.12.16bj').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){curated=j;return j}).catch(function(){curatedP=null;return null});
+ return curatedP;
 }
 function load(){
  var body=document.getElementById('ytBody');if(!body)return;
- var hit=cacheGet(cur);
- if(hit){body.innerHTML=showVideos(hit.videos);return}
- body.innerHTML='<p>⏳ '+esc(cur)+' tutorial খোঁজা হচ্ছে…</p>';
  var topic=cur;
- fetch(ENDPOINT+'?topic='+encodeURIComponent(topic)).then(function(r){return r.json()}).then(function(j){
+ loadCurated().then(function(j){
   if(topic!==cur)return;
   var b=document.getElementById('ytBody');if(!b)return;
-  if(!j||j.configured===false){b.innerHTML=fallback('Tutorial তালিকা এখনো চালু হয়নি (API key বসানো বাকি)। ততদিন YouTube-এ সরাসরি খুঁজে দেখুন:');return}
-  if(j.error){b.innerHTML=fallback('Tutorial আনতে সমস্যা হয়েছে। YouTube-এ সরাসরি খুঁজে দেখুন:');return}
-  cacheSet(topic,j.videos||[]);
-  b.innerHTML=showVideos(j.videos||[]);
- }).catch(function(){
-  if(topic!==cur)return;
-  var b=document.getElementById('ytBody');
-  if(b)b.innerHTML=fallback('ইন্টারনেটে tutorial আনা যায়নি। YouTube-এ সরাসরি খুঁজে দেখুন:');
+  var vids=j&&j.topics&&j.topics[topic];
+  if(vids&&vids.length){b.innerHTML=showVideos(vids);return}
+  /* save করা তালিকায় না থাকলে তবেই API / search link */
+  var hit=cacheGet(topic);
+  if(hit){b.innerHTML=showVideos(hit.videos);return}
+  fetch(ENDPOINT+'?topic='+encodeURIComponent(topic)).then(function(r){return r.json()}).then(function(k){
+   if(topic!==cur)return;var b2=document.getElementById('ytBody');if(!b2)return;
+   if(!k||k.configured===false||k.error){b2.innerHTML=fallback('এই topic-এর save করা tutorial এখনো নেই। YouTube-এ সরাসরি খুঁজে দেখুন:');return}
+   cacheSet(topic,k.videos||[]);b2.innerHTML=showVideos(k.videos||[]);
+  }).catch(function(){var b2=document.getElementById('ytBody');if(b2&&topic===cur)b2.innerHTML=fallback('Tutorial আনা যায়নি। YouTube-এ সরাসরি খুঁজে দেখুন:')});
  });
 }
 function open(){build();root.hidden=false;render();load()}

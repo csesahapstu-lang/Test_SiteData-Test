@@ -1,0 +1,363 @@
+{
+ "updatedAt": "2026-12-16",
+ "note": "Curated Bengali-first tutorials, verified via YouTube oEmbed 2026-12-16. API refresh optional later.",
+ "topics": {
+  "Database": [
+   {
+    "id": "PL3KzG72VAX2GOGnEvx004D1Atvc0bti5K",
+    "kind": "playlist",
+    "title": "DBMS Bangla Tutorial Playlist (HSC ICT Chapter 6)",
+    "channel": "YouTube",
+    "lang": "bn",
+    "thumb": "",
+    "url": "https://www.youtube.com/playlist?list=PL3KzG72VAX2GOGnEvx004D1Atvc0bti5K"
+   },
+   {
+    "id": "WLy3A_aa5KE",
+    "kind": "video",
+    "title": "Database, Table, INSERT ও Business Analysis বাংলায় | SQL for Data Analysts – Part 01",
+    "channel": "Tanvir Academy",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/WLy3A_aa5KE/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=WLy3A_aa5KE"
+   },
+   {
+    "id": "5wTUEBLh5GI",
+    "kind": "video",
+    "title": "HSC 2016 ঢাকা বোর্ড ICT | CQ Question No. 6 Solve | ৬ষ্ঠ অধ্যায়: DBMS | সম্পূর্ণ বাংলা সমাধান",
+    "channel": "learn ict with akash(Hsc ict)",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/5wTUEBLh5GI/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=5wTUEBLh5GI"
+   }
+  ],
+  "Operating System": [
+   {
+    "id": "PLncy2sD7w4Yr3ZbiP_ipAjgjDRn86N_tT",
+    "kind": "playlist",
+    "title": "Operating System (OS) Bangla Tutorial (কমপ্লিট কোর্স)",
+    "channel": "Lecturelia",
+    "lang": "bn",
+    "thumb": "",
+    "url": "https://www.youtube.com/playlist?list=PLncy2sD7w4Yr3ZbiP_ipAjgjDRn86N_tT"
+   },
+   {
+    "id": "FJJyroqI6ig",
+    "kind": "video",
+    "title": "Computer কীভাবে কাজ করে? Operating System-এর আসল রহস্য | OS Class 01",
+    "channel": "Abdullah Al Zubaer",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/FJJyroqI6ig/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=FJJyroqI6ig"
+   },
+   {
+    "id": "5GC9qEC_C5I",
+    "kind": "video",
+    "title": "🎯 Part-4.8 | Banker's Algorithm | Part 1 | Operating System | বাংলা টিউটোরিয়াল | Lecturelia",
+    "channel": "Lecturelia - CSE বাংলা টিউটোরিয়াল ",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/5GC9qEC_C5I/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=5GC9qEC_C5I"
+   }
+  ],
+  "Computer Network": [
+   {
+    "id": "Efn01o6lVBo",
+    "kind": "video",
+    "title": "নেটওয়ার্ক ডিভাইস: হাব, সুইচ, রাউটার ও কার্যক্ষমতা | সহজ বাংলায় | HSC ICT অধ্যায় ২ · লেসন ১০",
+    "channel": "BitByte",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/Efn01o6lVBo/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=Efn01o6lVBo"
+   },
+   {
+    "id": "rLRyt-DiAMo",
+    "kind": "video",
+    "title": "Hamming Distance Tutorial | Error Detection & Correction Math Solution | Data Communication",
+    "channel": "Learn With Tonmoy",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/rLRyt-DiAMo/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=rLRyt-DiAMo"
+   },
+   {
+    "id": "jx8HC17sWO8",
+    "kind": "video",
+    "title": "Classification of Computer Networking | HSC ICT Bangla Tutorial",
+    "channel": "Happy School",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/jx8HC17sWO8/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=jx8HC17sWO8"
+   }
+  ],
+  "Programming in C": [
+   {
+    "id": "tT1lFFIAHDM",
+    "kind": "video",
+    "title": "C Program Full Course in Bangla Part 8/13 : Array Data Structure",
+    "channel": "Anisul Islam",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/tT1lFFIAHDM/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=tT1lFFIAHDM"
+   },
+   {
+    "id": "wpEwna-gUeo",
+    "kind": "video",
+    "title": "C programming Bangla Tutorial 5.212 : 2D Array | Rows, columns and diagonal operations",
+    "channel": "Anisul Islam",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/wpEwna-gUeo/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=wpEwna-gUeo"
+   },
+   {
+    "id": "2mAg6L7sOmA",
+    "kind": "video",
+    "title": "C programming Bangla Tutorial 5.36 : Operator | ২ টি পূর্ণ সংখ্যার যোগফল নির্ণয়ের জন্য C program",
+    "channel": "Anisul Islam",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/2mAg6L7sOmA/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=2mAg6L7sOmA"
+   }
+  ],
+  "Data Structure": [
+   {
+    "id": "GrueBnqMIsU",
+    "kind": "video",
+    "title": "Learn from a Googler: 4 Data Structure & Algorithm - 1 (in Bengali (বাংলা))",
+    "channel": "Zulkarnine Mahmud",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/GrueBnqMIsU/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=GrueBnqMIsU"
+   },
+   {
+    "id": "nmGa_Afc3Po",
+    "kind": "video",
+    "title": "Master Stack & Queue in 12 Minutes! | Class 11 Sem 2 Data Structures 🔥",
+    "channel": "BongCode",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/nmGa_Afc3Po/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=nmGa_Afc3Po"
+   },
+   {
+    "id": "tT1lFFIAHDM",
+    "kind": "video",
+    "title": "C Program Full Course in Bangla Part 8/13 : Array Data Structure",
+    "channel": "Anisul Islam",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/tT1lFFIAHDM/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=tT1lFFIAHDM"
+   }
+  ],
+  "Algorithm": [
+   {
+    "id": "1bjWrS9AT58",
+    "kind": "video",
+    "title": "🎓Complete Searching and Sorting Algorithms বাংলা টিউটোরিয়াল in 5 Hours | DSA | Lecturelia",
+    "channel": "Lecturelia - CSE বাংলা টিউটোরিয়াল ",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/1bjWrS9AT58/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=1bjWrS9AT58"
+   },
+   {
+    "id": "qfsJaS9H4qY",
+    "kind": "video",
+    "title": "10 Sorting Algorithms Explained in Bangla 🔥 | Bubble, Merge, Quick, Heap Sort & More | DSA",
+    "channel": "Learn With Musanna - LWM",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/qfsJaS9H4qY/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=qfsJaS9H4qY"
+   },
+   {
+    "id": "Ho12bA_Wn-A",
+    "kind": "video",
+    "title": "Algorithm Mid-Term Marathon: Searching, Sorting, Master Theorem & Greedy | Full Syllabus | AIUB",
+    "channel": "Meumiki kitchen 😻 মিউমিকি রান্নাঘর 🥰 ",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/Ho12bA_Wn-A/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=Ho12bA_Wn-A"
+   }
+  ],
+  "Computer Architecture": [
+   {
+    "id": "PLlx_Zbcz8xACXFu1a5Tj6jxO0Ab5b5TMg",
+    "kind": "playlist",
+    "title": "Computer Architecture Bangla Playlist (MIPS, Pipelining, Cache)",
+    "channel": "YouTube",
+    "lang": "bn",
+    "thumb": "",
+    "url": "https://www.youtube.com/playlist?list=PLlx_Zbcz8xACXFu1a5Tj6jxO0Ab5b5TMg"
+   },
+   {
+    "id": "JfcLOC3KqSE",
+    "kind": "video",
+    "title": "আধুনিক কম্পিউটারের  প্রধান সাংগঠনিক অংশগুলোMain organizational components of a modern computer.....",
+    "channel": "Habibur Rahman",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/JfcLOC3KqSE/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=JfcLOC3KqSE"
+   },
+   {
+    "id": "gEFMbutMTSk",
+    "kind": "video",
+    "title": "Computer Architecture Explained in Bangla | CPU, Cache, RAM, Storage সহজ ভাষায় | Eng. Sajid Rahi",
+    "channel": "Eng. Sajid Rahi",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/gEFMbutMTSk/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=gEFMbutMTSk"
+   }
+  ],
+  "Digital Logic": [
+   {
+    "id": "T6ta_gj7HOY",
+    "kind": "video",
+    "title": "10 মানে কি আসলেই দশ? Computer-এর Number System Explained | বাংলা",
+    "channel": "Rafe Uddaraj",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/T6ta_gj7HOY/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=T6ta_gj7HOY"
+   },
+   {
+    "id": "iC49_-1ET_s",
+    "kind": "video",
+    "title": "HSC ICT CHAPTER 3।।  HALF ADDER।। HSC ICT",
+    "channel": "Bulbul Sir Academy",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/iC49_-1ET_s/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=iC49_-1ET_s"
+   },
+   {
+    "id": "AQ8oyvA_n80",
+    "kind": "video",
+    "title": "Lec: 48 | Parity Generator | Digital Logic Design | Bangla Tutorial",
+    "channel": "Farhan Hossan",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/AQ8oyvA_n80/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=AQ8oyvA_n80"
+   },
+   {
+    "id": "EYaumYkBTRk",
+    "kind": "video",
+    "title": "DLC Final-Term Marathon- Part 1: Latches, Flip-Flops & Counters |Digital Logic & Circuit| AIUB | CSE",
+    "channel": "Meumiki kitchen 😻 মিউমিকি রান্নাঘর 🥰 ",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/EYaumYkBTRk/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=EYaumYkBTRk"
+   }
+  ],
+  "Software Engineering": [
+   {
+    "id": "PL1_Y9fgnIyo6RlUNOwP4PAbp8eaWzoBhc",
+    "kind": "playlist",
+    "title": "Software Engineering / System Analysis Bangla Playlist (SDLC, UML, Testing)",
+    "channel": "YouTube",
+    "lang": "bn",
+    "thumb": "",
+    "url": "https://www.youtube.com/playlist?list=PL1_Y9fgnIyo6RlUNOwP4PAbp8eaWzoBhc"
+   },
+   {
+    "id": "sO8eGL6SFsA",
+    "kind": "video",
+    "title": "Software Testing Full Course In 10 Hours | Software Testing Tutorial | Edureka",
+    "channel": "edureka!",
+    "lang": "en",
+    "thumb": "https://i.ytimg.com/vi/sO8eGL6SFsA/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=sO8eGL6SFsA"
+   },
+   {
+    "id": "qMfJLl4nCDA",
+    "kind": "video",
+    "title": "Software Development Life Cycle (SDLC) Explained",
+    "channel": "Mind Dev",
+    "lang": "en",
+    "thumb": "https://i.ytimg.com/vi/qMfJLl4nCDA/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=qMfJLl4nCDA"
+   }
+  ],
+  "Cyber Security": [
+   {
+    "id": "FdZHkWZpjP8",
+    "kind": "video",
+    "title": "Mobile Ethical Hacking Full Course in 3 Hours | Termux Hacking Complete Tutorial in Bangla [2025]",
+    "channel": "CyberCracker",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/FdZHkWZpjP8/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=FdZHkWZpjP8"
+   },
+   {
+    "id": "TTAP7KtuXT8",
+    "kind": "video",
+    "title": "১৯ | সত্যি নাকি প্রতারণা? ৭টি ফ্রি টুলে ফিশিং লিংক ও ইমেইল যাচাই | সাইবার সিকিউরিটি ১০১",
+    "channel": "Enamul Haque - Digital Deep Dive",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/TTAP7KtuXT8/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=TTAP7KtuXT8"
+   },
+   {
+    "id": "age1wXmiLcE",
+    "kind": "video",
+    "title": "সাইবার সিকিউরিটি: ফিশিং, হ্যাকিং ও অনলাইন প্রতারণা থেকে বাঁচুন | RODRO",
+    "channel": "Rodro (Mahafuzur Rahman)",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/age1wXmiLcE/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=age1wXmiLcE"
+   }
+  ],
+  "Web Development": [
+   {
+    "id": "PLSNRR4BKcowAPYptWUEzkbI7nVl82Mojw",
+    "kind": "playlist",
+    "title": "Web Development Full Course Bangla Playlist",
+    "channel": "YouTube",
+    "lang": "bn",
+    "thumb": "",
+    "url": "https://www.youtube.com/playlist?list=PLSNRR4BKcowAPYptWUEzkbI7nVl82Mojw"
+   },
+   {
+    "id": "mS3EbYVSZsE",
+    "kind": "video",
+    "title": "HTML, CSS আর JavaScript কী? একটা বাড়ির উদাহরণে সহজভাবে",
+    "channel": "AUZ Tutorials বাংলা",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/mS3EbYVSZsE/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=mS3EbYVSZsE"
+   },
+   {
+    "id": "tT27XnmbUAw",
+    "kind": "video",
+    "title": "DevTools-এর ৭টা Panel — এক চাপেই ভেতরের সব দেখা যায়? | Web EP14",
+    "channel": "𝐃𝐄𝐕 𝐅𝐈𝐗",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/tT27XnmbUAw/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=tT27XnmbUAw"
+   }
+  ],
+  "Artificial Intelligence": [
+   {
+    "id": "P1QNEkuwBZk",
+    "kind": "video",
+    "title": "কৃত্রিম বুদ্ধিমত্তা, নিউরাল নেটওয়ার্ক ও মেশিন লার্নিং | সহজ বাংলায় | HSC ICT অধ্যায় ১ · লেসন ৫",
+    "channel": "BitByte",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/P1QNEkuwBZk/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=P1QNEkuwBZk"
+   },
+   {
+    "id": "itm22LmZD6g",
+    "kind": "video",
+    "title": "K-Nearest Neighbors (KNN) সহজে শিখি | Loan Approval Example | ML Bangla Tutorial",
+    "channel": "Jakir Niloy",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/itm22LmZD6g/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=itm22LmZD6g"
+   },
+   {
+    "id": "hrlVdfhodGA",
+    "kind": "video",
+    "title": "Module 14: Logistic Regression in Bangla | Sigmoid, Log Loss, Confusion Matrix & Colab",
+    "channel": "Youtube University",
+    "lang": "bn",
+    "thumb": "https://i.ytimg.com/vi/hrlVdfhodGA/hqdefault.jpg",
+    "url": "https://www.youtube.com/watch?v=hrlVdfhodGA"
+   }
+  ]
+ }
+}

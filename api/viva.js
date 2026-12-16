@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const prompt = 'তুমি একজন বাংলা ভাইভা পরীক্ষক। প্রশ্ন: ' + (body.question||'') +
     '\nModel উত্তর: ' + (body.modelAnswer||'') +
-    '\nশিক্ষার্থী বাংলায় voice-এ (বা লিখে) উত্তর দিয়েছে। শুনে/পড়ে মূল্যায়ন করো।' +
+    '\nশিক্ষার্থী বাংলায় voice-এ (বা লিখে) উত্তর দিয়েছে। শুনে/পড়ে মূল্যায়ন করো। মূল্যায়নের একমাত্র ভিত্তি উপরের Model উত্তর — ওই উত্তরের point-গুলোর সঙ্গে মিলিয়ে moderate করো: যে point ঠিক বলেছে তার নম্বর দাও, আংশিক ঠিক হলে আংশিক নম্বর, Model উত্তরের বাইরের তথ্যের জন্য বাড়তি নম্বর দিও না, ভুল তথ্য বললে তা missing-এ উল্লেখ করো।' +
     (body.typedText ? '\nলিখিত উত্তর: ' + body.typedText : '') +
     '\nশুধু JSON দাও: {"score":0-10,"correct":["ঠিক বলা point"],"missing":["বাদ যাওয়া point"],"feedback":"বাংলায় ২-৩ লাইনের মন্তব্য"}';
   const parts = [{text: prompt}];

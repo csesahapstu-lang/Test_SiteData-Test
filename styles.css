@@ -2215,3 +2215,11 @@ img.sa-ava{object-fit:cover}
 .top{flex-wrap:nowrap}
 .top h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gn-label{min-height:1.2em}
+
+/* layout restore 2026.12.16cs: sidebar title/greeting no overlap, guide at top */
+.top{flex-wrap:wrap}
+.top h1{white-space:normal;overflow:visible;text-overflow:clip;flex-wrap:wrap;row-gap:2px;min-width:0}
+.top h1 #appName{flex:1 1 auto;min-width:0;white-space:normal}
+.top h1 #gnGreeting{flex:0 0 100%;margin-left:44px;white-space:normal}
+main:has(>#helpPanel:not([hidden]))>.modebar,main:has(>#helpPanel:not([hidden]))>.subtabs,main:has(>#helpPanel:not([hidden]))>#bookToolbar{display:none!important}
+main>#helpPanel:not([hidden]){margin-top:0}

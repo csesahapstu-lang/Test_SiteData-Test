@@ -1,35 +1,55 @@
-/* Security step 2 (test): auth state is rechecked; signing out clears the in-memory key and reloads. */
+/* Security step 3 (test): sidebar labels are AES-GCM encrypted with the code key;
+   they decrypt only after login. Navigation and bundle yield are unchanged. */
 (function(){
 'use strict';
 var loading=false,done=false,waiters=[],started=false,failedUntil=0;
 function withTimeout(p,ms,label){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error(label||'timeout'))},ms)})])}
 function yieldNow(){return new Promise(function(res){if(window.requestIdleCallback){var d=false;requestIdleCallback(function(){if(!d){d=true;res()}},{timeout:120});setTimeout(function(){if(!d){d=true;res()}},160)}else setTimeout(res,0)})}
-function dec(s){try{return decodeURIComponent(escape(atob(s)))}catch(e){return s}}
 function authed(){
  var c=window.ITQA_CLOUD;
  if(c)return !!c.uid;
  return !!window.__turingAuthed;
 }
+var namesDone=false;
 function fillNames(){
- document.querySelectorAll('[data-x]').forEach(function(el){el.textContent=dec(el.getAttribute('data-x'));el.removeAttribute('data-x')});
- document.querySelectorAll('[data-xt]').forEach(function(el){el.setAttribute('title',dec(el.getAttribute('data-xt')));el.removeAttribute('data-xt')});
- document.querySelectorAll('[data-xa]').forEach(function(el){el.setAttribute('aria-label',dec(el.getAttribute('data-xa')));el.removeAttribute('data-xa')});
+ if(namesDone)return;namesDone=true;
+ var items=[];
+ document.querySelectorAll('[data-x]').forEach(function(el){items.push([el,'text',el.getAttribute('data-x')]);el.removeAttribute('data-x')});
+ document.querySelectorAll('[data-xt]').forEach(function(el){items.push([el,'title',el.getAttribute('data-xt')]);el.removeAttribute('data-xt')});
+ document.querySelectorAll('[data-xa]').forEach(function(el){items.push([el,'aria-label',el.getAttribute('data-xa')]);el.removeAttribute('data-xa')});
+ if(!items.length)return;
+ fetchKey().then(function(k){
+  return crypto.subtle.importKey('raw',b64buf(k),{name:'AES-GCM'},false,['decrypt']);
+ }).then(function(key){
+  var i=0;
+  function step(){
+   if(i>=items.length)return;
+   var it=items[i++],raw=b64buf(it[2]);
+   crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12)).then(function(buf){
+    var txt=new TextDecoder().decode(buf);
+    if(it[1]==='text')it[0].textContent=txt;else it[0].setAttribute(it[1],txt);
+   }).catch(function(){}).then(function(){return yieldNow()}).then(step);
+  }
+  step();
+ }).catch(function(){namesDone=false});
 }
 function b64buf(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-var sessionKey=null;
+var sessionKey=null,keyPromise=null;
 try{localStorage.removeItem('turing_ck')}catch(e){}
 function fetchKey(){
  if(sessionKey)return Promise.resolve(sessionKey);
+ if(keyPromise)return keyPromise;
  var c=window.ITQA_CLOUD;
  if(!c||!c.M||!c.M.fs||!c.fdb)return Promise.reject(new Error('cloud not ready'));
  var fs=c.M.fs;
- return withTimeout(fs.getDoc(fs.doc(c.fdb,'content','code-key_json')),8000,'key timeout').then(function(snap){
+ keyPromise=withTimeout(fs.getDoc(fs.doc(c.fdb,'content','code-key_json')),8000,'key timeout').then(function(snap){
   var d=snap.exists()?snap.data():null;
   var key=d&&d.extra&&d.extra.key;
   if(!key)throw new Error('code key missing');
   sessionKey=key;
   return key;
- });
+ },function(e){keyPromise=null;throw e});
+ return keyPromise;
 }
 function fetchBundle(){
  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
@@ -75,7 +95,7 @@ function loadAll(cb){
   loading=false;started=false;failedUntil=Date.now()+20000;
   try{console.warn('feature bundle load failed, will retry',e&&e.message)}catch(_){}
   /* key ভুল/পুরনো হলে cache মুছে পরের চেষ্টায় নতুন key আনবে */
-  sessionKey=null;try{localStorage.removeItem('turing_ck')}catch(_){}
+  sessionKey=null;keyPromise=null;try{localStorage.removeItem('turing_ck')}catch(_){}
   waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});
  });
 }
@@ -141,7 +161,7 @@ function begin(){
  else setTimeout(loadAll,1200);
 }
 window.addEventListener('itqa-auth',function(){
- if((started||done)&&!authed()){sessionKey=null;try{localStorage.removeItem('turing_ck')}catch(e){}location.reload();return}
+ if((started||done)&&!authed()){sessionKey=null;keyPromise=null;try{localStorage.removeItem('turing_ck')}catch(e){}location.reload();return}
  begin();
 });
 var tries=0,poll=setInterval(function(){

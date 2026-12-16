@@ -1,18 +1,18 @@
-/* ======================================================================
-   ডেটা রিটেনশন (লোকাল + ক্লাউড একই নিয়মে)
-   - স্টার / রিভিশন / দুর্বল / রিড / নেক্সট রিড / MCQ স্টার ও ফলাফল: প্রতিটি আইটেম শেষ পরিবর্তনের ৩০ দিন পর লোকাল থেকে মুছে যায়
-   - ক্লাউড (Firestore): নেক্সট রিড বাদে বাকি সব ডেটা সর্বোচ্চ ৭ দিন থাকে; ৭ দিন পর শুধু ক্লাউড থেকে সরে, লোকালে ৩০ দিন থাকে
-   - ৭ দিনের পরের ডেটা অন্য ডিভাইসে লাগলে "ডাটা মাইগ্রেশন" (authSync স্ক্রিপ্টে)
-   - Reminisce: শুধু আজকের দিন; রাত ১২টায় Day by day-তে যায় (অ্যাপের নিজস্ব কোড), Day by day ৭ দিন
-   - এক্সাম রিপোর্ট: সর্বোচ্চ ১০টি, নতুন হলে সবচেয়ে পুরনোটা বাদ
-   - ইউজার CSV এক্সপোর্ট করতে পারে
-   ====================================================================== */
+
+
+
+
+
+
+
+
+
 (function () {
   'use strict';
   var LS = window.localStorage, SP = Storage.prototype;
   var rawSet = SP.setItem, rawRem = SP.removeItem, rawGet = SP.getItem;
   var DAY = 864e5, TTL_DAYS = 30, TKEY = 'itqa_ttl', MKEY = 'itqa_sync_meta';
-  var CLOUD_DAYS = 7, NRK = { itqa_nr: 1, itqa_nr_on: 1, itqa_nr_sort: 1 };   // নেক্সট রিড ক্লাউডেও ৩০ দিন
+  var CLOUD_DAYS = 7, NRK = { itqa_nr: 1, itqa_nr_on: 1, itqa_nr_sort: 1 };    
   var FIELDS = ['read', 'star', 'rev', 'dis', 'rtag', 'time', 'lastRead'];
   var NAMES = FIELDS.map(function (f) { return 'itqa.' + f; }).concat(['itqa_nr', 'itqa_mcqstar', 'itqa_mcqdone']);
   function storeKey(n) { return n.indexOf('itqa.') === 0 ? 'itqa' : n; }
@@ -23,8 +23,8 @@
   function jget(k) { var s = null; try { s = rawGet.call(LS, k); } catch (e) {} return jparse(s); }
   function bucketOf(n, whole) { if (!isObj(whole)) return {}; return n.indexOf('itqa.') === 0 ? (isObj(whole[n.slice(5)]) ? whole[n.slice(5)] : {}) : whole; }
 
-  var TTL = jget(TKEY) || {};     // { bucket: { id: শেষ পরিবর্তনের সময় } }
-  var SNAP = {};                  // bucket -> { id: JSON } (পরিবর্তন ধরার জন্য)
+  var TTL = jget(TKEY) || {};      
+  var SNAP = {};                   
 
   function init() {
     var now = Date.now(), changed = false;
@@ -39,7 +39,7 @@
     return changed;
   }
 
-  /* মেয়াদ শেষ আইটেম মুছে ফেলা (অ্যাপ ডেটা পড়ার আগেই চলে) */
+   
   function prune() {
     var now = Date.now(), cut = TTL_DAYS * DAY, touched = {}, whole = {};
     NAMES.forEach(function (n) {
@@ -56,7 +56,7 @@
   }
 
   function writeTTL(chain) { var v = JSON.stringify(TTL); if (chain) LS.setItem(TKEY, v); else rawSet.call(LS, TKEY, v); }
-  function markMeta(keys) {      // লগইন করা ডিভাইসে: ক্লাউডে এই পরিবর্তন যাবে, পুরনো ডেটা ফিরে আসবে না
+  function markMeta(keys) {       
     try {
       var m = jparse(rawGet.call(LS, MKEY)); if (!m || !m.uid) return;
       var now = Date.now(); m.mod = m.mod || {}; m.dirty = m.dirty || {};
@@ -68,7 +68,7 @@
   var changed0 = init(), pruned = prune();
   if (changed0 || pruned.length) { writeTTL(false); markMeta(pruned.concat([TKEY])); }
 
-  /* চলমান অবস্থায় প্রতিটি লেখায় নতুন/বদলানো আইটেমের সময় বসানো */
+   
   var saveT = null;
   function saveSoon() { clearTimeout(saveT); saveT = setTimeout(function () { writeTTL(true); }, 600); }
   function onWrite(k, v) {
@@ -95,7 +95,7 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && saveT) { clearTimeout(saveT); saveT = null; writeTTL(true); } });
   window.addEventListener('pagehide', function () { if (saveT) { clearTimeout(saveT); saveT = null; writeTTL(true); } });
 
-  /* ---------------- CSV এক্সপোর্ট ---------------- */
+   
   function cell(v) { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function dstr(ts) { if (!(+ts > 0)) return ''; var d = new Date(+ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function exportCSV() {
@@ -135,9 +135,9 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addBtn); else addBtn();
 
-  /* ---------------- ক্লাউড রিটেনশন (ক্লাউডে ৭ দিন, নেক্সট রিড ৩০ দিন; লোকালে ৩০ দিন) ---------------- */
+   
   function cdays(k) { return NRK[k] ? TTL_DAYS : CLOUD_DAYS; }
-  /* ক্লাউডে যে অংশটুকু থাকবে (JSON স্ট্রিং); পুরোটাই মেয়াদোত্তীর্ণ হলে null */
+   
   function cloudView(k, v, mod) {
     var now = Date.now(), o;
     if (typeof v !== 'string') return null;
@@ -157,7 +157,7 @@
     }
     return (+mod > 0 && now - mod > cdays(k) * DAY) ? null : v;
   }
-  /* ক্লাউডের মান লোকালে বসানোর সময় লোকালের ক্লাউড-মেয়াদোত্তীর্ণ আইটেমগুলো ফিরিয়ে দেওয়া (যাতে হারিয়ে না যায়) */
+   
   function mergeBack(k, l, rv) {
     var now = Date.now(), r, lo;
     if (k === TKEY) {
@@ -184,7 +184,7 @@
     }
     return rv;
   }
-  /* এই ডিভাইসে আছে কিন্তু ক্লাউডে আর নেই (৭ দিনের বেশি পুরনো) এমন আইটেমের আইডি */
+   
   function oldIds() {
     var now = Date.now(), out = {};
     NAMES.forEach(function (n) {
@@ -211,7 +211,7 @@
     });
     return out;
   }
-  /* মাইগ্রেট করা আইটেম যোগ করা: এই ডিভাইসে যা আছে সেটাই অগ্রাধিকার পায়; পুরনো সময় (TTL) অক্ষুণ্ণ থাকে */
+   
   function importOld(items, ttl) {
     var whole = {}, added = {}, cnt = 0;
     Object.keys(items || {}).forEach(function (n) {

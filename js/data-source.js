@@ -1,29 +1,29 @@
-/* ======================================================================
-   Private JSON loader (Firebase মোড)
-   - Login ছাড়া প্রশ্নের JSON পাওয়া যাবে না: Firestore rules শুধু
-     যাচাই করা login করা user-কে পড়তে দেয়।
-   - ডিভাইসে cache থাকে encrypted (AES-GCM) অবস্থায় IndexedDB-তে।
-     Plaintext cache কোথাও রাখা হয় না। তবে মনে রাখো: অ্যাপ চালানোর
-     সময় ডেটা decrypt করতেই হয়, তাই login করা user প্রশ্ন দেখতে
-     পাবেই — encryption বাইরের লোকের হাত থেকে ফাইল বাঁচায়।
-   - শুধু বদলানো group-ই আবার download হয় (hash মিলিয়ে দেখা হয়),
-     cache-এর মেয়াদ ৭ দিন (মেয়াদ শেষে আবার login করে নিতে হয়),
-     group একে একে decrypt করে ছেড়ে দেওয়া হয় — পুরো bank
-     একসাথে plaintext-এ জমা থাকে না (data-theft hardening, test),
-     তাই বারবার answer update করলেও Firebase free quota
-     (দিনে 50,000 read) সহজে শেষ হয় না।
-   Firestore গঠন (admin-upload.html এই গঠনেই লেখে):
-     content/{file}            meta: {name, version, updatedAt,
-                                extra:{...ছোট top-level field},
-                                extraGroups:{field:[groupId,...]},
-                                groups:[{id,hash,count}]}
-     content/{file}/parts/{id} {hash, items:[...]}  (প্রতি group-এ
-                                সর্বোচ্চ 25টি item, আকার বড় হলে কম)
-   ====================================================================== */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 (function () {
   'use strict';
 
-  /* github মোডে এই loader কিছুই করে না; app.js আগের মতোই চলবে */
+   
   if (window.ITQA_DATA_SOURCE !== 'firebase') {
     window.ITQA_DATA_LOADER = function () { return Promise.resolve(null); };
     return;
@@ -34,10 +34,10 @@
   var dec = new TextDecoder();
 
   function docId(name) { return name.replace(/\./g, '_'); }
-  var CACHE_TTL_MS = 7 * 24 * 3600000; /* cache মেয়াদ ৭ দিন */
+  var CACHE_TTL_MS = 7 * 24 * 3600000;  
   function fresh(rec) { return !!(rec && rec.t && Date.now() - rec.t < CACHE_TTL_MS); }
 
-  /* ---------- IndexedDB (ছোট wrapper) ---------- */
+   
   var dbP = null;
   function openDb() {
     if (dbP) return dbP;
@@ -55,8 +55,8 @@
     return dbP;
   }
   function idb(store, mode, fn) {
-    /* IndexedDB আটকে গেলে (কিছু WebView/private mode) প্রশ্ন load যেন
-       চিরদিন ঝুলে না থাকে — timeout হলে cache ছাড়াই Firebase পথে যাবে। */
+    
+
     return withTimeout(openDb(), 2500, 'idb open timeout').then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction(store, mode);
@@ -70,8 +70,8 @@
   function idbGet(store, key) { return withTimeout(idb(store, 'readonly', function (s) { return s.get(key); }), 2500, 'idb get timeout'); }
   function idbPut(store, key, val) { return withTimeout(idb(store, 'readwrite', function (s) { return s.put(val, key); }), 2500, 'idb put timeout'); }
   function idbDel(store, key) { return withTimeout(idb(store, 'readwrite', function (s) { return s.delete(key); }), 2500, 'idb del timeout'); }
-  /* Cache (IndexedDB/crypto) ব্যর্থ হলেও আসল user আটকাবে না:
-     cache পড়া/লেখার error গিলে সরাসরি Firebase থেকে পড়া হবে। */
+  
+
   function idbGetSafe(store,key){return idbGet(store,key).catch(function(){return null})}
   function idbPutSafe(store,key,val){return idbPut(store,key,val).catch(function(){return null})}
   function withTimeout(promise,ms,label){
@@ -79,7 +79,7 @@
       setTimeout(function(){rej(new Error(label||'timeout'))},ms)})]);
   }
 
-  /* ---------- Encryption key (non-extractable, IndexedDB-তে থাকে) ---------- */
+   
   var keyP = null;
   function getKey() {
     if (keyP) return keyP;
@@ -105,7 +105,7 @@
       .catch(function () { return null; });
   }
 
-  /* ---------- Login হওয়া পর্যন্ত অপেক্ষা ---------- */
+   
   function waitReady(timeoutMs) {
     var start = Date.now();
     return new Promise(function (resolve) {
@@ -118,16 +118,16 @@
     });
   }
 
-  /* ---------- Firestore থেকে একটা document পড়া ---------- */
-  /* Download guard (test, false-positive fix 2026-12-16):
-     আগের logic প্রতিটা remote part গুনত, তাই স্বাভাবিক প্রথম load-এই
-     (শত শত unique part) "অস্বাভাবিক download" warning + pause আসত।
-     নতুন নিয়ম: unique part-এর প্রথম download আর একবার repeat
-     (answer update / cache clear-এর পর আবার নামা) কখনোই গোনা হয় না,
-     warning-ও আসে না, pause-ও না। Cache hit তো আগেই এখানে আসে না।
-     শুধু একই part ১ ঘণ্টার মধ্যে ৩য় বার থেকে নামলে সেটা abuse point;
-     ১০ মিনিটে ৯০০+ abuse point (মানে পুরো bank বারবার re-download loop)
-     হলেই নতুন download ৬০ সেকেন্ড থামে, cache থেকে পড়া চলতেই থাকে। */
+   
+  
+
+
+
+
+
+
+
+
   try{localStorage.removeItem('itqa_part_fetch_log')}catch(e){}
   var dlGuard=null;
   function dlLoad(){
@@ -137,7 +137,7 @@
     return dlGuard;
   }
   var dlSaveN=0;
-  function dlSave(){ if(++dlSaveN%50!==0) return; /* প্রতি part-এ পুরো log লেখা নয় (ধীর phone-এ jank) */
+  function dlSave(){ if(++dlSaveN%50!==0) return;  
     try{localStorage.setItem('itqa_part_dl_guard_v2',JSON.stringify(dlGuard))}catch(e){} }
   function pace(key){
     var now=Date.now(),g=dlLoad();
@@ -151,18 +151,18 @@
     var in10=g.abuse.filter(function(t){return now-t<600000}).length;
     if(in10>900){
       try{window.dispatchEvent(new Event('turing-abnormal-download'))}catch(e){}
-      return Promise.resolve(); /* never block loading */
+      return Promise.resolve();  
     }
     return Promise.resolve();
   }
-  /* Server-token chunk gate (ঐচ্ছিক, test): window.ITQA_CHUNK_GATE_URL বসালে
-     content/* part সরাসরি Firestore থেকে না এসে Vercel endpoint (/api/chunk)
-     দিয়ে আসবে — Firebase ID token যাচাই + per-user rate limit সার্ভারে।
-     Cache hit-এ সার্ভারে যাওয়াই হয় না, তাই পড়া ধীর হয় না।
-     Gate চালু করতে Vercel-এ FIREBASE_SERVICE_ACCOUNT + FIREBASE_API_KEY env
-     আর Firestore rules-এ content সরাসরি read বন্ধ লাগবে (নইলে login করা
-     user gate এড়িয়ে সরাসরি Firestore পড়তে পারবে)। Gate ব্যর্থ হলে
-     test-এ সরাসরি Firestore fallback থাকে যাতে পড়া না আটকায়। */
+  
+
+
+
+
+
+
+
   var gateBroken=false, gateFails=0, tokCache=null, tokAt=0;
   function gateGet(cloud, path) {
     var url = window.ITQA_CHUNK_GATE_URL;
@@ -195,7 +195,7 @@
     return gated ? gated.catch(function(e){try{console.warn('chunk gate fallback',e&&e.message)}catch(_){} return direct();}) : direct();
   }
 
-  /* সীমিত সংখ্যক parallel download (quota ও network দুটোই বাঁচে) */
+   
   function mapLimit(items, limit, fn) {
     var out = new Array(items.length), next = 0;
     function worker() {
@@ -208,11 +208,11 @@
     return Promise.all(workers).then(function () { return out; });
   }
 
-  /* meta + group item দিয়ে আসল JSON আবার সাজানো */
+   
   function assemble(name, meta, groupItems) {
     var extra = meta.extra || {};
     if (meta.extraJson) { try { extra = JSON.parse(meta.extraJson); } catch (e) {} }
-    if (name === 'flashcards.json' && extra.value) return extra.value; /* পুরনো upload */
+    if (name === 'flashcards.json' && extra.value) return extra.value;  
     var items = [];
     (meta.groups || []).forEach(function (g) {
       var arr = groupItems[g.id] || [];
@@ -265,9 +265,9 @@
     return null;
   }
 
-  /* Cache থেকে পুরো file সাজানো (offline / login না হলে)।
-     মেয়াদ (৭ দিন) শেষ হলে cache মুছে null — আবার login লাগবে।
-     Group একে একে decrypt হয়, ব্যবহারের পর ছেড়ে দেওয়া হয়। */
+  
+
+
   function fromCache(name) {
     return idbGet('meta', name).then(function (rec) {
       var enc = rec && rec.enc ? rec.enc : rec;
@@ -294,12 +294,12 @@
     }).catch(function () { return null; });
   }
 
-  /* ---------- মূল loader: app.js / flashcards.js এটাই ডাকবে ---------- */
+   
   window.ITQA_DATA_LOADER = function (name) {
     return waitReady(10000).then(function (cloud) {
       if (!cloud) {
-        /* Auth ধীর/অফলাইন: cache থাকলে সঙ্গে সঙ্গে সেটাই, ২ মিনিট অপেক্ষা নয়।
-           Cache না থাকলে login-এর জন্য আরো অপেক্ষা, তারপর আবার cache। */
+        
+
         return fromCache(name).then(function (cached) {
           if (cached) return cached;
           return waitReady(110000).then(function (c2) {
@@ -336,16 +336,16 @@
           var wantHash = hashOf(meta, gid);
           return idbGetSafe('groups', name + '|' + gid).then(function (rec) {
             if (rec && rec.hash === wantHash && fresh(rec)) return decryptJson(rec.enc);
-            /* শুধু বদলানো group-ই download হবে */
-            /* একটা part-এর সাময়িক ব্যর্থতায় পুরো file বাতিল নয়:
-               ৩ বার retry (ধীর net-এ ৩০s পর্যন্ত), cache লেখা ব্যর্থ হলেও
-               প্রশ্ন ফেরত যাবে। */
+             
+            
+
+
             var paceArg = (typeof pace.length === 'number' && pace.length > 0) ? (name + '|' + gid) : undefined;
             var attempt = function (n) {
               return pace(paceArg).then(function () {
                 return withTimeout(fsGet(cloud, 'content/' + docId(name) + '/parts/' + gid), 30000, 'part timeout');
               }).then(function (part) {
-                /* Nested array-ওয়ালা group itemsJson string আকারে থাকে */
+                 
                 var pitems = part && (Array.isArray(part.items) ? part.items
                   : (typeof part.itemsJson === 'string' ? JSON.parse(part.itemsJson) : null));
                 if (!Array.isArray(pitems)) throw new Error('part missing: ' + gid);

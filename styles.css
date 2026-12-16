@@ -1,4 +1,4 @@
-/* ===== base ===== */
+ 
 :root {
   --bg: #f4f7fb;
   --fg: #1a1b1e;
@@ -24,7 +24,7 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Auto follows system */
+ 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]):not([data-theme=ocean]):not([data-theme=forest]):not([data-theme=sunset]):not([data-theme=rose]):not([data-theme=lilac]):not([data-theme=mocha]):not([data-theme=amoled]):not([data-theme=mint]) {
     --bg: #0c0e12;
@@ -46,7 +46,7 @@
   }
 }
 
-/* Explicit Light */
+ 
 :root[data-theme=light] {
   --bg: #f4f7fb;
   --fg: #1a1b1e;
@@ -66,7 +66,7 @@
   --card-grad: #ffffff;
 }
 
-/* Explicit Dark */
+ 
 :root[data-theme=dark] {
   --bg: #0c0e12;
   --fg: #e2e8f0;
@@ -86,7 +86,7 @@
   --card-grad: linear-gradient(165deg, #1a1e28 0%, #12151c 100%);
 }
 
-/* Ocean – deep blue & teal */
+ 
 :root[data-theme=ocean] {
   --bg: #081018;
   --fg: #e0f2fe;
@@ -106,7 +106,7 @@
   --card-grad: linear-gradient(165deg, #132538 0%, #0c1826 100%);
 }
 
-/* Forest – soft green & earth */
+ 
 :root[data-theme=forest] {
   --bg: #0a1410;
   --fg: #ecfdf5;
@@ -126,7 +126,7 @@
   --card-grad: linear-gradient(165deg, #173028 0%, #0e1c16 100%);
 }
 
-/* Sunset – warm amber & rose */
+ 
 :root[data-theme=sunset] {
   --bg: #140e0c;
   --fg: #fff7ed;
@@ -162,7 +162,7 @@ body {
   min-height: 100dvh;
 }
 
-/* ===== Sidebar ===== */
+ 
 header {
   position: fixed;
   top: 0; left: 0; bottom: 0;
@@ -245,7 +245,7 @@ h1 {
   background-clip: text;
 }
 
-/* Form controls */
+ 
 input, select, textarea {
   width: 100%;
   box-sizing: border-box;
@@ -280,7 +280,7 @@ main {
   letter-spacing: .01em;
 }
 
-/* Buttons */
+ 
 button {
   font: inherit;
   font-size: 13.5px;
@@ -344,7 +344,7 @@ button.dg {
   color: #fff;
 }
 
-/* Question cards */
+ 
 .q {
   background: var(--card);
   border-radius: var(--radius);
@@ -456,7 +456,7 @@ button.dg {
   color: var(--bad);
 }
 
-/* SVG & tables */
+ 
 svg .nd { fill: var(--bg); stroke: var(--acc); stroke-width: 2; }
 svg .bx { fill: var(--acc); fill-opacity: .2; stroke: var(--acc); }
 svg .bx.bad { fill: var(--bad); stroke: var(--bad); }
@@ -486,7 +486,7 @@ th {
 }
 code { word-break: break-word; }
 
-/* Theme & language toggle bars */
+ 
 .tgl {
   display: flex;
   gap: 6px;
@@ -512,7 +512,7 @@ code { word-break: break-word; }
   border: 1px solid var(--border);
 }
 
-/* Weak topics suggestion box */
+ 
 .sug {
   margin: 14px 0 10px;
   padding: 14px;
@@ -533,12 +533,12 @@ code { word-break: break-word; }
   font-style: italic;
 }
 
-/* Smooth theme transition for cards */
+ 
 .q, header, button, input, select, textarea, .tag, .pill {
   transition: background .35s ease, color .35s ease, border-color .35s ease, box-shadow .3s ease;
 }
 
-/* Scrollbar polish */
+ 
 header::-webkit-scrollbar { width: 6px; }
 header::-webkit-scrollbar-thumb {
   background: var(--mut);
@@ -887,7 +887,7 @@ body {
 #mcqBtn.on, #bookBtn.on { border-color: var(--acc); color: var(--acc); background: var(--acc-soft); }
 
 
-/* ===== MCQ : light look + answer animations ===== */
+ 
 .mcq-opt{
   display:flex;align-items:center;gap:10px;position:relative;
   padding:12px 14px;border-radius:14px;
@@ -917,10 +917,10 @@ body {
 }
 .mcq-opt.correct .mcq-ico.ck,.mcq-opt.wrong .mcq-ico.xx{opacity:1;transform:none}
 .mcq-opt.correct .mcq-ico.ck .mark,.mcq-opt.wrong .mcq-ico.xx .mark{stroke-dashoffset:0}
-/* hide the icon that does not belong */
+ 
 .mcq-opt.correct .mcq-ico.xx,.mcq-opt.wrong .mcq-ico.ck{display:none}
 
-/* animated entrance (class .anim is added only at the moment of answering) */
+ 
 .mcq-opt.correct.anim{animation:mcqGlow .9s ease-out both}
 .mcq-opt.correct.anim .mcq-ico{animation:mcqPop .55s cubic-bezier(.34,1.56,.64,1) both}
 .mcq-opt.correct.anim .mcq-ico .mark{animation:mcqDraw .4s ease-out .28s both}
@@ -935,13 +935,13 @@ body {
   content:"";position:absolute;inset:0;border-radius:50%;
   border:2px solid var(--bad);animation:mcqRipple .7s ease-out .15s both;pointer-events:none
 }
-/* correct answer revealed after a wrong pick appears a little later */
+ 
 .mcq-opt.correct.anim.late{animation-delay:.45s}
 .mcq-opt.correct.anim.late .mcq-ico{animation-delay:.45s}
 .mcq-opt.correct.anim.late .mcq-ico .mark{animation-delay:.73s}
 .mcq-opt.correct.anim.late .mcq-ico::after{animation-delay:.55s}
 
-/* confetti dots */
+ 
 .mcq-ico .cf{
   position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;
   background:var(--c);opacity:0;pointer-events:none;
@@ -963,7 +963,7 @@ body {
 
 
 
-/* ===== Whole-site style (matches the "QUESTION N" reference) ===== */
+ 
 :root{--badge:color-mix(in srgb,var(--acc) 12%,var(--card))}
 button{border-radius:14px}
 button.o{border:1.5px solid var(--border);background:var(--card)}
@@ -986,7 +986,7 @@ header{border-radius:0 28px 28px 0;border-right:1.5px solid var(--border)}
 .tgl button,.tgl button.o{border-radius:14px;border:1.5px solid var(--border)}
 .progress-wrap,.help-panel,.opt-group,.sug,.ad-box{border-radius:24px;border-width:1.5px}
 .progress-track{height:12px}
-/* square star button, top-right of the card */
+ 
 button.sqs{
   position:relative;float:right;margin:0 0 8px 12px;
   width:54px;height:54px;padding:0;border-radius:16px;
@@ -1000,7 +1000,7 @@ button.sqs.on{background:#fff7e0;border-color:#f5d27a}
 button.sqs.on svg{fill:#f59e0b;stroke:#d97706}
 button.sqs .lvl{position:absolute;right:-6px;bottom:-6px;min-width:20px;height:20px;border-radius:10px;background:#f59e0b;color:#fff;font:700 12px/20px Georgia,serif;font-style:normal;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 
-/* ===== MCQ : "QUESTION N" card style ===== */
+ 
 .mcq-card{
   background:#ffffff;
   border:1.5px solid #dde6ef;
@@ -1061,7 +1061,7 @@ button.sqs .lvl{position:absolute;right:-6px;bottom:-6px;min-width:20px;height:2
 .mcq-exp{background:#f3f8fe;color:#1e293b;border-left-color:#3b82f6}
 .mcq-card .mcq-actions button{font-family:"Noto Sans Bengali",system-ui,sans-serif}
 
-/* ===== Compact sizes (smaller boxes, text, buttons) ===== */
+ 
 :root{--radius:16px;--radius-sm:11px}
 button{border-radius:10px}
 .bar button,.mcq-actions button{padding:7px 13px;border-radius:10px;font-size:13px}
@@ -1085,7 +1085,7 @@ button.sqs{width:38px;height:38px;border-radius:11px;margin:0 0 6px 10px}
 button.sqs svg{width:21px;height:21px}
 button.sqs .lvl{min-width:16px;height:16px;font:700 10px/16px Georgia,serif;right:-5px;bottom:-5px}
 
-/* MCQ */
+ 
 .mcq-card{border-radius:18px;padding:14px 14px 12px}
 .mcq-qn{font-size:16px;margin:2px 0 0}
 .mcq-meta{font-size:11px;margin:0 0 4px}
@@ -1099,8 +1099,8 @@ button.sqs .lvl{min-width:16px;height:16px;font:700 10px/16px Georgia,serif;righ
 .mcq-exp{font-size:13px;padding:8px 10px;margin-top:8px}
 .mcq-toolbar{gap:6px}
 
-/* ===== Written-question cards: same look as MCQ ===== */
-/* "show answer" button = option-style row */
+ 
+ 
 .q > button[data-act=show]{
   display:flex;align-items:center;gap:10px;width:100%;text-align:left;
   padding:7px 12px 7px 8px;min-height:44px;margin-top:4px;
@@ -1125,14 +1125,14 @@ button.sqs .lvl{min-width:16px;height:16px;font:700 10px/16px Georgia,serif;righ
 }
 .q:has(.a:not([hidden]):not(.pend)) > button[data-act=show]::before{background:color-mix(in srgb,var(--ok) 22%,var(--card));color:var(--ok)}
 .q:has(.a:not([hidden]):not(.pend)) > button[data-act=show]::after{transform:rotate(225deg) translate(-2px,-2px)}
-/* answer box = same as MCQ explanation */
+ 
 .a{
   margin-top:8px;border-top:0;border-left:3px solid var(--ok);
   background:var(--acc-soft);border-radius:0 12px 12px 0;padding:10px 12px;
 }
 .a:not([hidden]){animation:mcqUp .35s ease-out both}
 .a.pend{background:none;border-left-color:var(--border);padding:6px 0 6px 12px}
-/* bottom action chips */
+ 
 .q .bar{gap:6px;margin-top:10px}
 .q .bar button{
   background:var(--card);color:var(--fg);border:1.5px solid var(--border);
@@ -1148,12 +1148,12 @@ button.sqs .lvl{min-width:16px;height:16px;font:700 10px/16px Georgia,serif;righ
 .q .bar button.dg{background:color-mix(in srgb,var(--bad) 10%,var(--card));color:var(--bad);border-color:var(--bad)}
 
 
-/* App logo */
+ 
 h1{display:flex;align-items:center;gap:10px}
 h1 .applogo{width:34px;height:34px;flex:none;padding:3px;border-radius:10px;background:#fff;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.12);-webkit-text-fill-color:initial}
 h1 #appName{min-width:0}
 
-/* ===== Top mode slider (Q&A <-> MCQ) ===== */
+ 
 #mcqBtn,#bookBtn{display:none!important}
 .modebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin:-4px -2px 8px;padding:6px 2px 8px;background:var(--bg)}
 .modesw{position:relative;display:grid;grid-template-columns:1fr 1fr;max-width:380px;margin:0 auto;padding:4px;border-radius:999px;background:var(--acc-soft);border:1.5px solid var(--border);box-shadow:var(--shadow);user-select:none;-webkit-user-select:none;touch-action:pan-y}
@@ -1171,7 +1171,7 @@ h1 #appName{min-width:0}
 .book-toolbar select{flex:1 1 0;min-width:0;width:100%;margin:0;padding:9px 6px 9px 10px;font-size:13px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 .book-toolbar[hidden]{display:none}
 
-/* ===== New themes ===== */
+ 
 :root[data-theme=rose] {
   --bg: #fff5f7; --fg: #3b1220; --mut: #9d5a6e; --card: #ffffff; --acc: #e11d48; --acc-soft: rgba(225,29,72,.10);
   --ok: #16a34a; --bad: #dc2626; --star: #d97706; --rev: #9333ea;
@@ -1203,18 +1203,18 @@ h1 #appName{min-width:0}
   --grad: linear-gradient(135deg,#0d9488,#34d399); --card-grad: #ffffff;
 }
 
-/* ===== New fonts ===== */
+ 
 :root[data-font=mukta]{--font:"Mukta","Noto Sans Bengali",system-ui,sans-serif;--font-read:"Mukta","Noto Sans Bengali",sans-serif}
 :root[data-font=anek]{--font:"Anek Bangla","Noto Sans Bengali",system-ui,sans-serif;--font-read:"Anek Bangla","Noto Sans Bengali",sans-serif}
 :root[data-font=baloo]{--font:"Baloo Da 2","Noto Sans Bengali",system-ui,sans-serif;--font-read:"Baloo Da 2","Noto Sans Bengali",sans-serif}
 :root[data-font=tiro]{--font:"Tiro Bangla","Noto Serif Bengali",Georgia,serif;--font-read:"Tiro Bangla","Noto Serif Bengali",Georgia,serif;--lh:1.8}
 :root[data-font=mina]{--font:"Mina","Noto Sans Bengali",system-ui,sans-serif;--font-read:"Mina","Noto Sans Bengali",sans-serif}
-/* ===== One-line icon controls ===== */
+ 
 .ctlrow{display:flex;flex-wrap:nowrap;gap:5px;margin:8px 0}
 .ctl{position:relative;flex:1 1 0;min-width:0}
 .ctl .ic{position:absolute;left:7px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none;line-height:1}
 .ctl select{width:100%;min-width:0;margin:0;-webkit-appearance:none;appearance:none;background-image:none;padding:8px 2px 8px 23px;font-size:12px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-/* ===== Sub tabs / misc ===== */
+ 
 .subtabs{display:flex;gap:6px;width:100%;max-width:380px;margin:0 auto 10px;box-sizing:border-box}
 .subtabs button{flex:1 1 0;min-width:0;padding:8px 6px;font-size:13px;border-radius:12px;white-space:normal;overflow-wrap:break-word;line-height:1.3;text-align:center;box-sizing:border-box}
 .subtabs[hidden]{display:none}
@@ -1252,7 +1252,7 @@ h1 #appName{min-width:0}
 .shview .vb{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff}
 .shview .vb img{width:100%;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 
-/* ===== nrStyle ===== */
+ 
 .nr-bar{margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--border);border-radius:14px;background:var(--card)}
 .nr-sw{display:flex;align-items:center;gap:10px;cursor:pointer;margin:0;position:relative}
 .nr-sw input{position:absolute;opacity:0;width:0;height:0;margin:0}
@@ -1276,7 +1276,7 @@ h1 #appName{min-width:0}
 .mcq-actions button.nr-un{border-color:rgba(124,58,237,.45);color:var(--rev)}
 .nr-empty{padding:22px 8px;text-align:center;color:var(--mut);font-size:14px;line-height:1.6}
 
-/* ===== authCss ===== */
+ 
 html.ag-lock,html.ag-lock body{overflow:hidden}
 #authGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);overflow:auto;box-sizing:border-box}
 #authGate .agcard{width:100%;max-width:400px;margin:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:26px 22px;box-sizing:border-box}
@@ -1314,7 +1314,7 @@ html.ag-lock,html.ag-lock body{overflow:hidden}
 .agbanner button{flex:none;border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;background:var(--grad);color:#fff}
 .agbanner button[aria-label]{background:transparent;color:var(--mut);padding:7px 8px}
 
-/* ===== sideToolsStyle ===== */
+ 
 .side-bucket{display:flex;flex-direction:column;gap:10px}
 .side-bucket .book-toolbar,.side-bucket .mcq-toolbar{display:flex;flex-wrap:wrap;gap:7px;margin:0}
 .side-bucket .book-toolbar select,.side-bucket .mcq-toolbar select{flex:1 1 100%;width:100%;min-width:0;margin:0}
@@ -1325,7 +1325,7 @@ html.ag-lock,html.ag-lock body{overflow:hidden}
 header{overflow-y:auto;-webkit-overflow-scrolling:touch}
 @media(max-width:700px){header{width:min(88vw,360px);max-width:88vw}}
 
-/* ===== glossySidebarStyle ===== */
+ 
 header{width:min(92vw,420px);max-width:92vw;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(22px + env(safe-area-inset-bottom,0px));background:linear-gradient(155deg,rgba(19,69,112,.97) 0%,rgba(20,33,67,.97) 36%,rgba(13,17,29,.985) 74%,rgba(5,8,15,.99) 100%);border-right:1px solid rgba(180,220,255,.32);box-shadow:18px 0 55px rgba(0,0,0,.55),inset -1px 0 rgba(255,255,255,.13);}
 header:before{content:"";position:absolute;inset:0 0 auto;height:230px;pointer-events:none;background:linear-gradient(125deg,rgba(0,229,255,.22),transparent 58%);}
 header>*{position:relative;z-index:1}
@@ -1343,7 +1343,7 @@ header>*{position:relative;z-index:1}
 @media(min-width:701px){header{width:min(390px,90vw)}}
 @media(max-width:420px){header{width:94vw;max-width:94vw;padding-left:13px;padding-right:13px}#glossyNav{padding:10px}}
 
-/* ===== jsonStatusCss ===== */
+ 
 .jstat{margin:0 0 10px;padding:9px 12px;border-radius:12px;border:1px solid transparent;font-size:13.5px;line-height:1.5}
 .jstat[hidden]{display:none}
 .jstat .jrow{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
@@ -1366,20 +1366,20 @@ header>*{position:relative;z-index:1}
 .jstat .jok{display:block;margin-top:7px}
 @media(prefers-reduced-motion:reduce){.jstat .jbar-fill{transition:none}}
 
-/* ===== railSkimCss ===== */
+ 
 #appRail .ri-r06{color:#fcd34d}#appRail .ri-r06:hover,#appRail .ri-r06.active{color:#fde68a;background:rgba(245,158,11,.16)}#appRail button.ri.ri-r06{--ic:#f59e0b}
 
-/* ===== railFcCss ===== */
+ 
 #appRail .ri-r04{color:#7dd3fc}#appRail .ri-r04:hover,#appRail .ri-r04.active{color:#bae6fd;background:rgba(14,165,233,.16)}#fcBtn{display:none!important}
 
-/* ===== fsStyle ===== */
+ 
 .shmod .fslist{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;min-height:80px;max-height:55vh;border:1px solid var(--border);border-radius:12px;padding:2px 10px;margin-top:8px}
 .fsrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}.fsrow:last-child{border-bottom:0}
 .fsi{font-size:22px;flex:none}.fsm{flex:1;min-width:0;font-size:13px;word-break:break-word}.fsm b{font-weight:600}
 .shmod button.dg,.shmod button.o.dg{background:var(--bad);color:#fff;border-color:var(--bad)}
 .fsa{display:flex;gap:6px;flex:none}.fsa .fsb{padding:6px 10px;min-width:0;font-size:14px}
 
-/* ===== saStyle ===== */
+ 
 #saRoot{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--fg);overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #saRoot[hidden]{display:none}
 #saRoot *{box-sizing:border-box}
@@ -1492,7 +1492,7 @@ header>*{position:relative;z-index:1}
 .sa-wkm label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .sa-wkm input{width:18px;height:18px;accent-color:var(--acc);margin:0;flex:none}
 
-/* ===== sylStyle ===== */
+ 
 #sylRoot{position:fixed;inset:0;z-index:91;background:var(--bg);color:var(--fg);overflow-y:auto;overscroll-behavior:contain;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #sylRoot[hidden]{display:none}
 #sylRoot *{box-sizing:border-box}
@@ -1580,8 +1580,8 @@ header>*{position:relative;z-index:1}
 .syl-btnrow{display:flex;gap:6px;margin-top:6px}
 .syl-btnrow>button{flex:1;margin:0!important;width:auto!important}
 
-/* ===== fcStyle ===== */
-/* ===== Flashcards ===== */
+ 
+ 
 #fcBtn{width:100%;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border-radius:14px;font:inherit;font-weight:700;color:var(--fg);cursor:pointer;border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#8b5cf6,#ec4899,#f59e0b) border-box;box-shadow:0 4px 14px rgba(139,92,246,.18);transition:transform .2s,box-shadow .2s}
 #fcBtn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(139,92,246,.28)}
 #fcBtn .fcb-n{font-size:11px;font-weight:800;color:#fff;background:linear-gradient(135deg,#8b5cf6,#ec4899);padding:2px 8px;border-radius:999px}
@@ -1679,7 +1679,7 @@ header>*{position:relative;z-index:1}
 
 .fc-pts code,.fc-def code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;padding:1px 6px;border-radius:6px;background:rgba(127,127,127,.18)}
 
-/* ===== ব্লারটিং ও সেলফ-চেক ===== */
+ 
 #fcRoot .fc-modes{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:var(--acc-soft);border:1.5px solid var(--border)}
 #fcRoot .fc-modes button{border:0;background:none;padding:9px 8px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;transition:all .2s}
 #fcRoot .fc-modes button em{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--acc-soft);color:var(--acc)}
@@ -1730,7 +1730,7 @@ header>*{position:relative;z-index:1}
 .fc-bl-sm{font-size:13px;color:var(--mut);line-height:1.55}
 @media(prefers-reduced-motion:reduce){.fc-bl-bar i,.fc-bl-pt,.fc-bl-pt .bx{transition:none}}
 
-/* ===== base ===== */
+ 
 .skim-md{position:fixed;inset:0;z-index:900;background:var(--bg);color:var(--fg);overflow:auto;padding:0 12px 40px}
 .skim-in{max-width:720px;margin:auto}
 .skim-top{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:1}
@@ -1742,7 +1742,7 @@ header>*{position:relative;z-index:1}
 .skim-q summary{color:var(--acc);cursor:pointer}
 .skim-q .tw{overflow-x:auto}
 
-/* ===== workspaceSidebarV2 ===== */
+ 
 #appRail .ri-home{color:#93c5fd}#appRail .ri-home:hover,#appRail .ri-home.active{color:#bfdbfe;background:rgba(59,130,246,.18)}
 #appRail .ri-search{color:#67e8f9}#appRail .ri-search:hover,#appRail .ri-search.active{color:#a5f3fc;background:rgba(34,211,238,.16)}
 #appRail .ri-r18{color:#fcd34d}#appRail .ri-r18:hover,#appRail .ri-r18.active{color:#fde68a;background:rgba(245,158,11,.16)}
@@ -1762,7 +1762,7 @@ header>*{position:relative;z-index:1}
 #appRail .ri-hide{color:#94a3b8}
 
 :root{--rail-w:56px;--rail-gap:8px;--drawer-w:min(340px,calc(100vw - var(--rail-w) - 24px))}
-/* Floating icon rail — fixed left, no dead zone on the right */
+ 
 #appRail{position:fixed;z-index:60;left:var(--rail-gap);top:10px;bottom:10px;width:var(--rail-w);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));border:1px solid rgba(255,255,255,.12);border-radius:16px;background:linear-gradient(180deg,#1f2124 0%,#151618 100%);box-shadow:0 12px 32px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.07)}
 #appRail button{width:42px;height:40px;flex:none;padding:0;border:1px solid transparent;border-radius:12px;background:transparent;color:#c9cdd3;font-size:18px;display:grid;place-items:center;box-shadow:none;transition:background .18s,color .18s,border-color .18s,transform .12s}
 #appRail button:hover,#appRail button.active{background:#2c2f34;border-color:rgba(255,255,255,.1);color:#fff}
@@ -1780,14 +1780,14 @@ body.menu #appRail .rail-brand{background:#34383e;border:1px solid rgba(255,255,
 #appRail .ri-menu{color:#e2e8f0}
 .rail-line{height:1px;width:70%;background:rgba(255,255,255,.12);margin:2px 0 3px}.rail-spacer{flex:1;min-height:8px}
 
-/* Drawer sits beside the rail; off-canvas when closed */
+ 
 header{left:calc(var(--rail-w) + var(--rail-gap)*2)!important;top:10px!important;bottom:10px!important;width:var(--drawer-w)!important;max-width:var(--drawer-w)!important;padding:12px 12px calc(14px + env(safe-area-inset-bottom,0px))!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;background:#191a1c!important;box-shadow:0 16px 48px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.05)!important;transform:translateX(calc(-100% - 24px))!important;visibility:hidden!important;transition:transform .28s ease,visibility .28s!important;z-index:50!important;overflow-x:hidden!important}
 body.menu header{transform:translateX(0)!important;visibility:visible!important}
 header:before{height:120px!important;background:linear-gradient(130deg,rgba(59,130,246,.12),transparent 70%)!important}
 #scrim{z-index:45!important;background:rgba(0,0,0,.38)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #tab{display:none!important}
 
-/* Main content: use full remaining width, no large empty right gap */
+ 
 main{
   max-width:none!important;
   width:auto!important;
@@ -1798,7 +1798,7 @@ main{
   padding-left:calc(var(--rail-w) + var(--rail-gap)*2 + 10px)!important;
   box-sizing:border-box!important;
 }
-/* keep readable measure on large screens without leaving a dead strip on the right of a short column */
+ 
 @media(min-width:900px){
   main{padding-right:calc((100vw - min(860px, 100vw - var(--rail-w) - 40px)) / 2 + 12px)!important;padding-left:max(calc(var(--rail-w) + var(--rail-gap)*2 + 10px), calc((100vw - min(860px, 100vw - var(--rail-w) - 40px)) / 2 + var(--rail-w)*.35))!important}
   main > *{max-width:860px}
@@ -1848,19 +1848,19 @@ main{
   #appRail button{width:36px;height:34px}
   main{padding-left:calc(var(--rail-w) + var(--rail-gap)*2 + 6px)!important;padding-right:8px!important}
 }
-/* No blur on study content when drawer opens */
+ 
 header,#glossyNav,#appRail,#scrim,body.menu #scrim{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
 #appRail .rail-brand{cursor:pointer}
 #appRail button:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
 
-/* One-panel-at-a-time sidebar */
+ 
 header .sp{display:none!important}
 header .sp.on{display:block!important}
 header .sp[hidden]{display:none!important}
 header .sp.on[hidden]{display:block!important}
 .sp-title{font-size:15px;font-weight:800;color:#fff;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:8px}
 
-/* Always-hidden rail: only a small peek indicator */
+ 
 #railPeek{
   position:fixed;z-index:65;
   left:0;top:50%;transform:translateY(-50%);
@@ -1888,7 +1888,7 @@ body.rail-on #appRail{
 #appRail[hidden]{display:none!important}
 body.rail-on #appRail[hidden]{display:flex!important}
 
-/* When rail hidden: main is full width */
+ 
 main{
   padding-left:max(14px, env(safe-area-inset-left,0px))!important;
 }
@@ -1896,7 +1896,7 @@ body.rail-on main{
   padding-left:calc(var(--rail-w) + var(--rail-gap)*2 + 10px)!important;
 }
 
-/* Drawer position: when rail off, from left edge; when on, beside rail */
+ 
 header,header#studyDrawer{
   left:0!important;
 }
@@ -1913,7 +1913,7 @@ body.rail-on header,body.rail-on header#studyDrawer{
   main{padding-left:max(12px, env(safe-area-inset-left,0px))!important}
 }
 
-/* Self Assessment & Syllabus opened from rail icons — hide duplicate sidebar buttons */
+ 
 #sp-search #saBtn,
 #sp-search #sylBtn,
 #sp-search .syl-btnrow{display:none!important}
@@ -1927,11 +1927,11 @@ body.rail-on header,body.rail-on header#studyDrawer{
   #appRail{gap:4px;padding:6px 4px}
 }
 
-/* ===== adminGateCss ===== */
+ 
 .adm-off{display:none!important}
 
-/* ===== themeSyncCss ===== */
-/* ===== সাইডবার ও রেল: নির্বাচিত থিমের রং অনুসরণ করে ===== */
+ 
+ 
 :root{--sb-bg:color-mix(in srgb,var(--card) 93%,var(--acc) 7%);--sb-bg2:color-mix(in srgb,var(--card) 84%,var(--acc) 16%);--sb-hover:color-mix(in srgb,var(--acc) 14%,var(--card));--sb-line:color-mix(in srgb,var(--fg) 13%,transparent)}
 header{background:linear-gradient(170deg,var(--sb-bg2) 0%,var(--sb-bg) 42%,var(--card) 100%)!important;border:1px solid var(--sb-line)!important;color:var(--fg)!important;box-shadow:var(--shadow-lg)!important}
 header:before{background:linear-gradient(130deg,var(--acc-soft),transparent 70%)!important}
@@ -1951,7 +1951,7 @@ header .meta{color:var(--mut)}
 .gn-child:before{background:color-mix(in srgb,var(--acc) 50%,transparent)!important}
 .gn-child:hover,.gn-child.active{background:var(--sb-hover)!important;color:var(--fg)!important}
 .sp-title{color:var(--fg)!important;border-bottom-color:var(--sb-line)!important}
-/* স্ট্যান্ডার্ড লাইন-আইকন */
+ 
 .gn-ico.gi{width:30px!important;height:30px!important;border-radius:9px!important;background:color-mix(in srgb,var(--ic) 17%,transparent)!important;color:color-mix(in srgb,var(--ic) 82%,var(--fg))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ic) 22%,transparent)!important}
 .gn-ico.gi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #glossyNav.compact .gn-ico.gi{width:36px!important;height:36px!important}
@@ -1966,7 +1966,7 @@ body.menu #appRail .rail-brand{background:var(--sb-hover)!important;color:var(--
 #appRail button:focus-visible{outline-color:var(--acc)!important}
 @media(max-width:700px){#appRail svg{width:20px!important;height:20px!important}}
 
-/* ===== MCQ: থিম, ফন্ট ও ফন্ট সাইজ মেনে চলবে ===== */
+ 
 .mcq-card{background:var(--card-grad,var(--card))!important;background-color:var(--card)!important;border-color:var(--border)!important;color:var(--fg)!important;box-shadow:var(--shadow)!important;font-family:var(--font-read,var(--font,inherit))!important;font-size:var(--fs,16px)}
 .mcq-card button,.mcq-card input,.mcq-card select,.mcq-card textarea{font-family:var(--font,inherit)!important}
 .mcq-qn{font-family:var(--font,inherit)!important;color:var(--acc)!important;font-size:calc(var(--fs,16px)*1.05)!important}
@@ -1989,8 +1989,8 @@ body.menu #appRail .rail-brand{background:var(--sb-hover)!important;color:var(--
 .mcq-actions button,.mcq-toolbar select,.mcq-stat{font-size:calc(var(--fs,16px)*.8)!important}
 #mcqPanel,#mcqInfo,#mcqList{font-family:var(--font,inherit);color:var(--fg)}
 
-/* ===== guideThemePatchCss ===== */
-/* ===== আলাদা গাইড ভিউ ===== */
+ 
+ 
 #guideRoot{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--fg);overflow-y:auto;overscroll-behavior:contain;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);font-family:var(--font,inherit)}
 #guideRoot[hidden]{display:none}
 #guideRoot *{box-sizing:border-box}
@@ -2012,10 +2012,10 @@ body.rail-on #guideRoot{padding-left:calc(var(--rail-w) + var(--rail-gap)*2)}
 .gd-bd ol,.gd-bd ul{padding-left:22px;margin:6px 0}
 .gd-bd li{margin:5px 0}
 .gd-none{text-align:center;color:var(--mut);padding:26px}
-/* ===== অ্যাডমিন লগইন শুধু Account / Settings প্যানেলে ===== */
+ 
 header:not([data-sp=account]):not([data-sp=settings]):not([data-sp=admin]) #adminBtn,
 header:not([data-sp=account]):not([data-sp=settings]):not([data-sp=admin]) #role{display:none!important}
-/* ===== কাস্টম থিম বিল্ডার ===== */
+ 
 .thb{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:18px;background:var(--card);box-shadow:var(--shadow)}
 .thb h3{margin:0 0 10px;font-size:17px}
 .thb h4{margin:16px 0 8px;font-size:14px;color:var(--mut);letter-spacing:.3px}
@@ -2042,7 +2042,7 @@ header:not([data-sp=account]):not([data-sp=settings]):not([data-sp=admin]) #role
 .thb-act button{width:auto;margin:0}
 
 
-/* ===== visualization (Algorithm Lab) ===== */
+ 
 #appRail .ri-r10{color:#86efac}
 #appRail .ri-r10:hover,#appRail .ri-r10.active{color:#bbf7d0;background:rgba(34,197,94,.16)}
 #appRail button.ri.ri-r10{--ic:#22c55e}
@@ -2058,7 +2058,7 @@ header:not([data-sp=account]):not([data-sp=settings]):not([data-sp=admin]) #role
 .vis-top button{min-width:40px;min-height:40px}
 }
 
-/* ===== Responsive layer: phone, tablet, desktop, Android WebView ===== */
+ 
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,video,canvas{max-width:100%}
 main pre,main table{max-width:100%;overflow-x:auto}
@@ -2079,7 +2079,7 @@ main pre,main table{max-width:100%;overflow-x:auto}
   input,select,textarea{font-size:16px!important}
 }
 
-/* Desktop: icon rail and sidebar open beside the content, both can be hidden */
+ 
 @media(min-width:1100px){
   :root{--pin-w:300px}
   #scrim{display:none!important}
@@ -2097,10 +2097,10 @@ main pre,main table{max-width:100%;overflow-x:auto}
   body.side-off.rail-gone main{padding-left:24px!important}
 }
 @media(max-width:700px){main .mcq-q{text-align:left!important}}
-/* narrow sidebar: filter dropdowns sit two per row */
+ 
 header .mcq-toolbar,header .book-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important}
 header .mcq-toolbar select,header .book-toolbar select{width:100%!important;min-width:0!important;margin:0!important}
-/* one handle that both hides and shows the desktop sidebar */
+ 
 #sideHandle{display:none}
 @media(min-width:1100px){
   body #railPeek,body.side-off.rail-gone #railPeek{display:none!important}
@@ -2110,16 +2110,16 @@ header .mcq-toolbar select,header .book-toolbar select{width:100%!important;min-
   body.side-off.rail-gone #sideHandle{left:0}
   body[style*="overflow: hidden"] #sideHandle{display:none}
 }
-/* Algorithm Lab fills the whole screen */
+ 
 .vis-md{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;display:flex;flex-direction:column}
 .vis-md .vis-top{flex:none}
 .vis-md .vis-frame{flex:1;width:100%;min-height:0;border:0;max-width:none}
 @media(max-height:500px){.vis-md .vis-top{padding:2px 10px!important}.vis-md .vis-top button{min-height:30px;padding:2px 10px}}
 
-/* ===== ফ্ল্যাশকার্ড: মোবাইল রেসপন্সিভ ও স্ক্রোল ফিক্স ===== */
+ 
 #fcRoot{-webkit-overflow-scrolling:touch;touch-action:pan-y}
 #fcRoot .fc-bk-body{overscroll-behavior:auto;touch-action:pan-y;min-height:0}
-/* উল্টো দিকের অদৃশ্য পাশ যেন টাচ আটকে না দেয় */
+ 
 #fcRoot .fc-card:not(.flip) .fc-back,#fcRoot .fc-card.flip .fc-front{pointer-events:none}
 @media(max-width:700px){
   #fcRoot .fc-wrap{padding:8px 10px 24px;gap:8px}
@@ -2144,12 +2144,12 @@ header .mcq-toolbar select,header .book-toolbar select{width:100%!important;min-
   #fcRoot .fc-b{padding:9px 6px;font-size:13px;border-radius:13px}
   #fcRoot .fc-s{padding:6px 11px;font-size:12px}
 }
-/* খুব ছোট স্ক্রিন: আইকন ও অতিরিক্ত লেখা বাদ */
+ 
 @media(max-width:700px) and (max-height:620px){
   #fcRoot .fc-ic,#fcRoot .fc-seen{display:none}
   #fcRoot .fc-card,#fcRoot .fc-empty{min-height:220px}
 }
-/* টাচ ডিভাইসে 3D ফ্লিপের ভেতরে স্ক্রোল আটকে যায়, তাই সমতল (2D) ফ্লিপ */
+ 
 @media(max-width:700px),(pointer:coarse){
   #fcRoot .fc-card,#fcRoot .fc-card.flip{transform:none;transform-style:flat;transition:none}
   #fcRoot .fc-face{backface-visibility:visible;-webkit-backface-visibility:visible}
@@ -2159,7 +2159,7 @@ header .mcq-toolbar select,header .book-toolbar select{width:100%!important;min-
 }
 @keyframes fcTurn{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
 
-/* ===== User panel (নাম + ছবি) ===== */
+ 
 .up-panel{margin:0 0 12px;padding:14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card);box-sizing:border-box}
 .up-panel[hidden]{display:none}
 .up-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;min-width:0}
@@ -2181,7 +2181,7 @@ header .mcq-toolbar select,header .book-toolbar select{width:100%!important;min-
 img.sa-ava{object-fit:cover}
 @media(max-width:480px){.up-panel{padding:12px}.up-ava{width:48px;height:48px;font-size:19px}.up-row .o{flex:1 1 auto;text-align:center;justify-content:center}}
 
-/* presence: অন্য user-এর avatar + active সবুজ dot */
+ 
 .pres-ava{position:relative;flex:none;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;overflow:visible;background:var(--grad);color:#fff;font-weight:700;font-size:14px}
 .pres-ava img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 .pres-ava.lg{width:38px;height:38px;font-size:16px}
@@ -2189,7 +2189,7 @@ img.sa-ava{object-fit:cover}
 .sa-user{display:flex;align-items:center;gap:8px;min-width:0}
 .sa-user>span:last-child{overflow-wrap:anywhere}
 
-/* Guide glow: নতুন ফিচার এলে গাইড আইকন জ্বলজ্বল (v=2026.12.16e) */
+ 
 [data-go="help"],#helpBtn{position:relative}
 .guide-glow{animation:guideGlow 1.6s ease-in-out infinite}
 @keyframes guideGlow{0%,100%{box-shadow:0 0 0 0 rgba(250,204,21,.0),0 0 6px 1px rgba(250,204,21,.45);filter:brightness(1)}50%{box-shadow:0 0 0 3px rgba(250,204,21,.35),0 0 16px 4px rgba(250,204,21,.85);filter:brightness(1.25)}}
@@ -2199,7 +2199,7 @@ img.sa-ava{object-fit:cover}
 .gd-new-badge{display:inline-block;margin-left:8px;background:linear-gradient(135deg,#f59e0b,#eab308);color:#1c1206;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;vertical-align:middle}
 @media (prefers-reduced-motion:reduce){.guide-glow{animation:none;box-shadow:0 0 0 2px rgba(250,204,21,.7),0 0 12px 3px rgba(250,204,21,.6)}}
 
-/* আইকন glyph: চারপাশে border/tile/box নয় — শুধু আইকন। Theme bar/drawer/rail container আগের design-ই (v=2026.12.16r) */
+ 
 #appRail button.ri:not(.rail-brand),.gn-ico,.gn-ico.gi{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}
 #appRail button.ri.active,.gn-item.active .gn-ico.gi{background:transparent!important;border:0!important;box-shadow:none!important}
 .guide-glow{box-shadow:none!important;filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}

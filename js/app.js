@@ -2,11 +2,11 @@ const $=id=>document.getElementById(id),LV=()=>{const t=(typeof I18N!=='undefine
 let DB=[],CFG={adminHash:''},admin=false,S={read:{},star:{},time:{},rev:{},dis:{},rtag:{}},edit=null,limit=100,local=false,openTimers={},openAnswers=new Set();
 function H(s){let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))|0;return String(h)}
 
-/* ===== অ্যাডমিন পাসকোড সুরক্ষা =====
-   - PBKDF2-SHA256 (৬ লক্ষ ইটারেশন) + প্রতি পাসকোডে আলাদা র‍্যান্ডম salt; পুরনো djb2 হ্যাশ আর গ্রহণ করা হয় না; নিজে আপগ্রেড হয়
-   - ভুল চেষ্টায় ক্রমবর্ধমান লকআউট (৩ বারের পর ৩০সে → ৬০সে → … সর্বোচ্চ ১৫ মিনিট), ব্রাউজারে সংরক্ষিত
-   - ডিফল্ট পাসকোড (admin123) দিয়ে ঢুকলে আগে নতুন শক্তিশালী পাসকোড সেট করতে হয়
-   - পাসকোড বদলাতে বর্তমান পাসকোড লাগে; নিষ্ক্রিয় ১৫ মিনিট পর অ্যাডমিন সেশন নিজে বন্ধ */
+
+
+
+
+
 const PW_ITER=600000,PW_MIN=10,ADM_IDLE_MS=15*60*1000,ADM_LOCK_KEY='itqa_adm_lock';
 const HAS_SUBTLE=!!(typeof crypto!=='undefined'&&crypto.subtle&&crypto.getRandomValues);
 function b64e(u){let s='';u.forEach(b=>s+=String.fromCharCode(b));return btoa(s)}
@@ -17,11 +17,11 @@ async function pbk(pw,salt,it,len){
  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:it},k,len*8));
 }
 async function mkHash(pw){
- if(!HAS_SUBTLE)throw new Error('HTTPS required');                         /* HTTPS ছাড়া WebCrypto নেই — বাধ্য হয়ে পুরনো হ্যাশ */
+ if(!HAS_SUBTLE)throw new Error('HTTPS required');                          
  const salt=crypto.getRandomValues(new Uint8Array(16));
  return 'pbkdf2$sha256$'+PW_ITER+'$'+b64e(salt)+'$'+b64e(await pbk(pw,salt,PW_ITER,32));
 }
-/* {ok, nosubtle} */
+ 
 const hasPw=()=>String(CFG.adminHash||'').indexOf('pbkdf2$sha256$')===0;
 async function verifyAdmin(pw){
  if(!hasPw())return{ok:false};
@@ -66,7 +66,7 @@ function admIdleArm(){
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const strip=h=>String(h).replace(/<[^>]+>/g,' ');
 function clean(html){const d=new DOMParser().parseFromString(html,'text/html');d.querySelectorAll('script,iframe,object,embed,link,meta,style').forEach(e=>e.remove());d.querySelectorAll('*').forEach(e=>{for(const a of [...e.attributes]){if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))e.removeAttribute(a.name)}});return d.body.innerHTML}
-/* ---- বড় প্রশ্নভাণ্ডার IndexedDB-তে (সীমা অনেক বেশি); ছোট অ্যাডমিন হ্যাশ আলাদা ছোট localStorage কী-তে ---- */
+ 
 var IDB_NAME='itqa-store-v1',IDB_ST='kv',ADM_KEY='itqa_adm',_idbP=null;
 function idbOpen(){if(_idbP)return _idbP;_idbP=new Promise(function(res,rej){try{var r=indexedDB.open(IDB_NAME,1);r.onupgradeneeded=function(){r.result.createObjectStore(IDB_ST)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};r.onblocked=function(){rej(new Error('blocked'))}}catch(e){rej(e)}});_idbP.catch(function(){_idbP=null});return _idbP}
 function idbGet(k){return idbOpen().then(function(db){return new Promise(function(res,rej){var q=db.transaction(IDB_ST,'readonly').objectStore(IDB_ST).get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})})}
@@ -74,7 +74,7 @@ function idbPut(k,v){return idbOpen().then(function(db){return new Promise(funct
 function idbDel(k){return idbOpen().then(function(db){return new Promise(function(res,rej){var t=db.transaction(IDB_ST,'readwrite');t.objectStore(IDB_ST).delete(k);t.oncomplete=function(){res(true)};t.onerror=t.onabort=function(){rej(t.error||new Error('idb'))}})})}
 var _idbFailAt=0;
 function saveDB(){
- try{if(CFG.adminHash)localStorage.setItem(ADM_KEY,CFG.adminHash);else localStorage.removeItem(ADM_KEY)}   /* ছোট কী: স্টোরেজ প্রায় ভরা থাকলেও সাধারণত সেভ হয় */
+ try{if(CFG.adminHash)localStorage.setItem(ADM_KEY,CFG.adminHash);else localStorage.removeItem(ADM_KEY)}    
  catch(e){alert('সেভ করা যায়নি (স্টোরেজ ভরা বা বন্ধ)।');return false}
  local=true;
  idbPut('itqa_db',{questions:DB,base:REMOTE_FP}).catch(function(){
@@ -102,7 +102,7 @@ function stopTimer(id){openAnswers.delete(id);if(!openTimers[id])return;const st
  saveMarks()}
 function stopAllTimers(){Object.keys(openTimers).forEach(stopTimer);openAnswers.clear()}
 function startTimer(id){if((S.time[id]||0)>=MAX_READ_SEC)return;if(!openTimers[id])openTimers[id]=Date.now();openAnswers.add(id)}
-/* সর্বোচ্চ ৩টি প্রশ্নের টাইমার একসাথে চলবে; ৪র্থ খুললে সবচেয়ে পুরনোটির টাইমার ফ্রিজ হবে (উত্তর খোলাই থাকবে) */
+ 
 var MAX_RUNNING_TIMERS=3;
 function limitRunningTimers(keepId){var ids=Object.keys(openTimers);while(ids.length>MAX_RUNNING_TIMERS){var oldest=null;ids.forEach(function(k){if(k===keepId)return;if(oldest===null||openTimers[k]<openTimers[oldest])oldest=k});if(oldest===null)break;stopTimer(oldest);openAnswers.add(oldest);ids=Object.keys(openTimers)}}
 function isAutoRev(id,avg){const t=+(S.time&&S.time[id]||0);if(!t)return false;if(avg===undefined)avg=avgReadTime();return t>=MAX_READ_SEC||(avg>0&&t>avg*1.6)}
@@ -113,14 +113,14 @@ setInterval(function(){ensureRemDay();Object.keys(openTimers).forEach(function(i
 
 
 var REMOTE_FP=null;
-/* questions.json (লিখিত) ও mcqs.json (MCQ) আলাদা ফাইল; দুটো একসাথে (parallel) লোড হয় */
-/* ===== JSON লোডিং ও fallback স্ট্যাটাস ===== */
+ 
+ 
 var JST={files:{},src:{q:'none',m:'builtin'},phase:'idle',open:false,dismissed:false};
 var JST_NAMES=['questions-py.json','questions-cm.json','mcqs.json'];
 function jstEn(){try{return LANG==='en'}catch(e){return false}}
 function jstSet(n,st,info){JST.files[n]={st:st,info:info==null?'':info};try{jstRender()}catch(e){}}
 function jstNum(x){try{return (+x).toLocaleString(jstEn()?'en':'bn-BD')}catch(e){return String(x)}}
-/* ---- JSON ক্যাশ: সার্ভার ঠিক থাকলে সবসময় সর্বশেষ কপি; ব্যর্থ হলে শেষবার সফলভাবে আনা কপি (Cache Storage) ---- */
+ 
 var JC_NAME='itqa-json-v1',JC_TO=9000;
 function jcUrl(n){return new URL('__itqa_json/'+n,location.href).href}
 async function jcGet(n){
@@ -139,21 +139,21 @@ function jcValid(n,t){try{var j=JSON.parse(t),has=function(a){return Array.isArr
  if(n==='mcqs.json')return has(j)||has(j&&j.mcqs);return has(j&&j.questions)}catch(e){return false}}
 async function jcLoad(n){
  if(window.ITQA_DATA_SOURCE==='firebase'&&window.ITQA_DATA_LOADER){
-  /* Firebase মোড: login-এর পর Firestore থেকে আসবে, cache encrypted
-     IndexedDB-তে থাকে (data-source.js)। Plaintext Cache Storage নয়। */
+  
+
   try{var ft=await window.ITQA_DATA_LOADER(n);
    return ft!=null?{text:ft,from:'net'}:{text:null,from:'none',err:'net'}}
   catch(e){return{text:null,from:'none',err:'net'}}
  }
  var err=null,text=null;
- for(var a=0;a<2&&text==null&&err!=='http';a++){           /* নেটওয়ার্ক/টাইমআউটে একবার রিট্রাই; ৪০৪-এ নয় */
+ for(var a=0;a<2&&text==null&&err!=='http';a++){            
   try{text=await jcRace(fetchRemote(n),JC_TO);if(text==null)err='http'}
   catch(e){err='net';if(a===0)await new Promise(function(r){setTimeout(r,700)})}
  }
  if(text!=null){
   var ok=jcValid(n,text);
-  if(ok){jcPut(n,text);return{text:text,from:'net'}}         /* শুধু বৈধ JSON ক্যাশ হয় */
-  var c0=await jcGet(n);                                      /* ভাঙা/HTML রেসপন্স হলে ক্যাশ কপি */
+  if(ok){jcPut(n,text);return{text:text,from:'net'}}          
+  var c0=await jcGet(n);                                       
   return c0?{text:c0.text,from:'cache',ts:c0.ts,err:'invalid'}:{text:text,from:'net',err:'invalid'};
  }
  var c=await jcGet(n);
@@ -180,8 +180,8 @@ function jstCheck(n,t,kind){
   return j}
  catch(e){jstSet(n,'invalid');return null}
 }
-/* লোডিং শতাংশ: আসল অগ্রগতি (কয়টা অংশ এসেছে) অনুযায়ী মসৃণভাবে বাড়ে;
-   সব না আসা পর্যন্ত ১০০% হয় না, ফাইলের নাম কখনো দেখানো হয় না */
+
+
 var JST_PCT=1,JST_TICK=null;
 function jstPctTarget(){
  var names=Object.keys(JST.files);if(!names.length)return 1;
@@ -273,11 +273,11 @@ async function fetchRemote(name){
  if(window.ITQA_DATA_SOURCE==='firebase'&&window.ITQA_DATA_LOADER)return window.ITQA_DATA_LOADER(name);
  let r=null;
  try{if(/\.github\.io$/.test(location.hostname)){const repo=location.pathname.split('/')[1];if(repo){const rr=await fetch('https://raw.githubusercontent.com/'+location.hostname.split('.')[0]+'/'+repo+'/main/'+name+'?t='+Date.now(),{cache:'no-store'});if(rr.ok)r=rr}}}catch(e){}
- if(!r)r=await fetch(name,{cache:'no-cache'});   /* অপরিবর্তিত হলে 304 — আবার ডাউনলোড হয় না */
+ if(!r)r=await fetch(name,{cache:'no-cache'});    
  return r.ok?await r.text():null}
 function mergeMcqs(a){if(!Array.isArray(a))return;const ix=new Map();MCQ_DB.forEach(function(x,i){ix.set(x.id,i)});a.forEach(function(x){if(!x||!x.id)return;if(ix.has(x.id))MCQ_DB[ix.get(x.id)]=x;else{ix.set(x.id,MCQ_DB.length);MCQ_DB.push(x)}})}
 async function load(){
- let data=null; /* private: প্রশ্ন শুধু login-এর পর Firebase + encrypted device cache থেকে; public seed নেই */
+ let data=null;  
  JST.phase='loading';JST.files={};JST_NAMES.forEach(function(n){jstSet(n,'loading')});
  try{
   const nul=function(){return null};
@@ -295,7 +295,7 @@ async function load(){
  try{
   let j=null;
   try{j=await idbGet('itqa_db')}catch(e){}
-  if(!j){   /* পুরনো সংস্করণের localStorage কপি → IndexedDB-তে সরিয়ে localStorage-এর জায়গা খালি করা */
+  if(!j){    
    try{const l=localStorage.getItem('itqa_db');
     if(l){const o=JSON.parse(l);
      if(o&&Array.isArray(o.questions)){
@@ -310,7 +310,7 @@ async function load(){
  if(!data)data={questions:[]};
  try{const m=localStorage.getItem('itqa');if(m)S=JSON.parse(m)}catch(e){}
  S.read=S.read||{};S.star=S.star||{};S.rev=S.rev||{};S.dis=S.dis||{};S.rtag=(S.rtag&&typeof S.rtag==='object'&&!Array.isArray(S.rtag))?S.rtag:{};S.time=(S.time&&typeof S.time==='object'&&!Array.isArray(S.time))?S.time:{};S.lastRead=(S.lastRead&&typeof S.lastRead==='object'&&!Array.isArray(S.lastRead))?S.lastRead:{};
- if(!S.v2){ // one-time: old versions saved auto-flagged slow questions permanently in S.rev; drop those (questions with recorded time), keep manual ones
+ if(!S.v2){  
   Object.keys(S.rev).forEach(function(k){if(+S.time[k]>0)delete S.rev[k]});
   S.v2=1;
  }
@@ -327,7 +327,7 @@ function chapters(){const m=new Map();DB.forEach(x=>m.set(x.ch,x.chapter));retur
 function init(){const o=chapters().map(([n,t])=>'<option value="'+n+'">'+n+'. '+esc(t)+'</option>').join('');
  $('ch').innerHTML='<option value="0">সব অধ্যায়</option>'+o;$('nch').innerHTML=o;$('uch').innerHTML='<option value="0">সব অধ্যায়</option>'+o;uInit();
  $('ch').onchange=()=>{limit=100;render()};['df','st'].forEach(i=>{$(i).oninput=()=>{limit=100;render()}});
- /* সার্চ: প্রতি অক্ষরে নয় — টাইপ থামার ~২০০ms পর একবার ফিল্টার; Enter/ক্লিয়ারে সাথে সাথে */
+  
  {const se=$('s');
   se.oninput=()=>{clearTimeout(window._sDeb);window._sDeb=setTimeout(()=>{window._sDeb=null;limit=100;render()},200)};
   if(!se._dbn){se._dbn=1;['search','change'].forEach(ev=>se.addEventListener(ev,()=>{if(window._sDeb){clearTimeout(window._sDeb);window._sDeb=null;limit=100;render()}}))}}
@@ -369,7 +369,7 @@ async function doLogin(){
   _lgSetup=true;i2.value='';i2.placeholder=en?'New password (min '+PW_MIN+' chars)':'নতুন পাসকোড (কমপক্ষে '+PW_MIN+' অক্ষর)';
   b.textContent=en?'Set':'সেট করুন';m.style.color='var(--mut)';m.textContent=en?'Choose a new admin password.':'নতুন অ্যাডমিন পাসকোড দিন।';i2.focus();return;
  }
- if(_lgSetup){                                   /* ডিফল্ট পাসকোডের পর: নতুন শক্তিশালী পাসকোড সেট */
+ if(_lgSetup){                                    
   const why=pwPolicy(pw,en);if(why){m.textContent=why;return}
   _lgBusy=true;b.disabled=true;
   try{const old=CFG.adminHash;CFG.adminHash=await mkHash(pw);if(!saveDB()){CFG.adminHash=old;throw 0}lgGrant();admNote(en?'New admin password set ✓':'নতুন অ্যাডমিন পাসকোড সেট হয়েছে ✓')}
@@ -437,7 +437,7 @@ function validImport(j){
 }
 function autoBackup(){const d=new Date(),z=n=>String(n).padStart(2,'0');
  dlJson({questions:DB,mcqs:MCQ_DB,syllabus:(window.SylAPI&&SylAPI.get())||undefined},'itqa-backup-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+'.json')}
-async function applyImport(j){   /* সব সেভ হবে, নয়তো কিছুই বদলাবে না */
+async function applyImport(j){    
  const iq=j.questions,sy=j.syllabus&&typeof j.syllabus==='object'&&window.SylAPI?j.syllabus:null,done=[];
  let db=DB,ml=null,oldIdb,iqDone=false;
  try{
@@ -445,7 +445,7 @@ async function applyImport(j){   /* সব সেভ হবে, নয়তো 
   if(iq){iq.forEach(x=>{x.ch=+x.ch;if(x.a)x.a=clean(x.a)});
    const ic=iq.some(x=>x.src==='cm'),ip=iq.some(x=>x.src!=='cm');
    if(ic&&!ip)db=DB.filter(x=>x.src!=='cm').concat(iq);else if(ip&&!ic&&DB.some(x=>x.src==='cm'))db=iq.concat(DB.filter(x=>x.src==='cm'));else db=iq;
-   }   /* প্রশ্নভাণ্ডার নিচে IndexedDB-তে যায়; পাসকোড ফাইল থেকে নেওয়া হয় না */
+   }    
   if(j.mcqs){ml=Object.assign({},MCQL);j.mcqs.forEach(x=>{if(x.id)ml[x.id]=x});w.push(['itqa_mcq_local',ml])}
   if(sy)w.push(['itqa_syl',sy]);
   if(iq){oldIdb=await idbGet('itqa_db').catch(function(){return undefined});await idbPut('itqa_db',{questions:db,base:REMOTE_FP});iqDone=true}
@@ -453,7 +453,7 @@ async function applyImport(j){   /* সব সেভ হবে, নয়তো 
  }catch(e){
   let restored=true;
   if(iqDone){try{if(oldIdb)await idbPut('itqa_db',oldIdb);else await idbDel('itqa_db')}catch(x){restored=false}}
-  done.forEach(([k])=>{try{localStorage.removeItem(k)}catch(x){}});   /* আগে জায়গা খালি, তারপর পুরনো মান */
+  done.forEach(([k])=>{try{localStorage.removeItem(k)}catch(x){}});    
   done.forEach(([k,old])=>{try{if(old!==null)localStorage.setItem(k,old)}catch(x){restored=false}});
   alert(restored?'ইমপোর্ট ব্যর্থ (স্টোরেজ ভরা বা বন্ধ)। কিছু বদলায়নি।':'ইমপোর্ট ব্যর্থ, আগের ডেটা পুরো ফেরানো যায়নি। ডাউনলোড হওয়া ব্যাকআপটি ইমপোর্ট করুন।');
   return;
@@ -483,7 +483,7 @@ function impJ(e){const f=e.target.files[0];e.target.value='';if(!f)return;
   try{autoBackup()}catch(x){alert('ব্যাকআপ বানানো যায়নি, তাই ইমপোর্ট বাতিল।');return}
   appConfirm(impPreview(j)+'\n\nবর্তমান ডেটার ব্যাকআপ ডাউনলোড শুরু হয়েছে। Downloads-এ ফাইলটি দেখে নিয়ে ইমপোর্ট করুন।','ইমপোর্ট',()=>applyImport(j));const m=document.getElementById('amod');if(m)m.style.whiteSpace='pre-line'};
  r.readAsText(f)}
-/* ---- সার্চ ইনডেক্স: প্রতিটি প্রশ্নের lowercase টেক্সট/ট্যাগ একবারই বানানো হয় (প্রশ্ন/উত্তর/ট্যাগ/পরীক্ষা বদলালে নিজে নতুন হয়) ---- */
+ 
 const _SIX=new WeakMap();
 function sIdx(x){
  const tg=Array.isArray(x.tags)?x.tags:[],tj=tg.join('\u0001'),ex=examList(x),ej=ex.join('\u0001');
@@ -538,7 +538,7 @@ function updateProgress(){
   const chRow=chF&&chF.closest?chF.closest('.progress-row'):null;
   const multi=$('progChMulti');
 
-  // Single chapter selected → only that chapter's questions on the bar
+   
   if(chVal){
     const chQs=PDB.filter(x=>x.ch===chVal);
     const readCh=chQs.filter(x=>!!S.read[x.id]).length;
@@ -553,7 +553,7 @@ function updateProgress(){
     return;
   }
 
-  // All chapters → list each chapter progress (only its own questions)
+   
   if(chRow) chRow.hidden=true;
   if(multi){
     multi.hidden=false;
@@ -612,12 +612,12 @@ function onAct(e){const b=e.target.closest('button[data-act]');if(!b)return;cons
   render();window.scrollTo(0,y);return
  }
  if(a==='tag'){stopAllTimers();openAnswers.clear();$('s').value='#'+id;limit=100;document.body.classList.remove('menu');render();window.scrollTo(0,0);return}
- // only stop THIS question's timer when marking it — keep other answers open
+  
  if(a==='star'||a==='read'||a==='rev'){stopTimer(id);openAnswers.delete(id)}
  if(a==='star'){const n=((+S.star[id]||0)%4+1)%4;if(n)S.star[id]=n;else delete S.star[id];saveMarks()}
  else if(a==='read'){const t=S.read;if(t[id])delete t[id];else t[id]=1;saveMarks()}
  else if(a==='rev'){S.dis=S.dis||{};if(isRev(id)){delete S.rev[id];if(S.rtag)delete S.rtag[id];if(isAutoRev(id))S.dis[id]=1}else{S.rev[id]=1;delete S.dis[id]}saveMarks()}
- else if(!admin){/* non-admin other acts already handled */;render();window.scrollTo(0,y);return}
+ else if(!admin){ ;render();window.scrollTo(0,y);return}
  else if(a==='edit'){stopTimer(id);openAnswers.delete(id);edit=id}
  else if(a==='cancel')edit=null;
  else if(a==='save'){const x=DB.find(i=>i.id===id);if(x){x.q=$('eq').value.trim()||x.q;x.a=clean($('ea').value.trim());x.d=+$('ed').value;x.tags=tags($('et').value);if($('eex'))x.exam=examList({exam:$('eex').value});saveDB()}edit=null}
@@ -625,7 +625,7 @@ function onAct(e){const b=e.target.closest('button[data-act]');if(!b)return;cons
  render();window.scrollTo(0,y)}
 
 
-/* ===== MCQ Practice ===== */
+ 
 const MCQ_DB=[
 {id:'m1-1',src:'cm',ch:1,chapter:'Computer Fundamentals & Number Systems',d:0,q:'System software-এর উদাহরণ কোনটি?',opts:['Microsoft Word','Windows Operating System','Google Chrome','Adobe Photoshop'],ans:1,exp:'OS, driver, compiler ইত্যাদি system software — hardware ও application পরিচালনা করে।'},
 {id:'m1-2',src:'cm',ch:1,chapter:'Computer Fundamentals & Number Systems',d:0,q:'1 byte-এ কত bit থাকে?',opts:['4','8','16','32'],ans:1,exp:'1 byte = 8 bits — এটি মৌলিক সংজ্ঞা।'},
@@ -842,7 +842,7 @@ function updateMcqProgress(){
 }
 
 function mcqShow(id, pick){
-  if(mcqRevealed[id]) return;           // already answered
+  if(mcqRevealed[id]) return;            
   mcqRevealed[id]=1;
   if(pick!=null) mcqPicked[id]=+pick;
   const x=MCQ_DB.find(i=>i.id===id);
@@ -880,7 +880,7 @@ function mcqHide(id){
   renderMcq();
 }
 
-/* ===== Theme / Language / Weakness suggestions ===== */
+ 
 const I18N={
  bn:{
   title:'Turing IT Job Solution', roleU:'ইউজার', roleA:'অ্যাডমিন',
@@ -1011,7 +1011,7 @@ function weakSuggestions(){
  const box=$('sugBox'), chips=$('sugChips'), empty=$('sugEmpty');
  if(!box||!chips)return;
  const avg=avgReadTime();
- const slowTags={}; // tag -> count of slow questions
+ const slowTags={};  
  const readTags={};
  DB.forEach(x=>{
   const tSpent=+(S.time&&S.time[x.id]||0);
@@ -1024,12 +1024,12 @@ function weakSuggestions(){
   }
  });
  const scored=[];
- // Prefer slow tags first
+  
  Object.keys(slowTags).forEach(tag=>{
   scored.push({tag,slow:slowTags[tag],unread:0,total:0,score:1000+slowTags[tag],kind:'slow'});
  });
  Object.keys(readTags).forEach(tag=>{
-  if(slowTags[tag])return; // already added
+  if(slowTags[tag])return;  
   let unread=0,total=0;
   DB.forEach(x=>{
    if(!(x.tags||[]).includes(tag))return;
@@ -1040,7 +1040,7 @@ function weakSuggestions(){
  });
  scored.sort((a,b)=>b.score-a.score||b.total-a.total);
  const top=scored.slice(0,12);
- // Also a special chip to show all slow questions
+  
  let html='';
  const slowCount=Object.keys(S.time||{}).filter(id=>{const t=S.time[id];return t>=MAX_READ_SEC||(avg>0&&t>avg*1.6)}).length;
  if(slowCount){
@@ -1062,9 +1062,9 @@ function weakSuggestions(){
  chips.innerHTML=html;
 }
 
-// hook into existing render
+ 
 const _origRender=typeof render==='function'?render:null;
-// will re-bind after functions exist
+ 
 
 const _ts=document.getElementById('themeSel');
 if(_ts){ _ts.value=THEME||'auto'; _ts.addEventListener('change',()=>{ THEME=_ts.value; applyTheme(); }); }
@@ -1496,7 +1496,7 @@ function showHelp(on){
 window.addEventListener('beforeunload',stopAllTimers);window.addEventListener('visibilitychange',()=>{if(document.hidden)stopAllTimers()});
 $('resetStudyTime')&&($('resetStudyTime').onclick=()=>{if(!confirm(LANG==='en'?'Reset all accumulated reading times?':'সব প্রশ্নের জমা পড়ার সময় রিসেট করবেন?'))return;Object.keys(openTimers).forEach(k=>delete openTimers[k]);openAnswers.clear();S.time={};S.lastRead={};saveMarks();render();renderRem();});
 $('resetRemLogs')&&($('resetRemLogs').onclick=()=>{if(!confirm(LANG==='en'?'Clear today’s Reminisce logs?':'আজকের Reminisce লগ মুছে ফেলবেন?'))return;REM={date:localDayKey(),entries:[]};saveRem();renderRem();});
-/* ===== Extension: Written/MCQ parts, per-part filters, Day-to-day, in-app confirm, MCQ admin ===== */
+ 
 var WPART=(function(){try{return localStorage.getItem('itqa_wpart')==='cm'?'cm':'py'}catch(e){return 'py'}})();
 var MPART=(function(){try{var p=localStorage.getItem('itqa_mpart');return p==='py'||p==='website'?p:'cm'}catch(e){return 'cm'}})();
 function partW(x){return x&&x.src==='cm'?'cm':'py'}
@@ -1509,13 +1509,13 @@ function inWPart(x){return partW(x)===WPART&&(WPART!=='py'||secW(x)===WSEC)}
 function inMPart(x){return partM(x)===MPART}
 function MPD(){return MCQ_DB.filter(inMPart)}
 function mcqStOk(x){var e=$('mcqSt'),v=e?e.value:'all';if(v==='done')return !!mcqDone[x.id];if(v==='undone')return !mcqDone[x.id];if(v==='star')return !!mcqStar[x.id];return true}
-/* per-part filters (level / status / chapter) */
+ 
 var PFK={w:['ch','df','st'],m:['mcqCh','mcqDiff','mcqSt']},PFD=['0','-1','all'];
 function pfAll(){try{return JSON.parse(localStorage.getItem('itqa_pf')||'{}')||{}}catch(e){return {}}}
 function pfKey(k){return k==='w'?('w_'+WPART+(WPART==='py'&&WSEC==='ex'?'ex':'')):('m_'+MPART)}
 function savePF(k){var a=pfAll();a[pfKey(k)]=PFK[k].map(function(i){return $(i)?$(i).value:''});try{localStorage.setItem('itqa_pf',JSON.stringify(a))}catch(e){}}
 function loadPF(k){var v=pfAll()[pfKey(k)];PFK[k].forEach(function(i,n){var e=$(i);if(!e)return;var val=(v&&v[n]!=null)?v[n]:PFD[n];if(![].some.call(e.options,function(o){return o.value===val}))val=PFD[n];e.value=val})}
-/* sub tabs */
+ 
 function curKind(){return mcqMode?'m':'w'}
 function nexamVis(){var e=$('nexam'),s=$('nsrc');if(e&&s)e.style.display=s.value==='pyex'?'':'none'}
 function syncSub(){var k=curKind(),cur=k==='w'?WPART:MPART,pf=k==='w'?partW:partM,src=k==='w'?DB:MCQ_DB;
@@ -1536,7 +1536,7 @@ var _rn=render;render=function(){_rn.apply(this,arguments);syncSub();
  if(!mcqMode&&DB.length&&!DB.some(inWPart)){$('list').innerHTML='<div class="meta" style="padding:22px 8px;text-align:center">'+(LANG==='en'?'No questions added to this part yet.':'এই অংশে এখনো কোনো প্রশ্ন যোগ করা হয়নি।')+'</div>';$('more').hidden=true}};
 var _rm=renderMcq;renderMcq=function(){_rm.apply(this,arguments);syncSub();
  if(!MPD().length){$('mcqList').innerHTML='<div class="meta" style="padding:22px 8px;text-align:center">'+(LANG==='en'?'No MCQs added to this part yet.':'এই অংশে এখনো কোনো MCQ যোগ করা হয়নি।')+'</div>';$('mcqMore').hidden=true}};
-/* short icon labels */
+ 
 function relabel(){var en=LANG==='en';
  function set(id,map){var e=$(id);if(!e)return;[].forEach.call(e.options,function(o,i){var t=map[o.value];if(t!=null)o.textContent=t})}
  set('themeSel',{auto:'Auto',light:'Light',dark:'Dark',ocean:'Ocean',forest:'Forest',sunset:'Sunset',rose:'Rose',lilac:'Lilac',mocha:'Mocha',amoled:'Amoled',mint:'Mint'});
@@ -1545,7 +1545,7 @@ function relabel(){var en=LANG==='en';
  set('sizeSel',{'15':'1','16':'2','18':'3','20':'4','22':'5'});
  set('mcqSt',en?{all:'All status',done:'Done',undone:'Pending',star:'Starred'}:{all:'সব স্ট্যাটাস',done:'সম্পন্ন',undone:'বাকি',star:'স্টার'})}
 var _al=applyLang;applyLang=function(){_al.apply(this,arguments);relabel();try{renderRem()}catch(e){}};
-/* ---- Reminisce -> Day to day ---- */
+ 
 function dtdLoad(){try{return JSON.parse(localStorage.getItem('itqa_dtd')||'{}')||{}}catch(e){return {}}}
 function archiveRem(r){try{if(!r||!r.date||!Array.isArray(r.entries))return;var ids=[];r.entries.forEach(function(e){if(e&&e.id&&ids.indexOf(e.id)<0)ids.push(e.id)});if(!ids.length)return;
   try{var fl=JSON.parse(localStorage.getItem('itqa_dtd_full')||'{}')||{},oe=fl[r.date]||[],sn={};oe.forEach(function(q){sn[q.id+'|'+q.startAt]=1});r.entries.forEach(function(q){if(q&&q.id&&!sn[q.id+'|'+q.startAt])oe.push({id:q.id,startAt:q.startAt,endAt:q.endAt,seconds:q.seconds})});fl[r.date]=oe;var fk=Object.keys(fl).sort();while(fk.length>7)delete fl[fk.shift()];localStorage.setItem('itqa_dtd_full',JSON.stringify(fl))}catch(x){}
@@ -1567,7 +1567,7 @@ function renderDtd(){var box=$('dtdBody');if(!box)return;var en=LANG==='en',o=dt
  var t=$('dtdTitle'),pl=$('dtdPill'),sm=$('dtdSummary');if(t)t.textContent='📅 Day to day progress';if(pl)pl.textContent=en?'7 days':'৭ দিন';if(sm)sm.textContent=(en?'Last 7 days: ':'গত ৭ দিনে: ')+tot+(en?' questions read':'টি প্রশ্ন পড়া হয়েছে');
  if(h!==_lastDtd){_lastDtd=h;box.innerHTML=h}}
 var _rr=renderRem;renderRem=function(){_rr.apply(this,arguments);renderDaily();renderDtd()};
-/* ---- in-app confirm window (works inside the app, unlike window.confirm) ---- */
+ 
 function appConfirm(msg,okText,fn){var old=document.getElementById('amod');if(old)old.remove();
  var w=document.createElement('div');w.className='amod';w.id='amod';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
  var b=document.createElement('div');b.className='box';var p=document.createElement('p');p.textContent=msg;var bar=document.createElement('div');bar.className='bar';
@@ -1578,7 +1578,7 @@ function appConfirm(msg,okText,fn){var old=document.getElementById('amod');if(ol
  bar.appendChild(c);bar.appendChild(k);b.appendChild(p);b.appendChild(bar);w.appendChild(b);document.body.appendChild(w);k.focus()}
 $('resetRemLogs')&&($('resetRemLogs').onclick=function(){appConfirm(LANG==='en'?'Remove today’s Reminisce logs?':'আজকের Reminisce লগ মুছে ফেলবেন?',LANG==='en'?'Remove':'মুছুন',function(){REM={date:localDayKey(),entries:[]};saveRem();renderRem()})});
 $('resetStudyTime')&&($('resetStudyTime').onclick=function(){appConfirm(LANG==='en'?'Reset all accumulated reading times?':'সব প্রশ্নের জমা পড়ার সময় রিসেট করবেন?',LANG==='en'?'Reset':'রিসেট',function(){Object.keys(openTimers).forEach(function(k){delete openTimers[k]});openAnswers.clear();S.time={};S.lastRead={};saveMarks();render();renderRem()})});
-/* ---- MCQ add / update (admin) ---- */
+ 
 var MCQL={};try{MCQL=JSON.parse(localStorage.getItem('itqa_mcq_local')||'{}')||{}}catch(e){MCQL={}}
 function saveMcqLocal(){try{localStorage.setItem('itqa_mcq_local',JSON.stringify(MCQL));return true}catch(e){alert('সেভ করা যায়নি (ব্রাউজার স্টোরেজ বন্ধ)।')}}
 function putMcq(x){var k=MCQ_DB.findIndex(function(y){return y.id===x.id});if(k>=0)MCQ_DB[k]=x;else MCQ_DB.push(x)}
@@ -1598,7 +1598,7 @@ function amSave(){var q=$('amQ').value.trim(),o=['amA','amB','amC','amD'].map(fu
  $('amMsg').textContent=cur?'আপডেট হয়েছে ✓':'যোগ হয়েছে ✓ ('+({py:'Previous Year',cm:'Custom Made',website:'Website'}[item.src]||item.src)+')';syncSub();if(mcqMode)renderMcq()}
 
 
-/* ===== Share answer as image / PDF ===== */
+ 
 var SH_CSS='.shcard{box-sizing:border-box;width:760px;background:#fff;color:#0f172a;font-family:system-ui,-apple-system,"Segoe UI","Nirmala UI","Kohinoor Bangla","Bangla Sangam MN",Roboto,"Noto Sans Bengali",sans-serif;border:1px solid #e2e8f0;padding-bottom:12px}'+
 '.shcard .sh-h{background:#1d4ed8;color:#fff;padding:22px 28px;font-size:30px;font-weight:800;letter-spacing:.3px;line-height:1.3}'+
 '.shcard .sh-b{padding:22px 28px 6px}'+
@@ -1680,7 +1680,7 @@ function shareOpen(kind,id){var d=shData(kind,id);if(!d)return;var old=document.
   $('shimg').onclick=function(){shDeliver(r.blob,nm+'.png','image/png',d.title,note)};
   $('shpdf').onclick=function(){shDeliver(shPdf(r),nm+'.pdf','application/pdf',d.title,note)}
  }).catch(function(){var pv=$('shpv');if(pv)pv.innerHTML='<div class="pvm">'+(en?'Could not create the image on this browser.':'এই ব্রাউজারে ছবি তৈরি করা যায়নি।')+'</div>'})}
-/* ===== Progress report (PDF / image) — Written questions only ===== */
+ 
 var RP_W=794,RP_H=1123,RP_HEAD=100,RP_FOOT=36,RP_AVAIL=1123-100-36-24-8;
 var rpState={days:1};
 var RP_CSS='.rppage{box-sizing:border-box;width:794px;height:1123px;position:relative;overflow:hidden;background:#fff;color:#0f172a;font-family:system-ui,-apple-system,"Segoe UI","Nirmala UI","Kohinoor Bangla","Bangla Sangam MN",Roboto,"Noto Sans Bengali",sans-serif;line-height:1.45}'+
@@ -1879,7 +1879,7 @@ function rpLabel(){var b=$('rpOpenBtn');if(b)b.textContent=rpT().btn}
 $('rpOpenBtn')&&($('rpOpenBtn').onclick=rpOpen);rpLabel();
 var _alRp=applyLang;applyLang=function(){_alRp.apply(this,arguments);rpLabel()};
 
-/* ---- MCQ explanation add / update (admin) ---- */
+ 
 function mxLab(x){return (x.exp?'✓ ':'○ ')+x.ch+'. '+(x.q.length>70?x.q.slice(0,70)+'…':x.q)}
 function mxChFill(){var s=$('mxch');if(!s)return;var c=s.value;s.innerHTML='<option value="0">সব অধ্যায়</option>'+mcqChaps().map(function(a){return '<option value="'+a[0]+'">'+a[0]+'. '+esc(a[1]||'')+'</option>'}).join('');if(c)s.value=c}
 function mxList(){var v=+$('mxch').value,e=$('mxemp').checked,t=$('mxsrc').value,prev=$('mxq').value,
@@ -1899,7 +1899,7 @@ function mxSave(next){var sel=$('mxq'),x=MCQ_DB.find(function(i){return i.id===s
 $('mxch')&&($('mxch').onchange=mxList);$('mxemp')&&($('mxemp').onchange=mxList);$('mxsrc')&&($('mxsrc').onchange=mxList);$('mxq')&&($('mxq').onchange=mxLoad);
 $('mxsave')&&($('mxsave').onclick=function(){mxSave(false)});$('mxnext')&&($('mxnext').onclick=function(){mxSave(true)});
 $('mxdet')&&($('mxdet').ontoggle=function(){if($('mxdet').open){mxChFill();if(typeof MPART!=='undefined')$('mxsrc').value=MPART;mxList()}});
-/* ---- wiring ---- */
+ 
 ['ch','df','st'].forEach(function(i){var e=$(i);if(e){e.addEventListener('change',function(){savePF('w')});e.addEventListener('input',function(){savePF('w')})}});
 ['mcqCh','mcqDiff','mcqSt'].forEach(function(i){var e=$(i);if(e)e.addEventListener('change',function(){savePF('m')})});
 $('mcqSt')&&($('mcqSt').onchange=function(){mcqLimit=20;renderMcq()});
@@ -1935,7 +1935,7 @@ $('modeSw')&&$('modeSw').addEventListener('keydown',e=>{ if(e.key==='ArrowRight'
     if(dx>24&&!mcqMode)setMode('mcq'); else if(dx<-24&&mcqMode)setMode('book'); },{passive:true});
 })();
 $('bookBtn')&&($('bookBtn').onclick=()=>setMode('book'));
-/* progress-only chapter selector (independent of list filter) */
+ 
 function progChFill(id,key,items){
   var sel=$(id); if(!sel)return '0';
   var m=new Map(),c={};items.forEach(function(x){m.set(x.ch,x.chapter);c[x.ch]=(c[x.ch]||0)+1});
@@ -1952,7 +1952,7 @@ function progChFill(id,key,items){
 [['progCh','itqa_pgch_w','updateProgress'],['mpCh','itqa_pgch_m','updateMcqProgress']].forEach(function(a){
   var e=$(a[0]);if(!e)return;
   ['change','input'].forEach(function(ev){e.addEventListener(ev,function(){try{localStorage.setItem(a[1],e.value)}catch(x){}try{window[a[2]]?window[a[2]]():eval(a[2]+'()')}catch(x){}})})});
-/* reset EVERYTHING: search box + written/MCQ filters + progress selectors */
+ 
 function resetAllFilters(){
   var set=function(id,v){var e=$(id);if(e)e.value=v};
   set('s','');set('ch','0');set('df','-1');set('st','all');
@@ -1966,11 +1966,11 @@ function resetAllFilters(){
   window.scrollTo(0,0)}
 window.progChFill=progChFill;window.resetAllFilters=resetAllFilters;
 try{updateProgress();updateMcqProgress()}catch(e){}
-/* keyword search also filters MCQs (shared search box) */
+ 
 (function(){var se=$('s'),tm=0;if(!se)return;
  se.addEventListener('input',function(){if(!mcqMode)return;clearTimeout(tm);tm=setTimeout(function(){mcqLimit=20;renderMcq()},200)});
  se.addEventListener('search',function(){if(mcqMode){mcqLimit=20;renderMcq()}})})();
-/* MCQ filters: Android may fire only 'input' or both 'input'+'change' -> listen to both, render once, jump to list top */
+ 
 (function(){var raf=0;
  function apply(){raf=0;mcqLimit=20;try{savePF('m')}catch(e){}renderMcq();
   try{var t=$('mcqInfo');if(t){var y=t.getBoundingClientRect().top+(window.pageYOffset||0)-70;if(y<(window.pageYOffset||0))window.scrollTo({top:Math.max(0,y),behavior:'instant'})}}catch(e){}}
@@ -2010,7 +2010,7 @@ document.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=
 document.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=Math.abs(t.clientY-y0);
 if(dy<60){if(!B.classList.contains('menu')&&x0<24&&dx>60)open();else if(B.classList.contains('menu')&&dx<-60)close()}x0=null},{passive:true});
 
-/* ===== MCQ Wrong-answer tracking -> Next Read ===== */
+ 
 var NR_ON=false,NR={},NR_SORT='new';
 function nrLoad(){try{NR_ON=localStorage.getItem('itqa_nr_on')==='1'}catch(e){NR_ON=false}
  try{var o=JSON.parse(localStorage.getItem('itqa_nr')||'{}');NR=(o&&typeof o==='object'&&!Array.isArray(o))?o:{}}catch(e){NR={}}
@@ -2077,7 +2077,7 @@ function nrUi(){var T=NRT(),on=nrOn(),inNr=nrInView();
  var v=$('nrView');if(v){v.textContent=inNr?T.back:T.view(nrCount());v.classList.toggle('act',inNr)}
  var so=$('nrSort');if(so)so.hidden=!inNr;
  var tot=nrTotal(),pd=$('nrPdf'),cl=$('nrClear');if(pd)pd.disabled=!tot;if(cl)cl.disabled=!tot}
-/* wrap existing MCQ functions */
+ 
 var _nrSo=mcqStOk;mcqStOk=function(x){var e=$('mcqSt');if(e&&e.value==='nr')return nrHas(x.id);return _nrSo.apply(this,arguments)};
 var _nrMf=mcqFiltered;mcqFiltered=function(){var a=_nrMf.apply(this,arguments);return nrInView()?nrSortList(a):a};
 var _nrMab=mcqAdminBtn;mcqAdminBtn=function(id){return _nrMab.apply(this,arguments)+nrUnBtn(id)};
@@ -2089,7 +2089,7 @@ var _nrMs=mcqShow;mcqShow=function(id,pick){
 $('mcqList')&&$('mcqList').addEventListener('click',function(e){var b=e.target.closest('button[data-act="nrun"]');if(!b)return;
  nrDel(b.dataset.id);
  if(nrInView())renderMcq();else{nrDecorate(b.closest('.mcq-card'));b.remove();nrUi()}});
-/* controls */
+ 
 function nrBackfill(){var T=NRT(),l=MCQ_DB.filter(function(x){return mcqDone[x.id]===2&&!NR[x.id]});if(!l.length)return;
  appConfirm(T.backQ(l.length),T.backOk,function(){var n=Date.now();l.forEach(function(x,i){NR[x.id]={t:n-(l.length-i),w:-1}});nrSave();if(mcqMode)renderMcq();else nrUi()})}
 $('nrTrack')&&($('nrTrack').onchange=function(){var on=this.checked;NR_ON=on;try{localStorage.setItem('itqa_nr_on',on?'1':'0')}catch(e){}
@@ -2102,7 +2102,7 @@ $('nrView')&&($('nrView').onclick=function(){var s=$('mcqSt');if(!s||!nrOn())ret
 $('nrSort')&&($('nrSort').onchange=function(){NR_SORT=this.value;try{localStorage.setItem('itqa_nr_sort',NR_SORT)}catch(e){}mcqLimit=20;renderMcq()});
 $('nrClear')&&($('nrClear').onclick=function(){var T=NRT();appConfirm(T.clearQ,T.clearOk,function(){NR={};nrSave();if(mcqMode)renderMcq();else nrUi()})});
 $('nrPdf')&&($('nrPdf').onclick=function(){nrReportOpen()});
-/* ---- Next Read report (PDF / image), reuses the progress-report page engine ---- */
+ 
 RP_CSS+='.nr-qw{padding-top:8px}.nr-q{border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:9px 12px 8px}'+
 '.nr-qh{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:#475569;margin-bottom:2px}'+
 '.nr-o{font-size:13px;line-height:1.45;border:1px solid #cbd5e1;border-radius:8px;padding:3px 10px;margin:4px 0 0;overflow-wrap:anywhere}'+
@@ -2154,7 +2154,7 @@ function nrReportOpen(){var old=$('nrmod');if(old)old.remove();
    $('nract').hidden=false;note(RT.pages(total)+(shWV()&&!shNative()?' · '+RT.wvHint:''))
   }catch(e){note(RT.err)}
   busy=false;if($('nrgen')){$('nrgen').disabled=false;$('nrscope').disabled=false}}}
-/* init hooks */
+ 
 nrLoad();nrLabels();nrUi();
 var _nrIn=init;init=function(){nrLoad();nrSyncOpt();_nrIn.apply(this,arguments);nrLabels();nrUi()};
 var _nrAl=applyLang;applyLang=function(){_nrAl.apply(this,arguments);nrLabels();nrUi()};

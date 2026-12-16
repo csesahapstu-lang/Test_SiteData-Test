@@ -1,6 +1,6 @@
-/* Security step 4 (test): sidebar labels and feature module ids are AES-GCM
-   encrypted with the code key; they decrypt only after login, so index.html
-   shows only opaque m01-m16 ids before login. Navigation/bundle yield unchanged. */
+
+
+
 (function(){
 'use strict';
 var loading=false,done=false,waiters=[],started=false,failedUntil=0;
@@ -15,7 +15,7 @@ var namesDone=false,namesPromise=null;
 function fillNames(){
  if(namesDone)return namesPromise;namesDone=true;
  var items=[];
- /* module id গুলো আগে decrypt হবে, যাতে navigation তাড়াতাড়ি আসল নাম পায় */
+  
  document.querySelectorAll('[data-xg]').forEach(function(el){items.push([el,'go',el.getAttribute('data-xg')]);el.removeAttribute('data-xg')});
  document.querySelectorAll('[data-x]').forEach(function(el){items.push([el,'text',el.getAttribute('data-x')]);el.removeAttribute('data-x')});
  document.querySelectorAll('[data-xt]').forEach(function(el){items.push([el,'title',el.getAttribute('data-xt')]);el.removeAttribute('data-xt')});
@@ -35,7 +35,7 @@ function fillNames(){
      else if(it[1]==='go')it[0].setAttribute('data-go',txt);
      else it[0].setAttribute(it[1],txt);
     }).catch(function(){}).then(function(){
-     /* প্রতি ৮টায় একবার yield — decrypt হালকা, main thread আটকাবে না */
+      
      if(i%8===0)return yieldNow();
     }).then(step);
    }
@@ -70,8 +70,8 @@ function fetchBundle(){
   .then(function(t){if(timer)clearTimeout(timer);return t},function(e){if(timer)clearTimeout(timer);throw e});
 }
 function runChunks(code){
- /* 37 module আলাদা script হিসেবে, মাঝে yield — ফোনের main thread
-    একটানা block হবে না (আগে একটাই 878k script চলত, site freeze লাগত) */
+ 
+
  var chunks=String(code).split('/*__TURING_MODULE_BREAK__*/'),i=0;
  function step(){
   if(i>=chunks.length)return Promise.resolve();
@@ -105,7 +105,7 @@ function loadAll(cb){
  loadBundle().then(finish).catch(function(e){
   loading=false;started=false;failedUntil=Date.now()+20000;
   try{console.warn('feature bundle load failed, will retry',e&&e.message)}catch(_){}
-  /* key ভুল/পুরনো হলে cache মুছে পরের চেষ্টায় নতুন key আনবে */
+   
   sessionKey=null;keyPromise=null;try{localStorage.removeItem('turing_ck')}catch(_){}
   waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});
  });
@@ -142,8 +142,8 @@ document.addEventListener('click',function(e){
  var t=anyGo;
  if(!t)return;
  var key=t.getAttribute('data-go');
- /* core navigation bundle-এর অপেক্ষা করবে না — সরাসরি core handler-এ যাক,
-    পাশাপাশি bundle load শুরু হোক। আগে সব click আটকে থাকত = freeze। */
+ 
+
  if(CORE_GO[key]){e.preventDefault();e.stopPropagation();coreGo(key);loadAll();return}
  e.preventDefault();e.stopPropagation();
  t.style.opacity='.55';
@@ -152,7 +152,7 @@ document.addEventListener('click',function(e){
   if(released)return;released=true;t.style.opacity='';
   if(mySeq!==navSeq)return;
   if(done){
-   /* আসল module নাম এখনো decrypt না হলে সেটা শেষ হওয়া পর্যন্ত অপেক্ষা */
+    
    if(/^m\d+$/.test(t.getAttribute('data-go')||'')){
     if(!namesPromise)fillNames();
     if(namesPromise){namesPromise.then(function(){if(mySeq===navSeq)t.click()});return}

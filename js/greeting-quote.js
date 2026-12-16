@@ -120,16 +120,20 @@ function renderSpecial(sp,quote,author){
  el.addEventListener('click',hide);
  setTimeout(hide,5000);
 }
-function show(){
+/* TEST PREVIEW: on the test site (github.io) or with ?greet=preview the
+   card shows on EVERY load and a replay button appears, so it can be
+   checked repeatedly. Main site keeps once-per-period-per-day. */
+var PREVIEW=/github\.io$/i.test(location.hostname)||/[?&]greet=preview\b/.test(location.search);
+function show(force){
  var now=new Date(),p=periodFor(now.getHours()),today=dayKey(now);
  var sp=specialFor(now);
  if(sp){
   var skey='turingSpecial_'+today+'_'+sp.id;
   var seen=false;
-  try{seen=!!localStorage.getItem(skey);if(!seen)localStorage.setItem(skey,'1')}catch(e){}
+  if(!force&&!PREVIEW){try{seen=!!localStorage.getItem(skey);if(!seen)localStorage.setItem(skey,'1')}catch(e){}}
   if(!seen){
    /* special card replaces this period's greeting: no stacking */
-   try{localStorage.setItem('turingGreet_'+today+'_'+p.id,'1')}catch(e){}
+   if(!PREVIEW)try{localStorage.setItem('turingGreet_'+today+'_'+p.id,'1')}catch(e){}
    var sidx=PERIODS.indexOf(p),scache=readCache(today);
    if(scache){renderSpecial(sp,scache.quotes[sidx].q,scache.quotes[sidx].a);return}
    if(!window.fetch||(navigator&&navigator.onLine===false)){renderSpecial(sp,'','');return}
@@ -139,7 +143,7 @@ function show(){
   }
  }
  var key='turingGreet_'+today+'_'+p.id;
- try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+ if(!force&&!PREVIEW){try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}}
  var idx=PERIODS.indexOf(p);
  var cache=readCache(today);
  if(cache){render(p,cache.quotes[idx].q,cache.quotes[idx].a);return}
@@ -148,7 +152,15 @@ function show(){
  if(!window.fetch||(navigator&&navigator.onLine===false)){fallback();return}
  fetchDaily(today,now).then(function(c){render(p,c.quotes[idx].q,c.quotes[idx].a)},fallback);
 }
-function init(){setTimeout(show,1400)}
+function replayBtn(){
+ if(!PREVIEW||document.getElementById('greetReplayBtn'))return;
+ var b=document.createElement('button');
+ b.id='greetReplayBtn';b.type='button';b.textContent='🔁 কার্ড আবার দেখুন (test)';
+ b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9997;background:var(--card,#1c2333);color:var(--fg,#f2f4f8);border:1px solid rgba(212,175,55,.6);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);font-family:inherit';
+ b.addEventListener('click',function(){show(true)});
+ document.body.appendChild(b);
+}
+function init(){replayBtn();setTimeout(function(){show()},1400)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-window.GreetingQuote={periodFor:periodFor,show:show,PERIODS:PERIODS,readCache:readCache,CACHE_KEY:CACHE_KEY,specialFor:specialFor,SPECIAL_FIXED:SPECIAL_FIXED,SPECIAL_EID:SPECIAL_EID};
+window.GreetingQuote={periodFor:periodFor,show:show,PREVIEW:PREVIEW,PERIODS:PERIODS,readCache:readCache,CACHE_KEY:CACHE_KEY,specialFor:specialFor,SPECIAL_FIXED:SPECIAL_FIXED,SPECIAL_EID:SPECIAL_EID};
 })();

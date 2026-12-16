@@ -938,8 +938,17 @@
   async function boot() {
     if (booted) return; 
     var V = '10.14.1', B = 'https://www.gstatic.com/firebasejs/' + V + '/';
+    function imp(u) {
+      return Promise.race([importer(u), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('sdk timeout')); }, 12000); })]);
+    }
     try {
-      var r = await Promise.all([importer(B + 'firebase-app.js'), importer(B + 'firebase-auth.js'), importer(B + 'firebase-firestore.js')]);
+      var r;
+      try {
+        r = await Promise.all([imp(B + 'firebase-app.js'), imp(B + 'firebase-auth.js'), imp(B + 'firebase-firestore.js')]);
+      } catch (e1) {
+        await new Promise(function (res) { setTimeout(res, 800); });
+        r = await Promise.all([imp(B + 'firebase-app.js'), imp(B + 'firebase-auth.js'), imp(B + 'firebase-firestore.js')]);
+      }
       M = { app: r[0], auth: r[1], fs: r[2] };
     } catch (e) {
       // SDK লোড হয়নি (সম্ভবত অফলাইন)

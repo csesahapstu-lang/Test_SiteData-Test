@@ -23,8 +23,9 @@ function fetchKey(){
   return key;
  });
 }
+function withTimeout(pr,ms){return Promise.race([pr,new Promise(function(_,rej){setTimeout(function(){rej(new Error('bundle timeout'))},ms)})])}
 function loadBundle(){
- return Promise.all([
+ return withTimeout(Promise.all([
   fetchKey(),
   fetch('js/bundle.dat?v=2026.12.16bw').then(function(r){if(!r.ok)throw new Error('bundle '+r.status);return r.text()})
  ]).then(function(res){
@@ -44,7 +45,7 @@ function loadBundle(){
   var s=document.createElement('script');
   s.textContent=code;
   document.body.appendChild(s);
- });
+ }),12000);
 }
 function finish(){
  done=true;loading=false;
@@ -62,6 +63,7 @@ function loadAll(cb){
   /* key ভুল/পুরনো হলে cache মুছে পরের চেষ্টায় নতুন key আনবে */
   try{sessionStorage.removeItem('turing_ck');localStorage.removeItem('turing_ck')}catch(_){}
   waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});
+  if((window.__lazyRetries=(window.__lazyRetries||0)+1)<=3)setTimeout(function(){if(authed()&&!done)loadAll()},3000);
  });
 }
 window.__lazyLoadAll=loadAll;
@@ -73,6 +75,7 @@ document.addEventListener('click',function(e){
  if(done||!authed())return;
  var t=e.target.closest?e.target.closest('[data-go]'):null;
  if(!t)return;
+ if(!/^m\d\d$/.test(t.getAttribute('data-go')||''))return; /* core navigation bundle-এর জন্য আটকাবে না */
  e.preventDefault();e.stopPropagation();
  var old=t.textContent;t.style.opacity='.55';
  var mySeq=navSeq;loadAll(function(){t.style.opacity='';if(mySeq===navSeq&&done)t.click()});

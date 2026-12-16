@@ -1,21 +1,29 @@
-/* Feature bundle loads only after login; navigation labels are encrypted with the same key.
-   Freeze fix ce (test, mirroring working main ca): per-step timeouts, modules run
-   separately with yields between them, no auto-retry storm, core navigation never blocked. */
+/* 🔒 Feature code login-এর পেছনে (SUBRATA, 2026-12-16) — freeze fix ca: সব ধাপে timeout, module আলাদা yield-সহ, core navigation কখনো আটকায় না।
+   সব feature module একটা encrypted bundle (js/bundle.dat) আকারে থাকে —
+   login ছাড়া সরাসরি fetch করলে শুধু ciphertext পাওয়া যায়, code পড়া
+   যায় না। Decrypt-এর key Firestore-এর content/code-key_json doc-এ,
+   যেটা শুধু verified login করা user পড়তে পারে (rules: signedIn)।
+   Login হলেই key (১টা read, পরে device cache) + bundle (HTTP cache)
+   এনে decrypt করে module গুলো চালু হয়। ব্যর্থ হলে প্রশ্ন পড়া আটকায়
+   না, পরের click-এ আবার চেষ্টা হয়। */
 (function(){
 'use strict';
 var loading=false,done=false,waiters=[],started=false,failedUntil=0;
-var NAV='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';
 function withTimeout(p,ms,label){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error(label||'timeout'))},ms)})])}
 function yieldNow(){return new Promise(function(res){if(window.requestIdleCallback){var d=false;requestIdleCallback(function(){if(!d){d=true;res()}},{timeout:120});setTimeout(function(){if(!d){d=true;res()}},160)}else setTimeout(res,0)})}
-function applyNav(text){try{var p=JSON.parse(text);document.querySelectorAll('[data-go]').forEach(function(el){var g=p.go[el.getAttribute('data-go')];if(g)el.setAttribute('data-go',g)});var els=document.querySelectorAll('[data-n]');p.items.forEach(function(it,i){if(it[0]==='id'){var e=document.getElementById(it[1]);if(e)e.textContent=it[2];return}var el=els[i];if(!el)return;if(it[0]==='x')el.textContent=it[1];else if(it[0]==='xt')el.setAttribute('title',it[1]);else el.setAttribute('aria-label',it[1]);el.removeAttribute('data-n')})}catch(e){}}
+function dec(s){try{return decodeURIComponent(escape(atob(s)))}catch(e){return s}}
 function authed(){
  if(window.__turingAuthed)return true;
  var c=window.ITQA_CLOUD;return !!(c&&c.uid);
 }
-function fillNames(){}
+function fillNames(){
+ document.querySelectorAll('[data-x]').forEach(function(el){el.textContent=dec(el.getAttribute('data-x'));el.removeAttribute('data-x')});
+ document.querySelectorAll('[data-xt]').forEach(function(el){el.setAttribute('title',dec(el.getAttribute('data-xt')));el.removeAttribute('data-xt')});
+ document.querySelectorAll('[data-xa]').forEach(function(el){el.setAttribute('aria-label',dec(el.getAttribute('data-xa')));el.removeAttribute('data-xa')});
+}
 function b64buf(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function fetchKey(){
- try{localStorage.removeItem('turing_ck');var k=sessionStorage.getItem('turing_ck');if(k)return Promise.resolve(k)}catch(e){}
+ try{var k=localStorage.getItem('turing_ck');if(k)return Promise.resolve(k)}catch(e){}
  var c=window.ITQA_CLOUD;
  if(!c||!c.M||!c.M.fs||!c.fdb)return Promise.reject(new Error('cloud not ready'));
  var fs=c.M.fs;
@@ -23,18 +31,20 @@ function fetchKey(){
   var d=snap.exists()?snap.data():null;
   var key=d&&d.extra&&d.extra.key;
   if(!key)throw new Error('code key missing');
-  try{sessionStorage.setItem('turing_ck',key)}catch(e){}
+  try{localStorage.setItem('turing_ck',key)}catch(e){}
   return key;
  });
 }
 function fetchBundle(){
  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
  var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},12000):null;
- return withTimeout(fetch('js/bundle.dat?v=2026.12.16ce',{signal:ctl?ctl.signal:undefined})
+ return withTimeout(fetch('js/bundle.dat?v=2026.12.16ca',{signal:ctl?ctl.signal:undefined})
   .then(function(r){if(!r.ok)throw new Error('bundle '+r.status);return r.text()}),14000,'bundle timeout')
   .then(function(t){if(timer)clearTimeout(timer);return t},function(e){if(timer)clearTimeout(timer);throw e});
 }
 function runChunks(code){
+ /* 37 module আলাদা script হিসেবে, মাঝে yield — ফোনের main thread
+    একটানা block হবে না (আগে একটাই 878k script চলত, site freeze লাগত) */
  var chunks=String(code).split('/*__TURING_MODULE_BREAK__*/'),i=0;
  function step(){
   if(i>=chunks.length)return Promise.resolve();
@@ -48,13 +58,7 @@ function loadBundle(){
  return Promise.all([fetchKey(),fetchBundle()]).then(function(res){
   var raw=b64buf(res[1].trim()),iv=raw.slice(0,12),ct=raw.slice(12);
   return withTimeout(crypto.subtle.importKey('raw',b64buf(res[0]),{name:'AES-GCM'},false,['decrypt']),5000,'import timeout')
-   .then(function(key){
-    var navRaw=b64buf(NAV);
-    return withTimeout(crypto.subtle.decrypt({name:'AES-GCM',iv:navRaw.slice(0,12)},key,navRaw.slice(12)),5000,'nav timeout')
-     .then(function(nb){applyNav(new TextDecoder().decode(nb))})
-     .catch(function(){})
-     .then(function(){return withTimeout(crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ct),8000,'decrypt timeout')});
-   });
+   .then(function(key){return withTimeout(crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ct),8000,'decrypt timeout')});
  }).then(function(gz){
   var stream=new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
   return withTimeout(new Response(stream).text(),8000,'gunzip timeout');
@@ -63,44 +67,73 @@ function loadBundle(){
 function finish(){
  done=true;loading=false;
  try{window.dispatchEvent(new Event('itqa-auth'))}catch(e){}
- waiters.splice(0).forEach(function(cb){try{cb(true)}catch(e){}});
+ waiters.splice(0).forEach(function(cb){try{cb()}catch(e){}});
 }
 function loadAll(cb){
- if(done){if(cb)cb(true);return}
+ if(done){if(cb)cb();return}
  if(cb)waiters.push(cb);
  if(loading||!authed())return;
- if(Date.now()<failedUntil){waiters.splice(0).forEach(function(cb2){try{cb2(false)}catch(_){}});return}
+ if(Date.now()<failedUntil){waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});return}
  loading=true;
  loadBundle().then(finish).catch(function(e){
   loading=false;started=false;failedUntil=Date.now()+20000;
-  try{console.warn('feature bundle load failed, will retry on next tap',e&&e.message)}catch(_){}
-  try{sessionStorage.removeItem('turing_ck');localStorage.removeItem('turing_ck')}catch(_){}
-  waiters.splice(0).forEach(function(cb2){try{cb2(false)}catch(_){}});
+  try{console.warn('feature bundle load failed, will retry',e&&e.message)}catch(_){}
+  /* key ভুল/পুরনো হলে cache মুছে পরের চেষ্টায় নতুন key আনবে */
+  try{localStorage.removeItem('turing_ck')}catch(_){}
+  waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});
  });
 }
 window.__lazyLoadAll=loadAll;
 window.__lazyDone=function(){return done};
-var navSeq=0,bypass=false;
+var MODULE_GO={flashcards:1,visual:1,logic:1,skim:1,cloze:1,compare:1,syllabus:1,
+ explorer:1,blog:1,circulars:1,plan:1,help:1,self:1,wrong:1,reminisce:1,daily:1,
+ settings:1,account:1,search:1};
+var navSeq=0;
+function coreGo(key){
+ try{
+  var body=document.body;
+  function click(id){var e=document.getElementById(id);if(e)e.click()}
+  function panel(name){
+   body.classList.add('menu');body.classList.remove('side-off');
+   var header=document.querySelector('header');
+   if(header)header.querySelectorAll('.sp').forEach(function(p){
+    var on=p.getAttribute('data-sp')===name;
+    p.classList.toggle('on',on);
+    if(on)p.removeAttribute('hidden');else p.setAttribute('hidden','');
+   });
+  }
+  if(key==='home'){body.classList.remove('menu');window.scrollTo({top:0,behavior:'smooth'});return}
+  if(key.indexOf('written')===0){body.classList.remove('menu');click('swBook');return}
+  if(key.indexOf('mcq')===0){body.classList.remove('menu');click('swMcq');return}
+  if(key==='search'||key==='filters'||key==='progress'){panel('search');return}
+  if(key==='settings'){panel('settings');return}
+  if(key==='account'){panel('account');return}
+ }catch(e){}
+}
+var CORE_GO={home:1,written:1,'written-py':1,'written-cm':1,mcq:1,'mcq-py':1,'mcq-cm':1,'mcq-website':1,search:1,filters:1,progress:1,settings:1,account:1};
 document.addEventListener('click',function(e){
  var anyGo=e.target.closest?e.target.closest('[data-go]'):null;
  if(anyGo)navSeq++;
- if(done||bypass||!authed())return;
+ if(done||!authed())return;
  var t=anyGo;
  if(!t)return;
- if(!/^m\d\d$/.test(t.getAttribute('data-go')||''))return;
+ var key=t.getAttribute('data-go');
+ /* core navigation bundle-এর অপেক্ষা করবে না — সরাসরি core handler-এ যাক,
+    পাশাপাশি bundle load শুরু হোক। আগে সব click আটকে থাকত = freeze। */
+ if(CORE_GO[key]){e.preventDefault();e.stopPropagation();coreGo(key);loadAll();return}
  e.preventDefault();e.stopPropagation();
  t.style.opacity='.55';
  var mySeq=navSeq,released=false;
- function release(ok){
+ function release(){
   if(released)return;released=true;t.style.opacity='';
   if(mySeq!==navSeq)return;
-  if(done){bypass=true;try{t.click()}catch(_){}bypass=false;return}
+  if(done){t.click();return}
   try{var toast=document.createElement('div');toast.textContent='একটু ধীর হচ্ছে — আবার চাপ দাও';
    toast.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.92);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000';
    document.body.appendChild(toast);setTimeout(function(){toast.remove()},2600)}catch(_){}
  }
  loadAll(release);
- setTimeout(function(){release(false)},15000);
+ setTimeout(release,12000);
 },true);
 try{
  var st=document.createElement('style');
@@ -117,7 +150,7 @@ function begin(){
 window.addEventListener('itqa-auth',begin);
 var tries=0,poll=setInterval(function(){
  if(authed()){clearInterval(poll);begin()}
- else{try{sessionStorage.removeItem('turing_ck');localStorage.removeItem('turing_ck')}catch(e){}if(++tries>40)clearInterval(poll)}
+ else if(++tries>40)clearInterval(poll);
 },500);
 begin();
 })();

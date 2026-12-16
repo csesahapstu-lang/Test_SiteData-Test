@@ -16,7 +16,7 @@
   var META_KEY = 'itqa_sync_meta', LAST_KEY = 'itqa_auth_last', DEV_KEY = 'itqa_sync_dev';
   // এই কী-গুলো সিঙ্ক হয় না: অ্যাডমিনের বড় কনটেন্ট ডিবি, ক্যাশ ও সিঙ্ক নিজের মেটা
   var DENY = { itqa_adm_lock: 1, itqa_adm: 1, itqa_db: 1, itqa_db_backup: 1, itqa_sync_meta: 1, itqa_auth_last: 1, itqa_sync_dev: 1, itqa_daily: 1, turingFlashcards_cache_v1: 1 };
-  function syncable(k) { return typeof k === 'string' && !DENY[k] && (k.indexOf('itqa') === 0 || k === 'turing\u0046\u006c\u0061\u0073\u0068\u0063\u0061\u0072\u0064\u0073_v1'); }
+  function syncable(k) { return typeof k === 'string' && !DENY[k] && (k.indexOf('itqa') === 0 || k === 'turingFlashcards_v1'); }
   function lget(k) { try { return rawGet.call(LS, k); } catch (e) { return null; } }
   function lset(k, v) { rawSet.call(LS, k, v); }
   function lrem(k) { rawRem.call(LS, k); }
@@ -755,11 +755,11 @@
   function viewLogin(note) {
     try { if (window.__tsp) window.__tsp.login(); } catch (e) {}
     showGate(true); clearInterval(resendTimer);
-    body('<h2>স্বাগতম</h2><p class="agsub">আপনার অ্যাকাউন্টে লগইন করুন</p>' +
+    body('<h2>🔐 লগইন</h2><p class="agsub">আপনার অ্যাকাউন্টে ঢুকুন</p>' +
       '<form novalidate><label>ইমেইল<input id="agEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com" value="' + esc(flow.email) + '"></label>' +
       '<label>পাসওয়ার্ড<span class="agpw"><input id="agPw" type="password" autocomplete="current-password" placeholder="••••••••">' + EYE + '</span></label>' +
       '<div id="agMsg" class="agmsg"></div><button id="agGo" class="agbtn" type="submit">লগইন</button></form>' +
-      '<div class="aglinks"><button type="button" class="aglink" id="agToForgot">পাসওয়ার্ড ভুলে গেছেন?</button><button type="button" class="aglink" id="agToReg">নতুন অ্যাকাউন্ট খুলুন</button></div>');
+      '<div class="aglinks"><button type="button" class="aglink" id="agToReg">নতুন অ্যাকাউন্ট খুলুন</button><button type="button" class="aglink" id="agToForgot">পাসওয়ার্ড ভুলে গেছেন?</button></div>');
     bindEyes();
     bindLinks({ agToReg: function () { viewReg(); }, agToForgot: function () { viewForgot(); } });
     submitOf(doLogin);
@@ -775,7 +775,7 @@
 
   function viewReg() {
     clearInterval(resendTimer);
-    body('<h2>নতুন অ্যাকাউন্ট</h2><p class="agsub">ইমেইল ও পাসওয়ার্ড দিন। আপনার ইমেইলে একটি ভেরিফিকেশন লিংক যাবে</p>' +
+    body('<h2>✉️ নতুন অ্যাকাউন্ট</h2><p class="agsub">ইমেইল ও পাসওয়ার্ড দিন। আপনার ইমেইলে একটি ভেরিফিকেশন লিংক যাবে</p>' +
       '<form novalidate><label>ইমেইল (Gmail)<input id="agEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com" value="' + esc(flow.email) + '"></label>' +
       '<label>পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)<span class="agpw"><input id="agPw" type="password" autocomplete="new-password" placeholder="••••••••">' + EYE + '</span></label>' +
       '<label>পাসওয়ার্ড আবার<span class="agpw"><input id="agPw2" type="password" autocomplete="new-password" placeholder="••••••••">' + EYE + '</span></label>' +
@@ -814,7 +814,7 @@
   function viewVerify(u) {
     try { if (window.__tsp) window.__tsp.login(); } catch (e) {}
     showGate(true);
-    body('<h2>ইমেইল যাচাই করুন</h2><p class="agsub"><b>' + esc(u.email || flow.email) + '</b> ঠিকানায় একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে। লিংকে ক্লিক করুন (স্প্যাম ফোল্ডারও দেখুন), তারপর নিচের বাটন চাপুন।</p>' +
+    body('<h2>📩 ইমেইল যাচাই করুন</h2><p class="agsub"><b>' + esc(u.email || flow.email) + '</b> ঠিকানায় একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে। লিংকে ক্লিক করুন (স্প্যাম ফোল্ডারও দেখুন), তারপর নিচের বাটন চাপুন।</p>' +
       '<div id="agMsg" class="agmsg"></div><button id="agGo" class="agbtn" type="button">আমি যাচাই করেছি</button>' +
       '<div class="aglinks"><button type="button" class="aglink" id="agResend">লিংক আবার পাঠান</button><button type="button" class="aglink" id="agOut">অন্য ইমেইল / লগআউট</button></div>');
     $('agGo').onclick = async function () { setBusy(true); await checkVerified(u, true); setBusy(false); };
@@ -843,7 +843,7 @@
   }
 
   function viewForgot() {
-    body('<h2>পাসওয়ার্ড রিসেট</h2><p class="agsub">ইমেইল দিন, পাসওয়ার্ড বদলানোর লিংক পাঠানো হবে</p>' +
+    body('<h2>🔑 পাসওয়ার্ড রিসেট</h2><p class="agsub">ইমেইল দিন, পাসওয়ার্ড বদলানোর লিংক পাঠানো হবে</p>' +
       '<form novalidate><label>ইমেইল<input id="agEmail" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@gmail.com" value="' + esc(flow.email) + '"></label>' +
       '<div id="agMsg" class="agmsg"></div><button id="agGo" class="agbtn" type="submit">লিংক পাঠান</button></form>' +
       '<div class="aglinks"><button type="button" class="aglink" id="agBack">← লগইনে ফিরে যান</button></div>');
@@ -938,17 +938,8 @@
   async function boot() {
     if (booted) return; 
     var V = '10.14.1', B = 'https://www.gstatic.com/firebasejs/' + V + '/';
-    function imp(u) {
-      return Promise.race([importer(u), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('sdk timeout')); }, 12000); })]);
-    }
     try {
-      var r;
-      try {
-        r = await Promise.all([imp(B + 'firebase-app.js'), imp(B + 'firebase-auth.js'), imp(B + 'firebase-firestore.js')]);
-      } catch (e1) {
-        await new Promise(function (res) { setTimeout(res, 800); });
-        r = await Promise.all([imp(B + 'firebase-app.js'), imp(B + 'firebase-auth.js'), imp(B + 'firebase-firestore.js')]);
-      }
+      var r = await Promise.all([importer(B + 'firebase-app.js'), importer(B + 'firebase-auth.js'), importer(B + 'firebase-firestore.js')]);
       M = { app: r[0], auth: r[1], fs: r[2] };
     } catch (e) {
       // SDK লোড হয়নি (সম্ভবত অফলাইন)

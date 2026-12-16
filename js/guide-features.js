@@ -658,18 +658,18 @@ en:'<h3>📱 Device limit: one account, at most 2 devices (new)</h3><ul>'+
 '<li>Note: the app and a browser on the same phone may count as separate devices.</li></ul>'});
 window.addGuideFeature({id:'youtube-tutorials-guide',
 bn:'<h3>📺 Topic-wise YouTube Tutorial (নতুন)</h3>'+
-'<p>প্রতি topic-এর সেরা YouTube tutorial এখন এক জায়গায় — বাংলা আগে, তারপর English।</p><ol>'+
+'<p>প্রতি topic-এর সেরা YouTube tutorial public comment-এর মতামত, তারপর like/view দেখে বাছাই — ভাষা English, Hindi বা বাংলা যেকোনো।</p><ol>'+
 '<li>সাইডবারের <b>সিলেবাস</b> খুলুন, উপরে <b>📺 টিউটোরিয়াল</b> tab চাপুন।</li>'+
 '<li>Database, Operating System, Network-এর মতো <b>topic বাছুন</b> — ওই topic-এর tutorial তালিকা আসবে।</li>'+
 '<li>Thumbnail-এ <b>▶</b> চাপলেই video <b>app-এর ভিতরেই</b> চলবে, YouTube-এ যেতে হবে না।</li>'+
-'<li>প্রতি topic-এর সেরা বাংলা tutorial <b>আগে থেকেই খুঁজে link save</b> করা আছে — API key ছাড়াই সঙ্গে সঙ্গে খোলে।</li>'+
+'<li>comment-এ সেরা tutorial <b>আগে থেকেই খুঁজে link save</b> করা আছে, কার্ডে comment/like/view আর কেন সেরা লেখা থাকে — API key ছাড়াই সঙ্গে সঙ্গে খোলে।</li>'+
 '<li>কোনো topic-এ save করা tutorial না থাকলে YouTube-এ সরাসরি খোঁজার link দেখাবে — ভুয়া video কখনো দেখানো হয় না।</li></ol>',
 en:'<h3>📺 Topic-wise YouTube Tutorials (new)</h3>'+
-'<p>The best YouTube tutorials for each topic, in one place — Bengali first, then English.</p><ol>'+
+'<p>The best YouTube tutorials for each topic, ranked by public comments first, then likes/views — English, Hindi or Bengali.</p><ol>'+
 '<li>Open <b>Syllabus</b> in the sidebar, then tap the <b>📺 Tutorials</b> tab at the top.</li>'+
 '<li>Pick a <b>topic</b> such as Database, Operating System or Network — its tutorial list appears.</li>'+
 '<li>Tap <b>▶</b> on a thumbnail and the video plays <b>inside the app</b>; no need to leave for YouTube.</li>'+
-'<li>The best Bengali tutorials for each topic are <b>searched in advance and their links saved</b> — they open instantly, no API key needed.</li>'+
+'<li>The comment-best tutorials are <b>searched in advance and their links saved</b>, with comment/like/view counts and why each was chosen on the card — they open instantly, no API key needed.</li>'+
 '<li>If a topic has no saved tutorial yet, direct YouTube search links are shown instead — never fake videos.</li></ol>'});
 window.GUIDE_LATEST={version:'2026.12.16bj',
  ids:['youtube-tutorials-guide','device-limit-guide','data-guard-guide','special-day-guide','greeting-quote-guide','ai-study-guide','whats-new-guide','notifications-guide','smoothness-guide','sa-sections-guide','viva-portal-guide','target-lock-guide','readiness-meter-guide','bedtime-revision-guide','speed-run-guide','certificate-guide','daily-puzzle-guide','one-minute-read-guide','revenge-test-guide','daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],

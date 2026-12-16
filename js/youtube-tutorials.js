@@ -1,5 +1,5 @@
 /* 📺 Topic-wise YouTube Tutorial (SUBRATA, 2026-12-16)
-   সিলেবাসের ভিতরে তৃতীয় tab। প্রতি topic-এ বাংলা আগে, তারপর English tutorial।
+   সিলেবাসের ভিতরে তৃতীয় tab। ভাষা priority নয় — public comment-এর মতামতে সেরা tutorial আগে।
    সপ্তাহে একবারই search (client cache ৭ দিন), video app-এর ভিতরেই embed।
    API key বসানো না থাকলে ভুয়া video নয় — YouTube search link দেখাবে। */
 (function(){
@@ -47,7 +47,7 @@ function render(body){
  root.innerHTML='<div style="max-width:980px;margin:0 auto">'+tabBar('yt')+
  '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:4px 0">📺 Topic-wise Tutorial</h2>'+
  '<button type="button" data-yt-close aria-label="বন্ধ করুন" style="border:1.5px solid var(--border,#ccc);background:var(--card,transparent);color:var(--fg,inherit);border-radius:999px;padding:6px 14px;font-weight:800;cursor:pointer">✕ বন্ধ</button></div>'+
- '<p style="opacity:.85;margin:4px 0 12px">প্রতি topic-এর সেরা tutorial এক জায়গায় — বাংলা আগে, তারপর English। সেরা বাংলা tutorial-এর link save করা আছে, video এখানেই চলবে।</p>'+
+ '<p style="opacity:.85;margin:4px 0 12px">প্রতি topic-এর সেরা tutorial public comment-এর মতামত, তারপর like/view দেখে বাছাই — ভাষা English, Hindi বা বাংলা যেকোনো হতে পারে। Video এখানেই চলবে।</p>'+
  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+TOPICS.map(function(t){
    var on=t===cur;
    return '<button type="button" data-yt-topic="'+esc(t)+'" aria-pressed="'+on+'" style="border:1.5px solid var(--border,#ccc);border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer;background:'+(on?'var(--accent,#2563eb)':'var(--card,transparent)')+';color:'+(on?'#fff':'var(--fg,inherit)')+'">'+esc(t)+'</button>'}).join('')+'</div>'+
@@ -69,12 +69,12 @@ function showVideos(videos){
   (v.thumb?'<img src="'+esc(v.thumb)+'" alt="" loading="lazy" style="width:100%;border-radius:10px;display:block">':'<span style="display:block;height:150px;border-radius:10px;background:linear-gradient(135deg,#14532d,#2563eb)"></span>')+
   '<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)">▶</span></button>'+
   '<h3 style="font-size:15px;margin:10px 0 4px;line-height:1.4">'+esc(v.title)+'</h3>'+
-  '<p style="margin:0;opacity:.8;font-size:13px">'+esc(v.channel)+' · '+(v.lang==='bn'?'বাংলা':'English')+'</p></article>'}).join('')+'</div>'+
+  '<p style="margin:0;opacity:.8;font-size:13px">'+esc(v.channel)+' · '+(v.lang==='bn'?'বাংলা':v.lang==='hi'?'Hindi':'English')+(v.comments?' · 💬 '+bn(v.comments)+' comment':'')+(v.likes?' · 👍 '+bn(v.likes):'')+(v.views?' · 👁 '+bn(v.views):'')+'</p>'+(v.why?'<p style="margin:4px 0 0;opacity:.85;font-size:13px">⭐ কেন সেরা: '+esc(v.why)+'</p><p style="display:none">':'')+'</p></article>'}).join('')+'</div>'+
  '<p style="opacity:.7;font-size:13px;margin-top:12px">মোট '+bn(videos.length)+'টা বাছাই করা tutorial · link save করা আছে, API ছাড়াই চলবে</p>';
 }
 function loadCurated(){
  if(curated)return Promise.resolve(curated);
- if(!curatedP)curatedP=fetch('tutorials.json?v=2026.12.16bj').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){curated=j;return j}).catch(function(){curatedP=null;return null});
+ if(!curatedP)curatedP=fetch('tutorials.json?v=2026.12.16bk').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){curated=j;return j}).catch(function(){curatedP=null;return null});
  return curatedP;
 }
 function load(){

@@ -3,7 +3,7 @@
 
 (function(){
 'use strict';
-var loading=false,done=false,waiters=[],started=false,failedUntil=0;
+var loading=false,done=false,waiters=[],started=false,failedUntil=0,attempt=0;
 function withTimeout(p,ms,label){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error(label||'timeout'))},ms)})])}
 function yieldNow(){return new Promise(function(res){if(window.requestIdleCallback){var d=false;requestIdleCallback(function(){if(!d){d=true;res()}},{timeout:120});setTimeout(function(){if(!d){d=true;res()}},160)}else setTimeout(res,0)})}
 function authed(){
@@ -92,7 +92,7 @@ function loadBundle(){
  }).then(runChunks);
 }
 function finish(){
- done=true;loading=false;
+ done=true;loading=false;attempt=0;
  try{window.dispatchEvent(new Event('itqa-auth'))}catch(e){}
  waiters.splice(0).forEach(function(cb){try{cb()}catch(e){}});
 }
@@ -100,10 +100,12 @@ function loadAll(cb){
  if(done){if(cb)cb();return}
  if(cb)waiters.push(cb);
  if(loading||!authed())return;
- if(Date.now()<failedUntil){waiters.splice(0).forEach(function(cb2){try{cb2()}catch(_){}});return}
+ if(Date.now()<failedUntil&&!waiters.length)return;
  loading=true;
  loadBundle().then(finish).catch(function(e){
-  loading=false;started=false;failedUntil=Date.now()+20000;
+  loading=false;attempt++;
+  if(waiters.length&&attempt<=3){setTimeout(function(){failedUntil=0;loadAll()},attempt*1500);return}
+  started=false;failedUntil=Date.now()+20000;attempt=0;
   try{console.warn('feature bundle load failed, will retry',e&&e.message)}catch(_){}
    
   sessionKey=null;keyPromise=null;try{localStorage.removeItem('turing_ck')}catch(_){}
@@ -172,7 +174,7 @@ document.addEventListener('click',function(e){
    document.body.appendChild(toast);setTimeout(function(){toast.remove()},2600)}catch(_){}
  }
  loadAll(release);
- setTimeout(release,12000);
+ setTimeout(release,45000);
 },true);
 try{
  var st=document.createElement('style');
@@ -183,8 +185,7 @@ try{
 }catch(e){}
 function begin(){
  if(started||!authed())return;started=true;fillNames();
- if(window.requestIdleCallback)requestIdleCallback(function(){loadAll()},{timeout:3500});
- else setTimeout(loadAll,1200);
+setTimeout(loadAll,400);
 }
 window.addEventListener('itqa-auth',function(){
  if((started||done)&&!authed()){sessionKey=null;keyPromise=null;try{localStorage.removeItem('turing_ck')}catch(e){}location.reload();return}

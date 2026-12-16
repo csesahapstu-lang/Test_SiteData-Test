@@ -265,6 +265,6 @@ function inject(){
  wrap.querySelector('#vivaFullOpen').onclick=function(){openPortal('full')};
  refreshCards();
 }
-setInterval(inject,1500);setTimeout(inject,800);
+setInterval(inject,500);setTimeout(inject,100);try{var _sa=document.getElementById('saRoot');if(_sa&&window.MutationObserver)new MutationObserver(function(){inject()}).observe(_sa,{childList:true})}catch(e){}
 window.VivaPortal={open:openPortal};
 })();

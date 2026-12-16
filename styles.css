@@ -1278,30 +1278,44 @@ h1 #appName{min-width:0}
 
 /* ===== authCss ===== */
 html.ag-lock,html.ag-lock body{overflow:hidden}
-#authGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);overflow:auto;box-sizing:border-box}
-#authGate .agcard{width:100%;max-width:400px;margin:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:26px 22px;box-sizing:border-box}
-#authGate .aglogo{display:block;width:56px;height:56px;margin:0 auto 12px;border-radius:14px}
-#authGate h2{margin:0 0 4px;font-size:21px;text-align:center}
-#authGate .agsub{margin:0 0 16px;color:var(--mut);font-size:13.5px;text-align:center;line-height:1.55}
-#authGate label{display:block;font-size:13px;font-weight:600;margin:0 0 4px}
-#authGate input{margin:4px 0 12px}
+#authGate{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));background:radial-gradient(120% 90% at 50% 0%,#fdfaf2 0%,#f6efe0 55%,#efe4cd 100%);color:#16233c;overflow:auto;box-sizing:border-box;font-family:'Hind Siliguri','Noto Sans Bengali',sans-serif}
+#authGate .agcard{width:100%;max-width:400px;margin:auto;background:transparent;border:0;box-shadow:none;padding:8px 2px;box-sizing:border-box;animation:agIn .55s cubic-bezier(.22,1,.36,1) backwards}
+@keyframes agIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#authGate .agcard{animation:none}}
+#authGate .aglogo{display:none}
+#authGate .agbrand{text-align:center;margin:6px 0 26px}
+#authGate .agword{font:500 clamp(38px,10vw,52px)/1 Cinzel,Georgia,serif;letter-spacing:.30em;margin-right:-.30em;color:#16233c}
+#authGate .agrule{width:76px;height:1px;background:#c9a44c;margin:16px auto 12px}
+#authGate .agsub2{font:400 11px/1 Cinzel,Georgia,serif;letter-spacing:.44em;margin-right:-.44em;color:#b08a2e}
+#authGate #agBody{background:#fffdf8;border:1px solid #eadfc6;border-radius:20px;box-shadow:0 18px 44px rgba(90,70,30,.14),0 2px 8px rgba(90,70,30,.07);padding:28px 24px 22px;box-sizing:border-box}
+#authGate h2{margin:0 0 6px;font-size:24px;font-weight:700;text-align:center;color:#16233c}
+#authGate .agsub{margin:0 0 20px;color:#7a7263;font-size:14px;text-align:center;line-height:1.55}
+#authGate label{display:block;font-size:13.5px;font-weight:600;color:#3d465c;margin:0 0 5px}
+#authGate input{width:100%;box-sizing:border-box;margin:5px 0 15px;padding:12px 14px;border:1px solid #e3d7bd;border-radius:11px;background:#fbf7ec;color:#16233c;font:inherit;font-size:15px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+#authGate input::placeholder{color:#a99f8a}
+#authGate input:focus{border-color:#c9a44c;background:#fff;box-shadow:0 0 0 3px rgba(201,164,76,.20)}
 #authGate .agpw{position:relative;display:block}
 #authGate .agpw input{padding-right:46px}
-#authGate .ageye{position:absolute;right:6px;top:4px;width:36px;height:36px;padding:0;margin:0;border:0;background:transparent;box-shadow:none;color:var(--mut);font-size:17px;cursor:pointer}
+#authGate .ageye{position:absolute;right:6px;top:9px;width:36px;height:36px;padding:0;margin:0;border:0;background:transparent;box-shadow:none;color:#8a7f68;font-size:17px;cursor:pointer}
 #authGate .agotp{text-align:center;font-size:26px;letter-spacing:10px;font-weight:700}
-#authGate .agbtn{width:100%;padding:12px 14px;border:0;border-radius:var(--radius-sm);background:var(--grad);color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:2px}
-#authGate .agbtn:disabled{opacity:.6;cursor:default}
-#authGate .agbtn.ghost{background:transparent;color:var(--fg);border:1px solid var(--border)}
+#authGate .agbtn{width:100%;padding:13px 14px;border:0;border-radius:11px;background:#16233c;color:#f7f1de;font:inherit;font-size:16px;font-weight:700;cursor:pointer;margin-top:2px;box-shadow:0 8px 20px rgba(22,35,60,.24);transition:transform .15s,box-shadow .15s,opacity .15s}
+#authGate .agbtn:hover{transform:translateY(-1px);box-shadow:0 11px 24px rgba(22,35,60,.28)}
+#authGate .agbtn:active{transform:none}
+#authGate .agbtn:disabled{opacity:.6;cursor:default;transform:none}
+#authGate .agbtn.ghost{background:transparent;color:#16233c;border:1px solid #d9cba6;box-shadow:none}
 #authGate .agrow{display:flex;gap:8px;margin-top:14px}
-#authGate .aglinks{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px}
-#authGate .aglink{background:none;border:0;box-shadow:none;padding:6px 2px;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-#authGate .aglink:disabled{color:var(--mut);cursor:default}
-#authGate .agmsg{min-height:0;font-size:13px;line-height:1.5;margin:0 0 10px}
-#authGate .agmsg.bad{color:var(--bad)}
-#authGate .agmsg.ok{color:var(--ok)}
+#authGate .aglinks{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:16px}
+#authGate .aglink{background:none;border:0;box-shadow:none;padding:5px 2px;color:#7a7263;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+#authGate .aglink#agToReg{color:#16233c;font-weight:700}
+#authGate .aglink:hover{color:#b08a2e}
+#authGate .aglink:disabled{color:#b3ab99;cursor:default}
+#authGate .agmsg{min-height:0;font-size:13px;line-height:1.5;margin:0 0 10px;text-align:center}
+#authGate .agmsg.bad{color:#b3261e}
+#authGate .agmsg.ok{color:#1e7a34}
+#authGate .agfoot{text-align:center;margin-top:24px;color:#9a8f76;font-size:13px;letter-spacing:.06em}
 #authGate .agsplash{text-align:center;padding:10px 0}
-#authGate .agsplash p{color:var(--mut);margin:12px 0 0;line-height:1.6}
-#authGate .agspin{width:34px;height:34px;margin:6px auto 0;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:agspin .8s linear infinite}
+#authGate .agsplash p{color:#7a7263;margin:12px 0 0;line-height:1.6}
+#authGate .agspin{width:34px;height:34px;margin:6px auto 0;border:3px solid #e3d7bd;border-top-color:#c9a44c;border-radius:50%;animation:agspin .8s linear infinite}
 @keyframes agspin{to{transform:rotate(360deg)}}
 .acctrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--card)}
 .acctrow[hidden]{display:none}

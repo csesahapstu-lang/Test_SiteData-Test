@@ -19,7 +19,7 @@ function paint(){
  bar.querySelectorAll('[data-sasec]').forEach(function(b){
   var on=b.getAttribute('data-sasec')===cur;
   b.style.background=on?'var(--accent,#2563eb)':'var(--card,#fff)';
-  b.style.color=on?'#fff':'var(--text,#111)';
+  b.style.color=on?'#fff':'var(--fg,#111)';b.style.borderColor=on?'transparent':'var(--border,#ccc)';b.style.opacity=on?'1':'.92';
  });
  var n=el('saNewSection'),v=el('saVivaSection'),s=el('saOrigSection');
  if(n)n.style.display=cur==='new'?'':'none';

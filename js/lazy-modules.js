@@ -24,22 +24,18 @@ function fillNames(){
  namesPromise=fetchKey().then(function(k){
   return crypto.subtle.importKey('raw',b64buf(k),{name:'AES-GCM'},false,['decrypt']);
  }).then(function(key){
-  return new Promise(function(resolve){
-   var i=0;
-   function step(){
-    if(i>=items.length){resolve();return}
-    var it=items[i++],raw=b64buf(it[2]);
-    crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12)).then(function(buf){
-     var txt=new TextDecoder().decode(buf);
-     if(it[1]==='text')it[0].textContent=txt;
-     else if(it[1]==='go')it[0].setAttribute('data-go',txt);
-     else it[0].setAttribute(it[1],txt);
-    }).catch(function(){}).then(function(){
-      
-     if(i%8===0)return yieldNow();
-    }).then(step);
-   }
-   step();
+  return Promise.all(items.map(function(it){
+   var raw=b64buf(it[2]);
+   return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))
+    .then(function(buf){return [it,new TextDecoder().decode(buf)]})
+    .catch(function(){return null});
+  })).then(function(out){
+   out.forEach(function(pair){
+    if(!pair)return;var it=pair[0],txt=pair[1];
+    if(it[1]==='text')it[0].textContent=txt;
+    else if(it[1]==='go')it[0].setAttribute('data-go',txt);
+    else it[0].setAttribute(it[1],txt);
+   });
   });
  }).catch(function(){namesDone=false;namesPromise=null});
  return namesPromise;
@@ -82,7 +78,7 @@ function runChunks(code){
  return step();
 }
 function loadBundle(){
- return Promise.all([fetchKey(),fetchBundle()]).then(function(res){
+ return Promise.all([fetchKey(),fetchBundle(),fillNames()]).then(function(res){
   var raw=b64buf(res[1].trim()),iv=raw.slice(0,12),ct=raw.slice(12);
   return withTimeout(crypto.subtle.importKey('raw',b64buf(res[0]),{name:'AES-GCM'},false,['decrypt']),5000,'import timeout')
    .then(function(key){return withTimeout(crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,ct),8000,'decrypt timeout')});
@@ -178,8 +174,7 @@ document.addEventListener('click',function(e){
 },true);
 try{
  var st=document.createElement('style');
- st.textContent='.qcard,.card,[class*="card"]{content-visibility:auto;contain-intrinsic-size:auto 120px}'+
- 'img{content-visibility:auto}'+
+ st.textContent='img{content-visibility:auto}'+
  '@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}';
  document.head.appendChild(st);
 }catch(e){}

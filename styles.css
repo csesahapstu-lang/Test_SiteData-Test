@@ -2203,3 +2203,15 @@ img.sa-ava{object-fit:cover}
 #appRail button.ri:not(.rail-brand),.gn-ico,.gn-ico.gi{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}
 #appRail button.ri.active,.gn-item.active .gn-ico.gi{background:transparent!important;border:0!important;box-shadow:none!important}
 .guide-glow{box-shadow:none!important;filter:drop-shadow(0 0 6px rgba(250,204,21,.9))}
+
+/* feature-top restore: previous rail colours + stable top bar */
+.ri-r03{color:#5eead4;--ic:#0d9488}.ri-r03:hover,#appRail .ri-r03.active{color:#99f6e4;background:rgba(13,148,136,.16)}
+.ri-r05{color:#d8b4fe;--ic:#a855f7}.ri-r05:hover,#appRail .ri-r05.active{color:#e9d5ff;background:rgba(168,85,247,.16)}
+.ri-r07{color:#c4b5fd;--ic:#8b5cf6}.ri-r07:hover,#appRail .ri-r07.active{color:#ddd6fe;background:rgba(139,92,246,.16)}
+.ri-r08{color:#7dd3fc;--ic:#0ea5e9}.ri-r08:hover,#appRail .ri-r08.active{color:#bae6fd;background:rgba(14,165,233,.16)}
+.ri-r13{color:#67e8f9;--ic:#0891b2}.ri-r13:hover,#appRail .ri-r13.active{color:#a5f3fc;background:rgba(8,145,178,.16)}
+.ri-r14{color:#f9a8d4;--ic:#db2777}.ri-r14:hover,#appRail .ri-r14.active{color:#fbcfe8;background:rgba(219,39,119,.16)}
+.ri-r15{color:#86efac;--ic:#16a34a}.ri-r15:hover,#appRail .ri-r15.active{color:#bbf7d0;background:rgba(22,163,74,.16)}
+.top{flex-wrap:nowrap}
+.top h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gn-label{min-height:1.2em}

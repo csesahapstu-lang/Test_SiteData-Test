@@ -1,4 +1,4 @@
-/* Animated Turing logo v=2026.12.16cb: the uploaded vein-light animation,
+/* Animated Turing logo v=2026.12.16cd: the uploaded vein-light animation,
    scaled down for splash/login. Gold light races from the USB point through
    the brain veins, with rays and expanding rings, then repeats. */
 (function(){
@@ -113,13 +113,13 @@ function make(cv){
       ctx.beginPath();ctx.arc(CX,CY,Math.max(2,phase*N*.52),0,6.2832);
       ctx.strokeStyle='rgba(255,190,70,'+(.72*(1-phase)*on)+')';
       ctx.lineWidth=Math.max(3,N*.011);
-      ctx.shadowColor='rgba(255,180,50,.95)';ctx.shadowBlur=N*.035;
-      ctx.stroke();ctx.shadowBlur=0;
+      
+      ctx.stroke();
     }
   }
   function visible(){
     if(!cv.isConnected||document.hidden)return false;
-    if(cv.id==='agLogo'&&document.getElementById('tsp'))return false;
+    
     var r=cv.getBoundingClientRect();
     return r.width>0&&r.height>0&&cv.getClientRects().length>0;
   }
@@ -127,7 +127,7 @@ function make(cv){
     raf=0;
     if(!visible()){t0=null;return}
     if(t0===null)t0=ts;
-    if(ts-last>=33){last=ts;draw((ts-t0)/1000)}
+    if(ts-last>=40){last=ts;draw((ts-t0)/1000)}
     raf=requestAnimationFrame(loop);
   }
   return{start:function(){

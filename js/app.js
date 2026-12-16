@@ -1083,9 +1083,10 @@ function _loadHelp(){
  if(_HELP)return Promise.resolve(_HELP);
  if(_HELP_P)return _HELP_P;
  if(!window.__decText)return Promise.reject(new Error('locked'));
- _HELP_P=window.__decText(_HELP_X).then(function(t){_HELP=JSON.parse(t);return _HELP}).catch(function(e){_HELP_P=null;throw e});
+ _HELP_P=window.__decText(_HELP_X).then(function(t){_HELP=JSON.parse(t);try{window.HELP=_HELP}catch(e){}return _HELP}).catch(function(e){_HELP_P=null;throw e});
  return _HELP_P;
 }
+(function(){var n=0;function pre(){if(_HELP||n++>40)return;_loadHelp().catch(function(){setTimeout(pre,1500)})}window.addEventListener('itqa-auth',pre);setTimeout(pre,2500)})();
 function showHelp(on){
  const pan=$('helpPanel'), body=$('helpBody'), title=$('helpTitle');
  if(!pan)return;

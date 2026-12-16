@@ -68,7 +68,7 @@ function render(){
  '<div id="ytBody">'+(data&&cur?cards(data.sections[cur]):'')+'</div></div>';
 }
 function load(){
- if(!dataP)dataP=fetch('tutorials.json?v=2026.12.16bl').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){data=j;return j}).catch(function(){dataP=null;return null});
+ if(!dataP)dataP=fetch('tutorials.json?v=2026.12.16bm').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){data=j;return j}).catch(function(){dataP=null;return null});
  return dataP;
 }
 function open(){build();root.hidden=false;render();load().then(function(){if(root&&!root.hidden)render()})}

@@ -615,14 +615,14 @@ en:'<h3>✨ What\'s New (new)</h3><ol>'+
 window.addGuideFeature({id:'ai-study-guide',
 bn:'<h3>🤖 AI পড়ার পরামর্শ (নতুন)</h3><ol>'+
 '<li>কোথায়: <b>স্টাডি প্ল্যান</b> module-এর উপরের কার্ডে। <b>আজকের পরামর্শ নিন</b> চাপ দিন।</li>'+
-'<li>Next Read, ভুলের খাতা ও MCQ progress বিশ্লেষণ করে Gemini দুর্বল concept, কেন ভুল হচ্ছে আর আজকের পরামর্শ দেবে। <b>▶ আজকের ২০ প্রশ্ন শুরু করুন</b> চাপলে সাজানো ২০টা প্রশ্ন খুলবে — আগে ভুলের খাতা, তারপর Next Read, শেষে নতুন।</li>'+
+'<li>Next Read, ভুলের খাতা ও MCQ progress বিশ্লেষণ করে Gemini দুর্বল concept, কেন ভুল হচ্ছে আর আজকের পরামর্শ দেবে। <b>আজকের ৪০টা</b> আসবে: <b>২০ MCQ</b> (আগে ভুলের খাতা, তারপর Next Read), <b>১০ written প্রশ্ন</b>, <b>১০ Syllabus Explorer topic</b> — প্রতিটায় চাপ দিলে আসল প্রশ্ন/topic খুলবে।</li>'+
 '<li>দিনে <b>১টা</b> request, ফলাফল সারাদিন cache থাকে, কাল নতুন পরামর্শ। ব্যক্তিগত data যায় না — শুধু topic-এর হিসাব আর ভুল প্রশ্নের লেখা। অন্তত ৫টা MCQ উত্তর দেওয়া থাকতে হবে।</li></ol>',
 en:'<h3>🤖 AI Study Advice (new)</h3><ol>'+
 '<li>Where: the top card in the <b>Study Plan</b> module. Tap <b>Get today\'s advice</b>.</li>'+
 '<li>Gemini analyses Next Read, your Mistake Book and MCQ progress for weak concepts, why mistakes repeat, and today\'s advice. <b>▶ Start today\'s 20 questions</b> opens them in order — Mistake Book first, then Next Read, then new ones.</li>'+
 '<li><b>One</b> request a day, cached all day, refreshed tomorrow. No personal data is sent — only topic stats and wrong-question text. Answer at least 5 MCQs first.</li></ol>'});
 
-window.GUIDE_LATEST={version:'2026.12.16ao',
+window.GUIDE_LATEST={version:'2026.12.16ap',
  ids:['ai-study-guide','whats-new-guide','notifications-guide','smoothness-guide','sa-sections-guide','viva-portal-guide','target-lock-guide','readiness-meter-guide','bedtime-revision-guide','speed-run-guide','certificate-guide','daily-puzzle-guide','one-minute-read-guide','revenge-test-guide','daily-missions-guide','syllabus-journey-guide','focus-timer-guide','study-buddy-guide','beat-record-guide','mystery-box-guide','mistake-book-guide','weekly-league-guide','lucky-test-guide','study-room-guide','streak-guide','circular-plan-guide','weakness-radar-guide','icon-sets-guide','mood-study-plan-guide','topic-badges-guide','blog-guide','guide-glow-guide'],
  titles:['AI পড়ার পরামর্শ','AI Study Advice','নতুন কী এসেছে',"What's New",'Notification','Notifications','দ্রুত খোলা','Faster opening','Self Assessment-এ তিনটা section','Three sections inside Self Assessment','ভাইভা পোর্টাল','Viva Portal','টার্গেট লক','Target Lock','প্রস্তুতির মিটার','Readiness Meter','ঘুমানোর আগের রিভিশন','Bedtime Revision','স্পিড রান','Speed Run','অধ্যায় সার্টিফিকেট','Chapter Certificate','দিনের পাজল','Daily Puzzle','এক মিনিটের পড়া','One-minute Read','প্রতিশোধ পরীক্ষা','Revenge Test','আজকের মিশন',"Today's Missions",'সিলেবাস যাত্রা','Syllabus Journey','২৫ মিনিট ফোকাস','25-minute Focus','পড়ার সঙ্গী','Study Buddy','নিজের রেকর্ড ভাঙো','Beat Your Record','রহস্য বাক্স','Mystery Box','ভুলের খাতা','Mistake Book','সাপ্তাহিক লিগ','Weekly League','ভাগ্য পরীক্ষা','Lucky Test','পড়ার রুম','Study Room','স্ট্রিক','Streak','সার্কুলার থেকে প্ল্যান','Circular-to-Plan','দুর্বলতা রাডার','Weakness Radar','আইকন সেট','Icon Sets','মুড অনুযায়ী','Mood-based','টপিক ব্যাজ','Topic Badges','ব্লগ —','Blog —','জ্বলজ্বল','glows when']};
 (function(){

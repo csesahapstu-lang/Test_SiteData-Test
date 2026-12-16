@@ -17,8 +17,8 @@ export default async function handler(req, res) {
   if (dayCount >= DAILY_LIMIT) return res.status(429).json({error:'আজকের ৫০০ মূল্যায়নের সীমা শেষ, কাল আবার'});
   const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   const now = Date.now();
-  if (lastByIp[ip] && now - lastByIp[ip] < 170000)
-    return res.status(429).json({error:'প্রতি ৩ মিনিটে একটা করে মূল্যায়ন'});
+  if (lastByIp[ip] && now - lastByIp[ip] < 110000)
+    return res.status(429).json({error:'প্রতি ২ মিনিটে একটা করে মূল্যায়ন'});
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const prompt = 'তুমি একজন বাংলা ভাইভা পরীক্ষক। প্রশ্ন: ' + (body.question||'') +
     '\nModel উত্তর: ' + (body.modelAnswer||'') +

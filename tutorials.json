@@ -1212,6 +1212,381 @@
     "likes": 3325,
     "comments": 168
    }
+  ],
+  "Security": [
+   {
+    "sub": "CIA Triad",
+    "id": "SBcDGb9l6yo",
+    "title": "The CIA Triad - CompTIA Security+ SY0-701 - 1.2",
+    "channel": "Professor Messer",
+    "lang": "en",
+    "duration": 318,
+    "views": 933934,
+    "likes": 7391,
+    "comments": 126
+   },
+   {
+    "sub": "Types of Attack (Active vs Passive)",
+    "id": "szHSgMWYSiQ",
+    "title": "Security Attacks : Active and Passive Attack ll Passive Attack Types Explained in Hindi",
+    "channel": "5 Minutes Engineering",
+    "lang": "hi",
+    "duration": 490,
+    "views": 546909,
+    "likes": 17089,
+    "comments": 260
+   },
+   {
+    "sub": "Risk, Vulnerability & Threats",
+    "id": "ozVHt05Ez_Q",
+    "title": "Vulnerability vs Threat vs Risk | What is  Vulnerability? | What is Threat? | What is Risk?",
+    "channel": "Ankit Chauhan",
+    "lang": "hi",
+    "duration": 295,
+    "views": 131891,
+    "likes": 2859,
+    "comments": 52
+   },
+   {
+    "sub": "DoS & DDoS",
+    "id": "ilhGh9CEIwM",
+    "title": "DDoS Attack Explained",
+    "channel": "PowerCert Animated Videos",
+    "lang": "en",
+    "duration": 342,
+    "views": 1778816,
+    "likes": 37718,
+    "comments": 2000
+   },
+   {
+    "sub": "Different Types of Threat",
+    "id": "tjpW45fOxp8",
+    "title": "Cyber Security Threats | Types of Cyber Threats | Types of Cyber attacks in Cyber Security",
+    "channel": "lets understand stop cramming",
+    "lang": "hi",
+    "duration": 1063,
+    "views": 121785,
+    "likes": 2209,
+    "comments": 83
+   },
+   {
+    "sub": "Malicious Software",
+    "id": "wewQTA48PL0",
+    "title": "What is Malware? Spyware, Virus, Worm, Trojan, Ransomware",
+    "channel": "SIEM XPERT",
+    "lang": "en",
+    "duration": 881,
+    "views": 20404,
+    "likes": 1365,
+    "comments": 1300
+   },
+   {
+    "sub": "Hacker Classifications",
+    "id": "Q0F-pv-n_lc",
+    "title": "Types of Hackers (Hats) Explained",
+    "channel": "Techquickie",
+    "lang": "en",
+    "duration": 352,
+    "views": 657748,
+    "likes": 17921,
+    "comments": 841
+   }
+  ],
+  "Cloud Computing": [
+   {
+    "sub": "Cloud Computing Basics (Advantages / Disadvantages)",
+    "id": "0hepoqp-XyA",
+    "title": "Lecture 3 Advantages and Disadvantages of Cloud Computing || Cloud Computing Benefits",
+    "channel": "Abhishek Sharma",
+    "lang": "hi",
+    "duration": 376,
+    "views": 290164,
+    "likes": 5416,
+    "comments": 115
+   },
+   {
+    "sub": "Cloud Deployment Models",
+    "id": "jiHcbUr42zg",
+    "title": "Lecture-10 Cloud Deployment Models || Types of Cloud || Public, Private , Hybrid & Community Cloud",
+    "channel": "Abhishek Sharma",
+    "lang": "hi",
+    "duration": 866,
+    "views": 363637,
+    "likes": 8870,
+    "comments": 139
+   },
+   {
+    "sub": "Cloud Service Models (IaaS / PaaS / SaaS)",
+    "id": "9CVBohl6w0Q",
+    "title": "AZ-900 Episode 5 | IaaS vs PaaS vs SaaS cloud service models | Microsoft Azure Fundamentals Course",
+    "channel": "Adam Marczak - Azure for Everyone",
+    "lang": "en",
+    "duration": 478,
+    "views": 817408,
+    "likes": 16184,
+    "comments": 598
+   }
+  ],
+  "IOT & BIG Data": [
+   {
+    "sub": "Definition of IoT",
+    "id": "6mBO2vqLv38",
+    "title": "IoT | Internet of Things | What is IoT ? | How IoT Works? | IoT Explained in 6 Minutes | Simplilearn",
+    "channel": "Simplilearn",
+    "lang": "en",
+    "duration": 352,
+    "views": 1790441,
+    "likes": 39579,
+    "comments": 955
+   },
+   {
+    "sub": "Advantages & Applications of IoT",
+    "id": "e7mPuhSz8o8",
+    "title": "Applications Of Internet Of Things (IOT) Part-1 Explained in Hindi",
+    "channel": "5 Minutes Engineering",
+    "lang": "hi",
+    "duration": 420,
+    "views": 166445,
+    "likes": 3029,
+    "comments": 68
+   },
+   {
+    "sub": "Definition of Big Data",
+    "id": "bAyrObl7TYE",
+    "title": "Big Data In 5 Minutes | What Is Big Data?| Big Data Analytics | Big Data Tutorial | Simplilearn",
+    "channel": "Simplilearn",
+    "lang": "en",
+    "duration": 312,
+    "views": 2344786,
+    "likes": 38865,
+    "comments": 2100
+   },
+   {
+    "sub": "3Vs of Big Data",
+    "id": "DeIMpPLcSKM",
+    "title": "What is Big Data in Hindi | Types and 3V's Characteristics",
+    "channel": "Last moment tuitions",
+    "lang": "hi",
+    "duration": 418,
+    "views": 239340,
+    "likes": 7907,
+    "comments": 308
+   }
+  ],
+  "Discrete Math": [
+   {
+    "sub": "Propositional Logic",
+    "id": "itrXYg41-V0",
+    "title": "INTRODUCTION to PROPOSITIONAL LOGIC - DISCRETE MATHEMATICS",
+    "channel": "TrevTutor",
+    "lang": "en",
+    "duration": 661,
+    "views": 1045112,
+    "likes": 14112,
+    "comments": 255
+   },
+   {
+    "sub": "Logic Operations (Implication, Converse, Inverse, Contrapositive)",
+    "id": "TCBu8PD4Lls",
+    "title": "Converse, Inverse, & Contrapositive - Conditional & Biconditional Statements, Logic, Geometry",
+    "channel": "The Organic Chemistry Tutor",
+    "lang": "en",
+    "duration": 714,
+    "views": 931171,
+    "likes": 15426,
+    "comments": 331
+   },
+   {
+    "sub": "Tautology, Contradiction & Contingency",
+    "id": "yo7aULLUz_0",
+    "title": "Tautology, Contradiction, Contingency & Satisfiability",
+    "channel": "Neso Academy",
+    "lang": "en",
+    "duration": 305,
+    "views": 437696,
+    "likes": 6383,
+    "comments": 97
+   }
+  ],
+  "DLD": [
+   {
+    "sub": "Number System",
+    "id": "FFDMzbrEXaE",
+    "title": "Number Systems Introduction - Decimal, Binary, Octal & Hexadecimal",
+    "channel": "The Organic Chemistry Tutor",
+    "lang": "en",
+    "duration": 657,
+    "views": 3351467,
+    "likes": 54447,
+    "comments": 1600
+   },
+   {
+    "sub": "Universal Gates (NAND / NOR)",
+    "id": "w2hK0JVKmJc",
+    "title": "Lec-4: Implement all Gates using NAND & NOR Gate | Why NAND & NOR are called Universal Gates",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 349,
+    "views": 2149760,
+    "likes": 35882,
+    "comments": 512
+   },
+   {
+    "sub": "Boolean Algebra (De Morgan's Law)",
+    "id": "W7YTfLaPWRY",
+    "title": "De Morgan's Law in Boolean Algebra Explained (with Solved Examples)",
+    "channel": "ALL ABOUT ELECTRONICS",
+    "lang": "en",
+    "duration": 954,
+    "views": 340698,
+    "likes": 4332,
+    "comments": 138
+   },
+   {
+    "sub": "K-Map (SOP & POS)",
+    "id": "i5QjUVgY-XU",
+    "title": "SOP AND POS WITH K-MAP  - Minimize SOP and POS with K-map solved examples - Hindi",
+    "channel": "Electronics Subjectified",
+    "lang": "hi",
+    "duration": 761,
+    "views": 2357895,
+    "likes": 39582,
+    "comments": 529
+   },
+   {
+    "sub": "Combinational vs Sequential Circuit",
+    "id": "SzV4l0_1MCQ",
+    "title": "Comparison between Combinational and Sequential Circuits",
+    "channel": "Neso Academy",
+    "lang": "en",
+    "duration": 375,
+    "views": 1273942,
+    "likes": 14552,
+    "comments": 219
+   },
+   {
+    "sub": "Adder, Mux & Demux, Encoder & Decoder",
+    "id": "zm71wFsj-fs",
+    "title": "Lec -15: Half Adder | Combinational Circuits |Digital Electronics",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 344,
+    "views": 2763174,
+    "likes": 46087,
+    "comments": 1000
+   },
+   {
+    "sub": "Latch & Flip-flop",
+    "id": "-aQH0ybMd3U",
+    "title": "Latches and Flip-Flops 1 - The SR Latch",
+    "channel": "Computer Science Lessons",
+    "lang": "en",
+    "duration": 734,
+    "views": 1386736,
+    "likes": 16635,
+    "comments": 581
+   },
+   {
+    "sub": "Register & Counter",
+    "id": "NjMX4hohyRI",
+    "title": "Lec - 48: Shift Registers | SISO, SIPO, PISO, PIPO",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 512,
+    "views": 1741494,
+    "likes": 24289,
+    "comments": 613
+   }
+  ],
+  "Circuit Analysis": [
+   {
+    "sub": "Basic Definitions (Voltage, Current, Resistance)",
+    "id": "r-SCyD7f_zI",
+    "title": "Electric Current & Circuits Explained, Ohm's Law, Charge, Power, Physics Problems, Basic Electricity",
+    "channel": "The Organic Chemistry Tutor",
+    "lang": "en",
+    "duration": 1089,
+    "views": 2552115,
+    "likes": 38055,
+    "comments": 1800
+   },
+   {
+    "sub": "Resistance Math (Series & Parallel)",
+    "id": "-PiB2Xd3P94",
+    "title": "How to Solve Any Series and Parallel Circuit Problem",
+    "channel": "Jesse Mason",
+    "lang": "en",
+    "duration": 845,
+    "views": 5407508,
+    "likes": 91669,
+    "comments": 3700
+   },
+   {
+    "sub": "KCL & KVL",
+    "id": "Z2QDXjG2ynU",
+    "title": "How to Solve a Kirchhoff's Rules Problem - Simple Example",
+    "channel": "Jesse Mason",
+    "lang": "en",
+    "duration": 551,
+    "views": 2877266,
+    "likes": 29010,
+    "comments": 2000
+   },
+   {
+    "sub": "Thevenin's Theorem",
+    "id": "zTDgziJC-q8",
+    "title": "Thevenin's Theorem - Circuit Analysis",
+    "channel": "The Organic Chemistry Tutor",
+    "lang": "en",
+    "duration": 563,
+    "views": 3474921,
+    "likes": 37432,
+    "comments": 1000
+   },
+   {
+    "sub": "Maximum Power Transfer Theorem",
+    "id": "8CA6ZNXgI-Y",
+    "title": "Maximum Power Transfer Theorem Using Nodal Analysis & Thevenin Equivalent Circuits",
+    "channel": "The Organic Chemistry Tutor",
+    "lang": "en",
+    "duration": 912,
+    "views": 577269,
+    "likes": 6944,
+    "comments": 215
+   },
+   {
+    "sub": "Norton's Theorem",
+    "id": "-kkvqr1wSwA",
+    "title": "Norton's Theorem and Thevenin's Theorem - Electrical Circuit Analysis",
+    "channel": "The Organic Chemistry Tutor",
+    "lang": "en",
+    "duration": 666,
+    "views": 2160368,
+    "likes": 23549,
+    "comments": 466
+   },
+   {
+    "sub": "DC vs AC",
+    "id": "S7C5sSde9e4",
+    "title": "Why Use AC Instead of DC at Home??",
+    "channel": "ElectroBOOM",
+    "lang": "en",
+    "duration": 635,
+    "views": 6751223,
+    "likes": 193475,
+    "comments": 8300
+   },
+   {
+    "sub": "Power Factor",
+    "id": "Tv_7XWf96gg",
+    "title": "Power Factor Explained - The basics what is power factor pf",
+    "channel": "The Engineering Mindset",
+    "lang": "en",
+    "duration": 669,
+    "views": 2230558,
+    "likes": 44088,
+    "comments": 889
+   }
   ]
  }
 }

@@ -3,7 +3,7 @@
    এই file-এ key বসাবেন না। Deploy-এর পর portal URL: https://<domain>/api/viva */
 const MODEL = 'gemini-3.5-flash-lite';
 const DAILY_LIMIT = 500;
-let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {}, studyLastByIp = {};
+let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {}, studyLastByIp = {}, weakqByIp = {}, weakqLastByIp = {};
 export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -13,18 +13,27 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({error:'POST only'});
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({error:'GEMINI_API_KEY বসানো হয়নি'});
   const today = new Date().toISOString().slice(0,10);
-  if (dayKey !== today) { dayKey = today; dayCount = 0; lastByIp = {}; studyByIp = {}; studyLastByIp = {}; }
+  if (dayKey !== today) { dayKey = today; dayCount = 0; lastByIp = {}; studyByIp = {}; studyLastByIp = {}; weakqByIp = {}; weakqLastByIp = {}; }
   if (dayCount >= DAILY_LIMIT) return res.status(429).json({error:'আজকের ৫০০ মূল্যায়নের সীমা শেষ, কাল আবার'});
   const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   const now = Date.now();
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const isStudy = body.mode === 'study';
-  if (isStudy) {
+  const isWeakQ = body.mode === 'weakq';
+  if (isWeakQ) {
+    if ((weakqByIp[ip] || 0) >= 4) return res.status(429).json({error:'আজকের নতুন AI প্রশ্নের সীমা (৪ সেট) শেষ, কাল আবার'});
+    if (weakqLastByIp[ip] && now - weakqLastByIp[ip] < 600000) return res.status(429).json({error:'দুই সেটের মাঝে ১০ মিনিট gap রাখুন'});
+  } else if (isStudy) {
     if ((studyByIp[ip] || 0) >= 8) return res.status(429).json({error:'আজকের AI পরামর্শের সীমা (৮টা) শেষ, কাল আবার'});
     if (studyLastByIp[ip] && now - studyLastByIp[ip] < 3600000) return res.status(429).json({error:'প্রতি ১ ঘণ্টায় একটা করে AI পরামর্শ'});
   } else if (lastByIp[ip] && now - lastByIp[ip] < 110000)
     return res.status(429).json({error:'প্রতি ২ মিনিটে একটা করে মূল্যায়ন'});
-  const prompt = isStudy
+  const prompt = isWeakQ
+    ? 'তুমি একজন বাংলা ICT শিক্ষক, বাংলাদেশের সরকারি চাকরির IT পরীক্ষার প্রশ্নকর্তা। একজন শিক্ষার্থীর দুর্বল topic-এর হিসাব (attempted=উত্তর দিয়েছে, acc=সঠিক %, nr=Next Read-এ ভুল, book=ভুলের খাতায়): ' +
+      JSON.stringify((body.topics || []).slice(0, 8)) +
+      '\nবারবার ভুল হওয়া কিছু প্রশ্ন (এগুলো হুবহু নকল করবে না, শুধু দুর্বল concept বুঝতে): ' + JSON.stringify((body.wrongSample || []).slice(0, 15)) +
+      '\nসবচেয়ে দুর্বল topic-গুলো ধরে একদম নতুন ৫টা MCQ বানাও, পরীক্ষার মানের, প্রতিটায় ৪টা option, একটাই সঠিক উত্তর, ভুল option-গুলো যেন বিশ্বাসযোগ্য হয়। প্রশ্ন বাংলা/English মিশিয়ে প্রশ্নব্যাংকের ধরনে লেখো। শুধু JSON দাও: {"questions":[{"topic":"topic-এর নাম","q":"প্রশ্ন","options":["A","B","C","D"],"answer":0,"explain":"বাংলায় ১-২ লাইনে কেন এটাই ঠিক"}]} — answer হলো সঠিক option-এর index (0-3)।'
+    : isStudy
     ? 'তুমি একজন বাংলা ICT শিক্ষক। একজন শিক্ষার্থীর topic অনুযায়ী হিসাব (attempted=উত্তর দিয়েছে, acc=সঠিক %, nr=Next Read-এ ভুল, book=ভুলের খাতায়): ' +
       JSON.stringify((body.topics || []).slice(0, 8)) +
       '\nবারবার ভুল হওয়া কিছু প্রশ্ন: ' + JSON.stringify((body.wrongSample || []).slice(0, 15)) +
@@ -39,13 +48,24 @@ export default async function handler(req, res) {
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key': process.env.GEMINI_API_KEY},
-    body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0.2}})
+    body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:isWeakQ?0.7:0.2}})
   });
   if (!r.ok) return res.status(502).json({error:'Gemini '+r.status});
-  dayCount++; if (isStudy) { studyByIp[ip] = (studyByIp[ip] || 0) + 1; studyLastByIp[ip] = now; } else lastByIp[ip] = now;
+  dayCount++;
+  if (isWeakQ) { weakqByIp[ip] = (weakqByIp[ip] || 0) + 1; weakqLastByIp[ip] = now; }
+  else if (isStudy) { studyByIp[ip] = (studyByIp[ip] || 0) + 1; studyLastByIp[ip] = now; }
+  else lastByIp[ip] = now;
   const j = await r.json();
   const text = j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('') || '{}';
   let out; try { out = JSON.parse(text); } catch { out = {score:0,correct:[],missing:[],feedback:text}; }
-  if (!isStudy) out.score = Math.max(0, Math.min(10, Math.round(+out.score||0)));
+  if (isWeakQ) {
+    const qs = (Array.isArray(out.questions) ? out.questions : []).filter(q =>
+      q && typeof q.q === 'string' && q.q.trim() && Array.isArray(q.options) && q.options.length === 4 &&
+      q.options.every(o => typeof o === 'string' && o.trim()) &&
+      Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 4
+    ).slice(0, 5).map(q => ({topic:String(q.topic||''), q:q.q, options:q.options, answer:q.answer, explain:String(q.explain||'')}));
+    if (qs.length < 3) return res.status(502).json({error:'প্রশ্ন তৈরি হয়নি — একটু পরে আবার চেষ্টা করুন'});
+    out = {questions: qs};
+  } else if (!isStudy) out.score = Math.max(0, Math.min(10, Math.round(+out.score||0)));
   return res.status(200).json(out);
 }

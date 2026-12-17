@@ -52,11 +52,11 @@ export default async function handler(req, res) {
   }
   if (body.mode === 'doubt') {
     /* Doubt জিজ্ঞেস: Groq (SUBRATA 2026-12-17) — Gemini pool ছোঁয় না।
-       সীমা: দিনে ২০টা/IP, দুটোর মাঝে ৩০ সেকেন্ড gap। */
+       সীমা: দিনে ৫০টা/IP, দুটোর মাঝে ৩০ সেকেন্ড gap। */
     if (!process.env.GROQ_API_KEY) return res.status(500).json({error:'GROQ_API_KEY বসানো হয়নি — Vercel Environment Variables-এ বসান'});
     const doubt = String(body.doubt || '').trim().slice(0, 1000);
     if (!doubt) return res.status(400).json({error:'আগে doubt-টা লিখুন বা বলুন'});
-    if ((doubtByIp[ip] || 0) >= 20) return res.status(429).json({error:'আজকের doubt-এর সীমা (২০টা) শেষ, কাল আবার'});
+    if ((doubtByIp[ip] || 0) >= 50) return res.status(429).json({error:'আজকের doubt-এর সীমা (৫০টা) শেষ, কাল আবার'});
     if (doubtLastByIp[ip] && now - doubtLastByIp[ip] < 30000) return res.status(429).json({error:'দুটো doubt-এর মাঝে ৩০ সেকেন্ড gap রাখুন'});
     const prompt = 'তুমি একজন বাংলা ICT শিক্ষক, বাংলাদেশের সরকারি চাকরির IT পরীক্ষার জন্য পড়াও। একজন শিক্ষার্থী একটা doubt জিজ্ঞেস করেছে। ' +
       'সহজ বাংলায় (দরকারি English term English-এই রেখে) ধাপে ধাপে বুঝিয়ে দাও: মূল ধারণা, কেন এমন হয়, একটা ছোট উদাহরণ, আর পরীক্ষায় মনে রাখার কৌশল। ' +

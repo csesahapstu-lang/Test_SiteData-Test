@@ -872,6 +872,346 @@
     "likes": 8522,
     "comments": 496
    }
+  ],
+  "Computer Architecture & Microprocessor": [
+   {
+    "sub": "RISC & CISC Processor",
+    "id": "g16wZWKcao4",
+    "title": "RISC vs CISC - Is it Still a Thing?",
+    "channel": "Gary Explains",
+    "lang": "en",
+    "duration": 677,
+    "views": 213604,
+    "likes": 7681,
+    "comments": 553
+   },
+   {
+    "sub": "Addressing Mode",
+    "id": "ol_g3Lt66xA",
+    "title": "Classifications of Addressing Modes",
+    "channel": "TutorialsPoint",
+    "lang": "en",
+    "duration": 734,
+    "views": 371096,
+    "likes": 5034,
+    "comments": 130
+   },
+   {
+    "sub": "Performance & Memory Related Law",
+    "id": "2dYV_lADfFI",
+    "title": "Amdahl's Law in COA: Basics, Proof, and CPU Performance Explained",
+    "channel": "Engineering Funda",
+    "lang": "en",
+    "duration": 567,
+    "views": 103376,
+    "likes": 1433,
+    "comments": 40
+   },
+   {
+    "sub": "Pipeline and Hazards",
+    "id": "srlgaJgaxRE",
+    "title": "L-4.6: What is Hazard in Pipelining | various types of Hazards | computer Architecture",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 629,
+    "views": 916270,
+    "likes": 22939,
+    "comments": 281
+   }
+  ],
+  "Software Engineering": [
+   {
+    "sub": "SDLC",
+    "id": "i-QyW8D3ei0",
+    "title": "Software Development Lifecycle in 9 minutes!",
+    "channel": "Software Automation",
+    "lang": "en",
+    "duration": 553,
+    "views": 1360130,
+    "likes": 19187,
+    "comments": 417
+   },
+   {
+    "sub": "SDLC Models",
+    "id": "U28U5QXs4jk",
+    "title": "Agile vs Waterfall: Which Project Management Methodology Is Right for You?",
+    "channel": "PM Aspirant",
+    "lang": "en",
+    "duration": 332,
+    "views": 36007,
+    "likes": 926,
+    "comments": 21
+   },
+   {
+    "sub": "Coupling vs Cohesion",
+    "id": "NweTzHYBgYU",
+    "title": "Cohesion and Coupling in Software Engineering",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 766,
+    "views": 740984,
+    "likes": 13047,
+    "comments": 197
+   },
+   {
+    "sub": "Software Testing",
+    "id": "YaXJeUkBe4Y",
+    "title": "5 Types of Testing Software Every Developer Needs to Know!",
+    "channel": "Alex Hyett",
+    "lang": "en",
+    "duration": 383,
+    "views": 241618,
+    "likes": 7176,
+    "comments": 108
+   },
+   {
+    "sub": "UML (Class / Use Case / DFD)",
+    "id": "6XrL5jXmTwM",
+    "title": "UML class diagrams",
+    "channel": "Lucid Software",
+    "lang": "en",
+    "duration": 744,
+    "views": 1305257,
+    "likes": 27001,
+    "comments": 490
+   }
+  ],
+  "Theory of Computation": [
+   {
+    "sub": "Formal Definition of FA, NFA & DFA",
+    "id": "Qa6csfkK7_I",
+    "title": "Finite State Machine (Finite Automata)",
+    "channel": "Neso Academy",
+    "lang": "en",
+    "duration": 665,
+    "views": 2623364,
+    "likes": 28932,
+    "comments": 543
+   },
+   {
+    "sub": "DFA & NFA Example",
+    "id": "40i4PKpM0cI",
+    "title": "Deterministic Finite Automata (Example 1)",
+    "channel": "Neso Academy",
+    "lang": "en",
+    "duration": 588,
+    "views": 2610079,
+    "likes": 28887,
+    "comments": 437
+   },
+   {
+    "sub": "DFA vs NFA",
+    "id": "4BDz876IJBc",
+    "title": "Lec-19: DFA vs NFA in TOC in Hindi with examples | Must Watch",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 476,
+    "views": 1371961,
+    "likes": 22843,
+    "comments": 295
+   },
+   {
+    "sub": "Regular Expression",
+    "id": "rjG5LwbqAp4",
+    "title": "Lec-29: Regular Expressions in TOC with examples | Formal Definition",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 598,
+    "views": 1985504,
+    "likes": 27008,
+    "comments": 364
+   }
+  ],
+  "AI & ML": [
+   {
+    "sub": "Machine Learning (Supervised / Unsupervised / Reinforcement)",
+    "id": "1FZ0A1QCMWc",
+    "title": "Supervised vs Unsupervised vs Reinforcement Learning | Machine Learning Tutorial | Simplilearn",
+    "channel": "Simplilearn",
+    "lang": "en",
+    "duration": 387,
+    "views": 518947,
+    "likes": 9216,
+    "comments": 89
+   },
+   {
+    "sub": "Federated Learning & Transfer Learning",
+    "id": "VrEQBlEVri0",
+    "title": "What is Federated Learning?",
+    "channel": "codebasics",
+    "lang": "en",
+    "duration": 464,
+    "views": 53908,
+    "likes": 1146,
+    "comments": 52
+   },
+   {
+    "sub": "Search Algorithm (Uninformed & Informed)",
+    "id": "qul0f79gxGs",
+    "title": "Lec-7: Breadth First Search (BFS) with example | Uninformed Search | Artificial Intelligence",
+    "channel": "Gate Smashers",
+    "lang": "hi",
+    "duration": 776,
+    "views": 2764073,
+    "likes": 41582,
+    "comments": 842
+   },
+   {
+    "sub": "Deep Learning & ANN (Feed Forward)",
+    "id": "jmmW0F0biz0",
+    "title": "Neural Networks Explained in 5 minutes",
+    "channel": "IBM Technology",
+    "lang": "en",
+    "duration": 271,
+    "views": 866846,
+    "likes": 14960,
+    "comments": 246
+   },
+   {
+    "sub": "Data Mining",
+    "id": "7rs0i-9nOjo",
+    "title": "What is Data Mining?",
+    "channel": "IBM Technology",
+    "lang": "en",
+    "duration": 412,
+    "views": 228697,
+    "likes": 4018,
+    "comments": 72
+   },
+   {
+    "sub": "Data Warehouse",
+    "id": "-bSkREem8dM",
+    "title": "Database vs Data Warehouse vs Data Lake | What is the Difference?",
+    "channel": "Alex The Analyst",
+    "lang": "en",
+    "duration": 322,
+    "views": 1146476,
+    "likes": 28068,
+    "comments": 365
+   },
+   {
+    "sub": "Block Chain",
+    "id": "SSo_EIwHSd4",
+    "title": "How does a blockchain work - Simply Explained",
+    "channel": "Simply Explained",
+    "lang": "en",
+    "duration": 359,
+    "views": 10593105,
+    "likes": 160001,
+    "comments": 3700
+   },
+   {
+    "sub": "NLP",
+    "id": "CMrHM8a3hqw",
+    "title": "Natural Language Processing In 5 Minutes | What Is NLP And How Does It Work? | Simplilearn",
+    "channel": "Simplilearn",
+    "lang": "en",
+    "duration": 329,
+    "views": 892796,
+    "likes": 13751,
+    "comments": 677
+   },
+   {
+    "sub": "Data Backup & Recovery",
+    "id": "o-83E6levzM",
+    "title": "Incremental vs Differential Backup, & Full - Explained",
+    "channel": "PowerCert Animated Videos",
+    "lang": "en",
+    "duration": 415,
+    "views": 481983,
+    "likes": 12447,
+    "comments": 403
+   }
+  ],
+  "Cryptography": [
+   {
+    "sub": "Cryptography Basics, Steganography & Cryptanalysis",
+    "id": "NuyzuNBFWxQ",
+    "title": "7 Cryptography Concepts EVERY Developer Should Know",
+    "channel": "Fireship",
+    "lang": "en",
+    "duration": 714,
+    "views": 1718230,
+    "likes": 64054,
+    "comments": 1000
+   },
+   {
+    "sub": "Symmetric vs Asymmetric Cryptography",
+    "id": "o_g-M7UBqI8",
+    "title": "Encryption - Symmetric Encryption vs Asymmetric Encryption - Cryptography - Practical TLS",
+    "channel": "Practical Networking",
+    "lang": "en",
+    "duration": 837,
+    "views": 287560,
+    "likes": 6827,
+    "comments": 188
+   },
+   {
+    "sub": "RSA Algorithm",
+    "id": "4zahvcJ9glg",
+    "title": "The RSA Encryption Algorithm (1 of 2: Computing an Example)",
+    "channel": "Eddie Woo",
+    "lang": "en",
+    "duration": 520,
+    "views": 1332740,
+    "likes": 21252,
+    "comments": 761
+   },
+   {
+    "sub": "Caesar, Vigenere & Rail Fence Cipher",
+    "id": "knE4G8DGLoY",
+    "title": "Rail Fence Technique",
+    "channel": "Neso Academy",
+    "lang": "en",
+    "duration": 406,
+    "views": 356152,
+    "likes": 4718,
+    "comments": 153
+   },
+   {
+    "sub": "MAC (Message Authentication Code)",
+    "id": "Om4O14irGzA",
+    "title": "MAC in Cryptography ||  Message Authentication Code in Cryptography and network security",
+    "channel": "Abhishek Sharma",
+    "lang": "en",
+    "duration": 881,
+    "views": 458582,
+    "likes": 8140,
+    "comments": 142
+   },
+   {
+    "sub": "Hash (MD5 / SHA)",
+    "id": "R_mOWu3s6y4",
+    "title": "Hashing Explained (SHA-256, MD5)",
+    "channel": "The Coding Gopher",
+    "lang": "en",
+    "duration": 687,
+    "views": 32065,
+    "likes": 1365,
+    "comments": 201
+   },
+   {
+    "sub": "Digital Signature",
+    "id": "TmA2QWSLSPg",
+    "title": "What is digital signature?",
+    "channel": "Sunny Classroom",
+    "lang": "en",
+    "duration": 303,
+    "views": 619718,
+    "likes": 10318,
+    "comments": 712
+   },
+   {
+    "sub": "DES Algorithm",
+    "id": "cVhlCzmb-v0",
+    "title": "DES Algorithm | Working of DES Algorithm | DES Encryption Process | Data Encryption Standard",
+    "channel": "Chirag Bhalodia",
+    "lang": "en",
+    "duration": 1114,
+    "views": 283197,
+    "likes": 3325,
+    "comments": 168
+   }
   ]
  }
 }

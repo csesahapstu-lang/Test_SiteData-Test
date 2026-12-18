@@ -1,11 +1,12 @@
 {
-  "updatedAt": "2026-12-18T06:28:28.923Z",
+  "updatedAt": "2026-12-18T06:29:58.268Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
-      "ok": false,
-      "error": "forced failure (RQ_BREAK)"
+      "ok": true,
+      "scanned": 50,
+      "newCandidates": 0
     },
     {
       "source": "Jobs Test BD",

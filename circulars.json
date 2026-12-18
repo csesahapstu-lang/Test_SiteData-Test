@@ -1,7 +1,7 @@
 {
- "updatedAt": "2026-12-18T06:18:45.373Z",
+ "updatedAt": "2026-12-18T06:47:47.345Z",
  "feedGeneratedAt": "2026-12-15T09:04:40.692Z",
- "credit": "তথ্যসূত্র: Teletalk Alljobs থেকে সরাসরি সংগৃহীত; Bangladesh Bank e-Recruitment-এর notice board.akibh.dev-এর public feed থেকে। আবেদনের আগে official notice-এ যাচাই করুন।",
+ "credit": "তথ্যসূত্র: Teletalk Alljobs ও BPSC (bpsc.gov.bd) থেকে সরাসরি সংগৃহীত; Bangladesh Bank e-Recruitment-এর notice board.akibh.dev-এর public feed থেকে। আবেদনের আগে official notice-এ যাচাই করুন।",
  "items": [
   {
    "id": "bb-erecruitment:35daebc7bdf1",
@@ -1136,6 +1136,19 @@
    "source": "Bangladesh Bank e-Recruitment"
   },
   {
+   "id": "bpsc:90caef41908d",
+   "type": "result",
+   "title": "বাংলাদেশ সরকারী কর্ম কমিশন সচিবালয়ের ০৩ (তিন) ক্যাটাগরির পদে অপেক্ষমান তালিকা হতে সুপারিশপ্রাপ্ত প্রার্থীদের ফলাফল প্রকাশ।",
+   "org": "Bangladesh Public Service Commission",
+   "date": "2026-12-17",
+   "publishedAt": "2026-12-17",
+   "link": "https://bpsc.gov.bd/pages/notices/বাংলাদেশ-সরকারী-কর্ম-কমিশন-সচিবালয়ের-০৩-তিন-ক্যাটাগরির-পদে-অপেক্ষমান-তালিকা-হতে-সুপারিশপ্রাপ্ত-প্রার্থীদের-ফলাফল-প্রকাশ-u7sz76-6b23af1199a5e3dc6778b811",
+   "vacancies": null,
+   "jobs": [],
+   "it": false,
+   "source": "BPSC"
+  },
+  {
    "id": "bb-erecruitment:a4287b1a9a70",
    "type": "result",
    "title": "List of primarily selected candidates for 03 different ICT Related Posts (Job ID-25122, 25124 & 25125) of BASIC Bank PLC",
@@ -1147,6 +1160,45 @@
    "jobs": [],
    "it": true,
    "source": "Bangladesh Bank e-Recruitment"
+  },
+  {
+   "id": "bpsc:b7428e25365b",
+   "type": "exam",
+   "title": "স্বাস্থ্য ও পরিবার কল্যাণ মন্ত্রণালয়ের স্বাস্থ্য সেবা বিভাগের অধীন স্বাস্থ্য অধিদপ্তরাধীন এমআইএস এর সিনিয়র কম্পিউটার অপারেটর (৯ম গ্রেড) পদে সরাসরি পন্থায় নিয়োগের লক্ষ্যে প্রার্থীদে",
+   "org": "Bangladesh Public Service Commission",
+   "date": "2026-12-15",
+   "publishedAt": "2026-12-15",
+   "link": "https://bpsc.gov.bd/pages/notices/স্বাস্থ্য-ও-পরিবার-কল্যাণ-মন্ত্রণালয়ের-স্বাস্থ্য-সেবা-বিভাগের-অধীন-স্বাস্থ্য-অধিদপ্তরাধীন-এমআইএস-এর-সিনিয়র-কম্পিউটার-অপারেটর-৯ম-গ্রেড-পদে-সরাসরি-পন্থায়-নিয়োগের-লক্ষ্যে-প্রার্থীদের-লিখিত-পরীক্ষা-গ্রহণ-uk1cm4-6b21b3738f60e276fe557535",
+   "vacancies": null,
+   "jobs": [],
+   "it": false,
+   "source": "BPSC"
+  },
+  {
+   "id": "bpsc:e2e9b3f1ba01",
+   "type": "exam",
+   "title": "স্বাস্থ্য সেবা বিভাগের অধীন স্বাস্থ্য প্রকৌশল অধিদপ্তরের “সহকারী স্থপতি” (৯ম গ্রেড) পদের অনলাইনে আবেদনকারী প্রার্থীদের লিখিত পরীক্ষার কেন্দ্র, সময়সূচি, আসন ব্যবস্থা ও নির্দেশনাবলী",
+   "org": "Bangladesh Public Service Commission",
+   "date": "2026-12-15",
+   "publishedAt": "2026-12-15",
+   "link": "https://bpsc.gov.bd/pages/notices/স্বাস্থ্য-সেবা-বিভাগের-অধীন-স্বাস্থ্য-প্রকৌশল-অধিদপ্তরের-সহকারী-স্থপতি-৯ম-গ্রেড-পদের-অনলাইনে-আবেদনকারী-প্রার্থীদের-লিখিত-পরীক্ষার-কেন্দ্র-সময়সূচি-আসন-ব্যবস্থা-ও-নির্দেশনাবলী-xwcy03-6b21b343bc55da519ed9dd28",
+   "vacancies": null,
+   "jobs": [],
+   "it": false,
+   "source": "BPSC"
+  },
+  {
+   "id": "bpsc:71ebddcce2b6",
+   "type": "result",
+   "title": "৫০ তম বিসিএস পরীক্ষার চূড়ান্ত ফলাফল",
+   "org": "Bangladesh Public Service Commission",
+   "date": "2026-12-15",
+   "publishedAt": "2026-12-15",
+   "link": "https://bpsc.gov.bd/pages/notices/৫০-তম-বিসিএস-পরীক্ষার-চূড়ান্ত-ফলাফল-wihcno-6b211d3d8f60e276fe556b36",
+   "vacancies": null,
+   "jobs": [],
+   "it": false,
+   "source": "BPSC"
   },
   {
    "id": "bb-erecruitment:f0381f0cf102",

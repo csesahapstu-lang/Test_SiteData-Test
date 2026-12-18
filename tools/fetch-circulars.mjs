@@ -4,7 +4,11 @@
 //   নির্ভর নয়। দিনে মাত্র ২ বার চলে, একটাই request।
 // Bangladesh Bank e-Recruitment automated access-এ bot-protection challenge
 //   দেয়, তাই BB notice এখনো board.akibh.dev-এর public feed থেকে আসে
-//   (credit সহ, hammer করা হয় না)। Teletalk সরাসরি আনা ব্যর্থ/অবিশ্বাস্য হলে
+//   (credit সহ, hammer করা হয় না)।
+// তৃতীয় উৎস: BPSC (bpsc.gov.bd/pages/notices) সরাসরি — BCS/non-cadre
+//   পরীক্ষা ও ফলাফলের notice, যেগুলো Alljobs-এ আসে না। একই circular
+//   Alljobs-এ থাকলে duplicate বাদ। BPSC আনা ব্যর্থ হলে বাকি flow অপরিবর্তিত।
+// Teletalk সরাসরি আনা ব্যর্থ/অবিশ্বাস্য হলে
 //   পুরো feed-টাই fallback; দুটোই ব্যর্থ হলে আগের circulars.json অক্ষত থাকে
 //   (ভালো data কখনো খালি/ভাঙা data দিয়ে overwrite হয় না)।
 // Output: repo root-এ circulars.json (শুধু headline/তারিখ/link — পুরো লেখা নয়)
@@ -14,6 +18,7 @@ import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 const TELETALK_API = process.env.CIRCULARS_TELETALK_URL
   || 'https://alljobs.teletalk.com.bd/api/v1/govt-jobs/list?skipLimit=YES';
 const FEED = process.env.CIRCULARS_FEED_URL || 'https://board.akibh.dev/notices.json';
+const BPSC_NOTICES = process.env.CIRCULARS_BPSC_URL || 'https://bpsc.gov.bd/pages/notices';
 const OUT = process.env.CIRCULARS_OUT
   ? new URL('file://' + process.env.CIRCULARS_OUT)
   : new URL('../circulars.json', import.meta.url);
@@ -165,6 +170,81 @@ async function fetchFeed() {
   return { items, generatedAt: data.generatedAt || null };
 }
 
+// --- তৃতীয় উৎস: BPSC notice সরাসরি (bpsc.gov.bd) ---
+// Table-এর প্রতিটা row: title, publish_date (বাংলা অঙ্কে DD-MM-YYYY), দেখুন link।
+// শুধু সাম্প্রতিক (KEEP_PAST_DAYS-এর মধ্যে প্রকাশিত) notice নেওয়া হয় —
+// পুরনো result/যোগদান notice দিয়ে list ভরানো হয় না।
+const BN_DIGITS = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+function bnDateToIso(s) {
+  const m = String(s || '').replace(/[০-৯]/g, c => BN_DIGITS[c]).match(/(\d{1,2})-(\d{1,2})-(\d{4})/);
+  if (!m) return '';
+  const iso = m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  return validDate(iso) ? iso : '';
+}
+function stripTags(s) {
+  return String(s || '').replace(/<[^>]*>/g, ' ')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+async function fetchBpsc() {
+  const res = await fetch(BPSC_NOTICES, {
+    headers: { 'user-agent': UA, accept: 'text/html' },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok) throw new Error('bpsc HTTP ' + res.status);
+  const html = await res.text();
+  const rows = html.match(/<tr class="table-tr">[\s\S]*?<\/tr>/g) || [];
+  if (rows.length < 3) throw new Error('bpsc implausible: ' + rows.length + ' rows');
+  const soon = new Date(today.getTime() + 2 * 86400000).toISOString().slice(0, 10);
+  const items = [];
+  for (const row of rows) {
+    const titleM = row.match(/data-column="title">([\s\S]*?)<\/td>/);
+    const dateM = row.match(/data-column="publish_date">[\s\S]*?<span>([\s\S]*?)<\/span>/);
+    const linkM = row.match(/href="(\/pages\/notices\/[^"]+)"/);
+    if (!titleM || !dateM || !linkM) continue;
+    const title = stripTags(titleM[1]).slice(0, 180);
+    const publishedAt = bnDateToIso(stripTags(dateM[1]));
+    if (title.length < 3 || !publishedAt || publishedAt < cutoff || publishedAt > soon) continue;
+    const link = 'https://bpsc.gov.bd' + linkM[1];
+    items.push({
+      id: 'bpsc:' + hash12(link),
+      type: typeOf({ title }),
+      title,
+      org: 'Bangladesh Public Service Commission',
+      date: publishedAt,
+      publishedAt,
+      link,
+      vacancies: null,
+      jobs: [],
+      it: IT_RE.test(title),
+      source: 'BPSC',
+    });
+  }
+  return items;
+}
+// BPSC notice Alljobs/feed-এ একই circular হিসেবে থাকলে duplicate বাদ:
+// normalized title হুবহু/অন্তর্ভুক্ত, অথবা শব্দ মিল (Jaccard) >= 0.65 হলে একই ধরা হয়।
+function normTitle(s) {
+  return String(s || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+function isDuplicateOf(title, others) {
+  const nt = normTitle(title);
+  const words = new Set(nt.split(' ').filter(w => w.length > 2));
+  if (!words.size) return false;
+  for (const o of others) {
+    const no = normTitle(o.title + ' ' + (o.jobs || []).join(' '));
+    if (!no) continue;
+    if (nt === no || (nt.length > 20 && no.includes(nt)) || (no.length > 20 && nt.includes(no))) return true;
+    const ow = new Set(no.split(' ').filter(w => w.length > 2));
+    let inter = 0;
+    for (const w of words) if (ow.has(w)) inter++;
+    const union = words.size + ow.size - inter;
+    if (union > 0 && inter / union >= 0.65) return true;
+  }
+  return false;
+}
+
 function previousItems() {
   try {
     if (!existsSync(OUT)) return [];
@@ -207,6 +287,20 @@ if (!items) {
   }
 }
 
+// BPSC তৃতীয় উৎস: ব্যর্থ হলে আগের BPSC item (মেয়াদের মধ্যে থাকলে) রাখা হয়,
+// বাকি flow কোনোভাবেই আটকায় না।
+try {
+  const bpsc = await fetchBpsc();
+  const fresh = bpsc.filter(b => !isDuplicateOf(b.title, items));
+  items = [...items, ...fresh];
+  mode += ' + bpsc(' + fresh.length + '/' + bpsc.length + ')';
+} catch (e) {
+  const prev = previousItems().filter(i => i.source === 'BPSC' && i.date >= cutoff
+    && !isDuplicateOf(i.title, items));
+  items = [...items, ...prev];
+  mode += ' + bpsc-previous(' + prev.length + ', fetch failed: ' + e.message + ')';
+}
+
 // dedupe + sanity
 const seenKeys = new Set();
 items = items.filter(i => {
@@ -230,8 +324,8 @@ const out = {
   updatedAt: new Date().toISOString(),
   feedGeneratedAt,
   credit: mode.startsWith('feed-fallback')
-    ? 'তথ্যসূত্র: Teletalk Alljobs ও Bangladesh Bank e-Recruitment (board.akibh.dev-এর public feed থেকে সংগৃহীত)। আবেদনের আগে official notice-এ যাচাই করুন।'
-    : 'তথ্যসূত্র: Teletalk Alljobs থেকে সরাসরি সংগৃহীত; Bangladesh Bank e-Recruitment-এর notice board.akibh.dev-এর public feed থেকে। আবেদনের আগে official notice-এ যাচাই করুন।',
+    ? 'তথ্যসূত্র: Teletalk Alljobs ও Bangladesh Bank e-Recruitment (board.akibh.dev-এর public feed থেকে সংগৃহীত), BPSC (bpsc.gov.bd থেকে সরাসরি)। আবেদনের আগে official notice-এ যাচাই করুন।'
+    : 'তথ্যসূত্র: Teletalk Alljobs ও BPSC (bpsc.gov.bd) থেকে সরাসরি সংগৃহীত; Bangladesh Bank e-Recruitment-এর notice board.akibh.dev-এর public feed থেকে। আবেদনের আগে official notice-এ যাচাই করুন।',
   items: items.slice(0, MAX),
 };
 const text = JSON.stringify(out, null, 1) + '\n';

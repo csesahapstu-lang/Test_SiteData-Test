@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T06:29:58.268Z",
+  "updatedAt": "2026-12-18T08:23:35.536Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -12,7 +12,7 @@
       "source": "Jobs Test BD",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 0
+      "newCandidates": 1
     },
     {
       "source": "BD Jobs Career",
@@ -101,7 +101,7 @@
     {
       "source": "Telegram: Job Study with Rashed",
       "ok": true,
-      "scanned": 19,
+      "scanned": 18,
       "newCandidates": 0
     },
     {
@@ -124,6 +124,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "9927f062d3cc01a3",
+      "source": "Jobs Test BD",
+      "sourceId": "jobstestbd",
+      "title": "Combined 9 Bank Officer (General) MCQ Exam Question Solution 2026",
+      "link": "https://jobstestbd.com/9-bank-og-mcq-question-solution-2026/",
+      "examNameGuess": "Combined 9 Bank Officer (General) MCQ Exam Question Solution 2026",
+      "publishedAt": "2026-12-18T13:03:56",
+      "foundAt": "2026-12-18T08:23:35.536Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "সকল চাকরির পরীক্ষার সময়সূচী ও ফলাফল মোবাইলে Notification পেতে Android apps মোবাইলে রাখেন: Jobs EXam Alert Combined 9 Bank Officer (General) MCQ Exam Question Solution 2026 has been published. The Combined 9 Bank Officer Exam",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 1,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "17de84d9af22b39f",
       "source": "BD Govt Job Circular",

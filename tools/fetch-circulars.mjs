@@ -36,6 +36,25 @@ function cleanOrg(s) {
   return String(s || '').replace(/\s+/g, ' ').replace(/\s*\([A-Z0-9][A-Z0-9 ]{1,}\)\s*$/, '').trim().slice(0, 90);
 }
 function validDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+// একটা circular-এর সব পদের published_date থেকে প্রকাশের তারিখ বাছাই।
+// Teletalk API-তে মাঝে মাঝে একটা row-তে বহু পুরনো ভুল তারিখ থাকে
+// (যেমন PMGCC-র এক পদে 2001-01-30) — শুধু সবচেয়ে আগেরটা নিলে সেটাই
+// publishedAt হয়ে যায়। তাই অবাস্তব পুরনো (2020-এর আগে, deadline-এর
+// ২ বছরেরও বেশি আগে, বা deadline-এর পরে) তারিখ বাদ, তারপর দলের
+// median তারিখ থেকে ১৮০ দিনের বেশি দূরের outlier-ও বাদ; বাকিগুলোর
+// মধ্যে সবচেয়ে আগেরটাই প্রকাশের তারিখ।
+function pickPublishedAt(dates, deadline) {
+  const dl = Date.parse(deadline + 'T00:00:00Z');
+  const plausible = dates.filter(d => {
+    if (!validDate(d)) return false;
+    const t = Date.parse(d + 'T00:00:00Z');
+    return d >= '2020-01-01' && t <= dl && t >= dl - 730 * 86400000;
+  }).sort();
+  if (!plausible.length) return '';
+  const median = Date.parse(plausible[Math.floor(plausible.length / 2)] + 'T00:00:00Z');
+  const near = plausible.filter(d => Math.abs(Date.parse(d + 'T00:00:00Z') - median) <= 180 * 86400000);
+  return near.length ? near[0] : plausible[0];
+}
 function hash12(s) {
   let h1 = 0x811c9dc5, h2 = 0x01000193;
   for (let i = 0; i < s.length; i++) {
@@ -73,7 +92,7 @@ async function fetchTeletalk() {
     const post = String(j.job_title || '').replace(/\s+/g, ' ').trim();
     if (!orgName || !post || !validDate(deadline)) continue;
     const key = orgName.toLowerCase() + '|' + deadline;
-    if (!groups.has(key)) groups.set(key, { orgName, deadline, posts: [], vacancies: 0, sites: new Map(), publishedAt: '' });
+    if (!groups.has(key)) groups.set(key, { orgName, deadline, posts: [], vacancies: 0, sites: new Map(), publishedDates: [] });
     const g = groups.get(key);
     if (!g.posts.includes(post)) g.posts.push(post);
     const vac = parseInt(j.vacancy, 10);
@@ -83,7 +102,7 @@ async function fetchTeletalk() {
       g.sites.set(site, (g.sites.get(site) || 0) + 1);
     }
     const pub = String(j.published_date || '').slice(0, 10);
-    if (validDate(pub) && (!g.publishedAt || pub < g.publishedAt)) g.publishedAt = pub;
+    if (validDate(pub)) g.publishedDates.push(pub);
   }
   const items = [];
   for (const g of groups.values()) {
@@ -97,7 +116,7 @@ async function fetchTeletalk() {
       title,
       org: cleanOrg(g.orgName),
       date: g.deadline,
-      publishedAt: g.publishedAt,
+      publishedAt: pickPublishedAt(g.publishedDates, g.deadline),
       link,
       vacancies: g.vacancies > 0 ? g.vacancies : null,
       jobs: g.posts.slice(0, 6),

@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-18T06:10:18.399Z",
+ "updatedAt": "2026-12-18T06:18:45.373Z",
  "feedGeneratedAt": "2026-12-15T09:04:40.692Z",
  "credit": "তথ্যসূত্র: Teletalk Alljobs থেকে সরাসরি সংগৃহীত; Bangladesh Bank e-Recruitment-এর notice board.akibh.dev-এর public feed থেকে। আবেদনের আগে official notice-এ যাচাই করুন।",
  "items": [
@@ -418,6 +418,26 @@
    "source": "Teletalk Alljobs"
   },
   {
+   "id": "teletalk-alljobs:e47bc824194c",
+   "type": "circular",
+   "title": "Office of the Postmaster General, Central Circle(PMGCC)",
+   "org": "Office of the Postmaster General, Central Circle",
+   "date": "2026-12-30",
+   "publishedAt": "2026-11-30",
+   "link": "https://pmgcc.teletalk.com.bd/",
+   "vacancies": 490,
+   "jobs": [
+    "Security Guard (Jamalpur HO)",
+    "Security Guard (Tangail HO)",
+    "Security Guard (Mymensingh HO)",
+    "Security Guard (RMS V-Dvn)",
+    "Security Guard (Kishoreganj Dvn)",
+    "Security Guard (Tangail Dvn)"
+   ],
+   "it": true,
+   "source": "Teletalk Alljobs"
+  },
+  {
    "id": "bb-erecruitment:a34edbe8b3a4",
    "type": "result",
    "title": "List of primarily selected candidates (2nd phase) for the post of Senior Officer (Financial Analyst) (Grade-09, Job ID: 10218) of Janata Bank PLC.",
@@ -442,26 +462,6 @@
    "jobs": [],
    "it": false,
    "source": "Bangladesh Bank e-Recruitment"
-  },
-  {
-   "id": "teletalk-alljobs:e47bc824194c",
-   "type": "circular",
-   "title": "Office of the Postmaster General, Central Circle(PMGCC)",
-   "org": "Office of the Postmaster General, Central Circle",
-   "date": "2026-12-30",
-   "publishedAt": "2001-01-30",
-   "link": "https://pmgcc.teletalk.com.bd/",
-   "vacancies": 490,
-   "jobs": [
-    "Security Guard (Jamalpur HO)",
-    "Security Guard (Tangail HO)",
-    "Security Guard (Mymensingh HO)",
-    "Security Guard (RMS V-Dvn)",
-    "Security Guard (Kishoreganj Dvn)",
-    "Security Guard (Tangail Dvn)"
-   ],
-   "it": true,
-   "source": "Teletalk Alljobs"
   },
   {
    "id": "teletalk-alljobs:ffbb52ed7f9f",

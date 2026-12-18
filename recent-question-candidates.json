@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T08:23:35.536Z",
+  "updatedAt": "2026-12-18T14:17:08.972Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -12,7 +12,7 @@
       "source": "Jobs Test BD",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "BD Jobs Career",
@@ -95,7 +95,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 16,
+      "scanned": 7,
       "newCandidates": 0
     },
     {

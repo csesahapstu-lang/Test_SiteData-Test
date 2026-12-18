@@ -1,0 +1,25 @@
+name: Recent exam questions candidates auto update
+on:
+  schedule:
+    - cron: '30 3 * * *'   # 09:30 Dhaka — সকালের exam-time check-এর পর
+    - cron: '30 7 * * *'   # 13:30 Dhaka — দুপুরের exam শেষের ১-১.৫ ঘণ্টা পর
+    - cron: '30 13 * * *'  # 19:30 Dhaka — সন্ধ্যার update
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tools/fetch-recent-questions.mjs
+      - name: Commit candidates if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add recent-question-candidates.json tools/recent-questions-state.json
+          git diff --cached --quiet || git commit -m "Recent questions: candidates auto update"
+          git push

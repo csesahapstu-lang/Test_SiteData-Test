@@ -11,6 +11,11 @@
 // Teletalk সরাসরি আনা ব্যর্থ/অবিশ্বাস্য হলে
 //   পুরো feed-টাই fallback; দুটোই ব্যর্থ হলে আগের circulars.json অক্ষত থাকে
 //   (ভালো data কখনো খালি/ভাঙা data দিয়ে overwrite হয় না)।
+// তারিখের অর্থ (dateKind): 'deadline' = আবেদনের শেষ তারিখ,
+//   'event' = notice-এর ভিতরের আসল পরীক্ষা/ভাইভার তারিখ,
+//   'published' = শুধু notice প্রকাশের তারিখ (ভিতরের তারিখ পাওয়া যায়নি)।
+// Feed-এর deadline exam/result/viva-র ক্ষেত্রে পরীক্ষার তারিখ নয়
+//   (প্রকাশের ~৩০ দিন পরের কৃত্রিম মেয়াদ) — ওটা কখনো event date নয়।
 // Output: repo root-এ circulars.json (শুধু headline/তারিখ/link — পুরো লেখা নয়)
 // Firestore read/write: শূন্য।
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -69,6 +74,47 @@ function hash12(s) {
   return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).slice(0, 12);
 }
 
+// Notice-এর ভিতর থেকে যাচাই করা আসল তারিখ (official notice অনুযায়ী)।
+// Bangladesh Bank-এর PDF bot-protection-এ আটকায়, feed-এ ভিতরের তারিখ
+// থাকে না — তাই যেগুলো official notice থেকে যাচাই করা গেছে শুধু সেগুলোই
+// এখানে। অনুমান করে তারিখ বসানো হয় না।
+const KNOWN_DATES = [
+  // Officer (General) Job ID 26102 MCQ: 18 Dec 2026, 10:00-11:00
+  // (BSCS notice 387/2026, 15 Dec 2026 — seat plan/schedule)
+  { match: /job id:?\s*26102/i, date: '2026-12-18', dateKind: 'event' },
+  // Bangladesh Bank Assistant Director circular 90/2026 (26 Nov 2026):
+  // online application last date 27 Dec 2026 (30 Dec = fee payment close,
+  // feed-এর deadline ওটাই — আবেদনের শেষ তারিখ নয়)
+  { match: /circular for the post of assistant director of bangladesh bank/i, date: '2026-12-27', dateKind: 'deadline' },
+];
+const BN_MONTHS = { 'জানুয়ারি':1,'ফেব্রুয়ারি':2,'মার্চ':3,'এপ্রিল':4,'মে':5,'জুন':6,'জুলাই':7,'আগস্ট':8,'সেপ্টেম্বর':9,'অক্টোবর':10,'নভেম্বর':11,'ডিসেম্বর':12 };
+const EN_MONTHS = { january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12 };
+const BN_DIGITS_ALL = { '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9' };
+// Title-এর ভিতরে স্পষ্ট করে লেখা তারিখ থাকলে সেটাই আসল event date।
+// শুধু exam/viva/admit ধরনের notice-এ, প্রকাশের তারিখের আগে নয় এমন
+// তারিখই নেওয়া হয় — সন্দেহ হলে null (তখন প্রকাশের তারিখ দেখাবে)।
+function titleEventDate(title, type, publishedAt) {
+  if (!['exam','viva','admit'].includes(type)) return null;
+  const t = String(title || '').replace(/[০-৯]/g, c => BN_DIGITS_ALL[c]);
+  let m = t.match(/(\d{1,2})\s+(জানুয়ারি|ফেব্রুয়ারি|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টেম্বর|অক্টোবর|নভেম্বর|ডিসেম্বর)\s+(\d{4})/);
+  let iso = m ? m[3] + '-' + String(BN_MONTHS[m[2]]).padStart(2,'0') + '-' + m[1].padStart(2,'0') : '';
+  if (!iso) {
+    m = t.match(/(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/i);
+    if (m) iso = m[3] + '-' + String(EN_MONTHS[m[2].toLowerCase()]).padStart(2,'0') + '-' + m[1].padStart(2,'0');
+  }
+  if (!iso) {
+    m = t.match(/\b(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})\b/);
+    if (m) iso = m[3] + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0');
+  }
+  if (!validDate(iso)) return null;
+  if (validDate(publishedAt) && iso < publishedAt) return null;
+  return iso;
+}
+function knownDate(title) {
+  for (const k of KNOWN_DATES) if (k.match.test(String(title || ''))) return k;
+  return null;
+}
+
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const todayStr = today.toISOString().slice(0, 10);
 const cutoff = new Date(today.getTime() - KEEP_PAST_DAYS * 86400000).toISOString().slice(0, 10);
@@ -121,6 +167,8 @@ async function fetchTeletalk() {
       title,
       org: cleanOrg(g.orgName),
       date: g.deadline,
+      dateKind: 'deadline',
+      keepUntil: g.deadline,
       publishedAt: pickPublishedAt(g.publishedDates, g.deadline),
       link,
       vacancies: g.vacancies > 0 ? g.vacancies : null,
@@ -143,10 +191,33 @@ async function fetchFeed() {
     const title = String(n.title || '').replace(/\s+/g, ' ').trim().slice(0, 180);
     const url = String(n.url || '').trim();
     if (title.length < 3 || !/^https?:\/\/[^\s]+$/.test(url)) continue;
-    let date = validDate(n.deadline) ? n.deadline : (validDate(n.publishedAt) ? n.publishedAt : '');
-    // feed-এ মাঝে মাঝে অবাস্তব দূরের তারিখ থাকে — তখন প্রকাশের তারিখই ধরা হয়
-    if (date > far) date = validDate(n.publishedAt) ? n.publishedAt : '';
-    if (!date || date < cutoff) continue;
+    const type = typeOf(n);
+    const publishedAt = validDate(n.publishedAt) ? n.publishedAt : '';
+    const feedDeadline = validDate(n.deadline) ? n.deadline : '';
+    // feed-এর deadline শুধু Teletalk job circular-এ আবেদনের শেষ তারিখ;
+    // exam/result/viva/admit আর Bangladesh Bank-এর সব notice-এ ওটা
+    // পরীক্ষার/আবেদনের তারিখ নয়। ভিতরের যাচাই করা তারিখ থাকলে সেটা,
+    // নাহলে প্রকাশের তারিখই date (dateKind 'published')।
+    const known = knownDate(title);
+    const titleDate = known ? null : titleEventDate(title, type, publishedAt);
+    let date, dateKind;
+    if (known) { date = known.date; dateKind = known.dateKind; }
+    else if (titleDate) { date = titleDate; dateKind = 'event'; }
+    else if (type === 'circular' && n.sourceId !== 'bb-erecruitment' && feedDeadline) { date = feedDeadline; dateKind = 'deadline'; }
+    else { date = publishedAt; dateKind = 'published'; }
+    if (!date) continue;
+    // তালিকায় রাখার মেয়াদ: feed যতদিন প্রাসঙ্গিক মনে করে (deadline),
+    // তবে অবাস্তব দূরের তারিখে প্রকাশের ৩০ দিন পর্যন্তই।
+    let keepUntil = feedDeadline && feedDeadline <= far ? feedDeadline : '';
+    if (!keepUntil) {
+      const base = publishedAt || date;
+      keepUntil = new Date(Date.parse(base + 'T00:00:00Z') + 30 * 86400000).toISOString().slice(0, 10);
+    }
+    // হয়ে যাওয়া পরীক্ষা সর্বোচ্চ পরীক্ষার ১৫ দিন পর্যন্ত তালিকায় থাকে
+    if (dateKind === 'event') {
+      keepUntil = new Date(Date.parse(date + 'T00:00:00Z') + 15 * 86400000).toISOString().slice(0, 10);
+    }
+    if (keepUntil < cutoff) continue;
     const key = (n.id || url + '|' + title).toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -154,11 +225,13 @@ async function fetchFeed() {
     const hay = title + ' ' + jobs.join(' ') + ' ' + (n.organization || '');
     items.push({
       id: String(n.id || key).slice(0, 60),
-      type: typeOf(n),
+      type,
       title,
       org: cleanOrg(n.organization) || (n.sourceId === 'bb-erecruitment' ? 'Bangladesh Bank' : ''),
       date,
-      publishedAt: validDate(n.publishedAt) ? n.publishedAt : '',
+      dateKind,
+      keepUntil,
+      publishedAt,
       link: url.replace(/^http:\/\//, 'https://'),
       vacancies: Number.isFinite(+n.vacancies) && +n.vacancies > 0 ? +n.vacancies : null,
       jobs,
@@ -207,12 +280,27 @@ async function fetchBpsc() {
     const publishedAt = bnDateToIso(stripTags(dateM[1]));
     if (title.length < 3 || !publishedAt || publishedAt < cutoff || publishedAt > soon) continue;
     const link = 'https://bpsc.gov.bd' + linkM[1];
+    const type = typeOf({ title });
+    // BPSC notice page-এ শুধু প্রকাশের তারিখ থাকে, আসল তারিখ PDF-এর
+    // ভিতরে legacy font-এ — নির্ভরযোগ্যভাবে পড়া যায় না। Title-এ স্পষ্ট
+    // তারিখ থাকলে সেটা event date, নাহলে প্রকাশের তারিখই দেখাবে।
+    const known = knownDate(title);
+    const titleDate = known ? null : titleEventDate(title, type, publishedAt);
     items.push({
       id: 'bpsc:' + hash12(link),
-      type: typeOf({ title }),
+      type,
       title,
       org: 'Bangladesh Public Service Commission',
-      date: publishedAt,
+      date: known ? known.date : (titleDate || publishedAt),
+      dateKind: known ? known.dateKind : (titleDate ? 'event' : 'published'),
+      keepUntil: (() => {
+        let k = new Date(Date.parse(publishedAt + 'T00:00:00Z') + KEEP_PAST_DAYS * 86400000).toISOString().slice(0, 10);
+        const d = known ? known.date : titleDate;
+        if (d && (known ? known.dateKind : 'event') === 'event') {
+          k = new Date(Date.parse(d + 'T00:00:00Z') + 15 * 86400000).toISOString().slice(0, 10);
+        }
+        return k;
+      })(),
       publishedAt,
       link,
       vacancies: null,
@@ -267,7 +355,7 @@ try {
     mode = 'teletalk-direct + bb-feed';
   } catch (e) {
     // feed বন্ধ থাকলেও Teletalk সরাসরি চলবে; BB-র আগের item মেয়াদ থাকলে রাখা হয়
-    bb = previousItems().filter(i => i.source === 'Bangladesh Bank e-Recruitment' && i.date >= cutoff);
+    bb = previousItems().filter(i => i.source === 'Bangladesh Bank e-Recruitment' && (i.keepUntil || i.date) >= cutoff);
     mode = 'teletalk-direct + bb-previous (feed failed: ' + e.message + ')';
   }
   items = [...teletalk, ...bb];
@@ -295,7 +383,7 @@ try {
   items = [...items, ...fresh];
   mode += ' + bpsc(' + fresh.length + '/' + bpsc.length + ')';
 } catch (e) {
-  const prev = previousItems().filter(i => i.source === 'BPSC' && i.date >= cutoff
+  const prev = previousItems().filter(i => i.source === 'BPSC' && (i.keepUntil || i.date) >= cutoff
     && !isDuplicateOf(i.title, items));
   items = [...items, ...prev];
   mode += ' + bpsc-previous(' + prev.length + ', fetch failed: ' + e.message + ')';
@@ -311,12 +399,17 @@ items = items.filter(i => {
 });
 if (items.length < 20) throw new Error('merged implausible: ' + items.length + ' items; previous kept');
 
-// আসন্ন deadline আগে, তারপর নতুন
+// আসন্ন deadline/event আগে (কাছেরটা প্রথমে), তারপর প্রকাশের তারিখের
+// notice (নতুন আগে), শেষে মেয়াদ শেষ deadline/event।
+function dateGroup(i) {
+  if (i.dateKind === 'published') return 1;
+  return i.date >= todayStr ? 0 : 2;
+}
 items.sort((a, b) => {
-  const ua = a.date >= todayStr, ub = b.date >= todayStr;
-  if (ua !== ub) return ua ? -1 : 1;
-  if (ua && a.date !== b.date) return a.date < b.date ? -1 : 1;
-  if (!ua && a.date !== b.date) return a.date > b.date ? -1 : 1;
+  const ga = dateGroup(a), gb = dateGroup(b);
+  if (ga !== gb) return ga - gb;
+  if (ga === 0 && a.date !== b.date) return a.date < b.date ? -1 : 1;
+  if (ga !== 0 && a.date !== b.date) return a.date > b.date ? -1 : 1;
   return (b.publishedAt || '') < (a.publishedAt || '') ? -1 : 1;
 });
 

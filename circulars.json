@@ -1,7 +1,18 @@
 {
- "updatedAt": "2026-12-18T07:42:31.797Z",
+ "updatedAt": "2026-12-18T07:53:19.783Z",
  "feedGeneratedAt": "2026-12-15T09:04:40.692Z",
  "credit": "তথ্যসূত্র: Teletalk Alljobs ও BPSC (bpsc.gov.bd) থেকে সরাসরি সংগৃহীত; Bangladesh Bank e-Recruitment-এর notice board.akibh.dev-এর public feed থেকে। আবেদনের আগে official notice-এ যাচাই করুন।",
+ "verification": {
+  "checked": 74,
+  "kept": 74,
+  "corrected": 0,
+  "downgraded": 0,
+  "dropped": 0,
+  "restored": [],
+  "warnings": [
+   "future publishedAt cleared: Anti-Corruption Commission(ACC)"
+  ]
+ },
  "items": [
   {
    "id": "bb-erecruitment:35daebc7bdf1",
@@ -10,6 +21,7 @@
    "org": "Bangladesh Bank",
    "date": "2026-12-18",
    "dateKind": "event",
+   "eventEndTime": "11:00",
    "keepUntil": "2027-01-02",
    "publishedAt": "2026-12-15",
    "link": "https://erecruitment.bb.org.bd/career/20261215_bscs_387_1797321972.pdf",
@@ -25,6 +37,7 @@
    "org": "Bangladesh Bank",
    "date": "2026-12-18",
    "dateKind": "event",
+   "eventEndTime": "11:00",
    "keepUntil": "2027-01-02",
    "publishedAt": "2026-12-10",
    "link": "https://erecruitment.bb.org.bd/career/20261210_bscs_384_1796880349.pdf",
@@ -920,24 +933,6 @@
    "source": "Teletalk Alljobs"
   },
   {
-   "id": "teletalk-alljobs:ef19712f64a8",
-   "type": "circular",
-   "title": "Anti-Corruption Commission(ACC)",
-   "org": "Anti-Corruption Commission",
-   "date": "2027-01-14",
-   "dateKind": "deadline",
-   "keepUntil": "2027-01-14",
-   "publishedAt": "2026-12-21",
-   "link": "https://acc.teletalk.com.bd/acc_2026/",
-   "vacancies": 40,
-   "jobs": [
-    "Office Support Staff",
-    "Constable"
-   ],
-   "it": false,
-   "source": "Teletalk Alljobs"
-  },
-  {
    "id": "teletalk-alljobs:cccf714f9d16",
    "type": "circular",
    "title": "Local Government Engineering Department (LGED)",
@@ -1016,6 +1011,24 @@
     "Computer Operator"
    ],
    "it": true,
+   "source": "Teletalk Alljobs"
+  },
+  {
+   "id": "teletalk-alljobs:ef19712f64a8",
+   "type": "circular",
+   "title": "Anti-Corruption Commission(ACC)",
+   "org": "Anti-Corruption Commission",
+   "date": "2027-01-14",
+   "dateKind": "deadline",
+   "keepUntil": "2027-01-14",
+   "publishedAt": "",
+   "link": "https://acc.teletalk.com.bd/acc_2026/",
+   "vacancies": 40,
+   "jobs": [
+    "Office Support Staff",
+    "Constable"
+   ],
+   "it": false,
    "source": "Teletalk Alljobs"
   },
   {

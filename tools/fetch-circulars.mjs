@@ -16,6 +16,13 @@
 //   'published' = শুধু notice প্রকাশের তারিখ (ভিতরের তারিখ পাওয়া যায়নি)।
 // Feed-এর deadline exam/result/viva-র ক্ষেত্রে পরীক্ষার তারিখ নয়
 //   (প্রকাশের ~৩০ দিন পরের কৃত্রিম মেয়াদ) — ওটা কখনো event date নয়।
+// Verification (SUBRATA 2026-12-18): fetch-এর পর প্রতিটা item যাচাই হয় —
+//   তারিখের অর্থ (deadline/event/published), notice-এর ভিতরের যাচাই করা
+//   তারিখের সঙ্গে মিল, অবাস্তব/দূরের তারিখ, duplicate, আর source অনুযায়ী
+//   item সংখ্যা হঠাৎ কমে যাওয়া। যাচাই না হলে item পরীক্ষার তারিখ হিসেবে
+//   দেখায় না (প্রকাশের তারিখে নামিয়ে দেওয়া হয় বা বাদ যায়); কোনো
+//   source-এর সংখ্যা অর্ধেকের নিচে নেমে গেলে আগের ভালো item ফিরিয়ে
+//   আনা হয়। Verification ব্যর্থ হলেও আগের circulars.json অক্ষত থাকে।
 // Output: repo root-এ circulars.json (শুধু headline/তারিখ/link — পুরো লেখা নয়)
 // Firestore read/write: শূন্য।
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -81,7 +88,7 @@ function hash12(s) {
 const KNOWN_DATES = [
   // Officer (General) Job ID 26102 MCQ: 18 Dec 2026, 10:00-11:00
   // (BSCS notice 387/2026, 15 Dec 2026 — seat plan/schedule)
-  { match: /job id:?\s*26102/i, date: '2026-12-18', dateKind: 'event' },
+  { match: /job id:?\s*26102/i, date: '2026-12-18', dateKind: 'event', endTime: '11:00' },
   // Bangladesh Bank Assistant Director circular 90/2026 (26 Nov 2026):
   // online application last date 27 Dec 2026 (30 Dec = fee payment close,
   // feed-এর deadline ওটাই — আবেদনের শেষ তারিখ নয়)
@@ -230,6 +237,7 @@ async function fetchFeed() {
       org: cleanOrg(n.organization) || (n.sourceId === 'bb-erecruitment' ? 'Bangladesh Bank' : ''),
       date,
       dateKind,
+      ...(known && known.endTime ? { eventEndTime: known.endTime } : {}),
       keepUntil,
       publishedAt,
       link: url.replace(/^http:\/\//, 'https://'),
@@ -293,6 +301,7 @@ async function fetchBpsc() {
       org: 'Bangladesh Public Service Commission',
       date: known ? known.date : (titleDate || publishedAt),
       dateKind: known ? known.dateKind : (titleDate ? 'event' : 'published'),
+      ...(known && known.endTime ? { eventEndTime: known.endTime } : {}),
       keepUntil: (() => {
         let k = new Date(Date.parse(publishedAt + 'T00:00:00Z') + KEEP_PAST_DAYS * 86400000).toISOString().slice(0, 10);
         const d = known ? known.date : titleDate;
@@ -331,6 +340,126 @@ function isDuplicateOf(title, others) {
     if (union > 0 && inter / union >= 0.65) return true;
   }
   return false;
+}
+
+// --- Verification: fetch-এর পর প্রতিটা item যাচাই ---
+function realDate(s) {
+  if (!validDate(s)) return false;
+  const d = new Date(s + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().slice(0, 10) === s;
+}
+function addDaysStr(s, n) {
+  return new Date(Date.parse(s + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+}
+function verifyItems(items, prev) {
+  const warnings = [];
+  let corrected = 0, downgraded = 0, dropped = 0;
+  const out = [];
+  for (const raw of items) {
+    const i = { ...raw };
+    if (!realDate(i.date) || !/^https:\/\/[^\s]+$/.test(i.link || '') || String(i.title || '').length < 3) {
+      dropped++; warnings.push('dropped invalid: ' + i.title); continue;
+    }
+    if (i.publishedAt && !realDate(i.publishedAt)) i.publishedAt = '';
+    if (i.publishedAt && i.publishedAt > addDaysStr(todayStr, 2)) {
+      warnings.push('future publishedAt cleared: ' + i.title); i.publishedAt = '';
+    }
+    if (!['deadline', 'event', 'published'].includes(i.dateKind)) {
+      i.dateKind = i.type === 'circular' ? 'deadline' : 'published';
+    }
+    // notice-এর ভিতরের যাচাই করা তারিখের সঙ্গে cross-check:
+    // feed/ভুল তারিখ এলে ভিতরের আসল তারিখেই ঠিক হয়ে যায়।
+    const known = knownDate(i.title);
+    if (known && (i.date !== known.date || i.dateKind !== known.dateKind)) {
+      warnings.push('corrected to inside-notice date: ' + i.title + ' ' + i.date + ' -> ' + known.date);
+      i.date = known.date; i.dateKind = known.dateKind; corrected++;
+    }
+    if (known && known.endTime) i.eventEndTime = known.endTime;
+    if (!known) {
+      const td = titleEventDate(i.title, i.type, i.publishedAt);
+      if (td && i.dateKind === 'event' && i.date !== td) {
+        warnings.push('corrected to title date: ' + i.title + ' ' + i.date + ' -> ' + td);
+        i.date = td; corrected++;
+      }
+    }
+    let drop = false;
+    const downgrade = (why) => {
+      if (i.publishedAt) {
+        warnings.push('downgraded to published (' + why + '): ' + i.title);
+        i.date = i.publishedAt; i.dateKind = 'published'; delete i.eventEndTime; downgraded++;
+      } else {
+        warnings.push('dropped unverified (' + why + '): ' + i.title);
+        dropped++; drop = true;
+      }
+    };
+    if (i.dateKind === 'deadline') {
+      if (i.type !== 'circular') downgrade('deadline on non-circular');
+      else if (i.publishedAt && i.date < i.publishedAt) downgrade('deadline before published');
+      else if (i.date > far) downgrade('deadline implausibly far');
+    } else if (i.dateKind === 'event') {
+      if (!['exam', 'viva', 'admit', 'result'].includes(i.type)) downgrade('event on circular');
+      else if (i.publishedAt && i.date < i.publishedAt) downgrade('event before notice published');
+      else if (i.date > far) downgrade('event implausibly far');
+    } else {
+      // published: date মানেই প্রকাশের তারিখ, অন্য কিছু নয়
+      if (i.publishedAt && i.date !== i.publishedAt) i.date = i.publishedAt;
+      if (!i.publishedAt) {
+        if (i.date > addDaysStr(todayStr, 2) || i.date < '2020-01-01') {
+          dropped++; warnings.push('dropped implausible published date: ' + i.title); continue;
+        }
+        i.publishedAt = i.date;
+      }
+      delete i.eventEndTime;
+    }
+    if (drop) continue;
+    if (i.eventEndTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(i.eventEndTime)) delete i.eventEndTime;
+    if (i.dateKind === 'event') i.keepUntil = addDaysStr(i.date, 15);
+    else if (!realDate(i.keepUntil || '')) i.keepUntil = addDaysStr(i.publishedAt || i.date, 30);
+    out.push(i);
+  }
+  // duplicate: একই id বা একই link+title+date দুবার নয়
+  const seen = new Set();
+  const deduped = out.filter(i => {
+    const k1 = 'id:' + i.id, k2 = (i.link + '|' + i.title + '|' + i.date).toLowerCase();
+    if (seen.has(k1) || seen.has(k2)) { dropped++; warnings.push('dropped duplicate: ' + i.title); return false; }
+    seen.add(k1); seen.add(k2); return true;
+  });
+  // source অনুযায়ী সংখ্যা হঠাৎ অর্ধেকের নিচে নামলে আগের ভালো item ফেরত
+  const bySource = a => a.reduce((m, i) => (m[i.source] = (m[i.source] || 0) + 1, m), {});
+  const prevC = bySource(prev), nowC = bySource(deduped);
+  const restored = [];
+  for (const src of Object.keys(prevC)) {
+    if (prevC[src] >= 5 && (nowC[src] || 0) < prevC[src] / 2) {
+      const back = prev.filter(i => i.source === src && realDate(i.date)
+        && (i.keepUntil || i.date) >= cutoff && !deduped.some(o => o.id === i.id))
+        .map(raw => {
+          // ফিরিয়ে আনা আগের item-ও যাচাই হয়: ভিতরের তারিখের সঙ্গে না মিললে ঠিক হয়
+          const i = { ...raw };
+          const known = knownDate(i.title);
+          if (known && (i.date !== known.date || i.dateKind !== known.dateKind)) {
+            warnings.push('corrected restored item to inside-notice date: ' + i.title + ' ' + i.date + ' -> ' + known.date);
+            i.date = known.date; i.dateKind = known.dateKind; corrected++;
+          }
+          if (known && known.endTime) i.eventEndTime = known.endTime;
+          if (i.dateKind === 'event' && i.publishedAt && i.date < i.publishedAt) {
+            i.date = i.publishedAt; i.dateKind = 'published'; delete i.eventEndTime; downgraded++;
+          }
+          if (i.dateKind === 'event') i.keepUntil = addDaysStr(i.date, 15);
+          return i;
+        });
+      deduped.push(...back);
+      restored.push(src + ':' + back.length);
+      warnings.push('source count drop ' + src + ' ' + prevC[src] + '->' + (nowC[src] || 0)
+        + '; restored ' + back.length + ' previous items');
+    }
+  }
+  return {
+    items: deduped,
+    summary: {
+      checked: items.length, kept: deduped.length, corrected, downgraded, dropped,
+      restored, warnings: warnings.slice(0, 20),
+    },
+  };
 }
 
 function previousItems() {
@@ -399,6 +528,18 @@ items = items.filter(i => {
 });
 if (items.length < 20) throw new Error('merged implausible: ' + items.length + ' items; previous kept');
 
+// Verification: যাচাই ছাড়া কোনো item display-তে যাবে না।
+const verification = verifyItems(items, previousItems());
+items = verification.items;
+mode += ' + verify(checked ' + verification.summary.checked
+  + ', corrected ' + verification.summary.corrected
+  + ', downgraded ' + verification.summary.downgraded
+  + ', dropped ' + verification.summary.dropped
+  + (verification.summary.restored.length ? ', restored ' + verification.summary.restored.join(',') : '')
+  + ')';
+for (const w of verification.summary.warnings) console.log('verify warning:', w);
+if (items.length < 20) throw new Error('after verification implausible: ' + items.length + ' items; previous kept');
+
 // আসন্ন deadline/event আগে (কাছেরটা প্রথমে), তারপর প্রকাশের তারিখের
 // notice (নতুন আগে), শেষে মেয়াদ শেষ deadline/event।
 function dateGroup(i) {
@@ -419,6 +560,7 @@ const out = {
   credit: mode.startsWith('feed-fallback')
     ? 'তথ্যসূত্র: Teletalk Alljobs ও Bangladesh Bank e-Recruitment (board.akibh.dev-এর public feed থেকে সংগৃহীত), BPSC (bpsc.gov.bd থেকে সরাসরি)। আবেদনের আগে official notice-এ যাচাই করুন।'
     : 'তথ্যসূত্র: Teletalk Alljobs ও BPSC (bpsc.gov.bd) থেকে সরাসরি সংগৃহীত; Bangladesh Bank e-Recruitment-এর notice board.akibh.dev-এর public feed থেকে। আবেদনের আগে official notice-এ যাচাই করুন।',
+  verification: verification.summary,
   items: items.slice(0, MAX),
 };
 const text = JSON.stringify(out, null, 1) + '\n';

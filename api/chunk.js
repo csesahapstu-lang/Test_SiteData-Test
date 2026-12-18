@@ -10,7 +10,8 @@
 import crypto from 'crypto';
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
-const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json'];
+const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json','syllabus-explorer_json'];
+const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 let hits = {}; // uid -> [timestamps] (instance-ভিত্তিক, best-effort)
 let accessToken = '', accessExp = 0;
 
@@ -39,7 +40,7 @@ async function verifyUser(idToken){
   if(!r.ok) return null;
   const j=await r.json(); const u=(j.users||[])[0];
   if(!u||!u.emailVerified) return null;
-  return u.localId;
+  return {uid:u.localId, email:String(u.email||'').toLowerCase()};
 }
 function decode(v){
   if(!v||typeof v!=='object') return null;
@@ -61,25 +62,39 @@ export default async function handler(req,res){
   try{
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
-    const uid=await verifyUser(tok);
-    if(!uid) return res.status(401).json({error:'login যাচাই হয়নি'});
+    const user=await verifyUser(tok);
+    if(!user) return res.status(401).json({error:'login যাচাই হয়নি'});
+    const uid=user.uid;
     const now=Date.now();
     hits[uid]=(hits[uid]||[]).filter(t=>now-t<600000);
-    if(hits[uid].length>=4000) return res.status(429) /* স্বাভাবিক প্রথম load-এই শত শত part; 180 হলে আসল user আটকাত */.json({error:'অস্বাভাবিক download — ১০ মিনিট পরে আবার'});
+    if(hits[uid].length>=180) return res.status(429).json({error:'অস্বাভাবিক download — ১০ মিনিট পরে আবার'});
     hits[uid].push(now);
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const parts=String(body.path||'').split('/');
-    // content/{file} অথবা content/{file}/parts/{gid} ছাড়া কিছু নয়
-    if(parts[0]!=='content'||!FILES.includes(parts[1])||
+    // content|contentV2/{file} অথবা .../parts/{gid} ছাড়া কিছু নয়
+    if(!['content','contentV2'].includes(parts[0])||!FILES.includes(parts[1])||
        !(parts.length===2||(parts.length===4&&parts[2]==='parts'&&/^[A-Za-z0-9_-]{1,80}$/.test(parts[3]))))
       return res.status(400).json({error:'ভুল path'});
     const at=await serviceToken();
-    const url='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/'+parts.map(encodeURIComponent).join('/');
+    const base='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/';
+    const url=base+parts.map(encodeURIComponent).join('/');
     const r=await fetch(url,{headers:{Authorization:'Bearer '+at}});
     if(r.status===404) return res.status(200).json({data:null});
     if(!r.ok) return res.status(502).json({error:'Firestore '+r.status});
     const doc=await r.json(); const data={};
     for(const k in (doc.fields||{})) data[k]=decode(doc.fields[k]);
+    // 🔐 level-2 lock: service account rules এড়িয়ে যায়, তাই gate
+    // নিজেই lock যাচাই করে — lock করা chapter-এর part 403।
+    if(parts[0]==='contentV2'&&parts.length===4&&user.email!==ADMIN_EMAIL){
+      const ar=await fetch(base+'accessControl/'+encodeURIComponent(uid),
+        {headers:{Authorization:'Bearer '+at}});
+      if(ar.ok){
+        const adoc=await ar.json();
+        const locked=decode((adoc.fields||{}).locked)||[];
+        if(Array.isArray(locked)&&data.chapter&&locked.includes(data.chapter))
+          return res.status(403).json({error:'এই chapter admin lock করে রেখেছেন'});
+      }
+    }
     return res.status(200).json({data});
   }catch(e){ return res.status(500).json({error:String(e.message||e)}) }
 }

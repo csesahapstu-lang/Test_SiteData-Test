@@ -93,6 +93,45 @@ const KNOWN_DATES = [
   // online application last date 27 Dec 2026 (30 Dec = fee payment close,
   // feed-এর deadline ওটাই — আবেদনের শেষ তারিখ নয়)
   { match: /circular for the post of assistant director of bangladesh bank/i, date: '2026-12-27', dateKind: 'deadline' },
+  // Senior Officer (Inspection) Grade-09, Job ID 25118 viva: 27 Dec 2026,
+  // Bangladesh Bank head office, Motijheel (slots 8:00 AM / 2:00 PM /
+  // 3:30 PM, 47 candidates; BSCS notice dated 17 Dec 2026, official
+  // notice image cross-checked 18 Dec 2026). Feed-এ item-টা এখনো আসেনি
+  // বলে নিচে VERIFIED_EXTRA_ITEMS-এও আছে; feed-এ এলে এই তারিখটাই বসবে।
+  { match: /senior officer \(inspection\)|job id:?\s*25118/i, date: '2026-12-27', dateKind: 'event' },
+  // Senior Officer (ANE/ANSE) viva: 14-15 Dec 2026 (BSCS schedule
+  // notice published 6 Dec 2026; শেষ দিন 15 Dec ধরে হয়ে-যাওয়া অংশে
+  // সর্বোচ্চ ১৫ দিন থাকবে)।
+  { match: /senior officer \(ane\/anse\)/i, date: '2026-12-15', dateKind: 'event' },
+  // BPSC Senior Computer Operator (MIS, DGHS) 9th grade written:
+  // 12 Jan 2027, 12:00-16:00, BPSC building Agargaon, 509 candidates
+  // (BPSC notice 15 Dec 2026; একাধিক source-এ একই তারিখ যাচাই করা)।
+  { match: /এমআইএস[^।]*কম্পিউটার অপারেটর/, date: '2027-01-12', dateKind: 'event', endTime: '16:00' },
+  // BPSC Assistant Architect (সহকারী স্থপতি) 9th grade written:
+  // 11 Jan 2027, 12:00-16:00, BPSC building Agargaon
+  // (BPSC notice 15 Dec 2026; যাচাই করা)।
+  { match: /স্বাস্থ্য প্রকৌশল অধিদপ্তরের[^।]*সহকারী স্থপতি/, date: '2027-01-11', dateKind: 'event', endTime: '16:00' },
+];
+// যাচাই করা আসন্ন পরীক্ষা যেগুলো কোনো source-এ এখনো আসেনি (feed lag)।
+// Official notice থেকে তারিখ যাচাই করা; source-এ একই item এলে এটা
+// আর যোগ হয় না (duplicate নয়), মেয়াদ (পরীক্ষা + ১৫ দিন) শেষ হলে
+// নিজে থেকে সরে যায়। অনুমান করে এখানে কিছু বসানো হয় না।
+const VERIFIED_EXTRA_ITEMS = [
+  {
+    id: 'verified:bb-25118-viva',
+    match: /senior officer \(inspection\)|job id:?\s*25118/i,
+    type: 'viva',
+    title: 'List of primarily selected candidates For Viva Voce & Schedule of Viva Voce for the post of Senior Officer (Inspection) (Grade-09, Job ID: 25118)',
+    org: 'Bangladesh Bank',
+    date: '2026-12-27',
+    dateKind: 'event',
+    publishedAt: '2026-12-17',
+    link: 'https://erecruitment.bb.org.bd/',
+    vacancies: 15,
+    jobs: [],
+    it: false,
+    source: 'Bangladesh Bank e-Recruitment',
+  },
 ];
 const BN_MONTHS = { 'জানুয়ারি':1,'ফেব্রুয়ারি':2,'মার্চ':3,'এপ্রিল':4,'মে':5,'জুন':6,'জুলাই':7,'আগস্ট':8,'সেপ্টেম্বর':9,'অক্টোবর':10,'নভেম্বর':11,'ডিসেম্বর':12 };
 const EN_MONTHS = { january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12 };
@@ -286,13 +325,20 @@ async function fetchBpsc() {
     if (!titleM || !dateM || !linkM) continue;
     const title = stripTags(titleM[1]).slice(0, 180);
     const publishedAt = bnDateToIso(stripTags(dateM[1]));
-    if (title.length < 3 || !publishedAt || publishedAt < cutoff || publishedAt > soon) continue;
+    // ভিতরের যাচাই করা পরীক্ষার তারিখ সামনে থাকলে notice-টা প্রকাশের
+    // ১৪ দিন পার হলেও পরীক্ষা + ১৫ দিন পর্যন্ত তালিকায় থাকবে — নাহলে
+    // জানুয়ারির পরীক্ষার notice ডিসেম্বরেই তালিকা থেকে পড়ে যেত।
+    const knownEarly = knownDate(title);
+    const keepForEvent = knownEarly && knownEarly.dateKind === 'event'
+      && addDaysStr(knownEarly.date, 15) >= todayStr;
+    if (title.length < 3 || !publishedAt || publishedAt > soon) continue;
+    if (publishedAt < cutoff && !keepForEvent) continue;
     const link = 'https://bpsc.gov.bd' + linkM[1];
     const type = typeOf({ title });
     // BPSC notice page-এ শুধু প্রকাশের তারিখ থাকে, আসল তারিখ PDF-এর
     // ভিতরে legacy font-এ — নির্ভরযোগ্যভাবে পড়া যায় না। Title-এ স্পষ্ট
     // তারিখ থাকলে সেটা event date, নাহলে প্রকাশের তারিখই দেখাবে।
-    const known = knownDate(title);
+    const known = knownEarly;
     const titleDate = known ? null : titleEventDate(title, type, publishedAt);
     items.push({
       id: 'bpsc:' + hash12(link),
@@ -516,6 +562,15 @@ try {
     && !isDuplicateOf(i.title, items));
   items = [...items, ...prev];
   mode += ' + bpsc-previous(' + prev.length + ', fetch failed: ' + e.message + ')';
+}
+
+// যাচাই করা আসন্ন পরীক্ষা: source-এ এখনো না এলে যোগ হয়, এলে নয়।
+for (const extra of VERIFIED_EXTRA_ITEMS) {
+  const { match, ...item } = extra;
+  if (addDaysStr(item.date, 15) < todayStr) continue;
+  if (items.some(i => match.test(i.title))) continue;
+  items.push({ ...item, keepUntil: addDaysStr(item.date, 15) });
+  mode += ' + verified-extra(' + item.id + ')';
 }
 
 // dedupe + sanity

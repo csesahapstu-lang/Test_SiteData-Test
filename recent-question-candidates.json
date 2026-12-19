@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T08:11:12.572Z",
+  "updatedAt": "2026-12-19T13:59:45.604Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -17,7 +17,7 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 19,
+      "scanned": 20,
       "newCandidates": 0
     },
     {
@@ -112,8 +112,9 @@
     },
     {
       "source": "Teletalk Alljobs (official)",
-      "ok": false,
-      "error": "HTTP 502"
+      "ok": true,
+      "scanned": 442,
+      "newCandidates": 0
     },
     {
       "source": "BPSC (official)",

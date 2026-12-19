@@ -77,6 +77,39 @@ export default async function handler(req, res) {
     if (!answer) return res.status(502).json({error:'উত্তর তৈরি হয়নি — একটু পরে আবার চেষ্টা করুন'});
     return res.status(200).json({answer});
   }
+  if (body.mode === 'batch') {
+    /* Batch মূল্যায়ন (SUBRATA 2026-12-19): সংযোগ fail হয়ে জমা থাকা
+       সর্বোচ্চ ৫টা উত্তর একটাই Gemini call-এ একসাথে মূল্যায়ন।
+       Pool/day হিসেবে ১টা request, বাড়তি অপেক্ষা নয়। */
+    if (!process.env.GEMINI_API_KEY) return res.status(500).json({error:'GEMINI_API_KEY বসানো হয়নি'});
+    if (dayCount >= DAILY_LIMIT) return res.status(429).json({error:'আজকের ৫০০ মূল্যায়নের সীমা শেষ, কাল আবার'});
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 5);
+    if (!items.length) return res.status(400).json({error:'batch-এ কোনো উত্তর নেই'});
+    const parts = [{text: 'তুমি একজন বাংলা ভাইভা পরীক্ষক। নিচে ' + items.length + 'টা প্রশ্নের উত্তর একসাথে দেওয়া হলো। প্রতিটার মূল্যায়ন শুধু তার Model উত্তরের point-গুলোর সঙ্গে মিলিয়ে করো: যে point ঠিক বলেছে তার নম্বর, আংশিক হলে আংশিক, Model উত্তরের বাইরের তথ্যে বাড়তি নম্বর নয়, ভুল তথ্য missing-এ উল্লেখ করো। Voice থাকলে শুনে, লিখিত থাকলে পড়ে মূল্যায়ন করো। শুধু JSON দাও, ঠিক এই ক্রমে ' + items.length + 'টা ফল: {"results":[{"score":0-10,"correct":["ঠিক বলা point"],"missing":["বাদ যাওয়া point"],"feedback":"বাংলায় ২-৩ লাইনের মন্তব্য"}]}'}];
+    items.forEach((it, i) => {
+      parts.push({text: '\n--- উত্তর ' + (i + 1) + ' ---\nপ্রশ্ন: ' + String(it.question || '') +
+        '\nModel উত্তর: ' + String(it.modelAnswer || '') +
+        (it.typedText ? '\nলিখিত উত্তর: ' + String(it.typedText) : '\n(উত্তর voice-এ, পরের audio-তে)')});
+      if (it.audioBase64) parts.push({inlineData:{mimeType: (it.mimeType || 'audio/webm').split(';')[0], data: it.audioBase64}});
+    });
+    const br = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key': process.env.GEMINI_API_KEY},
+      body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0.2}})
+    });
+    if (!br.ok) return res.status(502).json({error:'Gemini '+br.status});
+    dayCount++; lastByIp[ip] = now;
+    const bj = await br.json();
+    const btext = bj.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('') || '{}';
+    let bout; try { bout = JSON.parse(btext); } catch { bout = {}; }
+    const results = (Array.isArray(bout.results) ? bout.results : []).slice(0, items.length);
+    while (results.length < items.length) results.push({score:0,correct:[],missing:[],feedback:'এই উত্তরটার মূল্যায়ন আসেনি — model answer দেখে মিলিয়ে নিন।'});
+    results.forEach(r => { r.score = Math.max(0, Math.min(10, Math.round(+r.score||0)));
+      if (!Array.isArray(r.correct)) r.correct = [];
+      if (!Array.isArray(r.missing)) r.missing = [];
+      r.feedback = String(r.feedback || ''); });
+    return res.status(200).json({results});
+  }
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({error:'GEMINI_API_KEY বসানো হয়নি'});
   if (dayCount >= DAILY_LIMIT) return res.status(429).json({error:'আজকের ৫০০ মূল্যায়নের সীমা শেষ, কাল আবার'});
   if (isStudy) {

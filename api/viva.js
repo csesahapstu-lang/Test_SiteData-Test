@@ -23,7 +23,7 @@ function normResult(r){
     feedback:String(r.feedback||'')};
 }
 async function geminiEval(items){
-  const parts=[{text:'তুমি একজন বাংলা ভাইভা পরীক্ষক। নিচে '+items.length+'টা প্রশ্নের উত্তর দেওয়া হলো। প্রতিটার মূল্যায়ন শুধু তার Model উত্তরের point-গুলোর সঙ্গে মিলিয়ে করো: যে point ঠিক বলেছে তার নম্বর, আংশিক হলে আংশিক, Model উত্তরের বাইরের তথ্যে বাড়তি নম্বর নয়, ভুল তথ্য missing-এ উল্লেখ করো। Voice থাকলে শুনে, লিখিত থাকলে পড়ে মূল্যায়ন করো। শুধু JSON দাও, ঠিক এই ক্রমে '+items.length+'টা ফল: {"results":[{"score":0-10,"correct":["ঠিক বলা point"],"missing":["বাদ যাওয়া point"],"feedback":"বাংলায় ২-৩ লাইনের মন্তব্য"}]}'}];
+  const parts=[{text:'তুমি একজন বাংলা ভাইভা পরীক্ষক। নিচে '+items.length+'টা প্রশ্নের উত্তর দেওয়া হলো। প্রতিটার মূল্যায়ন শুধু তার Model উত্তরের point-গুলোর সঙ্গে মিলিয়ে করো: যে point ঠিক বলেছে তার নম্বর, আংশিক হলে আংশিক, Model উত্তরের বাইরের তথ্যে বাড়তি নম্বর নয়, ভুল তথ্য missing-এ উল্লেখ করো। Voice থাকলে শুনে, লিখিত থাকলে পড়ে মূল্যায়ন করো। শুধু JSON, এই ক্রমে '+items.length+'টা ফল: {"results":[{"score":0-10,"correct":["ঠিক point, সর্বোচ্চ ৪টা"],"missing":["বাদ point, সর্বোচ্চ ৪টা"],"feedback":"বাংলায় ১-২ লাইন"}]}'}];
   items.forEach((it,i)=>{
     parts.push({text:'\n--- উত্তর '+(i+1)+' ---\nপ্রশ্ন: '+String(it.question||'')+'\nModel উত্তর: '+String(it.modelAnswer||'')+(it.typedText?'\nলিখিত উত্তর: '+String(it.typedText):'\n(উত্তর voice-এ, পরের audio-তে)')});
     if(it.audioBase64)parts.push({inlineData:{mimeType:(it.mimeType||'audio/webm').split(';')[0],data:it.audioBase64}});
@@ -31,7 +31,7 @@ async function geminiEval(items){
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{
     method:'POST',signal:AbortSignal.timeout(30000),
     headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
-    body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})});
+    body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json', temperature:0,maxOutputTokens:512}})});
   if(!r.ok)throw new Error('Gemini '+r.status);
   const j=await r.json();
   const text=j.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('')||'';
@@ -159,13 +159,13 @@ export default async function handler(req, res) {
     '\nModel উত্তর: ' + (body.modelAnswer||'') +
     '\nশিক্ষার্থী বাংলায় voice-এ (বা লিখে) উত্তর দিয়েছে। শুনে/পড়ে মূল্যায়ন করো। মূল্যায়নের একমাত্র ভিত্তি উপরের Model উত্তর — ওই উত্তরের point-গুলোর সঙ্গে মিলিয়ে moderate করো: যে point ঠিক বলেছে তার নম্বর দাও, আংশিক ঠিক হলে আংশিক নম্বর, Model উত্তরের বাইরের তথ্যের জন্য বাড়তি নম্বর দিও না, ভুল তথ্য বললে তা missing-এ উল্লেখ করো।' +
     (body.typedText ? '\nলিখিত উত্তর: ' + body.typedText : '') +
-    '\nশুধু JSON দাও: {"score":0-10,"correct":["ঠিক বলা point"],"missing":["বাদ যাওয়া point"],"feedback":"বাংলায় ২-৩ লাইনের মন্তব্য"}';
+    '\nশুধু JSON: {"score":0-10,"correct":["ঠিক point, সর্বোচ্চ ৪টা, ছোট করে"],"missing":["বাদ point, সর্বোচ্চ ৪টা, ছোট করে"],"feedback":"বাংলায় ১-২ লাইন"}';
   const parts = [{text: prompt}];
   if (body.audioBase64) parts.push({inlineData:{mimeType: (body.mimeType || 'audio/webm').split(';')[0], data: body.audioBase64}});
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key': process.env.GEMINI_API_KEY},
-    body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0.2}})
+    body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json',temperature:0.2}})
   });
   if (!r.ok) return res.status(502).json({error:'Gemini '+r.status});
   dayCount++; if (isStudy) { studyByIp[ip] = (studyByIp[ip] || 0) + 1; studyLastByIp[ip] = now; } else lastByIp[ip] = now;

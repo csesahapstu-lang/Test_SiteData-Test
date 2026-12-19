@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T04:09:59.114Z",
+  "updatedAt": "2026-12-19T08:11:12.572Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -48,7 +48,7 @@
       "source": "Tusher Academy",
       "ok": true,
       "scanned": 4,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "Chakri Bangla",
@@ -95,8 +95,8 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 5,
-      "newCandidates": 1
+      "scanned": 1,
+      "newCandidates": 0
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -112,9 +112,8 @@
     },
     {
       "source": "Teletalk Alljobs (official)",
-      "ok": true,
-      "scanned": 442,
-      "newCandidates": 0
+      "ok": false,
+      "error": "HTTP 502"
     },
     {
       "source": "BPSC (official)",

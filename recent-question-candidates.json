@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T14:17:08.972Z",
+  "updatedAt": "2026-12-19T04:09:59.114Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -17,7 +17,7 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 18,
+      "scanned": 19,
       "newCandidates": 0
     },
     {
@@ -47,8 +47,8 @@
     {
       "source": "Tusher Academy",
       "ok": true,
-      "scanned": 3,
-      "newCandidates": 0
+      "scanned": 4,
+      "newCandidates": 1
     },
     {
       "source": "Chakri Bangla",
@@ -95,8 +95,8 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 7,
-      "newCandidates": 0
+      "scanned": 5,
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -124,6 +124,40 @@
     }
   ],
   "candidates": [
+    {
+      "id": "306b60cd7e683fc1",
+      "source": "Tusher Academy",
+      "sourceId": "tusheracademy",
+      "title": "জগন্নাথ বিশ্ববিদ্যালয় ভর্তি পরীক্ষা B ইউনিট মডেল টেস্ট ২১ 2025d5",
+      "link": "https://tusheracademy.com/question-bank/admission/public-university/exam/জগন্নাথ-বিশ্ববিদ্যালয়-ভর্তি-পরীক্ষা-B-ইউনিট-মডেল-টেস্ট-২১-2025d5",
+      "examNameGuess": "জগন্নাথ বিশ্ববিদ্যালয় ভর্তি পরীক্ষা B ইউনিট মডেল টেস্ট ২১ 2025d5",
+      "publishedAt": null,
+      "foundAt": "2026-12-19T04:09:59.114Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 1,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "45d625d3db03ec33",
+      "source": "Telegram: Job Guidelines",
+      "sourceId": "tg-jobguidelinesbd",
+      "title": "সমন্বিত ব্যাংক অফিসার ও অফিসার (ক্যাশ): প্রিলি + রিটেন কোর্স এ ভর্তি লিংক https://jobguidelinesbd.com/dashboar",
+      "link": "https://t.me/jobguidelinesbd/1093",
+      "examNameGuess": "সমন্বিত ব্যাংক অফিসার ও অফিসার (ক্যাশ): প্রিলি + রিটেন কোর্স এ ভর্তি লিংক https://jobguide",
+      "publishedAt": null,
+      "foundAt": "2026-12-19T04:09:59.114Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "সমন্বিত ব্যাংক অফিসার ও অফিসার (ক্যাশ): প্রিলি + রিটেন কোর্স এ ভর্তি লিংক https://jobguidelinesbd.com/dashboard/courses/smnwit-bzangk-ofisar-oo-ofisar-kzas-prili-riten-kors/hub",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "9927f062d3cc01a3",
       "source": "Jobs Test BD",

@@ -8,6 +8,50 @@ const GROQ_MODEL = 'openai/gpt-oss-120b';
 const DAILY_LIMIT = 500;
 let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {}, studyLastByIp = {}, weakqByIp = {}, weakqLastByIp = {}, doubtByIp = {}, doubtLastByIp = {};
 export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
+function parseJsonLoose(text){
+  if(!text)return null;
+  try{return JSON.parse(text)}catch{}
+  const a=text.indexOf('{'),b=text.lastIndexOf('}');
+  if(a>=0&&b>a){try{return JSON.parse(text.slice(a,b+1))}catch{}}
+  return null;
+}
+function normResult(r){
+  r=(r&&typeof r==='object')?r:{};
+  return {score:Math.max(0,Math.min(10,Math.round(+r.score||0))),
+    correct:Array.isArray(r.correct)?r.correct.map(String):[],
+    missing:Array.isArray(r.missing)?r.missing.map(String):[],
+    feedback:String(r.feedback||'')};
+}
+async function geminiEval(items){
+  const parts=[{text:'তুমি একজন বাংলা ভাইভা পরীক্ষক। নিচে '+items.length+'টা প্রশ্নের উত্তর দেওয়া হলো। প্রতিটার মূল্যায়ন শুধু তার Model উত্তরের point-গুলোর সঙ্গে মিলিয়ে করো: যে point ঠিক বলেছে তার নম্বর, আংশিক হলে আংশিক, Model উত্তরের বাইরের তথ্যে বাড়তি নম্বর নয়, ভুল তথ্য missing-এ উল্লেখ করো। Voice থাকলে শুনে, লিখিত থাকলে পড়ে মূল্যায়ন করো। শুধু JSON দাও, ঠিক এই ক্রমে '+items.length+'টা ফল: {"results":[{"score":0-10,"correct":["ঠিক বলা point"],"missing":["বাদ যাওয়া point"],"feedback":"বাংলায় ২-৩ লাইনের মন্তব্য"}]}'}];
+  items.forEach((it,i)=>{
+    parts.push({text:'\n--- উত্তর '+(i+1)+' ---\nপ্রশ্ন: '+String(it.question||'')+'\nModel উত্তর: '+String(it.modelAnswer||'')+(it.typedText?'\nলিখিত উত্তর: '+String(it.typedText):'\n(উত্তর voice-এ, পরের audio-তে)')});
+    if(it.audioBase64)parts.push({inlineData:{mimeType:(it.mimeType||'audio/webm').split(';')[0],data:it.audioBase64}});
+  });
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{
+    method:'POST',signal:AbortSignal.timeout(30000),
+    headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
+    body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0.2}})});
+  if(!r.ok)throw new Error('Gemini '+r.status);
+  const j=await r.json();
+  const text=j.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('')||'';
+  const out=parseJsonLoose(text);
+  const results=out&&Array.isArray(out.results)?out.results:null;
+  if(!results||results.length!==items.length)throw new Error('Gemini batch shape');
+  return results.map(normResult);
+}
+/* মূল্যায়ন শুধু Gemini (SUBRATA 2026-12-19): batch-এর আকার
+   ভুল এলে একই request-এই প্রতিটা আলাদা Gemini call-এ
+   মূল্যায়ন — শূন্য নম্বরের ভুয়া ফল নয়। Groq এখানে নয়,
+   Groq শুধু doubt/weak-topic-এর জন্য। */
+async function evaluateItems(items){
+  if(!process.env.GEMINI_API_KEY)throw new Error('GEMINI_API_KEY বসানো হয়নি');
+  try{return await geminiEval(items)}catch(e){
+    if(items.length>1)
+      return Promise.all(items.map(it=>geminiEval([it]).then(r=>r[0])));
+    throw e;
+  }
+}
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
@@ -78,45 +122,34 @@ export default async function handler(req, res) {
     return res.status(200).json({answer});
   }
   if (body.mode === 'batch') {
-    /* Batch মূল্যায়ন (SUBRATA 2026-12-19): সংযোগ fail হয়ে জমা থাকা
-       সর্বোচ্চ ৫টা উত্তর একটাই Gemini call-এ একসাথে মূল্যায়ন।
-       Pool/day হিসেবে ১টা request, বাড়তি অপেক্ষা নয়। */
-    if (!process.env.GEMINI_API_KEY) return res.status(500).json({error:'GEMINI_API_KEY বসানো হয়নি'});
+    /* Batch মূল্যায়ন: জমা থাকা সর্বোচ্চ ৫টা উত্তর একটাই
+       request-এ একসাথে, pool হিসেবে ১টা, বাড়তি অপেক্ষা নয়। */
     if (dayCount >= DAILY_LIMIT) return res.status(429).json({error:'আজকের ৫০০ মূল্যায়নের সীমা শেষ, কাল আবার'});
     const items = (Array.isArray(body.items) ? body.items : []).slice(0, 5);
     if (!items.length) return res.status(400).json({error:'batch-এ কোনো উত্তর নেই'});
-    const parts = [{text: 'তুমি একজন বাংলা ভাইভা পরীক্ষক। নিচে ' + items.length + 'টা প্রশ্নের উত্তর একসাথে দেওয়া হলো। প্রতিটার মূল্যায়ন শুধু তার Model উত্তরের point-গুলোর সঙ্গে মিলিয়ে করো: যে point ঠিক বলেছে তার নম্বর, আংশিক হলে আংশিক, Model উত্তরের বাইরের তথ্যে বাড়তি নম্বর নয়, ভুল তথ্য missing-এ উল্লেখ করো। Voice থাকলে শুনে, লিখিত থাকলে পড়ে মূল্যায়ন করো। শুধু JSON দাও, ঠিক এই ক্রমে ' + items.length + 'টা ফল: {"results":[{"score":0-10,"correct":["ঠিক বলা point"],"missing":["বাদ যাওয়া point"],"feedback":"বাংলায় ২-৩ লাইনের মন্তব্য"}]}'}];
-    items.forEach((it, i) => {
-      parts.push({text: '\n--- উত্তর ' + (i + 1) + ' ---\nপ্রশ্ন: ' + String(it.question || '') +
-        '\nModel উত্তর: ' + String(it.modelAnswer || '') +
-        (it.typedText ? '\nলিখিত উত্তর: ' + String(it.typedText) : '\n(উত্তর voice-এ, পরের audio-তে)')});
-      if (it.audioBase64) parts.push({inlineData:{mimeType: (it.mimeType || 'audio/webm').split(';')[0], data: it.audioBase64}});
-    });
-    const br = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
-      method:'POST',
-      headers:{'Content-Type':'application/json','x-goog-api-key': process.env.GEMINI_API_KEY},
-      body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0.2}})
-    });
-    if (!br.ok) return res.status(502).json({error:'Gemini '+br.status});
-    dayCount++; lastByIp[ip] = now;
-    const bj = await br.json();
-    const btext = bj.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('') || '{}';
-    let bout; try { bout = JSON.parse(btext); } catch { bout = {}; }
-    const results = (Array.isArray(bout.results) ? bout.results : []).slice(0, items.length);
-    while (results.length < items.length) results.push({score:0,correct:[],missing:[],feedback:'এই উত্তরটার মূল্যায়ন আসেনি — model answer দেখে মিলিয়ে নিন।'});
-    results.forEach(r => { r.score = Math.max(0, Math.min(10, Math.round(+r.score||0)));
-      if (!Array.isArray(r.correct)) r.correct = [];
-      if (!Array.isArray(r.missing)) r.missing = [];
-      r.feedback = String(r.feedback || ''); });
-    return res.status(200).json({results});
+    try {
+      const results = await evaluateItems(items);
+      dayCount++; lastByIp[ip] = now;
+      return res.status(200).json({results});
+    } catch (e) { return res.status(502).json({error:String(e.message||e)}); }
   }
-  if (!process.env.GEMINI_API_KEY) return res.status(500).json({error:'GEMINI_API_KEY বসানো হয়নি'});
   if (dayCount >= DAILY_LIMIT) return res.status(429).json({error:'আজকের ৫০০ মূল্যায়নের সীমা শেষ, কাল আবার'});
   if (isStudy) {
     if ((studyByIp[ip] || 0) >= 8) return res.status(429).json({error:'আজকের AI পরামর্শের সীমা (৮টা) শেষ, কাল আবার'});
     if (studyLastByIp[ip] && now - studyLastByIp[ip] < 3600000) return res.status(429).json({error:'প্রতি ১ ঘণ্টায় একটা করে AI পরামর্শ'});
-  } else if (lastByIp[ip] && now - lastByIp[ip] < 110000)
-    return res.status(429).json({error:'প্রতি ২ মিনিটে একটা করে মূল্যায়ন'});
+  }
+  /* Board/follow-up মূল্যায়নে কোনো ২ মিনিটের server gap নেই
+     (SUBRATA: প্রশ্ন-উত্তর back-to-back) — আগের 110s/IP সীমাটাই
+     পরপর মূল্যায়ন আটকে দিত। Pool সীমা client-এ দিনে ৩০। */
+  if (!isStudy) {
+    try {
+      const results = await evaluateItems([{question:body.question,modelAnswer:body.modelAnswer,
+        typedText:body.typedText,audioBase64:body.audioBase64,mimeType:body.mimeType}]);
+      dayCount++; lastByIp[ip] = now;
+      return res.status(200).json(results[0]);
+    } catch (e) { return res.status(502).json({error:String(e.message||e)}); }
+  }
+  if (!process.env.GEMINI_API_KEY) return res.status(500).json({error:'GEMINI_API_KEY বসানো হয়নি'});
   const prompt = isStudy
     ? 'তুমি একজন বাংলা ICT শিক্ষক। একজন শিক্ষার্থীর topic অনুযায়ী হিসাব (attempted=উত্তর দিয়েছে, acc=সঠিক %, nr=Next Read-এ ভুল, book=ভুলের খাতায়): ' +
       JSON.stringify((body.topics || []).slice(0, 8)) +

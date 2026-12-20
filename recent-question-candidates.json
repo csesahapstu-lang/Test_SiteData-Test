@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-20T04:12:44.868Z",
+  "updatedAt": "2026-12-20T08:12:24.779Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -23,7 +23,7 @@
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 17,
+      "scanned": 15,
       "newCandidates": 0
     },
     {
@@ -82,9 +82,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -113,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 428,
+      "scanned": 444,
       "newCandidates": 0
     },
     {

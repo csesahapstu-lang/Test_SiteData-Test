@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-19T13:36:04.479Z",
+ "updatedAt": "2026-12-20T01:38:57.315Z",
  "feedGeneratedAt": "2026-12-19T04:52:38.022Z",
  "credit": "তথ্যসূত্র: Teletalk Alljobs ও Bangladesh Bank e-Recruitment (board.akibh.dev-এর public feed থেকে সংগৃহীত), BPSC (bpsc.gov.bd থেকে সরাসরি)। আবেদনের আগে official notice-এ যাচাই করুন।",
  "verification": {
@@ -12,28 +12,6 @@
   "warnings": []
  },
  "items": [
-  {
-   "id": "teletalk-alljobs:3b307189c4d9",
-   "type": "circular",
-   "title": "Bangladesh Petroleum Corporation(BPC)",
-   "org": "Bangladesh Petroleum Corporation",
-   "date": "2026-12-19",
-   "dateKind": "deadline",
-   "keepUntil": "2026-12-19",
-   "publishedAt": "2026-11-19",
-   "link": "https://bpc.teletalk.com.bd/",
-   "vacancies": 19,
-   "jobs": [
-    "Office Assistant-cum-Computer Typist",
-    "Sub-Assistant Engineer (General Workshop)",
-    "Sub-Assistant Engineer (Planning and Development)",
-    "Junior Officer (Administration)",
-    "Assistant Programmer (IT)",
-    "Assistant Manager (Distribution and Marketing)"
-   ],
-   "it": true,
-   "source": "Teletalk Alljobs"
-  },
   {
    "id": "teletalk-alljobs:2bab81219e29",
    "type": "circular",
@@ -1280,6 +1258,28 @@
    "jobs": [],
    "it": true,
    "source": "Bangladesh Bank e-Recruitment"
+  },
+  {
+   "id": "teletalk-alljobs:3b307189c4d9",
+   "type": "circular",
+   "title": "Bangladesh Petroleum Corporation(BPC)",
+   "org": "Bangladesh Petroleum Corporation",
+   "date": "2026-12-19",
+   "dateKind": "deadline",
+   "keepUntil": "2026-12-19",
+   "publishedAt": "2026-11-19",
+   "link": "https://bpc.teletalk.com.bd/",
+   "vacancies": 19,
+   "jobs": [
+    "Office Assistant-cum-Computer Typist",
+    "Sub-Assistant Engineer (General Workshop)",
+    "Sub-Assistant Engineer (Planning and Development)",
+    "Junior Officer (Administration)",
+    "Assistant Programmer (IT)",
+    "Assistant Manager (Distribution and Marketing)"
+   ],
+   "it": true,
+   "source": "Teletalk Alljobs"
   },
   {
    "id": "bb-erecruitment:35daebc7bdf1",

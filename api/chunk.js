@@ -67,7 +67,7 @@ export default async function handler(req,res){
     const uid=user.uid;
     const now=Date.now();
     hits[uid]=(hits[uid]||[]).filter(t=>now-t<600000);
-    if(hits[uid].length>=180) return res.status(429).json({error:'অস্বাভাবিক download — ১০ মিনিট পরে আবার'});
+    if(hits[uid].length>=180) return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
     hits[uid].push(now);
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const parts=String(body.path||'').split('/');

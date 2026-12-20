@@ -86,6 +86,12 @@ async function patchDoc(base, at, path, data){
    Only newly delivered questions count; scroll/cache/answer views
    never reach the gate. Admin exempt. No auto-reopen: admin unblocks. */
 const BLOCK_LIMIT=180, BLOCK_WINDOW=600000;
+/* z132 daily cap (admin-only knowledge, never user-visible): max 2000
+   NEW delivered questions/user/Asia-Dhaka day. Crossing stops further
+   new downloads that day + admin alert; NO deactivation for cap alone.
+   Cache re-scroll/answer tap never reach the gate. Admin exempt. */
+const DAILY_CAP=2000;
+export function dhakaDay(now){return new Date(now+6*3600000).toISOString().slice(0,10)}
 /* z131 reading pattern (SUBRATA's logic): constant 160-180 new questions, more than 5 times in a row (6th window triggers)
    in EACH of 6 consecutive 10-min windows (~1h) = script, since a human
    cannot sustain 16/min constant and a fast human crosses 180 in some
@@ -116,10 +122,20 @@ async function lockAccount(base,at,uid,now,reason,detail){
 }
 async function recordDelivery(base, at, uid, n, now){
   const c=(await getDoc(base,at,'deliveryCounter/'+uid))||{};
+  const day=dhakaDay(now);
+  const dayCount=(c.day===day?Number(c.dayCount)||0:0);
+  if(dayCount+n>DAILY_CAP){
+    if(c.capAlertDay!==day){
+      await patchDoc(base,at,'adminAlerts/daily-cap-'+uid+'-'+day,
+        {type:'daily-cap',uid,day,count:dayCount,at:now,read:false});
+      await patchDoc(base,at,'deliveryCounter/'+uid,{capAlertDay:day,updatedAt:now});
+    }
+    return -1; /* cap: page withheld, account NOT deactivated */
+  }
   const events=(Array.isArray(c.events)?c.events:[]).filter(e=>now-e.t<BLOCK_WINDOW*6);
   events.push({t:now,n});
   const total=events.filter(e=>now-e.t<BLOCK_WINDOW).reduce((a,e)=>a+e.n,0);
-  await patchDoc(base,at,'deliveryCounter/'+uid,{events,updatedAt:now});
+  await patchDoc(base,at,'deliveryCounter/'+uid,{events,day,dayCount:dayCount+n,updatedAt:now});
   if(total>BLOCK_LIMIT){
     await lockAccount(base,at,uid,now,'10min-180plus',{count:total});
     return total;
@@ -145,12 +161,12 @@ export default async function handler(req,res){
     const now = Date.now(), uid = user.uid, isAdmin = user.email === ADMIN_EMAIL;
     hits[uid] = (hits[uid]||[]).filter(t => now-t < 600000);
     if(!isAdmin && hits[uid].length >= 180)
-      return res.status(429).json({error:'অস্বাভাবিক download — ১০ মিনিট পরে আবার'});
+      return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
     hits[uid].push(now);
     qHits[uid] = (qHits[uid]||[]).filter(e => now-e.t < 3600000);
     const qHour = qHits[uid].reduce((s,e)=>s+e.n,0);
     if(!isAdmin && qHour > 1000)
-      return res.status(429).json({error:'অস্বাভাবিক পরিমাণ প্রশ্ন — কিছুক্ষণ পরে আবার', alert:true});
+      return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
     const body = typeof req.body === 'string' ? JSON.parse(req.body||'{}') : (req.body||{});
     const at = await serviceToken();
     const base = 'https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/';
@@ -158,7 +174,7 @@ export default async function handler(req,res){
       if(!isAdmin) return res.status(403).json({error:'শুধু admin'});
       if(!body.uid) return res.status(400).json({error:'uid নেই'});
       await patchDoc(base,at,'userFlags/'+body.uid,{disabled:false,downloadBlock:null,updatedAt:now});
-      await patchDoc(base,at,'deliveryCounter/'+body.uid,{events:[],updatedAt:now});
+      await patchDoc(base,at,'deliveryCounter/'+body.uid,{events:[],dayCount:0,capAlertDay:null,updatedAt:now});
       await patchDoc(base,at,'examPattern/'+body.uid,{finishes:[],updatedAt:now});
       return res.status(200).json({ok:true,uid:body.uid});
     }
@@ -167,12 +183,11 @@ export default async function handler(req,res){
       const c=(await getDoc(base,at,'examCounter/'+uid))||{};
       const starts=(Array.isArray(c.starts)?c.starts:[]).filter(t=>now-t<600000);
       if(starts.length>=3){
-        const waitMin=Math.ceil((600000-(now-starts[0]))/60000);
-        return res.status(429).json({error:'১০ মিনিটে সর্বোচ্চ ৩টা পরীক্ষা দেওয়া যাবে। আরো প্রায় '+waitMin+' মিনিট পরে আবার চেষ্টা করো।',waitMin});
+        return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
       }
       starts.push(now);
       await patchDoc(base,at,'examCounter/'+uid,{starts,updatedAt:now});
-      return res.status(200).json({ok:true,used:starts.length,left:3-starts.length});
+      return res.status(200).json({ok:true});
     }
     if(body.mode==='exam-finish'){
       if(isAdmin) return res.status(200).json({ok:true,admin:true});
@@ -187,8 +202,7 @@ export default async function handler(req,res){
       await patchDoc(base,at,'examPattern/'+uid,{finishes,updatedAt:now});
       if(examPattern(finishes,now)){
         await lockAccount(base,at,uid,now,'exam-pattern-3x',{count:total*3});
-        return res.status(403).json({blocked:true,
-          error:'অস্বাভাবিক পরীক্ষার pattern-এর কারণে account সাময়িকভাবে বন্ধ। Admin-এর অনুমতি ছাড়া খুলবে না।'});
+        return res.status(403).json({blocked:true,error:'আপনার account সাময়িকভাবে বন্ধ আছে। Admin-এর সঙ্গে যোগাযোগ করুন।'});
       }
       return res.status(200).json({ok:true});
     }
@@ -200,7 +214,7 @@ export default async function handler(req,res){
       return res.status(400).json({error:'ভুল request'});
     if(!isAdmin){
       const flags = await getDoc(base, at, 'userFlags/'+uid);
-      if(flags && flags.disabled) return res.status(403).json({error:'অস্বাভাবিক download-এর কারণে account সাময়িকভাবে বন্ধ। Admin-এর অনুমতি ছাড়া খুলবে না।',blocked:true});
+      if(flags && flags.disabled) return res.status(403).json({error:'আপনার account সাময়িকভাবে বন্ধ আছে। Admin-এর সঙ্গে যোগাযোগ করুন।',blocked:true});
       const ac = await getDoc(base, at, 'accessControl/'+uid);
       const locked = (ac && Array.isArray(ac.locked)) ? ac.locked : [];
       if(body.cat !== 'it' && (locked.includes('non-it') || locked.includes('non-it-'+body.cat)))
@@ -229,8 +243,8 @@ export default async function handler(req,res){
     qHits[uid].push({t:now, n:page.length});
     let blockedCount=0;
     if(!isAdmin && page.length) blockedCount=await recordDelivery(base,at,uid,page.length,now);
-    if(blockedCount) return res.status(403).json({blocked:true,count:blockedCount,
-      error:'১০ মিনিটে ১৮০-র বেশি প্রশ্ন নামানো হয়েছে, account সাময়িকভাবে বন্ধ। Admin-এর অনুমতি ছাড়া খুলবে না।'});
+    if(blockedCount===-1) return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
+    if(blockedCount) return res.status(403).json({blocked:true,error:'আপনার account সাময়িকভাবে বন্ধ আছে। Admin-এর সঙ্গে যোগাযোগ করুন।'});
     return res.status(200).json({questions:page, total:all.length,
       nextCursor: cursor+page.length < all.length ? cursor+page.length : null});
   }catch(e){ return res.status(500).json({error:String(e.message||e)}) }

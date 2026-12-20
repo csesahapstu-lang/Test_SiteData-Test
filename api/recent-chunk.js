@@ -86,18 +86,48 @@ async function patchDoc(base, at, path, data){
    Only newly delivered questions count; scroll/cache/answer views
    never reach the gate. Admin exempt. No auto-reopen: admin unblocks. */
 const BLOCK_LIMIT=180, BLOCK_WINDOW=600000;
+/* z131 reading pattern (SUBRATA's logic): constant 160-179 new questions
+   in EACH of 6 consecutive 10-min windows (~1h) = script, since a human
+   cannot sustain 16/min constant and a fast human crosses 180 in some
+   window (caught above). Lock 2h minimum, admin permission to reopen. */
+export function readingPattern(events, now){
+  const buckets=[0,0,0,0,0,0];
+  for(const e of events){const b=Math.floor((now-e.t)/BLOCK_WINDOW);
+    if(b>=0&&b<6)buckets[b]+=e.n}
+  return buckets.every(v=>v>=160&&v<=179)?buckets:null;
+}
+/* z131 exam pattern: ALL together, never mark alone (real user may test
+   an exam 3 times): 3 finishes/10min, same score 0 or max each time,
+   abnormally fast (<=2.4s/question), near-constant duration. */
+export function examPattern(finishes, now){
+  const f=finishes.filter(x=>now-x.t<BLOCK_WINDOW).slice(-3);
+  if(f.length<3)return null;
+  const sameMark=f.every(x=>x.score===f[0].score&&(x.score===0||x.score===x.total));
+  const fast=f.every(x=>x.total>0&&x.total<=50&&x.durationMs<=x.total*2400);
+  const ds=f.map(x=>x.durationMs), lo=Math.min(...ds), hi=Math.max(...ds);
+  const constant=lo>0&&hi<=lo*1.25;
+  return (sameMark&&fast&&constant)?f:null;
+}
+async function lockAccount(base,at,uid,now,reason,detail){
+  await patchDoc(base,at,'userFlags/'+uid,{disabled:true,
+    downloadBlock:{reason,at:now,lockUntil:now+7200000,...detail},updatedAt:now});
+  await patchDoc(base,at,'adminAlerts/block-'+uid+'-'+now,
+    {type:'download-block',uid,reason,at:now,read:false,...detail});
+}
 async function recordDelivery(base, at, uid, n, now){
   const c=(await getDoc(base,at,'deliveryCounter/'+uid))||{};
-  const events=(Array.isArray(c.events)?c.events:[]).filter(e=>now-e.t<BLOCK_WINDOW);
+  const events=(Array.isArray(c.events)?c.events:[]).filter(e=>now-e.t<BLOCK_WINDOW*6);
   events.push({t:now,n});
-  const total=events.reduce((a,e)=>a+e.n,0);
+  const total=events.filter(e=>now-e.t<BLOCK_WINDOW).reduce((a,e)=>a+e.n,0);
   await patchDoc(base,at,'deliveryCounter/'+uid,{events,updatedAt:now});
   if(total>BLOCK_LIMIT){
-    await patchDoc(base,at,'userFlags/'+uid,{disabled:true,
-      downloadBlock:{reason:'10min-180plus',count:total,at:now},updatedAt:now});
-    await patchDoc(base,at,'adminAlerts/block-'+uid+'-'+now,
-      {type:'download-block',uid,count:total,at:now,read:false});
+    await lockAccount(base,at,uid,now,'10min-180plus',{count:total});
     return total;
+  }
+  const pat=readingPattern(events,now);
+  if(pat){
+    await lockAccount(base,at,uid,now,'pattern-160-179-1h',{count:pat.reduce((a,b)=>a+b,0)});
+    return pat.reduce((a,b)=>a+b,0);
   }
   return 0;
 }
@@ -129,6 +159,7 @@ export default async function handler(req,res){
       if(!body.uid) return res.status(400).json({error:'uid নেই'});
       await patchDoc(base,at,'userFlags/'+body.uid,{disabled:false,downloadBlock:null,updatedAt:now});
       await patchDoc(base,at,'deliveryCounter/'+body.uid,{events:[],updatedAt:now});
+      await patchDoc(base,at,'examPattern/'+body.uid,{finishes:[],updatedAt:now});
       return res.status(200).json({ok:true,uid:body.uid});
     }
     if(body.mode==='exam-start'){
@@ -142,6 +173,24 @@ export default async function handler(req,res){
       starts.push(now);
       await patchDoc(base,at,'examCounter/'+uid,{starts,updatedAt:now});
       return res.status(200).json({ok:true,used:starts.length,left:3-starts.length});
+    }
+    if(body.mode==='exam-finish'){
+      if(isAdmin) return res.status(200).json({ok:true,admin:true});
+      const total=Math.max(0,Math.min(50,Number(body.total)||0));
+      const score=Math.max(0,Math.min(total,Number(body.score)||0));
+      const durationMs=Math.max(0,Number(body.durationMs)||0);
+      if(!total||!durationMs) return res.status(400).json({error:'ভুল exam report'});
+      const c=(await getDoc(base,at,'examPattern/'+uid))||{};
+      const finishes=(Array.isArray(c.finishes)?c.finishes:[])
+        .filter(x=>now-x.t<BLOCK_WINDOW);
+      finishes.push({t:now,total,score,durationMs});
+      await patchDoc(base,at,'examPattern/'+uid,{finishes,updatedAt:now});
+      if(examPattern(finishes,now)){
+        await lockAccount(base,at,uid,now,'exam-pattern-3x',{count:total*3});
+        return res.status(403).json({blocked:true,
+          error:'অস্বাভাবিক পরীক্ষার pattern-এর কারণে account সাময়িকভাবে বন্ধ। Admin-এর অনুমতি ছাড়া খুলবে না।'});
+      }
+      return res.status(200).json({ok:true});
     }
     if(body.path === 'recentExamMeta/published'){
       const meta = await getDoc(base, at, body.path);

@@ -32,6 +32,32 @@ document.addEventListener('click',function(e){
     return}
   a.push(Date.now());
   try{localStorage.setItem(KEY,JSON.stringify(a))}catch(err){}
+  examT0=Date.now();
+},true);
+/* z131: report exam finish (total/score/duration) to server gate for
+   robot-pattern detection. Best-effort DOM parse; silent on failure,
+   never blocks the result screen. Admin view exempt. */
+var examT0=0;
+function gateToken(){try{for(var i=0;i<localStorage.length;i++){
+  var v=localStorage.getItem(localStorage.key(i))||'';
+  var m=v.match(/"accessToken"\s*:\s*"([^"]+)"/);if(m)return m[1]}}catch(e){}return ''}
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('button,a,[role=button]');
+  if(!b||!examT0||isAdmin())return;
+  var t=(b.textContent||'').trim();
+  if(!/(submit|জমা|শেষ করুন|finish)/i.test(t))return;
+  var dur=Date.now()-examT0;examT0=0;
+  setTimeout(function(){
+    var txt=document.body.innerText||'';
+    var m=txt.match(/(?:score|মার্ক|নম্বর)[^\d]{0,12}(\d+)\s*\/\s*(\d+)/i)
+        ||txt.match(/(\d+)\s*\/\s*(\d+)\s*(?:সঠিক|correct)/i);
+    if(!m)return;
+    var tok=gateToken();if(!tok)return;
+    try{fetch(window.__GATE_URL||'/api/recent-chunk',{method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},
+      body:JSON.stringify({mode:'exam-finish',score:+m[1],total:+m[2],durationMs:dur})
+    }).catch(function(){})}catch(err){}
+  },1500);
 },true);
 new MutationObserver(note).observe(document.documentElement,{childList:true,subtree:true});
 note();

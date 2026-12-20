@@ -71,9 +71,15 @@ export default async function handler(req,res){
     hits[uid].push(now);
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const parts=String(body.path||'').split('/');
-    // content|contentV2/{file} অথবা .../parts/{gid} ছাড়া কিছু নয়
-    if(!['content','contentV2'].includes(parts[0])||!FILES.includes(parts[1])||
-       !(parts.length===2||(parts.length===4&&parts[2]==='parts'&&/^[A-Za-z0-9_-]{1,80}$/.test(parts[3]))))
+    // content|contentV2/{file} অথবা .../parts/{gid} ছাড়া কিছু নয়।
+    // z127: recentExamGroups/{cat}-{bucket} + recentExamMeta/published-ও
+    // এই gate দিয়ে যাবে (server-mediated delivery-র প্রথম ধাপ; client
+    // switch + rules-এ direct read বন্ধ পরের ধাপ, env বসার পর)।
+    const isRecent=(parts[0]==='recentExamGroups'&&parts.length===2&&
+        /^(it|bank|psc|govt|auto|teacher)-[0-9]{1,2}$/.test(parts[1]))||
+      (parts[0]==='recentExamMeta'&&parts.length===2&&parts[1]==='published');
+    if(!isRecent&&(!['content','contentV2'].includes(parts[0])||!FILES.includes(parts[1])||
+       !(parts.length===2||(parts.length===4&&parts[2]==='parts'&&/^[A-Za-z0-9_-]{1,80}$/.test(parts[3])))))
       return res.status(400).json({error:'ভুল path'});
     const at=await serviceToken();
     const base='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/';
@@ -85,7 +91,8 @@ export default async function handler(req,res){
     for(const k in (doc.fields||{})) data[k]=decode(doc.fields[k]);
     // 🔐 level-2 lock: service account rules এড়িয়ে যায়, তাই gate
     // নিজেই lock যাচাই করে — lock করা chapter-এর part 403।
-    if(parts[0]==='contentV2'&&parts.length===4&&user.email!==ADMIN_EMAIL){
+    if(((parts[0]==='contentV2'&&parts.length===4)||
+        (parts[0]==='recentExamGroups'&&parts.length===2))&&user.email!==ADMIN_EMAIL){
       const ar=await fetch(base+'accessControl/'+encodeURIComponent(uid),
         {headers:{Authorization:'Bearer '+at}});
       if(ar.ok){
@@ -93,6 +100,9 @@ export default async function handler(req,res){
         const locked=decode((adoc.fields||{}).locked)||[];
         if(Array.isArray(locked)&&data.chapter&&locked.includes(data.chapter))
           return res.status(403).json({error:'এই chapter admin lock করে রেখেছেন'});
+        if(Array.isArray(locked)&&data.cat&&data.cat!=='it'&&
+           (locked.includes('non-it')||locked.includes('non-it-'+data.cat)))
+          return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
       }
     }
     return res.status(200).json({data});

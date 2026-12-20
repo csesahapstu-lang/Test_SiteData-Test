@@ -6,8 +6,8 @@
 var KEY='turing-exam-starts', WIN=600000, MAX=3;
 function starts(){try{var a=JSON.parse(localStorage.getItem(KEY)||'[]');
   return a.filter(function(t){return Date.now()-t<WIN})}catch(e){return[]}}
-function isAdmin(){return /Admin Panel|👑/.test(document.body.innerText||'')&&
-  !!document.querySelector('[data-admin],[class*=admin]')}
+function isAdmin(){/* Admin view only; User view stays restricted */
+  return /Admin Panel/.test(document.body.innerText||'')}
 function note(){
   var els=document.querySelectorAll('h1,h2,h3,[class*=title]');
   for(var i=0;i<els.length;i++){var t=(els[i].textContent||'').trim();

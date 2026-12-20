@@ -131,6 +131,18 @@ export default async function handler(req,res){
       await patchDoc(base,at,'deliveryCounter/'+body.uid,{events:[],updatedAt:now});
       return res.status(200).json({ok:true,uid:body.uid});
     }
+    if(body.mode==='exam-start'){
+      if(isAdmin) return res.status(200).json({ok:true,admin:true});
+      const c=(await getDoc(base,at,'examCounter/'+uid))||{};
+      const starts=(Array.isArray(c.starts)?c.starts:[]).filter(t=>now-t<600000);
+      if(starts.length>=3){
+        const waitMin=Math.ceil((600000-(now-starts[0]))/60000);
+        return res.status(429).json({error:'১০ মিনিটে সর্বোচ্চ ৩টা পরীক্ষা দেওয়া যাবে। আরো প্রায় '+waitMin+' মিনিট পরে আবার চেষ্টা করো।',waitMin});
+      }
+      starts.push(now);
+      await patchDoc(base,at,'examCounter/'+uid,{starts,updatedAt:now});
+      return res.status(200).json({ok:true,used:starts.length,left:3-starts.length});
+    }
     if(body.path === 'recentExamMeta/published'){
       const meta = await getDoc(base, at, body.path);
       return res.status(200).json({data: strip(meta)});

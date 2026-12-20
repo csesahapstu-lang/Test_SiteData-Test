@@ -86,7 +86,7 @@ async function patchDoc(base, at, path, data){
    Only newly delivered questions count; scroll/cache/answer views
    never reach the gate. Admin exempt. No auto-reopen: admin unblocks. */
 const BLOCK_LIMIT=180, BLOCK_WINDOW=600000;
-/* z131 reading pattern (SUBRATA's logic): constant 160-179 new questions
+/* z131 reading pattern (SUBRATA's logic): constant 160-180 new questions, more than 5 times in a row (6th window triggers)
    in EACH of 6 consecutive 10-min windows (~1h) = script, since a human
    cannot sustain 16/min constant and a fast human crosses 180 in some
    window (caught above). Lock 2h minimum, admin permission to reopen. */
@@ -94,7 +94,7 @@ export function readingPattern(events, now){
   const buckets=[0,0,0,0,0,0];
   for(const e of events){const b=Math.floor((now-e.t)/BLOCK_WINDOW);
     if(b>=0&&b<6)buckets[b]+=e.n}
-  return buckets.every(v=>v>=160&&v<=179)?buckets:null;
+  return buckets.every(v=>v>=160&&v<=180)?buckets:null;
 }
 /* z131 exam pattern: ALL together, never mark alone (real user may test
    an exam 3 times): 3 finishes/10min, same score 0 or max each time,

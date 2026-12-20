@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T13:59:45.604Z",
+  "updatedAt": "2026-12-20T04:12:44.868Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -53,7 +53,7 @@
     {
       "source": "Chakri Bangla",
       "ok": true,
-      "scanned": 23,
+      "scanned": 22,
       "newCandidates": 0
     },
     {
@@ -113,7 +113,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 442,
+      "scanned": 428,
       "newCandidates": 0
     },
     {

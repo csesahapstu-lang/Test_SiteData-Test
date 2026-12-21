@@ -214,10 +214,23 @@ function aiSuggest(q){
  if(cache[key])return Promise.resolve(cache[key]);
  if(Date.now()-lastAi<10000)return Promise.reject(new Error('একটু অপেক্ষা করুন'));
  lastAi=Date.now();
- return fetch(OMEGA,{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({mode:'vsearch',query:q.slice(0,300),
-   catalog:CAT.map(function(c){return{id:c.id,t:c.t,n:c.n}})})})
- .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'AI ব্যর্থ');return j})})
+ var payload=JSON.stringify({mode:'vsearch',query:q.slice(0,300),
+   catalog:CAT.map(function(c){return{id:c.id,t:c.t,n:c.n}})});
+ function once(){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){ctl.abort()},20000):null;
+  return fetch(OMEGA,{method:'POST',headers:{'Content-Type':'application/json'},
+   body:payload,signal:ctl?ctl.signal:undefined})
+  .then(function(r){if(timer)clearTimeout(timer);
+   return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'AI ব্যর্থ');return j})},
+   function(e){if(timer)clearTimeout(timer);throw e});
+ }
+ return once().catch(function(e){
+  /* network ভাঙলে (Failed to fetch / timeout) একবার নিজে retry */
+  if(e&&/ব্যর্থ|Groq|Gemini|catalog|অপেক্ষা/.test(e.message||''))throw e;
+  return new Promise(function(res){setTimeout(res,1200)}).then(once)
+   .catch(function(){throw new Error('নেটওয়ার্কে আটকে গেছে — আবার AI দিয়ে try করুন')});
+ })
  .then(function(j){
   var out=(j.suggestions||[]).map(function(s){
    var c=CAT.filter(function(x){return x.id===s.id})[0];

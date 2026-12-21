@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.21z141'; window.__ITQA_VER = VER;
+  var VER = '2026.12.21z143'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -169,6 +169,7 @@
       window.__ck = res[0];
       var p = await openPayload(res[0], res[1]);
       await applyPayload(p);
+      try{var rs=document.createElement('script');rs.src='js/roadmap.js?v='+VER;document.body.appendChild(rs);}catch(e){}
       loaded = true; loading = false;
     } catch (e) {
       loading = false; window.__ck = null;

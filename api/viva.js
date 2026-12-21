@@ -139,7 +139,9 @@ export default async function handler(req, res) {
   if (body.mode === 'vsearch') {
     /* Voice conceptual search: Groq semantic সাজেশন (z144) — Gemini pool ছোঁয় না।
        Client আগে free fuzzy চালায়, দুর্বল হলেই এখানে আসে।
-       সীমা: দিনে ৩০টা/IP, দুটোর মাঝে ১০ সেকেন্ড gap। */
+       সীমা: দিনে ৩০টা/IP, দুটোর মাঝে ১০ সেকেন্ড gap।
+       z164: max_tokens 300-এ reasoning+৫টা বাংলা why JSON শেষ হতো না,
+       Groq json_validate_failed 400 দিত — 1500 + reasoning low। */
     if (!process.env.GROQ_API_KEY) return res.status(500).json({error:'GROQ_API_KEY বসানো হয়নি — Vercel Environment Variables-এ বসান'});
     const query = String(body.query || '').trim().slice(0, 300);
     if (!query) return res.status(400).json({error:'আগে concept-টা বলুন বা লিখুন'});
@@ -156,7 +158,7 @@ export default async function handler(req, res) {
     const gr = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer ' + process.env.GROQ_API_KEY},
-      body: JSON.stringify({model:GROQ_MODEL, temperature:0.2, max_tokens:300, response_format:{type:'json_object'},
+      body: JSON.stringify({model:GROQ_MODEL, temperature:0.2, max_tokens:1500, reasoning_effort:'low', response_format:{type:'json_object'},
         messages:[{role:'user', content:prompt}]})
     });
     if (!gr.ok) return res.status(502).json({error:'Groq '+gr.status});

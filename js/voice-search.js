@@ -301,8 +301,10 @@ function toast(m){var t=document.createElement('div');t.textContent=m;
  t.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center';
  document.body.appendChild(t);setTimeout(function(){t.remove()},2800);}
 
-var CSS='#vsRoot{position:static;width:100%;max-width:100%;box-sizing:border-box;margin:8px 0;background:transparent;display:none;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
-+'#vsRoot .vs-sheet{width:100%;box-sizing:border-box;max-height:none;overflow:visible;box-shadow:none;background:radial-gradient(120% 90% at 50% 0%,#12204a,#0a1230 60%);color:#f3ead2;border:1px solid rgba(232,196,118,.4);border-radius:18px;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}'
+var CSS='#glossyNav.vs-takeover>*:not(#vsRoot){display:none!important}'
++'#glossyNav.vs-takeover{overflow-y:auto}'
++'#vsRoot{position:static;width:100%;max-width:100%;box-sizing:border-box;margin:0;background:transparent;min-height:100%;display:none;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
++'#vsRoot .vs-sheet{width:100%;box-sizing:border-box;min-height:calc(100dvh - 24px);max-height:none;overflow:visible;box-shadow:none;background:radial-gradient(120% 90% at 50% 0%,#12204a,#0a1230 60%);color:#f3ead2;border:1px solid rgba(232,196,118,.4);border-radius:18px;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}'
 +'#vsRoot h3{margin:0;color:#fff;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vsRoot h3 b{color:#e8c476}'
 +'#vsRoot .vs-sub{color:#b9c4e8;font-size:12.5px;line-height:1.5;margin:5px 0 10px}'
 +'#vsRoot .vs-row{display:flex;gap:8px}'
@@ -440,7 +442,7 @@ function open(prefill){
   var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   root=document.createElement('div');root.id='vsRoot';root.setAttribute('role','dialog');
   root.setAttribute('aria-label','Voice Search');
-  root.innerHTML='<div class="vs-sheet"><button class="vs-x" aria-label="বন্ধ করুন">✕</button>'
+  root.innerHTML='<div class="vs-sheet"><button class="vs-x" aria-label="বন্ধ করুন">✕</button><button class="vs-back" aria-label="Sidebar-এ ফিরে যান" style="border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">← Sidebar</button>'
    +'<h3>🎤 <b>Voice</b> Search</h3>'
    +'<p class="vs-sub">Topic-এর নাম না জানলেও চলবে — concept-টা বলুন, যেমন “data সাজানোর নিয়মটা” বা “ভুল প্রশ্ন আবার দেখতে চাই”। কোথায় যাবেন সাজিয়ে দিচ্ছি।</p>'
    +'<div class="vs-row"><input type="text" placeholder="বলুন বা লিখুন…" aria-label="খুঁজুন">'
@@ -451,7 +453,7 @@ function open(prefill){
   if(nav&&anchor&&anchor.parentNode===nav)nav.insertBefore(root,anchor.nextSibling);
   else if(nav)nav.appendChild(root);
   else document.body.appendChild(root);
-  root.querySelector('.vs-x').onclick=close;
+  root.querySelector('.vs-x').onclick=close;root.querySelector('.vs-back').onclick=close;
   root.addEventListener('click',function(e){if(e.target===root)close()});
   root.querySelector('.vs-mic').onclick=startRec;
   root.querySelector('.vs-reset').onclick=function(){
@@ -470,11 +472,11 @@ function open(prefill){
  var nav2=document.getElementById('glossyNav');
  var anchor2=nav2&&nav2.querySelector('[data-go="voicesearch"]');
  if(nav2&&anchor2&&root.parentNode!==nav2)nav2.insertBefore(root,anchor2.nextSibling);
- root.style.display='block';
+ if(nav2)nav2.classList.add('vs-takeover');root.style.display='block';
  try{root.scrollIntoView({block:'nearest'})}catch(e){}
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
-function close(){stopRec();if(root)root.style.display='none'}
+function close(){stopRec();if(root)root.style.display='none';var n=document.getElementById('glossyNav');if(n)n.classList.remove('vs-takeover')}
 window.VoiceSearch={open:open,close:close,search:function(q){open(q)},fuzzy:fuzzy};
 
 
@@ -687,14 +689,14 @@ try{
   window.addGuideFeature({id:'voice-search-guide',
   bn:'<h3>🎤 Voice Search (নতুন)</h3>'
   +'<p>Topic-এর নাম ঠিকমতো না জানলেও concept বললেই হবে — কোথায় যাবেন সাজিয়ে দেবে।</p><ol>'
-  +'<li>Sidebar-এর <b>🎤 ভয়েস সার্চ</b> চাপুন — expanded sidebar-এর ভিতরেই panel খুলবে।</li>'
+  +'<li>Sidebar-এর <b>🎤 ভয়েস সার্চ</b> চাপুন — পুরো sidebar জুড়ে আলাদা panel খুলবে, ← Sidebar চাপলে আগের তালিকা ফিরবে।</li>'
   +'<li>বলুন, যেমন “data সাজানোর নিয়মটা” বা “ভুল প্রশ্ন আবার দেখতে চাই”। সর্বোচ্চ ১ মিনিট, button-এ time দেখাবে।</li>'
   +'<li>সাজেশনে চাপলেই সরাসরি ওই topic/feature-এ যাবেন। লিখেও খোঁজা যায়।</li>'
   +'<li>বলতে বলতেই সাজেশন আসবে, অপেক্ষা করতে হবে না। মিল না পেলে নিচে দুটো option আসবে: আবার try করুন, অথবা AI দিয়ে try করুন। AI শুধু আপনি চাপলেই চলবে, দিনে সর্বোচ্চ ৫টা। যত ব্যবহার করবেন, search তত আপনার বলার ধরন শিখে আরও দ্রুত মিলিয়ে দেবে।</li>'
   +'<li>Mic permission শুধু 🎤 চাপলেই চাইবে।</li></ol>',
   en:'<h3>🎤 Voice Search (new)</h3>'
   +'<p>Just say the concept, even if you do not know the topic name — it suggests where to go.</p><ol>'
-  +'<li>Tap <b>🎤 ভয়েস সার্চ</b> (Voice Search) in the sidebar — the panel opens inside the expanded sidebar.</li>'
+  +'<li>Tap <b>🎤 ভয়েস সার্চ</b> (Voice Search) in the sidebar — a separate panel opens across the whole sidebar; tap ← Sidebar to return.</li>'
   +'<li>Speak, e.g. “the data sorting rules” or “show my wrong questions again”. Up to 1 minute, timer inside the button.</li>'
   +'<li>Tap a suggestion to go straight to that topic/feature. Typing works too.</li>'
   +'<li>Suggestions appear while you speak, with no waiting. If nothing matches, two options appear below: try again, or try with AI. AI runs only when you tap it, at most 5 times a day. The more you use it, the better it learns how you phrase things and matches faster.</li>'

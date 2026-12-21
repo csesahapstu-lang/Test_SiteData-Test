@@ -159,16 +159,16 @@ function open(){
 function close(){if(root)root.style.display='none'}
 window.PreparationRoadmap={open:open,close:close};
 
-var RM_ICON='<svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true" style="flex:none;vertical-align:middle"><path d="M8 40 C20 40 14 30 24 27 C34 24 30 16 40 14" fill="none" stroke="#e8c476" stroke-width="4.5" stroke-linecap="round"/><circle cx="10" cy="39" r="4" fill="#0a1230" stroke="#e8c476" stroke-width="2.4"/><circle cx="24" cy="27" r="3.6" fill="#0a1230" stroke="#e8c476" stroke-width="2.4"/><circle cx="34" cy="18" r="3.2" fill="#0a1230" stroke="#e8c476" stroke-width="2.4"/><path d="M40 14 V4" stroke="#e8c476" stroke-width="2.4" stroke-linecap="round"/><path d="M40 4 C44 2.5 46 4 47 4 C46 6.5 46 8 47 10 C44 9 42 10.5 40 10 Z" fill="#e8c476"/></svg>';
+var RM_ICON='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" data-rm-icon="signpost3" style="flex:none;vertical-align:middle;width:30px!important;height:30px!important;max-width:none!important;max-height:none!important"><rect x="20" y="2" width="8" height="42" rx="2" fill="#c99b45"/><path fill="#e8c476" d="M6 9h27l9 7-9 7H6a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z"/><path fill="#e8c476" d="M42 25H15l-9 7 9 7h27a3 3 0 0 0 3-3v-8a3 3 0 0 0-3-3z"/><rect x="13" y="43" width="22" height="4" rx="2" fill="#e8c476"/></svg>';
 function setRmIcon(el){
  var old=el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
- var holder=document.createElement('span');holder.innerHTML=RM_ICON;holder.style.cssText='display:inline-flex;flex:none';
+ var holder=document.createElement('span');holder.innerHTML=RM_ICON;holder.style.cssText='display:inline-flex;flex:none;width:30px;height:30px;align-items:center;justify-content:center';
  if(old&&old.parentNode){old.parentNode.replaceChild(holder,old)}
  else el.insertBefore(holder,el.firstChild);
 }
 /* sidebar entry: glossyNav + rail, existing item clone করে */
 function injectNav(){
- document.querySelectorAll('[data-go="roadmap"]').forEach(function(el){if(!el.dataset.rmIcon){el.dataset.rmIcon='1';setRmIcon(el)}});
+ document.querySelectorAll('[data-go="roadmap"]').forEach(function(el){if(!el.dataset.rmIcon2){el.dataset.rmIcon2='1';setRmIcon(el)}});
  var nav=document.getElementById('glossyNav');
  if(nav&&!nav.querySelector('[data-go="roadmap"]')){
   var sample=nav.querySelector('.gn-item[data-go]');

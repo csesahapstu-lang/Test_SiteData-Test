@@ -354,7 +354,25 @@ function openAdminAlias(){
    +'<p style="opacity:.8;font-size:13.5px">AI সাজেশনে user tap করলে phrase→target এখানে জমে। '
    +'Approve করলেই পরের বার ওইভাবে বললে free fuzzy-তেই মিলবে, AI token লাগবে না। '
    +'শুধু phrase+target জমে — voice বা user-এর পরিচয় নয়। Pending ৯০ দিনের বেশি হলে সরিয়ে দেওয়া হয়।</p>'
-   +(msg?'<p><b>'+esc(msg)+'</b></p>':'')+'<div id="vaBody">আনা হচ্ছে…</div>'
+   +(msg?'<p><b>'+esc(msg)+'</b></p>':'')
+   +'<div style="border:1px solid rgba(232,196,118,.5);border-radius:14px;padding:12px;margin:10px 0">'
+   +'<h4 style="margin:0 0 6px">✍️ নিজে Fuzzy train করুন (manual)</h4>'
+   +'<p style="opacity:.8;font-size:13px;margin:0 0 8px">Phrase/keyword লিখে target বাছুন — save করলেই সঙ্গে সঙ্গে চালু, approve লাগবে না। '
+   +'User-দের automatic শেখা আগের মতোই pending-এ আসবে, আপনার approve ছাড়া চালু হবে না।</p>'
+   +'<input id="vaPhrase" type="text" placeholder="Phrase, যেমন: জিনিস গুছিয়ে রাখা" '
+   +'style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;margin:0 0 8px;font:inherit">'
+   +'<select id="vaTarget" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;margin:0 0 8px;font:inherit">'
+   +CAT.filter(function(x){return BASE_IDS[x.id]}).map(function(x){
+     return '<option value="'+esc(x.id)+'">'+esc(x.t)+'</option>'}).join('')
+   +'</select>'
+   +'<button id="vaAdd" style="padding:10px 18px;border-radius:10px;font:inherit;font-weight:700">➕ Train করুন (সঙ্গে সঙ্গে চালু)</button>'
+   +'<h5 style="margin:14px 0 6px">Bulk paste (এক লাইনে একটা)</h5>'
+   +'<p style="opacity:.8;font-size:13px;margin:0 0 8px">প্রতি লাইন: <b>phrase -&gt; target-এর নাম বা id</b>। '
+   +'যেমন: জিনিস গুছিয়ে রাখা -&gt; Data Structure</p>'
+   +'<textarea id="vaBulk" rows="5" placeholder="phrase -> Data Structure" '
+   +'style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;font:inherit"></textarea>'
+   +'<button id="vaBulkAdd" style="padding:10px 18px;border-radius:10px;font:inherit;font-weight:700;margin-top:8px">➕ Bulk train করুন</button>'
+   +'</div><div id="vaBody">আনা হচ্ছে…</div>'
    +'<p><button id="vaClose" style="padding:9px 16px;border-radius:10px">✕ বন্ধ করুন</button></p>';
   ov.querySelector('#vaClose').onclick=function(){ov.remove()};
   Promise.all([
@@ -380,11 +398,54 @@ function openAdminAlias(){
    html+='<h4>✅ চালু alias ('+approved.length+')</h4>';
    html+=approved.length?approved.map(function(it,i){
     return '<div style="padding:6px 0;border-bottom:1px solid rgba(150,150,180,.25)">“'+esc(it.p)+'” → <b>'
-     +esc(titleOf(it.t))+'</b> <button data-va-del="'+i+'" style="margin-left:8px;padding:4px 10px;border-radius:8px">সরান</button></div>'}).join('')
+     +esc(titleOf(it.t))+'</b> <button data-va-edit="'+i+'" style="margin-left:8px;padding:4px 10px;border-radius:8px">✏️ বদলান</button>'
+     +' <button data-va-del="'+i+'" style="margin-left:4px;padding:4px 10px;border-radius:8px">সরান</button></div>'}).join('')
     :'<p>এখনো কোনো alias চালু হয়নি।</p>';
    body.innerHTML=html;
    function saveApproved(items){return fs.setDoc(fs.doc(c.fdb,'adminConfig','voiceAliases'),
     {items:items.slice(0,500),updatedAt:Date.now()})}
+   function commitApproved(items,msg){
+    return saveApproved(items).then(function(){
+     try{localStorage.removeItem('itqa_vsearch_learned_v1')}catch(e){}
+     applyLearned(items);draw(msg);
+    }).catch(function(e){draw('Save হয়নি: '+((e&&e.message)||e))});
+   }
+   function addManual(pairs){
+    var items=approved.slice(),added=0,skipped=0;
+    pairs.forEach(function(pr){
+     var phrase=norm(pr.p).slice(0,120);
+     if(phrase.length<3||!BASE_IDS[pr.t]){skipped++;return}
+     if(items.some(function(it){return it.p===phrase&&it.t===pr.t})){skipped++;return}
+     items.push({p:phrase,t:pr.t});added++;
+    });
+    if(!added){draw('নতুন কিছু যোগ হয়নি'+(skipped?' ('+bn(skipped)+'টা বাদ — আগেই আছে বা target মেলেনি)':''));return}
+    commitApproved(items,'✅ '+bn(added)+'টা alias train হয়েছে — সঙ্গে সঙ্গে চালু।'
+     +(skipped?' '+bn(skipped)+'টা বাদ গেছে।':''));
+   }
+   var addBtn=ov.querySelector('#vaAdd');
+   if(addBtn)addBtn.onclick=function(){
+    addManual([{p:ov.querySelector('#vaPhrase').value,t:ov.querySelector('#vaTarget').value}]);
+   };
+   var bulkBtn=ov.querySelector('#vaBulkAdd');
+   if(bulkBtn)bulkBtn.onclick=function(){
+    var pairs=[];
+    ov.querySelector('#vaBulk').value.split(/\n+/).forEach(function(line){
+     var m=line.split(/->|→|=>/);if(m.length<2)return;
+     var want=norm(m.slice(1).join(' '));
+     var hit=CAT.filter(function(x){return BASE_IDS[x.id]&&(x.id===want||norm(x.t)===want)})[0];
+     pairs.push({p:m[0],t:hit?hit.id:''});
+    });
+    if(!pairs.length){draw('Bulk লাইন পেলাম না — প্রতি লাইনে phrase -> target লিখুন।');return}
+    addManual(pairs);
+   };
+   body.querySelectorAll('[data-va-edit]').forEach(function(b){b.onclick=function(){
+    var i=+b.getAttribute('data-va-edit'),it=approved[i];
+    var np=window.prompt('Phrase বদলান:',it.p);if(np===null)return;
+    np=norm(np).slice(0,120);
+    if(np.length<3){draw('Phrase খুব ছোট — বদল হয়নি।');return}
+    var items=approved.map(function(x,j){return j===i?{p:np,t:x.t}:x});
+    commitApproved(items,'✏️ Alias বদলানো হয়েছে — সঙ্গে সঙ্গে চালু।');
+   }});
    body.querySelectorAll('[data-va-ok]').forEach(function(b){b.onclick=function(){
     var g=groups[order[+b.getAttribute('data-va-ok')]];b.disabled=true;
     var items=approved.filter(function(it){return !(it.p===g.p&&it.t===g.t)});

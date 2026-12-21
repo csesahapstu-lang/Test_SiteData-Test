@@ -145,7 +145,7 @@ export default async function handler(req, res) {
     if (!query) return res.status(400).json({error:'আগে concept-টা বলুন বা লিখুন'});
     if ((vsearchByIp[ip] || 0) >= 30) return res.status(429).json({error:'আজকের AI search সাজেশনের সীমা (৩০টা) শেষ, কাল আবার'});
     if (vsearchLastByIp[ip] && now - vsearchLastByIp[ip] < 10000) return res.status(429).json({error:'দুটো AI search-এর মাঝে ১০ সেকেন্ড gap রাখুন'});
-    const catalog = (Array.isArray(body.catalog) ? body.catalog : []).slice(0, 40)
+    const catalog = (Array.isArray(body.catalog) ? body.catalog : []).slice(0, 80)
       .map(c => ({id:String(c.id||'').slice(0,40), t:String(c.t||'').slice(0,80), n:String(c.n||'').slice(0,120)}))
       .filter(c => c.id && c.t);
     if (!catalog.length) return res.status(400).json({error:'catalog নেই'});

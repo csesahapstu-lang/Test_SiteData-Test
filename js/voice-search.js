@@ -1,11 +1,11 @@
-/* Voice conceptual search (z144, test): mic চেপে concept বললেই
+/* Voice conceptual search (z144+z147 self-learning, test): mic চেপে concept বললেই
    matching topic/feature সাজেশন। আগে free alias/fuzzy, দুর্বল হলে
    Groq semantic fallback (omega /api/viva mode:'vsearch')।
    Login-এর পর s.js থেকে load হয় — signed-out-এ feature নাম নেই। */
 (function(){
 'use strict';
 if(window.__ITQA_VSEARCH)return;window.__ITQA_VSEARCH=1;
-var GKEY='itqa_vsearch_guide_seen_v1';
+var GKEY='itqa_vsearch_guide_seen_v2';
 var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/viva';
 function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function bn(n){return String(n).replace(/\d/g,function(d){return'০১২৩৪৫৬৭৮৯'[+d]})}
@@ -107,6 +107,62 @@ function harvestDom(){
  }catch(e){}
  buildIndex();
 }
+
+/* ===== z147 self-learning alias =====
+   AI সাজেশনে user tap করলে phrase->target candidate জমে
+   (voiceAliasPending, শুধু phrase+target, voice/পরিচয় নয়)।
+   Admin approve করলেই adminConfig/voiceAliases-এ যায়, তখন
+   fuzzy index-এ মিশে পরের বার free মিলবে — AI token কমবে।
+   Auto-live নয়: ভুল শেখা আটকাতে admin approve-ই একমাত্র পথ। */
+var BASE_IDS={};CAT.forEach(function(c){BASE_IDS[c.id]=1});
+var learnedLoaded=false;
+function cloud(){var c=window.ITQA_CLOUD;return(c&&c.ready&&c.M&&c.M.fs&&c.fdb)?c:null}
+function isAdmVs(){var c=window.ITQA_CLOUD,adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
+ return !!(c&&c.ready&&c.email&&adm.indexOf(String(c.email).toLowerCase())>=0)}
+function applyLearned(items){
+ var added=0;
+ (items||[]).slice(0,500).forEach(function(it){
+  if(!it||!BASE_IDS[it.t])return;
+  var phrase=norm(String(it.p||'')).slice(0,120);if(phrase.length<3)return;
+  var c=CAT.filter(function(x){return x.id===it.t})[0];if(!c)return;
+  if((' '+c.a+' ').indexOf(' '+phrase+' ')<0){c.a+=' '+phrase;added++}
+ });
+ if(added&&INDEX)buildIndex();
+ return added;
+}
+function loadLearned(tries){
+ if(learnedLoaded)return;
+ try{var lc=JSON.parse(localStorage.getItem('itqa_vsearch_learned_v1')||'null');
+  if(lc&&Date.now()-lc.at<3600000){applyLearned(lc.items);learnedLoaded=true;return}}catch(e){}
+ var c=cloud();
+ if(!c){if((tries||0)<15)setTimeout(function(){loadLearned((tries||0)+1)},2000);return}
+ var fs=c.M.fs;
+ fs.getDoc(fs.doc(c.fdb,'adminConfig','voiceAliases')).then(function(snap){
+  var items=snap.exists()?((snap.data()||{}).items||[]):[];
+  applyLearned(items);learnedLoaded=true;
+  try{localStorage.setItem('itqa_vsearch_learned_v1',JSON.stringify({at:Date.now(),items:items}))}catch(e){}
+ }).catch(function(){/* rules/সংযোগ না থাকলে fuzzy আগের মতোই চলবে */});
+}
+var learnQueue=[];try{learnQueue=JSON.parse(localStorage.getItem('itqa_vsearch_learn_queue_v1')||'[]')}catch(e){}
+function saveQueue(){try{localStorage.setItem('itqa_vsearch_learn_queue_v1',JSON.stringify(learnQueue.slice(-20)))}catch(e){}}
+function flushLearnQueue(){
+ var c=cloud();if(!c||!learnQueue.length)return;
+ var fs=c.M.fs,item=learnQueue[0];
+ fs.addDoc(fs.collection(c.fdb,'voiceAliasPending'),
+  {phrase:item.p,target:item.t,status:'pending',createdAt:Date.now()})
+ .then(function(){learnQueue.shift();saveQueue();flushLearnQueue()})
+ .catch(function(){/* rules publish না হলে queue-তে থাকে, পরে আবার */});
+}
+function queueLearned(phrase,targetId){
+ phrase=norm(phrase).slice(0,120);
+ if(phrase.length<3||!BASE_IDS[targetId])return;
+ if(learnQueue.some(function(x){return x.p===phrase&&x.t===targetId}))return;
+ learnQueue.push({p:phrase,t:targetId,at:Date.now()});
+ learnQueue=learnQueue.filter(function(x){return Date.now()-x.at<30*86400000}).slice(-20);
+ saveQueue();flushLearnQueue();
+}
+setTimeout(function(){loadLearned(0);flushLearnQueue()},1500);
+
 function fuzzy(q){
  var qt=toks(q);if(!qt.length)return[];
  if(!INDEX)harvestDom();
@@ -184,26 +240,36 @@ function stopRec(){
  var b=root&&root.querySelector('.vs-mic');
  if(b){b.classList.remove('rec');b.textContent='🎤 বলুন'}
 }
-function renderResults(list,note){
+function renderResults(list,note,source,query){
  var el=root.querySelector('.vs-list');
  el.innerHTML=(note?'<div style="color:#b9c4e8;font-size:13px">'+esc(note)+'</div>':'')
   +list.map(function(x,i){
    return '<button class="vs-item" data-vs-i="'+i+'"><b>'+esc(x.c.t)+'</b><span>'
     +esc(x.why||x.c.n)+'</span></button>'}).join('');
  el.querySelectorAll('[data-vs-i]').forEach(function(b){
-  b.onclick=function(){goItem(list[+b.getAttribute('data-vs-i')].c)};});
+  b.onclick=function(){var x=list[+b.getAttribute('data-vs-i')];
+   if((source==='ai'||x.ai)&&query)queueLearned(query,x.c.id);
+   goItem(x.c)};});
 }
+var searchSeq=0;
 function search(q){
  q=String(q||'').trim();if(!q)return;
+ var seq=++searchSeq;
  root.querySelector('.vs-heard').textContent='“'+q+'”';
  var f=fuzzy(q);
  var strong=f.length&&f[0].score>=3;
- if(strong){renderResults(f.map(function(x){return{c:x.c}}),'এগুলোতে গিয়ে দেখুন:');return}
- renderResults(f.map(function(x){return{c:x.c}}),'ভাবছি কোনটা আপনার কাজের…');
+ if(strong){renderResults(f.map(function(x){return{c:x.c}}),'এগুলোতে গিয়ে দেখুন:','fuzzy',q);return}
+ /* fuzzy সঙ্গে সঙ্গে; AI background-এ নিচে যোগ হবে, আটকাবে না */
+ renderResults(f.map(function(x){return{c:x.c}}),
+  f.length?'এগুলোতে গিয়ে দেখুন — আরও মিল খুঁজছি…':'ভাবছি কোনটা আপনার কাজের…','fuzzy',q);
  aiSuggest(q).then(function(out){
-  if(out.length)renderResults(out,'AI সাজেশন — এগুলোতে গিয়ে দেখুন:');
-  else if(!f.length)renderResults([],'মিল পেলাম না — অন্যভাবে বলে দেখুন, বা Doubt জিজ্ঞেস করুন।');
+  if(seq!==searchSeq||!root||root.style.display==='none')return;
+  var seen={},merged=f.map(function(x){seen[x.c.id]=1;return{c:x.c}});
+  out.forEach(function(x){if(!seen[x.c.id]){seen[x.c.id]=1;merged.push({c:x.c,why:x.why,ai:1})}});
+  if(merged.length)renderResults(merged.slice(0,6),'এগুলোতে গিয়ে দেখুন:','mixed',q);
+  else renderResults([],'মিল পেলাম না — অন্যভাবে বলে দেখুন, বা Doubt জিজ্ঞেস করুন।');
  }).catch(function(e){
+  if(seq!==searchSeq)return;
   if(!f.length)renderResults([],'মিল পেলাম না। '+(e.message||''));
  });
 }
@@ -222,6 +288,13 @@ function startRec(){
    else interim+=e.results[i][0].transcript;
   }
   heard.textContent='শুনছি: '+(finalText+interim);
+  var live=(finalText+interim).trim(),now=Date.now();
+  if(live.length>=3&&now-(startRec._last||0)>120){
+   startRec._last=now;
+   var lf=fuzzy(live);
+   if(lf.length)renderResults(lf.map(function(x){return{c:x.c}}),
+    'শুনতে শুনতেই মিলিয়ে দিচ্ছি…','fuzzy',live);
+  }
  };
  rec.onerror=function(e){
   heard.textContent=(e.error==='not-allowed')?'Mic permission লাগবে — browser-এ allow করুন।':'শোনা যায়নি, আবার বলুন।';
@@ -258,13 +331,95 @@ function open(prefill){
   var inp=root.querySelector('input');
   inp.addEventListener('keydown',function(e){if(e.key==='Enter')search(inp.value)});
   var deb=null;
-  inp.addEventListener('input',function(){clearTimeout(deb);deb=setTimeout(function(){search(inp.value)},450)});
+  inp.addEventListener('input',function(){clearTimeout(deb);deb=setTimeout(function(){search(inp.value)},180)});
  }
  root.style.display='flex';
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
 function close(){stopRec();if(root)root.style.display='none'}
 window.VoiceSearch={open:open,close:close,search:function(q){open(q)}};
+
+
+/* ===== Admin: শেখা alias approve/reject (শুধু admin) ===== */
+function openAdminAlias(){
+ if(!isAdmVs()){toast('এটা শুধু admin-এর জন্য।');return}
+ var c=cloud();if(!c){toast('সংযোগ তৈরি হয়নি, একটু পরে আবার।');return}
+ var fs=c.M.fs;
+ var ov=document.createElement('div');
+ ov.style.cssText='position:fixed;inset:0;z-index:2147482600;background:var(--bg,#0a1230);color:var(--fg,#f3ead2);overflow:auto;padding:16px;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
+ document.body.appendChild(ov);
+ function titleOf(id){var x=CAT.filter(function(y){return y.id===id})[0];return x?x.t:id}
+ function draw(msg){
+  ov.innerHTML='<h3 style="margin:0 0 8px">🎤 Voice search শেখা alias</h3>'
+   +'<p style="opacity:.8;font-size:13.5px">AI সাজেশনে user tap করলে phrase→target এখানে জমে। '
+   +'Approve করলেই পরের বার ওইভাবে বললে free fuzzy-তেই মিলবে, AI token লাগবে না। '
+   +'শুধু phrase+target জমে — voice বা user-এর পরিচয় নয়। Pending ৯০ দিনের বেশি হলে সরিয়ে দেওয়া হয়।</p>'
+   +(msg?'<p><b>'+esc(msg)+'</b></p>':'')+'<div id="vaBody">আনা হচ্ছে…</div>'
+   +'<p><button id="vaClose" style="padding:9px 16px;border-radius:10px">✕ বন্ধ করুন</button></p>';
+  ov.querySelector('#vaClose').onclick=function(){ov.remove()};
+  Promise.all([
+   fs.getDocs(fs.collection(c.fdb,'voiceAliasPending')),
+   fs.getDoc(fs.doc(c.fdb,'adminConfig','voiceAliases'))
+  ]).then(function(r){
+   var now=Date.now(),groups={},order=[];
+   r[0].forEach(function(d){var x=d.data()||{};
+    if(x.createdAt&&now-x.createdAt>90*86400000){fs.deleteDoc(d.ref).catch(function(){});return}
+    var k=x.phrase+'|'+x.target;
+    if(!groups[k]){groups[k]={p:x.phrase,t:x.target,n:0,refs:[]};order.push(k)}
+    groups[k].n++;groups[k].refs.push(d.ref)});
+   var approved=r[1].exists()?((r[1].data()||{}).items||[]):[];
+   var body=ov.querySelector('#vaBody');if(!body)return;
+   var html='<h4>⏳ Pending ('+order.length+')</h4>';
+   html+=order.length?order.map(function(k,i){var g=groups[k];
+    return '<div style="border:1px solid rgba(150,150,180,.4);border-radius:12px;padding:10px;margin:8px 0">'
+     +'“'+esc(g.p)+'” → <b>'+esc(titleOf(g.t))+'</b> <span style="opacity:.7">('+bn(g.n)+' বার)</span>'
+     +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+     +'<button data-va-ok="'+i+'" style="padding:8px 14px;border-radius:9px">✅ Approve</button>'
+     +'<button data-va-no="'+i+'" style="padding:8px 14px;border-radius:9px">✖ Reject</button></div></div>'}).join('')
+    :'<p>কোনো pending alias নেই। (Firestore rules-এ voiceAliasPending publish না হলে user-দের candidate এখানে আসবে না — queue তাদের device-এ থাকবে।)</p>';
+   html+='<h4>✅ চালু alias ('+approved.length+')</h4>';
+   html+=approved.length?approved.map(function(it,i){
+    return '<div style="padding:6px 0;border-bottom:1px solid rgba(150,150,180,.25)">“'+esc(it.p)+'” → <b>'
+     +esc(titleOf(it.t))+'</b> <button data-va-del="'+i+'" style="margin-left:8px;padding:4px 10px;border-radius:8px">সরান</button></div>'}).join('')
+    :'<p>এখনো কোনো alias চালু হয়নি।</p>';
+   body.innerHTML=html;
+   function saveApproved(items){return fs.setDoc(fs.doc(c.fdb,'adminConfig','voiceAliases'),
+    {items:items.slice(0,500),updatedAt:Date.now()})}
+   body.querySelectorAll('[data-va-ok]').forEach(function(b){b.onclick=function(){
+    var g=groups[order[+b.getAttribute('data-va-ok')]];b.disabled=true;
+    var items=approved.filter(function(it){return !(it.p===g.p&&it.t===g.t)});
+    items.push({p:g.p,t:g.t});
+    saveApproved(items).then(function(){
+     try{localStorage.removeItem('itqa_vsearch_learned_v1')}catch(e){}
+     applyLearned(items);
+     return Promise.all(g.refs.map(function(ref){return fs.deleteDoc(ref)}));
+    }).then(function(){
+     if(window.ITQA_ADMIN_LOG)window.ITQA_ADMIN_LOG('voice-alias-approve',g.p+' -> '+g.t);
+     draw('✅ Approve হয়েছে — এখন থেকে free fuzzy-তেই মিলবে।');
+    }).catch(function(e){draw('Approve হয়নি: '+((e&&e.message)||e))});
+   }});
+   body.querySelectorAll('[data-va-no]').forEach(function(b){b.onclick=function(){
+    var g=groups[order[+b.getAttribute('data-va-no')]];b.disabled=true;
+    Promise.all(g.refs.map(function(ref){return fs.deleteDoc(ref)}))
+     .then(function(){draw('✖ Reject করা হয়েছে।')})
+     .catch(function(e){draw('Reject হয়নি: '+((e&&e.message)||e))});
+   }});
+   body.querySelectorAll('[data-va-del]').forEach(function(b){b.onclick=function(){
+    var i=+b.getAttribute('data-va-del');b.disabled=true;
+    saveApproved(approved.filter(function(_,j){return j!==i}))
+     .then(function(){try{localStorage.removeItem('itqa_vsearch_learned_v1')}catch(e){}
+      draw('Alias সরানো হয়েছে।')})
+     .catch(function(e){draw('সরানো হয়নি: '+((e&&e.message)||e))});
+   }});
+  }).catch(function(e){
+   var body=ov.querySelector('#vaBody');
+   if(body)body.innerHTML='<p>আনা যায়নি: '+esc((e&&e.message)||e)
+    +'<br>Firestore rules-এ voiceAliasPending publish করা আছে কিনা দেখুন।</p>';
+  });
+ }
+ draw('');
+}
+window.VoiceSearch.openAdminAlias=openAdminAlias;
 
 /* existing search input-এর পাশে mic বসানো (homepage-এ নতুন clutter নয়) */
 function inject(){
@@ -294,12 +449,14 @@ try{
   +'<li>Search বাক্সের পাশের <b>🎤</b> চাপুন।</li>'
   +'<li>বলুন, যেমন “data সাজানোর নিয়মটা” বা “ভুল প্রশ্ন আবার দেখতে চাই”। সর্বোচ্চ ১ মিনিট, button-এ time দেখাবে।</li>'
   +'<li>সাজেশনে চাপলেই সরাসরি ওই topic/feature-এ যাবেন। লিখেও খোঁজা যায়।</li>'
+  +'<li>বলতে বলতেই সাজেশন আসবে, অপেক্ষা করতে হবে না। যত ব্যবহার করবেন, search তত আপনার বলার ধরন শিখে আরও দ্রুত মিলিয়ে দেবে।</li>'
   +'<li>Mic permission শুধু 🎤 চাপলেই চাইবে।</li></ol>',
   en:'<h3>🎤 Voice Search (new)</h3>'
   +'<p>Just say the concept, even if you do not know the topic name — it suggests where to go.</p><ol>'
   +'<li>Tap <b>🎤</b> beside the search box.</li>'
   +'<li>Speak, e.g. “the data sorting rules” or “show my wrong questions again”. Up to 1 minute, timer inside the button.</li>'
   +'<li>Tap a suggestion to go straight to that topic/feature. Typing works too.</li>'
+  +'<li>Suggestions appear while you speak, with no waiting. The more you use it, the better it learns how you phrase things and matches faster.</li>'
   +'<li>Microphone permission is asked only when you tap 🎤.</li></ol>'});
  }
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}

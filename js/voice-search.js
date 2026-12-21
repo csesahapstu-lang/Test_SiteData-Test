@@ -6,7 +6,7 @@
 'use strict';
 if(window.__ITQA_VSEARCH)return;window.__ITQA_VSEARCH=1;
 var GKEY='itqa_vsearch_guide_seen_v4';
-var OMEGA='https://csesahapstu-lang-testsitedata-test-sigma.vercel.app/api/viva';
+var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/viva';
 function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function bn(n){return String(n).replace(/\d/g,function(d){return'০১২৩৪৫৬৭৮৯'[+d]})}
 

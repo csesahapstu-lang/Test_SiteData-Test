@@ -1,18 +1,16 @@
 {
-  "updatedAt": "2026-12-20T14:23:12.389Z",
+  "updatedAt": "2026-12-21T04:28:06.485Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
-      "ok": true,
-      "scanned": 50,
-      "newCandidates": 0
+      "ok": false,
+      "error": "HTTP 403"
     },
     {
       "source": "Jobs Test BD",
-      "ok": true,
-      "scanned": 50,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "BD Jobs Career",
@@ -24,7 +22,7 @@
       "source": "IT Job QnS",
       "ok": true,
       "scanned": 13,
-      "newCandidates": 0
+      "newCandidates": 1
     },
     {
       "source": "ARBS Academy IT Jobs",
@@ -52,9 +50,8 @@
     },
     {
       "source": "Chakri Bangla",
-      "ok": true,
-      "scanned": 22,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "BD Question Bank",
@@ -82,9 +79,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -95,7 +91,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 1,
+      "scanned": 0,
       "newCandidates": 0
     },
     {
@@ -113,7 +109,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 444,
+      "scanned": 417,
       "newCandidates": 0
     },
     {
@@ -124,6 +120,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "45c338bd2bc520d0",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "Module 16: Compiler Design and Theory of Computation",
+      "link": "https://it.jobqns.com/module-16-compiler-design-and-theory-of-computation/",
+      "examNameGuess": "Module 16: Compiler Design and Theory of Computation",
+      "publishedAt": "2026-12-21T01:41:51",
+      "foundAt": "2026-12-21T04:28:06.485Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "📘 Module 16: Compiler Design and Theory of Computation 📅 Exam Date: Sunday, 27 December 2026 12:00 PM ⏱️ Preparation [ ]",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "306b60cd7e683fc1",
       "source": "Tusher Academy",

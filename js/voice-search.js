@@ -12,41 +12,117 @@ function bn(n){return String(n).replace(/\d/g,function(d){return'০১২৩৪
 
 /* catalog: roadmap-এর আসল নাম + concept alias (bn/en) */
 var CAT=[
-{id:'syllabus',t:'সিলেবাস',n:'কোন কোন টপিক কভার হবে',api:'SylExplorer',go:'syllabus',a:'syllabus topic list অধ্যায় টপিক কি কি পড়ব'},
-{id:'tutorial',t:'Topic-wise YouTube Tutorial',n:'ছোট টপিকে ছোট ভিডিও',api:'YtTutorials',go:'syllabus',a:'video tutorial ভিডিও দেখে শেখা youtube'},
-{id:'written',t:'Written পড়া',n:'মূল ধারণা ও লিখিত উত্তর',api:null,go:'written',a:'written লিখিত উত্তর previous year আগের প্রশ্ন'},
-{id:'skim',t:'Skim through',n:'দ্রুত চোখ বুলিয়ে revision',api:'SkimThrough',go:'written',a:'skim revision দ্রুত পড়া চোখ বুলানো'},
-{id:'doubt',t:'Doubt জিজ্ঞেস',n:'সন্দেহ হলে সাথে সাথে জিজ্ঞাসা',api:'AiDoubt',go:'written',a:'doubt সন্দেহ বুঝতে পারছি না প্রশ্ন জিজ্ঞাসা concept বোঝা'},
-{id:'mcq',t:'MCQ অনুশীলন',n:'অধ্যায়ভিত্তিক ও টাইমড প্র্যাকটিস',api:null,go:'mcq',a:'mcq practice অনুশীলন objective প্রশ্ন উত্তর বাছাই'},
-{id:'wrong',t:'Wrong Tracking / Next Read',n:'ভুল প্রশ্ন আবার সামনে আসে',api:null,go:'wrong',a:'wrong ভুল প্রশ্ন আবার next read mistake'},
-{id:'vulkhata',t:'ভুলের খাতা',n:'১, ৩, ৭ দিনে ভুল revision',api:null,go:'wrong',a:'ভুলের খাতা revision ভুল মনে রাখা'},
-{id:'speed',t:'স্পিড রান',n:'৬০ সেকেন্ডে দ্রুত শেষ করা',api:null,go:'mcq',a:'speed run দ্রুত speed timer গতি'},
-{id:'flash',t:'ফ্ল্যাশকার্ড',n:'ঝটপট মনে রাখা',api:'Flashcards',go:'flashcards',a:'flashcard মনে রাখা মুখস্থ card'},
-{id:'cloze',t:'শূন্যস্থান পূরণ',n:'ফাঁকা জায়গা পূরণ অনুশীলন',api:'ClozeMode',go:'cloze',a:'শূন্যস্থান fill blank ফাঁকা'},
-{id:'compare',t:'কম্পেয়ার কার্ড',n:'পাশাপাশি তুলনা করে শেখা',api:'CompareCards',go:'compare',a:'compare তুলনা পার্থক্য difference পাশাপাশি'},
-{id:'radar',t:'দুর্বলতা রাডার',n:'কোন জায়গা দুর্বল, এক নজরে',api:'WeaknessRadar',go:'wrong',a:'weak দুর্বল কোন জায়গা খারাপ radar'},
-{id:'plan',t:'স্টাডি প্ল্যান',n:'১–৭ দিনের পড়ার ছক',api:'StudyPlan',go:'plan',a:'study plan পড়ার ছক routine কিভাবে পড়ব সাজানো'},
-{id:'mission',t:'আজকের মিশন',n:'আজকের ছোট লক্ষ্য',api:null,go:'daily',a:'mission আজকের লক্ষ্য daily আজ কি পড়ব'},
-{id:'self',t:'Self Assessment',n:'তিনটা section-এ নিজেকে যাচাই',api:'SelfAssessment',go:'self',a:'self assessment নিজেকে যাচাই পরীক্ষা mock'},
-{id:'recent',t:'সাম্প্রতিক পরীক্ষার প্রশ্ন',n:'সদ্য হওয়া পরীক্ষার প্রশ্ন',api:'RecentExam',go:'recent',a:'recent সাম্প্রতিক সদ্য পরীক্ষার প্রশ্ন নতুন'},
-{id:'circular',t:'সাম্প্রতিক সার্কুলার ও পরীক্ষা',n:'চাকরির খবর এক জায়গায়',api:'Circulars',go:'circulars',a:'circular সার্কুলার চাকরির খবর নিয়োগ বিজ্ঞপ্তি deadline'},
-{id:'nonit',t:'Non-IT পরীক্ষা',n:'ব্যাংক/BCS ধরনের পরীক্ষা',api:'NonIT',go:'nonit',a:'non it ব্যাংক bcs psc বাংলা গণিত সাধারণ জ্ঞান'},
-{id:'viva',t:'ভাইভা Practice',n:'একা একা মৌখিক অনুশীলন',api:'VivaPortal',go:'viva',a:'viva ভাইভা মৌখিক board interview মুখে উত্তর'},
-{id:'lab',t:'অ্যালগরিদম ল্যাব',n:'ভিজুয়ালাইজেশন দেখে শেখা',api:'VisualizationLab',go:'visual',a:'algorithm lab অ্যালগরিদম এলগরিদম আলগরিদম sorting সাজানো data structure visualization দেখে শেখা'},
-{id:'roadmap',t:'রোডম্যাপ',n:'কোথা থেকে শুরু করবেন',api:'PreparationRoadmap',go:'roadmap',a:'roadmap কোথা থেকে শুরু পথ কিভাবে এগোব'}
+{id:"home",t:"হোম",n:"মূল পাতা",api:null,go:"home",a:"home homepage মূল পাতা শুরু"},
+{id:"syllabus",t:"সিলেবাস",n:"কোন কোন টপিক কভার হবে",api:"SylExplorer",go:"syllabus",a:"syllabus সিলেবাস topic list অধ্যায় টপিক কি কি পড়ব chapter"},
+{id:"sylexp",t:"সিলেবাস এক্সপ্লোরার",n:"অধ্যায় ধরে পুরো সিলেবাস",api:"SylExplorer",go:"syllabus",a:"explorer এক্সপ্লোরার অধ্যায় ধরে সিলেবাস খোঁজা"},
+{id:"syljourney",t:"সিলেবাস যাত্রা",n:"chapter ধরে ধাপে ধাপে পথ",api:"SylExplorer",go:"syllabus",a:"journey যাত্রা ধাপে ধাপে পথ chapter path"},
+{id:"tutorial",t:"Topic-wise YouTube Tutorial",n:"ছোট টপিকে ছোট ভিডিও",api:"YtTutorials",go:"syllabus",a:"video tutorial ভিডিও দেখে শেখা youtube টিউটোরিয়াল ক্লাস"},
+{id:"targetlock",t:"টার্গেট লক",n:"লক্ষ্য ঠিক করে এগোনো",api:null,go:"syllabus",a:"target lock টার্গেট লক্ষ্য goal"},
+{id:"written",t:"Written পড়া",n:"মূল ধারণা ও লিখিত উত্তর",api:null,go:"written",a:"written লিখিত উত্তর রচনামূলক বড় প্রশ্ন"},
+{id:"prevyear",t:"Previous Year",n:"Exam Wise / Chapter Wise আগের প্রশ্ন",api:null,go:"written",a:"previous year আগের বছরের প্রশ্ন exam wise chapter wise পুরনো প্রশ্ন বিগত"},
+{id:"custommade",t:"Custom Made",n:"নিজের মতো সাজানো প্রশ্ন",api:null,go:"written",a:"custom made নিজের মতো সাজানো বানানো প্রশ্ন"},
+{id:"skim",t:"Skim through",n:"দ্রুত চোখ বুলিয়ে revision",api:"SkimThrough",go:"written",a:"skim revision দ্রুত পড়া চোখ বুলানো ঝালাই"},
+{id:"doubt",t:"Doubt জিজ্ঞেস",n:"সন্দেহ হলে সাথে সাথে জিজ্ঞাসা",api:"AiDoubt",go:"written",a:"doubt সন্দেহ বুঝতে পারছি না প্রশ্ন জিজ্ঞাসা concept বোঝা ডাউট"},
+{id:"aistudy",t:"AI পড়ার পরামর্শ",n:"কী পড়বেন, AI সাজিয়ে দেয়",api:"AiDoubt",go:"written",a:"ai পরামর্শ advice কি পড়ব সাজেশন suggestion"},
+{id:"mcq",t:"MCQ অনুশীলন",n:"অধ্যায়ভিত্তিক ও টাইমড প্র্যাকটিস",api:null,go:"mcq",a:"mcq practice অনুশীলন objective প্রশ্ন উত্তর বাছাই এমসিকিউ"},
+{id:"wrong",t:"Wrong Tracking / Next Read",n:"ভুল প্রশ্ন আবার সামনে আসে",api:null,go:"wrong",a:"wrong ভুল প্রশ্ন আবার next read mistake ভুলগুলো"},
+{id:"vulkhata",t:"ভুলের খাতা",n:"১, ৩, ৭ দিনে ভুল revision",api:null,go:"wrong",a:"ভুলের খাতা revision ভুল মনে রাখা খাতা"},
+{id:"speed",t:"স্পিড রান",n:"৬০ সেকেন্ডে দ্রুত শেষ করা",api:null,go:"mcq",a:"speed run দ্রুত speed timer গতি স্পিড"},
+{id:"revenge",t:"প্রতিশোধ পরীক্ষা",n:"ভুলের বদলা পরীক্ষা দিয়ে",api:null,go:"mcq",a:"প্রতিশোধ revenge বদলা ভুলের পরীক্ষা"},
+{id:"aiweakq",t:"দুর্বল topic থেকে AI প্রশ্ন",n:"weak জায়গায় নতুন প্রশ্ন",api:"AiWeakQ",go:"mcq",a:"ai প্রশ্ন নতুন প্রশ্ন weak দুর্বল topic থেকে বানানো"},
+{id:"flash",t:"ফ্ল্যাশকার্ড",n:"ঝটপট মনে রাখা",api:"Flashcards",go:"flashcards",a:"flashcard মনে রাখা মুখস্থ card ফ্ল্যাশ"},
+{id:"cloze",t:"শূন্যস্থান পূরণ",n:"ফাঁকা জায়গা পূরণ অনুশীলন",api:"ClozeMode",go:"cloze",a:"শূন্যস্থান fill blank ফাঁকা পূরণ"},
+{id:"compare",t:"কম্পেয়ার কার্ড",n:"পাশাপাশি তুলনা করে শেখা",api:"CompareCards",go:"compare",a:"compare তুলনা পার্থক্য difference পাশাপাশি কম্পেয়ার"},
+{id:"radar",t:"দুর্বলতা রাডার",n:"কোন জায়গা দুর্বল, এক নজরে",api:"WeaknessRadar",go:"wrong",a:"weak দুর্বল কোন জায়গা খারাপ radar রাডার weakness"},
+{id:"prepmeter",t:"প্রস্তুতির মিটার",n:"কতটা তৈরি, মাপা যায়",api:"WeaknessRadar",go:"wrong",a:"প্রস্তুতি meter মিটার কতটা তৈরি readiness"},
+{id:"plan",t:"স্টাডি প্ল্যান",n:"১–৭ দিনের পড়ার ছক",api:"StudyPlan",go:"plan",a:"study plan পড়ার ছক routine কিভাবে পড়ব সাজানো প্ল্যান"},
+{id:"moodplan",t:"মুড অনুযায়ী স্টাডি প্ল্যান",n:"মন অনুযায়ী পড়া সাজানো",api:"StudyPlan",go:"plan",a:"mood মুড মন অনুযায়ী পড়া"},
+{id:"mission",t:"আজকের মিশন",n:"আজকের ছোট লক্ষ্য",api:null,go:"daily",a:"mission আজকের লক্ষ্য daily আজ কি পড়ব মিশন"},
+{id:"streak",t:"স্ট্রিক",n:"রোজ পড়ার ধারাবাহিকতা",api:null,go:"daily",a:"streak স্ট্রিক রোজ ধারাবাহিকতা daily"},
+{id:"daily",t:"দৈনিক পরীক্ষা",n:"রোজ ছোট পরীক্ষা",api:null,go:"daily",a:"daily exam দৈনিক পরীক্ষা রোজ ছোট"},
+{id:"self",t:"Self Assessment",n:"তিনটা section-এ নিজেকে যাচাই",api:"SelfAssessment",go:"self",a:"self assessment নিজেকে যাচাই পরীক্ষা mock মূল্যায়ন"},
+{id:"recent",t:"সাম্প্রতিক পরীক্ষার প্রশ্ন",n:"সদ্য হওয়া পরীক্ষার প্রশ্ন",api:"RecentExam",go:"recent",a:"recent সাম্প্রতিক সদ্য পরীক্ষার প্রশ্ন নতুন recent exam"},
+{id:"circular",t:"সাম্প্রতিক সার্কুলার ও পরীক্ষা",n:"চাকরির খবর এক জায়গায়",api:"Circulars",go:"circulars",a:"circular সার্কুলার চাকরির খবর নিয়োগ বিজ্ঞপ্তি deadline আবেদন"},
+{id:"circplan",t:"সার্কুলার থেকে প্ল্যান",n:"countdown ধরে প্রস্তুতি",api:"Circulars",go:"circulars",a:"countdown plan সার্কুলার প্ল্যান সময় বাকি"},
+{id:"nonit",t:"Non-IT পরীক্ষা",n:"ব্যাংক/BCS ধরনের পরীক্ষা",api:"NonIT",go:"nonit",a:"non it ব্যাংক bcs psc বাংলা গণিত সাধারণ জ্ঞান নন আইটি"},
+{id:"nonitstudy",t:"Non-IT পড়াশোনা",n:"subject ধরে Non-IT পড়া",api:"NonIT",go:"nonit",a:"nonit পড়াশোনা ব্যাংক পড়া bcs পড়া"},
+{id:"viva",t:"ভাইভা Practice",n:"একা একা মৌখিক অনুশীলন",api:"VivaPortal",go:"viva",a:"viva ভাইভা মৌখিক board interview মুখে উত্তর প্র্যাকটিস"},
+{id:"board",t:"Board room",n:"আসল বোর্ডের মতো পরিবেশ",api:"VivaPortal",go:"viva",a:"board room বোর্ড আসল ভাইভা পরিবেশ"},
+{id:"vulviva",t:"ভুলের viva",n:"ভুল জায়গা থেকে আবার প্রশ্ন",api:"VivaPortal",go:"viva",a:"ভুলের viva ভুল থেকে আবার"},
+{id:"lab",t:"অ্যালগরিদম ল্যাব",n:"ভিজুয়ালাইজেশন দেখে শেখা",api:"VisualizationLab",go:"visual",a:"algorithm lab অ্যালগরিদম এলগরিদম আলগরিদম sorting সাজানো data structure visualization দেখে শেখা অ্যানিমেশন"},
+{id:"roadmap",t:"রোডম্যাপ",n:"কোথা থেকে শুরু করবেন",api:"PreparationRoadmap",go:"roadmap",a:"roadmap কোথা থেকে শুরু পথ কিভাবে এগোব রোডম্যাপ"},
+{id:"guide",t:"Guide",n:"সব feature-এর নির্দেশিকা",api:null,go:"help",a:"guide গাইড নির্দেশিকা সাহায্য help কিভাবে ব্যবহার"},
+{id:"account",t:"Account / Sync",n:"অ্যাকাউন্ট ও sync",api:null,go:"account",a:"account sync অ্যাকাউন্ট প্রোফাইল profile সিঙ্ক"},
+{id:"blog",t:"Blog",n:"লেখালেখি",api:null,go:"blog",a:"blog ব্লগ লেখা পোস্ট"},
+{id:"badge",t:"Badge",n:"অর্জনের ব্যাজ",api:null,go:"account",a:"badge ব্যাজ অর্জন achievement"},
+{id:"logic",t:"Logic Puzzle",n:"যুক্তির ধাঁধা",api:null,go:"daily",a:"logic puzzle ধাঁধা যুক্তি পাজল"},
+{id:"exam",t:"পরীক্ষা",n:"মডেল টেস্ট দিয়ে যাচাই",api:null,go:"self",a:"exam পরীক্ষা মডেল টেস্ট test"},
+{id:"prog",t:"Programming",n:"প্রোগ্রামিংয়ের মূল ধারণা",api:"SylExplorer",go:"syllabus",a:"programming প্রোগ্রামিং code কোডিং c java python"},
+{id:"oop",t:"OOP",n:"Object Oriented Programming",api:"SylExplorer",go:"syllabus",a:"oop object oriented class inheritance polymorphism encapsulation অবজেক্ট"},
+{id:"ds",t:"Data Structure",n:"ডেটা সাজানো ও রাখার নিয়ম",api:"VisualizationLab",go:"visual",a:"data structure ডেটা স্ট্রাকচার array linked list stack queue tree graph heap সাজানো রাখা"},
+{id:"algo",t:"Algorithm",n:"অ্যালগরিদম ও complexity",api:"VisualizationLab",go:"visual",a:"algorithm অ্যালগরিদম এলগরিদম sorting searching সাজানো খোঁজা complexity big o"},
+{id:"dbms",t:"DBMS / SQL",n:"ডেটাবেস ও query",api:"SylExplorer",go:"syllabus",a:"dbms database sql query ডেটাবেস ডাটাবেস ডেটাবেজ টেবিল normalization join"},
+{id:"os",t:"Operating System",n:"OS-এর ধারণা",api:"SylExplorer",go:"syllabus",a:"operating system os process thread scheduling memory অপারেটিং সিস্টেম"},
+{id:"net",t:"Networking",n:"নেটওয়ার্ক ও protocol",api:"SylExplorer",go:"syllabus",a:"networking network tcp ip osi protocol নেটওয়ার্ক ইন্টারনেট"},
+{id:"web",t:"Web Development",n:"HTML CSS JavaScript",api:"SylExplorer",go:"syllabus",a:"web html css javascript ওয়েব ওয়েবসাইট frontend backend"},
+{id:"se",t:"Software Engineering",n:"SDLC ও testing",api:"SylExplorer",go:"syllabus",a:"software engineering sdlc testing agile সফটওয়্যার ইঞ্জিনিয়ারিং"},
+{id:"compiler",t:"Compiler",n:"কম্পাইলারের ধাপ",api:"SylExplorer",go:"syllabus",a:"compiler কম্পাইলার parsing lexical syntax"},
+{id:"discrete",t:"Discrete Mathematics",n:"যুক্তি ও গণিত",api:"SylExplorer",go:"syllabus",a:"discrete mathematics গণিত logic set graph theory probability"},
+{id:"digital",t:"Digital Logic",n:"গেট ও বুলিয়ান",api:"SylExplorer",go:"syllabus",a:"digital logic gate boolean ডিজিটাল লজিক গেট"},
+{id:"micro",t:"Microprocessor",n:"মাইক্রোপ্রসেসর ও architecture",api:"SylExplorer",go:"syllabus",a:"microprocessor architecture cpu মাইক্রোপ্রসেসর কম্পিউটার গঠন"},
+{id:"ai",t:"AI / Machine Learning",n:"কৃত্রিম বুদ্ধিমত্তা",api:"SylExplorer",go:"syllabus",a:"ai machine learning ml কৃত্রিম বুদ্ধিমত্তা neural"},
+{id:"security",t:"Cyber Security",n:"নিরাপত্তা ও cryptography",api:"SylExplorer",go:"syllabus",a:"cyber security cryptography encryption নিরাপত্তা সাইবার হ্যাকিং"},
+{id:"cloud",t:"Cloud Computing",n:"ক্লাউড সেবা",api:"SylExplorer",go:"syllabus",a:"cloud computing ক্লাউড aws azure virtualization"},
+{id:"ict",t:"ICT",n:"তথ্য ও যোগাযোগ প্রযুক্তি",api:"SylExplorer",go:"syllabus",a:"ict তথ্য প্রযুক্তি কম্পিউটার বেসিক"},
+{id:"bankit",t:"Bank IT",n:"ব্যাংকের IT প্রশ্ন",api:null,go:"written",a:"bank ব্যাংক assistant programmer senior officer it অফিসার"}
 ];
-function norm(s){return String(s||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
+
+function norm(s){return String(s||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
 function toks(s){return norm(s).split(' ').filter(function(w){return w.length>1})}
+var INDEX=null;
+function buildIndex(){
+ INDEX={};
+ CAT.forEach(function(c,ci){
+  var seen={};
+  toks(c.t+' '+c.n+' '+c.a).forEach(function(w){
+   if(seen[w])return;seen[w]=1;
+   (INDEX[w]=INDEX[w]||[]).push(ci);
+  });
+ });
+}
+function harvestDom(){
+ /* sidebar/guide থেকে আসল নাম auto-cover: ভবিষ্যৎ feature-ও ঢুকবে */
+ try{
+  document.querySelectorAll('#glossyNav [data-go],#appRail [data-go]').forEach(function(el){
+   var go=el.getAttribute('data-go'),label=(el.textContent||'').trim().replace(/\s+/g,' ');
+   if(!go||!label||CAT.some(function(c){return c.go===go&&c.t===label}))return;
+   CAT.push({id:'dom-'+go+'-'+CAT.length,t:label,n:'sidebar থেকে খুলুন',api:null,go:go,a:label+' '+go});
+  });
+  document.querySelectorAll('h3').forEach(function(h){
+   var label=(h.textContent||'').trim().replace(/\s+/g,' ').slice(0,60);
+   if(label.length<3||CAT.some(function(c){return c.t===label}))return;
+   if(/guide|গাইড/i.test(label))return;
+   CAT.push({id:'guide-'+CAT.length,t:label,n:'Guide-এ বিস্তারিত',api:null,go:'help',a:label});
+  });
+ }catch(e){}
+ buildIndex();
+}
 function fuzzy(q){
  var qt=toks(q);if(!qt.length)return[];
- return CAT.map(function(c){
-  var hay=norm(c.t+' '+c.n+' '+c.a),score=0;
-  qt.forEach(function(w){
-   if(hay.indexOf(w)>=0)score+=w.length>=4?3:2;
-   else hay.split(' ').forEach(function(h){if(h.length>3&&w.length>3&&(h.indexOf(w.slice(0,4))===0||w.indexOf(h.slice(0,4))===0))score+=1});
-  });
-  return {c:c,score:score};
- }).filter(function(x){return x.score>0}).sort(function(a,b){return b.score-a.score}).slice(0,5);
+ if(!INDEX)harvestDom();
+ var scores={};
+ qt.forEach(function(w){
+  (INDEX[w]||[]).forEach(function(ci){scores[ci]=(scores[ci]||0)+(w.length>=4?3:2)});
+  if(w.length>3){
+   var pre=w.slice(0,4);
+   Object.keys(INDEX).forEach(function(k){
+    if(k!==w&&k.indexOf(pre)===0)INDEX[k].forEach(function(ci){scores[ci]=(scores[ci]||0)+1});
+   });
+  }
+ });
+ return Object.keys(scores).map(function(ci){return{c:CAT[+ci],score:scores[ci]}})
+  .filter(function(x){return x.score>0})
+  .sort(function(a,b){return b.score-a.score}).slice(0,5);
 }
 /* AI fallback cache + per-device rate guard */
 var cache={};try{cache=JSON.parse(localStorage.getItem('itqa_vsearch_cache_v1')||'{}')}catch(e){}

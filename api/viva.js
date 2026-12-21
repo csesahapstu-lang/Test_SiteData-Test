@@ -22,17 +22,32 @@ function normResult(r){
     missing:Array.isArray(r.missing)?r.missing.map(String):[],
     feedback:String(r.feedback||'')};
 }
+/* Gemini মাঝে মাঝে 503 (overloaded) দেয় — একবারেই ব্যর্থ না হয়ে
+   ছোট বিরতিতে মোট ৩বার চেষ্টা (2026-12-21: omega-তে 503-এর পর
+   পরের request-এই 200 এসেছে, client-এ 'সংযোগের সমস্যা' দেখাচ্ছিল)। */
+async function geminiFetch(bodyObj){
+  let lastErr=null;
+  for(let attempt=0;attempt<3;attempt++){
+    if(attempt)await new Promise(r=>setTimeout(r,attempt*900));
+    try{
+      const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{
+        method:'POST',signal:AbortSignal.timeout(30000),
+        headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
+        body:JSON.stringify(bodyObj)});
+      if(r.ok)return r;
+      lastErr=new Error('Gemini '+r.status);
+      if(![429,500,502,503,504].includes(r.status))throw lastErr;
+    }catch(e){lastErr=e;if(e&&/^Gemini (400|401|403|404)/.test(String(e.message||'')))throw e;}
+  }
+  throw lastErr||new Error('Gemini ব্যর্থ');
+}
 async function geminiEval(items){
   const parts=[{text:'তুমি একজন বাংলা ভাইভা পরীক্ষক। নিচে '+items.length+'টা প্রশ্নের উত্তর দেওয়া হলো। প্রতিটার মূল্যায়ন শুধু তার Model উত্তরের point-গুলোর সঙ্গে মিলিয়ে করো: যে point ঠিক বলেছে তার নম্বর, আংশিক হলে আংশিক, Model উত্তরের বাইরের তথ্যে বাড়তি নম্বর নয়, ভুল তথ্য missing-এ উল্লেখ করো। Voice থাকলে শুনে, লিখিত থাকলে পড়ে মূল্যায়ন করো। শুধু JSON, এই ক্রমে '+items.length+'টা ফল: {"results":[{"score":0-10,"correct":["ঠিক point, সর্বোচ্চ ৪টা"],"missing":["বাদ point, সর্বোচ্চ ৪টা"],"feedback":"বাংলায় ১-২ লাইন"}]}'}];
   items.forEach((it,i)=>{
     parts.push({text:'\n--- উত্তর '+(i+1)+' ---\nপ্রশ্ন: '+String(it.question||'')+'\nModel উত্তর: '+String(it.modelAnswer||'')+(it.typedText?'\nলিখিত উত্তর: '+String(it.typedText):'\n(উত্তর voice-এ, পরের audio-তে)')});
     if(it.audioBase64)parts.push({inlineData:{mimeType:(it.mimeType||'audio/webm').split(';')[0],data:it.audioBase64}});
   });
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{
-    method:'POST',signal:AbortSignal.timeout(30000),
-    headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
-    body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json', temperature:0,maxOutputTokens:512}})});
-  if(!r.ok)throw new Error('Gemini '+r.status);
+  const r=await geminiFetch({contents:[{parts}],generationConfig:{responseMimeType:'application/json', temperature:0,maxOutputTokens:512}});
   const j=await r.json();
   const text=j.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('')||'';
   const out=parseJsonLoose(text);
@@ -162,12 +177,9 @@ export default async function handler(req, res) {
     '\nশুধু JSON: {"score":0-10,"correct":["ঠিক point, সর্বোচ্চ ৪টা, ছোট করে"],"missing":["বাদ point, সর্বোচ্চ ৪টা, ছোট করে"],"feedback":"বাংলায় ১-২ লাইন"}';
   const parts = [{text: prompt}];
   if (body.audioBase64) parts.push({inlineData:{mimeType: (body.mimeType || 'audio/webm').split(';')[0], data: body.audioBase64}});
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent', {
-    method:'POST',
-    headers:{'Content-Type':'application/json','x-goog-api-key': process.env.GEMINI_API_KEY},
-    body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json',temperature:0.2}})
-  });
-  if (!r.ok) return res.status(502).json({error:'Gemini '+r.status});
+  let r;
+  try { r = await geminiFetch({contents:[{parts}], generationConfig:{responseMimeType:'application/json',temperature:0.2}}); }
+  catch (e) { return res.status(502).json({error:String(e.message||e)}); }
   dayCount++; if (isStudy) { studyByIp[ip] = (studyByIp[ip] || 0) + 1; studyLastByIp[ip] = now; } else lastByIp[ip] = now;
   const j = await r.json();
   const text = j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('') || '{}';

@@ -260,14 +260,17 @@ function render(){
  +'<button class="gm-x" id="gmClose" aria-label="বন্ধ করুন">✕</button></div>';
  var body='';
  if(!state){
-  body='<div class="gm-grid">'+JOURNEYS.map(function(j,i){
+  body=mascot('happy')+'<h3 style="color:#fff;margin:8px 0 2px">🗺️ Scenario Journey</h3><div class="gm-grid">'+JOURNEYS.map(function(j,i){
    return '<button class="gm-card" data-gm-j="'+i+'"><span class="ic">'+j.icon+'</span><b>'+esc(j.title)+'</b><span>'+esc(j.sub)+'</span><span>'+bn(j.steps.length)+' ধাপের যাত্রা</span></button>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'
+  +'<h3 style="color:#fff;margin:20px 0 2px">⚡ Action Games</h3><div class="gm-grid">'
+  +ACT.map(function(a){return '<button class="gm-card" data-gm-act="'+a.id+'"><span class="ic">'+a.icon+'</span><b>'+esc(a.title)+'</b><span>'+esc(a.sub)+'</span><span>Level · timer · streak · ভুলে পয়েন্ট কাটবে</span></button>'}).join('')
+  +'</div>';
  }else if(state.phase==='q'){
   var st=state.j.steps[state.step];
   var opts=shuf(st.o.map(function(o,i){return{i:i,o:o}}));
   state.curOpts=opts;
-  body=hud()+'<div class="gm-scene"><div class="gm-art">'+art(state.j,state.step)+'</div>'
+  body=hud()+'<div class="gm-scene">'+mascot('neutral')+'<div class="gm-art">'+art(state.j,state.step)+'</div>'
   +'<div class="gm-q">'+esc(fill(st.q,state.v))+'</div>'
   +'<div class="gm-opts">'+opts.map(function(x,k){
      return '<button class="gm-opt" data-gm-o="'+k+'">'+esc(fill(x.o[0],state.v))+'</button>';
@@ -282,7 +285,7 @@ function render(){
   var end=ratio>=0.8?['🏆 সফল ending','আপনার সিদ্ধান্তগুলো বেশিরভাগই সঠিক পথে ছিল।']
         :ratio>=0.5?['🌤️ আংশিক সফল ending','কিছু সিদ্ধান্ত ঠিক, কিছুতে পথ ঘুরেছে — তবু গন্তব্যে পৌঁছেছেন।']
         :['🌱 শিক্ষামূলক ending','পথ অনেক ঘুরেছে, কিন্তু প্রতিটা বাঁকেই শেখার আছে। আবার খেললে অন্য পথ দেখবেন।'];
-  body='<div class="gm-scene"><div class="gm-art">'+art(state.j,0)+'</div>'
+  body='<div class="gm-scene">'+mascot(ratio>=0.5?'happy':'sad')+'<div class="gm-art">'+art(state.j,0)+'</div>'
   +'<div class="gm-q" style="text-align:center"><b>'+end[0]+'</b><br>'+end[1]
   +'<br><span style="color:#e8c476;font-weight:700">পয়েন্ট: '+bn(state.score)+'/'+bn(state.max)+'</span></div></div>'
   +'<h3 style="color:#fff;margin:18px 0 4px">পুরো পথের হিসাব</h3><div class="gm-recap">'
@@ -298,6 +301,7 @@ function render(){
  root.scrollTop=0;
  root.querySelector('#gmClose').onclick=close;
  root.querySelectorAll('[data-gm-j]').forEach(function(b){b.onclick=function(){start(JOURNEYS[+b.getAttribute('data-gm-j')])}});
+ root.querySelectorAll('[data-gm-act]').forEach(function(b){b.onclick=function(){actStart(b.getAttribute('data-gm-act'))}});
  root.querySelectorAll('[data-gm-o]').forEach(function(b){b.onclick=function(){
   var x=state.curOpts[+b.getAttribute('data-gm-o')];
   state.score+=x.o[1];
@@ -314,9 +318,248 @@ function render(){
  var ag=root.querySelector('[data-gm-again]');
  if(ag)ag.onclick=function(){start(state.j)};
 }
+
+/* cartoon mascot (শুধু Game Section-এর ভিতরে, তার নির্দেশে) */
+var GM_CSS2='@keyframes gmBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}'
++'@keyframes gmWiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}'
++'#gmRoot .gm-mascot{display:flex;justify-content:center;padding:4px 0 2px}'
++'#gmRoot .gm-mascot svg{animation:gmBounce 1.6s ease-in-out infinite}'
++'#gmRoot .gm-mascot.happy svg{animation:gmWiggle .5s ease-in-out infinite}';
+function mascot(mood){
+ var mouth=mood==='happy'?'M44 62 Q60 76 76 62':mood==='sad'?'M46 70 Q60 60 74 70':'M48 66 Q60 70 72 66';
+ var eyes=mood==='sad'
+  ?'<path d="M38 44 l10 6 M48 44 l-10 6 M72 44 l10 6 M82 44 l-10 6" stroke="#233" stroke-width="3.5" stroke-linecap="round"/>'
+  :'<circle cx="43" cy="47" r="6" fill="#233"/><circle cx="77" cy="47" r="6" fill="#233"/>'
+   +'<circle cx="45" cy="45" r="2" fill="#fff"/><circle cx="79" cy="45" r="2" fill="#fff"/>';
+ return '<div class="gm-mascot'+(mood==='happy'?' happy':'')+'"><svg viewBox="0 0 120 96" width="130" height="104" aria-hidden="true">'
+ +'<line x1="60" y1="8" x2="60" y2="22" stroke="#e8c476" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="7" r="6" fill="#ffd166"/>'
+ +'<rect x="18" y="22" width="84" height="62" rx="26" fill="#5b8cff"/>'
+ +'<rect x="18" y="22" width="84" height="62" rx="26" fill="url(#gmg)"/>'
+ +'<defs><linearGradient id="gmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb4ff"/><stop offset="1" stop-color="#4a6fe0"/></linearGradient></defs>'
+ +'<ellipse cx="60" cy="54" rx="34" ry="26" fill="#eaf2ff"/>'
+ +eyes
+ +'<circle cx="30" cy="60" r="6" fill="#ffb3c1" opacity=".85"/><circle cx="90" cy="60" r="6" fill="#ffb3c1" opacity=".85"/>'
+ +'<path d="'+mouth+'" fill="none" stroke="#233" stroke-width="3.5" stroke-linecap="round"/>'
+ +'<rect x="6" y="44" width="12" height="22" rx="6" fill="#ffd166"/><rect x="102" y="44" width="12" height="22" rx="6" fill="#ffd166"/>'
+ +'</svg></div>';
+}
+
+/* ===== Action games (z171): সব template-generator, dynamic, quota শূন্য ===== */
+var ACT=[
+ {id:'debug',icon:'🐛',title:'Debug Hunt',sub:'কোডে লুকানো bug খুঁজুন, সময়ের চাপে'},
+ {id:'output',icon:'🔮',title:'Output Prediction',sub:'কোড দেখে output বলুন, timer চলছে'},
+ {id:'terminal',icon:'⌨️',title:'Terminal Challenge',sub:'আসল command লিখে server ঠিক করুন'},
+ {id:'sql',icon:'🧱',title:'SQL Builder',sub:'টুকরো সাজিয়ে সঠিক query বানান'},
+ {id:'memory',icon:'🃏',title:'Memory Match',sub:'Term আর definition মেলান'}];
+var act=null,actTimer=null;
+function actStop(){if(actTimer){clearInterval(actTimer);actTimer=null}}
+function actHud(){
+ return '<div class="gm-hud"><span class="gm-chip">'+act.def.icon+' '+esc(act.def.title)+'</span>'
+ +'<span class="gm-chip">Level '+bn(act.level)+'</span>'
+ +'<span class="gm-chip">⭐ '+bn(act.points)+'</span>'
+ +'<span class="gm-chip">🔥 streak '+bn(act.streak)+'</span>'
+ +'<span class="gm-chip" id="gmClock">⏱ '+bn(act.left)+'s</span></div>'
+ +'<div class="gm-meter"><div class="gm-fill" id="gmTimeFill" style="width:'+Math.max(0,act.left/act.total*100)+'%"></div></div>';
+}
+function actTick(){
+ actStop();
+ actTimer=setInterval(function(){
+  if(!act||act.phase!=='play'){actStop();return}
+  act.left--;
+  var c=document.getElementById('gmClock'),f=document.getElementById('gmTimeFill');
+  if(c)c.textContent='⏱ '+bn(Math.max(0,act.left))+'s';
+  if(f)f.style.width=Math.max(0,act.left/act.total*100)+'%';
+  if(act.left<=0){actStop();act.phase='over';act.msg='⏰ সময় শেষ!';renderAct()}
+ },1000);
+}
+function actScore(ok,base){
+ if(ok){act.streak++;act.points+=base+Math.min(50,act.streak*10)}
+ else{act.streak=0;act.points=Math.max(0,act.points-30)}
+}
+function actNext(){
+ act.round++;
+ if(act.round>5){act.phase='over';act.msg='🎉 Level '+bn(act.level)+' শেষ!';actStop();renderAct();return}
+ actGen();renderAct();
+}
+function actStart(id){
+ var def=ACT.filter(function(a){return a.id===id})[0];
+ act={def:def,level:1,points:0,streak:0,round:1,phase:'play',msg:''};
+ actGen();renderAct();
+}
+function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+
+/* --- generators --- */
+function genDebug(){
+ var n=rnd(['total','sum','count','marks','price']),lim=ri(5,20),bugKind=ri(0,3);
+ var lines=['int '+n+' = 0;','for (int i = 1; i <= '+lim+'; i++) {','    '+n+' += i;','}','printf("%d", '+n+');'];
+ var bug=1,why='';
+ if(bugKind===0){lines[1]='for (int i = 1; i < '+lim+'; i++) {';why='i < '+lim+' হওয়ায় শেষ সংখ্যাটা যোগ হয়নি, i <= '+lim+' লাগবে।'}
+ if(bugKind===1){lines[2]='    '+n+' = i;';bug=2;why='= দিয়ে প্রতিবার আগের যোগ মুছে যাচ্ছে, += লাগবে।'}
+ if(bugKind===2){lines[0]='int '+n+';';bug=0;why=n+'-এর শুরুর মান দেওয়া হয়নি (uninitialized)।'}
+ if(bugKind===3){lines[1]='for (int i = 1; i <= '+lim+'; i--) {';why='i-- হওয়ায় loop শেষ হবে না, i++ লাগবে।'}
+ act.q='কোন line-এ bug লুকিয়ে আছে? সেটায় tap করুন।';
+ act.lines=lines;act.answer=bug;act.why=why;
+ act.total=Math.max(15,35-act.level*5);
+}
+function genOutput(){
+ var kind=ri(0,3),a=ri(2,9),b=ri(3,12),code='',out=0;
+ if(kind===0){code='int s=0;\nfor(int i=1;i<='+b+';i++) s+=i*'+a+';\nprintf("%d",s);';out=a*b*(b+1)/2}
+ if(kind===1){code='int x='+a+';\nwhile(x<'+(a*b)+') x*='+2+';\nprintf("%d",x);';out=a;while(out<a*b)out*=2}
+ if(kind===2){code='int a[]={'+[a,b,a+b,b-a+3].join(',')+'};\nprintf("%d",a[1]+a[3]);';out=b+(b-a+3)}
+ if(kind===3){code='int n='+b+';\nif(n%2==0) printf("'+(b*2)+'");\nelse printf("'+(b*3)+'");';out=b%2===0?b*2:b*3}
+ var opts=[out,out+a,out-b,out+10].filter(function(v,i,arr){return arr.indexOf(v)===i});
+ while(opts.length<4)opts.push(out+opts.length*7+3);
+ act.q='এই code চালালে output কী হবে?';act.code=code;act.answer=out;
+ act.opts=shuf(opts.slice(0,4));act.why='সঠিক output: '+out;
+ act.total=Math.max(10,25-act.level*3);
+}
+function genTerminal(){
+ var tasks=[
+  {q:'Server-এ disk কতটা ভরা দেখতে হবে। কোন command?',ok:['df -h','df'],why:'df -h disk-এর জায়গা মানুষের পড়ার মতো করে দেখায়।'},
+  {q:'কোন process সবচেয়ে বেশি CPU খাচ্ছে দেখতে হবে।',ok:['top','htop'],why:'top/htop চলমান process-এর CPU ব্যবহার দেখায়।'},
+  {q:'"error.log" ফাইলের শেষ ৫০ line দেখতে হবে।',ok:['tail -n 50 error.log','tail -50 error.log'],why:'tail শেষের line দেখায়, -n 50 মানে ৫০ line।'},
+  {q:'বর্তমান folder-এ লুকানো ফাইলসহ সব দেখতে হবে।',ok:['ls -la','ls -al','ls -a'],why:'ls -la লুকানো ফাইলসহ বিস্তারিত তালিকা দেয়।'},
+  {q:'"app" নামের process খুঁজতে হবে।',ok:['ps aux | grep app','pgrep app','ps -ef | grep app'],why:'ps দিয়ে process তালিকা, grep দিয়ে ছাঁকনি।'},
+  {q:'Port 8080-এ কে শুনছে দেখতে হবে।',ok:['ss -tlnp | grep 8080','netstat -tlnp | grep 8080','lsof -i :8080'],why:'ss/netstat/lsof port-এর মালিক দেখায়।'},
+  {q:'"config.txt"-তে "timeout" শব্দটা খুঁজতে হবে।',ok:['grep timeout config.txt','grep "timeout" config.txt'],why:'grep ফাইলে লেখা খোঁজে।'},
+  {q:'নিজের বর্তমান folder-এর পথ জানতে হবে।',ok:['pwd'],why:'pwd বর্তমান directory-র পথ দেখায়।'}];
+ var t=rnd(tasks);act.q=t.q;act.ok=t.ok;act.why=t.why;
+ act.total=Math.max(15,40-act.level*5);
+}
+function genSql(){
+ var tbl=rnd(['students','employees','orders','products']);
+ var col=rnd(['name','city','salary','price','marks']);
+ var cond=rnd(['marks > 80','salary > 50000','price < 1000','age >= 18']);
+ var pieces=['SELECT',col,'FROM',tbl,'WHERE',cond];
+ act.q='টুকরোগুলো সঠিক ক্রমে tap করে query বানান।';
+ act.pieces=shuf(pieces.map(function(p,i){return{p:p,i:i}}));
+ act.built=[];act.answer=pieces;act.why='সঠিক ক্রম: SELECT … FROM … WHERE …';
+ act.total=Math.max(15,35-act.level*5);
+}
+var MEMPOOL=[['TCP','নির্ভরযোগ্য, ক্রম ঠিক রাখা protocol'],['DNS','নামকে IP ঠিকানায় বদলায়'],
+ ['Index','খোঁজা দ্রুত করার কাঠামো'],['Deadlock','দুজনেই অন্যের জন্য অপেক্ষায় আটকে'],
+ ['Cache','বারবার লাগা তথ্যের কাছের কপি'],['Compiler','পুরো code একবারে অনুবাদ করে'],
+ ['Stack','LIFO — শেষে ঢোকা আগে বেরোয়'],['Queue','FIFO — আগে ঢোকা আগে বেরোয়'],
+ ['Normalization','তথ্য এক জায়গায় রাখার নিয়ম'],['Encryption','তথ্যকে গোপন সংকেতে বদলানো'],
+ ['Thread','Process-এর ভিতরে হালকা কাজের ধারা'],['Binary Search','সাজানো তালিকায় অর্ধেক করে খোঁজা']];
+function genMemory(){
+ var pairs=shuf(MEMPOOL).slice(0,6);
+ var cards=[];
+ pairs.forEach(function(p,i){cards.push({t:p[0],id:i});cards.push({t:p[1],id:i})});
+ act.cards=shuf(cards);act.open=[];act.matched={};act.moves=0;
+ act.q='একই জোড়ার দুটো card মেলান। ভুল মিলে পয়েন্ট কাটবে।';
+ act.total=Math.max(30,75-act.level*10);
+}
+function actGen(){
+ act.phase='play';act.msg='';act.feedback='';
+ if(act.def.id==='debug')genDebug();
+ else if(act.def.id==='output')genOutput();
+ else if(act.def.id==='terminal')genTerminal();
+ else if(act.def.id==='sql')genSql();
+ else genMemory();
+ act.left=act.total;
+}
+function actFeedback(ok){
+ act.feedback=(ok?'✅ ঠিক! ':'❌ হলো না। ')+act.why;
+ act.phase='fb';actStop();renderAct();
+}
+function renderAct(){
+ if(!root||!act)return;
+ var head='<div class="gm-top"><div><h2>'+act.def.icon+' <b>'+esc(act.def.title)+'</b></h2>'
+ +'<p class="gm-sub">Round '+bn(act.round)+'/৫ · ভুলে পয়েন্ট কাটবে, streak-এ বাড়তি পয়েন্ট।</p></div>'
+ +'<button class="gm-x" id="gmClose" aria-label="বন্ধ করুন">✕</button></div>';
+ var body=actHud();
+ if(act.phase==='over'){
+  body+='<div class="gm-scene"><div class="gm-q" style="text-align:center"><b>'+esc(act.msg)+'</b>'
+  +'<br><span style="color:#e8c476;font-weight:700">মোট পয়েন্ট: '+bn(act.points)+'</span></div></div>'
+  +'<button class="gm-b gold" data-act-level="1">Level '+bn(act.level+1)+' — আরো কঠিন →</button> '
+  +'<button class="gm-b" data-act-home="1">সব গেম</button>';
+ }else{
+  body+='<div class="gm-scene">'+mascot(act.phase==='fb'?(act.feedback.indexOf('✅')===0?'happy':'sad'):'neutral')+'<div class="gm-q">'+esc(act.q)+'</div>';
+  if(act.def.id==='debug'){
+   body+='<div class="gm-opts">'+act.lines.map(function(l,i){
+    return '<button class="gm-opt" data-act-line="'+i+'" style="font-family:monospace;white-space:pre-wrap">'+bn(i+1)+'. '+esc(l)+'</button>'}).join('')+'</div>';
+  }else if(act.def.id==='output'){
+   body+='<pre style="background:rgba(0,0,0,.35);border-radius:12px;padding:13px;overflow:auto;color:#dbe4ff;font-size:15px;line-height:1.6">'+esc(act.code)+'</pre>'
+   +'<div class="gm-opts">'+act.opts.map(function(o){
+     return '<button class="gm-opt" data-act-out="'+o+'">'+bn(o)+'</button>'}).join('')+'</div>';
+  }else if(act.def.id==='terminal'){
+   body+='<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'
+   +'<input id="gmCmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="command লিখুন…" '
+   +'style="flex:1;min-width:200px;background:rgba(0,0,0,.4);border:1px solid rgba(185,196,232,.4);border-radius:12px;padding:12px 14px;color:#7dffb0;font-family:monospace;font-size:16px">'
+   +'<button class="gm-b gold" data-act-cmd="1" style="margin-top:0">চালান ▶</button></div>';
+  }else if(act.def.id==='sql'){
+   body+='<div class="gm-cons" style="min-height:24px;font-family:monospace">'
+   +(act.built.length?esc(act.built.map(function(x){return x.p}).join(' ')):'<span style="color:#b9c4e8">এখানে query তৈরি হবে…</span>')+'</div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+   +act.pieces.map(function(x,k){
+     var used=act.built.indexOf(x)>=0;
+     return '<button class="gm-b" data-act-piece="'+k+'" '+(used?'disabled style="opacity:.35;margin-top:0"':'style="margin-top:0"')+'>'+esc(x.p)+'</button>'}).join('')
+   +'</div><button class="gm-b" data-act-sqlreset="1">↩ আবার সাজাই</button>';
+  }else{
+   body+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">'
+   +act.cards.map(function(c,k){
+     var open=act.open.indexOf(k)>=0||act.matched[c.id];
+     return '<button class="gm-opt" data-act-card="'+k+'" style="min-height:74px;text-align:center;font-size:13.5px;'
+     +(act.matched[c.id]?'border-color:#2fbf9b;opacity:.75':'')+'">'
+     +(open?esc(c.t):'🂠')+'</button>'}).join('')+'</div>'
+   +'<p style="color:#b9c4e8;font-size:13.5px">চাল: '+bn(act.moves)+'</p>';
+  }
+  if(act.phase==='fb'){
+   body+='<div class="gm-cons">'+esc(act.feedback)+'</div>'
+   +'<button class="gm-b gold" data-act-next="1">পরের round →</button>';
+  }
+  body+='</div><button class="gm-b" data-act-home="1">← সব গেম</button>';
+ }
+ root.innerHTML='<div class="gm-wrap">'+head+body+'</div>';
+ root.scrollTop=0;
+ root.querySelector('#gmClose').onclick=function(){actStop();close()};
+ var hm=root.querySelector('[data-act-home]');
+ if(hm)hm.onclick=function(){actStop();act=null;state=null;render()};
+ var lv=root.querySelector('[data-act-level]');
+ if(lv)lv.onclick=function(){act.level++;act.round=1;actGen();renderAct()};
+ var nx=root.querySelector('[data-act-next]');
+ if(nx)nx.onclick=actNext;
+ root.querySelectorAll('[data-act-line]').forEach(function(b){b.onclick=function(){
+  if(act.phase!=='play')return;
+  var ok=+b.getAttribute('data-act-line')===act.answer;actScore(ok,100);actFeedback(ok)}});
+ root.querySelectorAll('[data-act-out]').forEach(function(b){b.onclick=function(){
+  if(act.phase!=='play')return;
+  var ok=+b.getAttribute('data-act-out')===act.answer;actScore(ok,100);actFeedback(ok)}});
+ var cmd=root.querySelector('[data-act-cmd]');
+ if(cmd)cmd.onclick=function(){
+  if(act.phase!=='play')return;
+  var v=(document.getElementById('gmCmd').value||'').trim().replace(/\s+/g,' ');
+  var ok=act.ok.indexOf(v)>=0;actScore(ok,120);actFeedback(ok)};
+ root.querySelectorAll('[data-act-piece]').forEach(function(b){b.onclick=function(){
+  if(act.phase!=='play')return;
+  var x=act.pieces[+b.getAttribute('data-act-piece')];
+  if(x.i===act.built.length){act.built.push(x);
+   if(act.built.length===act.answer.length){actScore(true,120);actFeedback(true);return}
+  }else{actScore(false,0)}
+  renderAct()}});
+ var sr=root.querySelector('[data-act-sqlreset]');
+ if(sr)sr.onclick=function(){act.built=[];renderAct()};
+ root.querySelectorAll('[data-act-card]').forEach(function(b){b.onclick=function(){
+  if(act.phase!=='play')return;
+  var k=+b.getAttribute('data-act-card'),c=act.cards[k];
+  if(act.matched[c.id]||act.open.indexOf(k)>=0)return;
+  act.open.push(k);
+  if(act.open.length===2){
+   act.moves++;
+   var a=act.cards[act.open[0]];
+   if(a.id===c.id){act.matched[c.id]=1;actScore(true,60);act.open=[];
+    if(Object.keys(act.matched).length===6){act.why='সব জোড়া মিলেছে '+bn(act.moves)+' চালে!';actFeedback(true);return}
+   }else{actScore(false,0);var keep=act.open.slice();renderAct();
+    setTimeout(function(){if(act){act.open=[];renderAct()}},750);return}
+  }
+  renderAct()}});
+ if(act.phase==='play')actTick();
+}
+
 function open(){
  if(root){root.style.display='block';render();return}
- var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+ var st=document.createElement('style');st.textContent=CSS+GM_CSS2;document.head.appendChild(st);
  root=document.createElement('div');root.id='gmRoot';root.setAttribute('role','dialog');
  root.setAttribute('aria-label','Game Section');
  document.body.appendChild(root);render();
@@ -393,13 +636,13 @@ try{
   +'<li>Sidebar-এর <b>Game Section</b> খুলুন।</li>'
   +'<li>Networking, Database, Operating System, Cyber Security বা Programming — একটা যাত্রা বাছুন।</li>'
   +'<li>প্রতিটা ধাপে ঘটনা পড়ে একটা সিদ্ধান্ত নিন; পরিণতি দেখে এগিয়ে যান। মাঝপথে ঠিক-ভুল বলা হবে না।</li>'
-  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>',
+  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (কোডে bug খুঁজুন), 🔮 Output Prediction (output বলুন), ⌨️ Terminal Challenge (command লিখুন), 🧱 SQL Builder (টুকরো সাজিয়ে query), 🃏 Memory Match (জোড়া মেলান)। প্রতিটায় Level, timer, streak আর পয়েন্ট আছে; ভুলে পয়েন্ট কাটবে, Level বাড়লে সময় কমবে। সব গেম প্রতিবার নতুন করে তৈরি হয়।</p>',
   en:'<h3>🎮 Game Section (new)</h3>'
   +'<p>Learn through real-life scenarios: pick a big topic, start the journey, and every decision changes your path. The ending and a full recap wait at the finish.</p><ol>'
   +'<li>Open <b>Game Section</b> in the sidebar.</li>'
   +'<li>Choose a journey: Networking, Database, Operating System, Cyber Security, or Programming.</li>'
   +'<li>Read each situation and make a decision; see the consequence and move on. Right or wrong is not revealed mid-game.</li>'
-  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'});
+  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (find the bug), 🔮 Output Prediction (guess the output), ⌨️ Terminal Challenge (type commands), 🧱 SQL Builder (arrange query pieces), 🃏 Memory Match (match pairs). Each has levels, a timer, streaks and points; mistakes cost points and higher levels give less time. Every game is generated fresh each play.</p>'});
  }
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}
  if(!seen){

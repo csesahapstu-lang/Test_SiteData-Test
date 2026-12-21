@@ -78,12 +78,20 @@ var CAT=[
 ];
 
 function norm(s){return String(s||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
-function toks(s){return norm(s).split(' ').filter(function(w){return w.length>1})}
+var STOP={};('আমি আমার আমাকে তুমি তুমার আপনি আপনার সে তারা আমরা আমাদের এটা ওটা সেটা এই ওই সেই '
+ +'কি কী কেন কিভাবে কীভাবে কোথায় কোন কখন কে কার জন্য থেকে দিয়ে করে করা করি করবো করব চাই চাইছি '
+ +'আসলে মানে ধরো ধরুন একটু অনেক অনেকদিন ধরে কিন্তু তবে আর ও এবং বা না নয় হ্যাঁ আছে ছিল হবে হয় '
+ +'যায় যাবো যাব গেলে পাব পাই দেখতে দেখা শুনতে বলতে পারছি পারি বুঝতে জানি জানতে ঠিক মতো '
+ +'the a an and or of to in on for with i me my you your please want need show tell how what where '
+ +'when which is are was were do does can could would should go get give find').split(' ')
+ .forEach(function(w){STOP[w]=1});
+function toks(s){return norm(s).split(' ').filter(function(w){return w.length>1&&!STOP[w]})}
+function allToks(s){return norm(s).split(' ').filter(function(w){return w.length>1})}
 var INDEX=null;
 function buildIndex(){
  INDEX={};
  CAT.forEach(function(c,ci){
-  var seen={};
+  var seen={};c._txt=' '+norm(c.t+' '+c.n+' '+c.a)+' ';
   toks(c.t+' '+c.n+' '+c.a).forEach(function(w){
    if(seen[w])return;seen[w]=1;
    (INDEX[w]=INDEX[w]||[]).push(ci);
@@ -164,19 +172,37 @@ function queueLearned(phrase,targetId){
 setTimeout(function(){loadLearned(0);flushLearnQueue()},1500);
 
 function fuzzy(q){
- var qt=toks(q);if(!qt.length)return[];
+ /* পুরো line: সব content word, শুধু প্রথম কয়েকটা নয় */
+ var qt=toks(q);if(!qt.length)qt=allToks(q);
+ if(!qt.length)return[];
  if(!INDEX)harvestDom();
- var scores={};
- qt.forEach(function(w){
-  (INDEX[w]||[]).forEach(function(ci){scores[ci]=(scores[ci]||0)+(w.length>=4?3:2)});
+ var uniq=[];qt.forEach(function(w){if(uniq.indexOf(w)<0)uniq.push(w)});
+ var scores={},hit={};
+ uniq.forEach(function(w){
+  (INDEX[w]||[]).forEach(function(ci){
+   scores[ci]=(scores[ci]||0)+(w.length>=4?3:2);
+   (hit[ci]=hit[ci]||{})[w]=1;
+  });
   if(w.length>3){
    var pre=w.slice(0,4);
    Object.keys(INDEX).forEach(function(k){
-    if(k!==w&&k.indexOf(pre)===0)INDEX[k].forEach(function(ci){scores[ci]=(scores[ci]||0)+1});
+    if(k!==w&&k.indexOf(pre)===0)INDEX[k].forEach(function(ci){
+     scores[ci]=(scores[ci]||0)+1;(hit[ci]=hit[ci]||{})[w]=1;});
    });
   }
  });
- return Object.keys(scores).map(function(ci){return{c:CAT[+ci],score:scores[ci]}})
+ /* phrase/ngram: পাশাপাশি ২-৩ শব্দ alias-এ থাকলে বড় bonus */
+ var grams=[];
+ for(var n=3;n>=2;n--)for(var i=0;i+n<=uniq.length;i++)grams.push(uniq.slice(i,i+n).join(' '));
+ grams.forEach(function(g){
+  CAT.forEach(function(c,ci){
+   if(c._txt&&c._txt.indexOf(' '+g+' ')>=0)scores[ci]=(scores[ci]||0)+(g.split(' ').length*4);
+  });
+ });
+ return Object.keys(scores).map(function(ci){
+   var cov=Object.keys(hit[ci]||{}).length/uniq.length;
+   return{c:CAT[+ci],score:scores[ci]+cov*10,cov:cov};
+  })
   .filter(function(x){return x.score>0})
   .sort(function(a,b){return b.score-a.score}).slice(0,5);
 }
@@ -362,7 +388,7 @@ function search(q){
  var seq=++searchSeq;
  root.querySelector('.vs-heard').textContent='“'+q+'”';
  var f=fuzzy(q);
- var strong=f.length&&f[0].score>=3;
+ var strong=f.length&&(f[0].cov>=0.5||(toks(q).length<=2&&f[0].score>=3));
  if(strong){renderResults(f.map(function(x){return{c:x.c}}),'এগুলোতে গিয়ে দেখুন:','fuzzy',q);return}
  /* AI নিজে থেকে চলবে না: নিচে option, user tap করলেই AI */
  renderResults(f.map(function(x){return{c:x.c}}),
@@ -440,7 +466,7 @@ function open(prefill){
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
 function close(){stopRec();if(root)root.style.display='none'}
-window.VoiceSearch={open:open,close:close,search:function(q){open(q)}};
+window.VoiceSearch={open:open,close:close,search:function(q){open(q)},fuzzy:fuzzy};
 
 
 /* ===== Admin: শেখা alias approve/reject (শুধু admin) ===== */

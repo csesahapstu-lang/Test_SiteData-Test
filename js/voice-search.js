@@ -5,7 +5,7 @@
 (function(){
 'use strict';
 if(window.__ITQA_VSEARCH)return;window.__ITQA_VSEARCH=1;
-var GKEY='itqa_vsearch_guide_seen_v2';
+var GKEY='itqa_vsearch_guide_seen_v3';
 var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/viva';
 function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function bn(n){return String(n).replace(/\d/g,function(d){return'০১২৩৪৫৬৭৮৯'[+d]})}
@@ -51,6 +51,7 @@ var CAT=[
 {id:"vulviva",t:"ভুলের viva",n:"ভুল জায়গা থেকে আবার প্রশ্ন",api:"VivaPortal",go:"viva",a:"ভুলের viva ভুল থেকে আবার"},
 {id:"lab",t:"অ্যালগরিদম ল্যাব",n:"ভিজুয়ালাইজেশন দেখে শেখা",api:"VisualizationLab",go:"visual",a:"algorithm lab অ্যালগরিদম এলগরিদম আলগরিদম sorting সাজানো data structure visualization দেখে শেখা অ্যানিমেশন"},
 {id:"roadmap",t:"রোডম্যাপ",n:"কোথা থেকে শুরু করবেন",api:"PreparationRoadmap",go:"roadmap",a:"roadmap কোথা থেকে শুরু পথ কিভাবে এগোব রোডম্যাপ"},
+{id:"voicesearch",t:"ভয়েস সার্চ",n:"concept বললেই সাজেশন",api:"VoiceSearch",go:"voicesearch",a:"voice search ভয়েস সার্চ মুখে বলা খোঁজা concept"},
 {id:"guide",t:"Guide",n:"সব feature-এর নির্দেশিকা",api:null,go:"help",a:"guide গাইড নির্দেশিকা সাহায্য help কিভাবে ব্যবহার"},
 {id:"account",t:"Account / Sync",n:"অ্যাকাউন্ট ও sync",api:null,go:"account",a:"account sync অ্যাকাউন্ট প্রোফাইল profile সিঙ্ক"},
 {id:"blog",t:"Blog",n:"লেখালেখি",api:null,go:"blog",a:"blog ব্লগ লেখা পোস্ট"},
@@ -201,7 +202,7 @@ function aiSuggest(q){
   return out;
  });
 }
-function goItem(c){
+function goItem(c){close();document.body.classList.remove('menu'); /* sidebar-এ search, result module main body-তে; mobile drawer বন্ধ, rail/sidebar থাকে */
  close();
  setTimeout(function(){
   try{var o=c.api&&window[c.api];
@@ -216,13 +217,13 @@ function toast(m){var t=document.createElement('div');t.textContent=m;
  t.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center';
  document.body.appendChild(t);setTimeout(function(){t.remove()},2800);}
 
-var CSS='#vsRoot{position:fixed;inset:0;z-index:2147482100;background:rgba(4,8,24,.72);display:flex;align-items:flex-end;justify-content:center;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
-+'#vsRoot .vs-sheet{width:100%;max-width:640px;max-height:88vh;overflow:auto;background:radial-gradient(120% 90% at 50% 0%,#12204a,#0a1230 60%);color:#f3ead2;border:1px solid rgba(232,196,118,.4);border-bottom:0;border-radius:22px 22px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom,0px))}'
-+'#vsRoot h3{margin:0;color:#fff;font-size:20px}#vsRoot h3 b{color:#e8c476}'
-+'#vsRoot .vs-sub{color:#b9c4e8;font-size:13.5px;margin:6px 0 12px}'
+var CSS='#vsRoot{position:fixed;left:8px;top:8px;width:min(320px,88vw);z-index:2147482100;background:transparent;display:none;pointer-events:none;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
++'#vsRoot .vs-sheet{pointer-events:auto;width:100%;box-sizing:border-box;max-height:calc(100dvh - 16px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.5);background:radial-gradient(120% 90% at 50% 0%,#12204a,#0a1230 60%);color:#f3ead2;border:1px solid rgba(232,196,118,.4);border-radius:18px;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}'
++'#vsRoot h3{margin:0;color:#fff;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vsRoot h3 b{color:#e8c476}'
++'#vsRoot .vs-sub{color:#b9c4e8;font-size:12.5px;line-height:1.5;margin:5px 0 10px}'
 +'#vsRoot .vs-row{display:flex;gap:8px}'
-+'#vsRoot input{flex:1;min-width:0;border:1px solid rgba(232,196,118,.45);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:11px 15px;font:inherit;font-size:15px}'
-+'#vsRoot button.vs-mic{flex:none;border:0;border-radius:999px;padding:11px 16px;font:inherit;font-weight:800;font-size:14px;background:linear-gradient(145deg,#e8c476,#b98f3e);color:#231a05;cursor:pointer;white-space:nowrap}'
++'#vsRoot input{flex:1;min-width:0;width:0;box-sizing:border-box;border:1px solid rgba(232,196,118,.45);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:10px 13px;font:inherit;font-size:14px}'
++'#vsRoot button.vs-mic{flex:none;border:0;border-radius:999px;padding:10px 13px;font:inherit;font-weight:800;font-size:13px;max-width:46%;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(145deg,#e8c476,#b98f3e);color:#231a05;cursor:pointer;white-space:nowrap}'
 +'#vsRoot button.vs-mic.rec{background:linear-gradient(145deg,#ff8a7a,#d94f3d);color:#fff}'
 +'#vsRoot .vs-heard{min-height:22px;color:#e8c476;font-size:14.5px;margin:10px 2px 0}'
 +'#vsRoot .vs-list{display:grid;gap:8px;margin-top:10px}'
@@ -230,7 +231,6 @@ var CSS='#vsRoot{position:fixed;inset:0;z-index:2147482100;background:rgba(4,8,2
 +'#vsRoot .vs-item b{display:block;color:#fff;font-size:15.5px}'
 +'#vsRoot .vs-item span{display:block;color:#b9c4e8;font-size:13px;margin-top:2px}'
 +'#vsRoot .vs-x{float:right;width:36px;height:36px;border-radius:50%;border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;font-size:16px;cursor:pointer}'
-+'.vs-inject{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.14);font-size:17px;cursor:pointer;margin-left:6px;vertical-align:middle}'
 +'.vs-newbadge{display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:10px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:middle}';
 
 var root=null,rec=null,recTimer=null,recStart=0,finalText='';
@@ -333,7 +333,7 @@ function open(prefill){
   var deb=null;
   inp.addEventListener('input',function(){clearTimeout(deb);deb=setTimeout(function(){search(inp.value)},180)});
  }
- root.style.display='flex';
+ root.style.display='block';
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
 function close(){stopRec();if(root)root.style.display='none'}
@@ -482,22 +482,64 @@ function openAdminAlias(){
 }
 window.VoiceSearch.openAdminAlias=openAdminAlias;
 
-/* existing search input-এর পাশে mic বসানো (homepage-এ নতুন clutter নয়) */
-function inject(){
- document.querySelectorAll('input[type="search"],input[placeholder*="খুঁজ"],input[placeholder*="Search"],input[placeholder*="search"]').forEach(function(inp){
-  if(inp.dataset.vsMic||inp.closest('#vsRoot'))return;
-  inp.dataset.vsMic='1';
-  var b=document.createElement('button');b.type='button';b.className='vs-inject';
-  b.textContent='🎤';b.title='Voice Search — concept বলুন';b.setAttribute('aria-label','Voice Search');
-  b.onclick=function(e){e.preventDefault();e.stopPropagation();open(inp.value||'')};
-  if(inp.parentNode)inp.parentNode.insertBefore(b,inp.nextSibling);
- });
+/* sidebar entry (z150): glossyNav বড় তালিকা + appRail ছোট rail।
+   Search বাক্সে আর mic নেই, তাই বাক্স বড়/shift হবে না। data-go
+   থাকায় sidebar reorder/minus ব্যবস্থা নিজে থেকে তুলে নেয়। */
+function vsSetIcon(el){
+ var old=el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
+ var holder=document.createElement('span');holder.textContent='🎤';
+ holder.style.cssText='display:inline-flex;flex:none;font-size:19px;line-height:1';
+ if(old&&old.parentNode)old.parentNode.replaceChild(holder,old);
+ else el.insertBefore(holder,el.firstChild);
 }
+function injectNav(){
+ var nav=document.getElementById('glossyNav');
+ if(nav&&!nav.querySelector('[data-go="voicesearch"]')){
+  var sample=nav.querySelector('.gn-item[data-go]');
+  if(sample){
+   var item=sample.cloneNode(true);
+   item.setAttribute('data-go','voicesearch');
+   item.removeAttribute('data-sb-hidden');item.style.display='';
+   item.classList.remove('active');
+   var walker=document.createTreeWalker(item,NodeFilter.SHOW_TEXT),nodes=[];
+   while(walker.nextNode())nodes.push(walker.currentNode);
+   nodes.forEach(function(n,i){n.textContent=i===nodes.length-1?'ভয়েস সার্চ':''});
+   if(!nodes.length)item.textContent='🎤 ভয়েস সার্চ';
+   item.title='Voice Search — concept বলুন';vsSetIcon(item);
+   var anchor=nav.querySelector('.gn-item[data-go="roadmap"]')||nav.querySelector('.gn-item[data-go="account"]');
+   if(anchor&&anchor.parentNode===nav)nav.insertBefore(item,anchor.nextSibling);
+   else nav.appendChild(item);
+  }
+ }
+ var rail=document.getElementById('appRail');
+ if(rail&&!rail.querySelector('[data-go="voicesearch"]')){
+  var rs=rail.querySelector('[data-go="roadmap"],[data-go="home"],[data-go]');
+  if(rs){
+   var rb=rs.cloneNode(true);
+   rb.setAttribute('data-go','voicesearch');
+   rb.removeAttribute('data-sb-hidden');rb.style.display='';
+   rb.classList.remove('active');
+   rb.title='ভয়েস সার্চ';rb.setAttribute('aria-label','ভয়েস সার্চ');
+   var rw=document.createTreeWalker(rb,NodeFilter.SHOW_TEXT),rn=[];
+   while(rw.nextNode())rn.push(rw.currentNode);
+   rn.forEach(function(n){n.textContent=''});
+   vsSetIcon(rb);
+   var spacer=rail.querySelector('.rail-spacer');
+   if(spacer)rail.insertBefore(rb,spacer);else rail.appendChild(rb);
+  }
+ }
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-go="voicesearch"]');
+ if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ if(root&&root.style.display!=='none')close();else open('');
+},true);
 var st0=document.createElement('style');st0.textContent=CSS;document.head.appendChild(st0);
-inject();
+injectNav();
 if(window.MutationObserver){
- var mo=new MutationObserver(function(){inject()});
- mo.observe(document.body,{childList:true,subtree:true});
+ var mo=new MutationObserver(function(){injectNav()});
+ mo.observe(document.body,{childList:true,subtree:false});
  setTimeout(function(){mo.disconnect()},30000);
 }
 
@@ -507,14 +549,14 @@ try{
   window.addGuideFeature({id:'voice-search-guide',
   bn:'<h3>🎤 Voice Search (নতুন)</h3>'
   +'<p>Topic-এর নাম ঠিকমতো না জানলেও concept বললেই হবে — কোথায় যাবেন সাজিয়ে দেবে।</p><ol>'
-  +'<li>Search বাক্সের পাশের <b>🎤</b> চাপুন।</li>'
+  +'<li>Sidebar-এর <b>🎤 ভয়েস সার্চ</b> চাপুন — বাঁদিকে ছোট panel খুলবে, পেজ সরে যাবে না।</li>'
   +'<li>বলুন, যেমন “data সাজানোর নিয়মটা” বা “ভুল প্রশ্ন আবার দেখতে চাই”। সর্বোচ্চ ১ মিনিট, button-এ time দেখাবে।</li>'
   +'<li>সাজেশনে চাপলেই সরাসরি ওই topic/feature-এ যাবেন। লিখেও খোঁজা যায়।</li>'
   +'<li>বলতে বলতেই সাজেশন আসবে, অপেক্ষা করতে হবে না। যত ব্যবহার করবেন, search তত আপনার বলার ধরন শিখে আরও দ্রুত মিলিয়ে দেবে।</li>'
   +'<li>Mic permission শুধু 🎤 চাপলেই চাইবে।</li></ol>',
   en:'<h3>🎤 Voice Search (new)</h3>'
   +'<p>Just say the concept, even if you do not know the topic name — it suggests where to go.</p><ol>'
-  +'<li>Tap <b>🎤</b> beside the search box.</li>'
+  +'<li>Tap <b>🎤 ভয়েস সার্চ</b> (Voice Search) in the sidebar — a small panel opens on the left, the page does not shift.</li>'
   +'<li>Speak, e.g. “the data sorting rules” or “show my wrong questions again”. Up to 1 minute, timer inside the button.</li>'
   +'<li>Tap a suggestion to go straight to that topic/feature. Typing works too.</li>'
   +'<li>Suggestions appear while you speak, with no waiting. The more you use it, the better it learns how you phrase things and matches faster.</li>'

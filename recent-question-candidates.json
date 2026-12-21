@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T08:39:12.440Z",
+  "updatedAt": "2026-12-21T14:22:27.570Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -23,7 +23,7 @@
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 13,
+      "scanned": 15,
       "newCandidates": 0
     },
     {
@@ -82,9 +82,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -95,8 +94,8 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 2,
-      "newCandidates": 0
+      "scanned": 4,
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -124,6 +123,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "02126a4784acb86f",
+      "source": "Telegram: Job Guidelines",
+      "sourceId": "tg-jobguidelinesbd",
+      "title": "NSI নিয়োগ পরীক্ষার প্রস্তুতি নিচ্ছেন? ২,১৭৮টি MCQ ২৭টি পরীক্ষার প্রশ্ন ও সমাধান ২৪০ পৃষ্ঠার PDF বাংলা, ইংরেজি",
+      "link": "https://t.me/jobguidelinesbd/1153",
+      "examNameGuess": "NSI নিয়োগ পরীক্ষার প্রস্তুতি নিচ্ছেন? ২,১৭৮টি MCQ ২৭টি পরীক্ষার প্রশ্ন ও সমাধান ২৪০ পৃষ্ঠ",
+      "publishedAt": null,
+      "foundAt": "2026-12-21T14:22:27.570Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "NSI নিয়োগ পরীক্ষার প্রস্তুতি নিচ্ছেন? ২,১৭৮টি MCQ ২৭টি পরীক্ষার প্রশ্ন ও সমাধান ২৪০ পৃষ্ঠার PDF বাংলা, ইংরেজি, গণিত, কম্পিউটার, সাধারণ জ্ঞান ও সাধারণ বিজ্ঞান প্রতিটি প্রশ্নের সহজ ব্যাখ্যাসহ একদম ফ্রি PDF পেতে Job Guidelines অ্যাপ ইনস্টল করুন 📲 অ্যাপ ডাউনলোড লিংক https://play.google.com/store/apps/",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "45c338bd2bc520d0",
       "source": "IT Job QnS",

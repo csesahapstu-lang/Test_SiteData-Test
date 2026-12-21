@@ -301,8 +301,8 @@ function toast(m){var t=document.createElement('div');t.textContent=m;
  t.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center';
  document.body.appendChild(t);setTimeout(function(){t.remove()},2800);}
 
-var CSS='#vsRoot{position:fixed;left:8px;top:8px;width:min(320px,88vw);z-index:2147482100;background:transparent;display:none;pointer-events:none;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
-+'#vsRoot .vs-sheet{pointer-events:auto;width:100%;box-sizing:border-box;max-height:calc(100dvh - 16px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.5);background:radial-gradient(120% 90% at 50% 0%,#12204a,#0a1230 60%);color:#f3ead2;border:1px solid rgba(232,196,118,.4);border-radius:18px;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}'
+var CSS='#vsRoot{position:static;width:100%;max-width:100%;box-sizing:border-box;margin:8px 0;background:transparent;display:none;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
++'#vsRoot .vs-sheet{width:100%;box-sizing:border-box;max-height:none;overflow:visible;box-shadow:none;background:radial-gradient(120% 90% at 50% 0%,#12204a,#0a1230 60%);color:#f3ead2;border:1px solid rgba(232,196,118,.4);border-radius:18px;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}'
 +'#vsRoot h3{margin:0;color:#fff;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vsRoot h3 b{color:#e8c476}'
 +'#vsRoot .vs-sub{color:#b9c4e8;font-size:12.5px;line-height:1.5;margin:5px 0 10px}'
 +'#vsRoot .vs-row{display:flex;gap:8px}'
@@ -316,7 +316,7 @@ var CSS='#vsRoot{position:fixed;left:8px;top:8px;width:min(320px,88vw);z-index:2
 +'#vsRoot .vs-item b{display:block;color:#fff;font-size:15.5px}'
 +'#vsRoot .vs-item span{display:block;color:#b9c4e8;font-size:13px;margin-top:2px}'
 +'#vsRoot .vs-x{float:right;width:36px;height:36px;border-radius:50%;border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;font-size:16px;cursor:pointer}'
-+'.vs-newbadge{display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:10px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:middle}';
++'@media (max-width:480px){#vsRoot .vs-sheet{padding:12px;border-radius:14px}#vsRoot h3{font-size:15px}#vsRoot button.vs-mic{padding:10px 10px;font-size:12.5px}#vsRoot input{font-size:13.5px;padding:10px 11px}#vsRoot .vs-item b{font-size:14.5px}}'+'@media (min-width:1024px){#vsRoot .vs-sheet{padding:16px}#vsRoot .vs-list{gap:9px}}'+'.vs-newbadge{display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:10px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:middle}';
 
 var root=null,rec=null,recTimer=null,recStart=0,finalText='';
 function stopRec(){
@@ -446,7 +446,11 @@ function open(prefill){
    +'<div class="vs-row"><input type="text" placeholder="বলুন বা লিখুন…" aria-label="খুঁজুন">'
    +'<button class="vs-mic">🎤 বলুন</button><button class="vs-reset" title="মুছে আবার" aria-label="মুছে আবার search">↺</button></div>'
    +'<div class="vs-heard"></div><div class="vs-list"></div></div>';
-  document.body.appendChild(root);
+  var nav=document.getElementById('glossyNav');
+  var anchor=nav&&nav.querySelector('[data-go="voicesearch"]');
+  if(nav&&anchor&&anchor.parentNode===nav)nav.insertBefore(root,anchor.nextSibling);
+  else if(nav)nav.appendChild(root);
+  else document.body.appendChild(root);
   root.querySelector('.vs-x').onclick=close;
   root.addEventListener('click',function(e){if(e.target===root)close()});
   root.querySelector('.vs-mic').onclick=startRec;
@@ -462,7 +466,12 @@ function open(prefill){
   var deb=null;
   inp.addEventListener('input',function(){clearTimeout(deb);deb=setTimeout(function(){search(inp.value)},180)});
  }
+ document.body.classList.add('menu');
+ var nav2=document.getElementById('glossyNav');
+ var anchor2=nav2&&nav2.querySelector('[data-go="voicesearch"]');
+ if(nav2&&anchor2&&root.parentNode!==nav2)nav2.insertBefore(root,anchor2.nextSibling);
  root.style.display='block';
+ try{root.scrollIntoView({block:'nearest'})}catch(e){}
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
 function close(){stopRec();if(root)root.style.display='none'}
@@ -678,14 +687,14 @@ try{
   window.addGuideFeature({id:'voice-search-guide',
   bn:'<h3>🎤 Voice Search (নতুন)</h3>'
   +'<p>Topic-এর নাম ঠিকমতো না জানলেও concept বললেই হবে — কোথায় যাবেন সাজিয়ে দেবে।</p><ol>'
-  +'<li>Sidebar-এর <b>🎤 ভয়েস সার্চ</b> চাপুন — বাঁদিকে ছোট panel খুলবে, পেজ সরে যাবে না।</li>'
+  +'<li>Sidebar-এর <b>🎤 ভয়েস সার্চ</b> চাপুন — expanded sidebar-এর ভিতরেই panel খুলবে।</li>'
   +'<li>বলুন, যেমন “data সাজানোর নিয়মটা” বা “ভুল প্রশ্ন আবার দেখতে চাই”। সর্বোচ্চ ১ মিনিট, button-এ time দেখাবে।</li>'
   +'<li>সাজেশনে চাপলেই সরাসরি ওই topic/feature-এ যাবেন। লিখেও খোঁজা যায়।</li>'
   +'<li>বলতে বলতেই সাজেশন আসবে, অপেক্ষা করতে হবে না। মিল না পেলে নিচে দুটো option আসবে: আবার try করুন, অথবা AI দিয়ে try করুন। AI শুধু আপনি চাপলেই চলবে, দিনে সর্বোচ্চ ৫টা। যত ব্যবহার করবেন, search তত আপনার বলার ধরন শিখে আরও দ্রুত মিলিয়ে দেবে।</li>'
   +'<li>Mic permission শুধু 🎤 চাপলেই চাইবে।</li></ol>',
   en:'<h3>🎤 Voice Search (new)</h3>'
   +'<p>Just say the concept, even if you do not know the topic name — it suggests where to go.</p><ol>'
-  +'<li>Tap <b>🎤 ভয়েস সার্চ</b> (Voice Search) in the sidebar — a small panel opens on the left, the page does not shift.</li>'
+  +'<li>Tap <b>🎤 ভয়েস সার্চ</b> (Voice Search) in the sidebar — the panel opens inside the expanded sidebar.</li>'
   +'<li>Speak, e.g. “the data sorting rules” or “show my wrong questions again”. Up to 1 minute, timer inside the button.</li>'
   +'<li>Tap a suggestion to go straight to that topic/feature. Typing works too.</li>'
   +'<li>Suggestions appear while you speak, with no waiting. If nothing matches, two options appear below: try again, or try with AI. AI runs only when you tap it, at most 5 times a day. The more you use it, the better it learns how you phrase things and matches faster.</li>'

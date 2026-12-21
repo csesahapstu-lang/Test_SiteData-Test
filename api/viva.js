@@ -28,7 +28,7 @@ function normResult(r){
 async function geminiFetch(bodyObj){
   let lastErr=null;
   for(let attempt=0;attempt<3;attempt++){
-    if(attempt)await new Promise(r=>setTimeout(r,attempt*900));
+    if(attempt)await new Promise(r=>setTimeout(r,attempt*350)); /* z137: retry বিরতি ছোট, evaluation দ্রুত */
     try{
       const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{
         method:'POST',signal:AbortSignal.timeout(30000),
@@ -47,7 +47,7 @@ async function geminiEval(items){
     parts.push({text:'\n--- উত্তর '+(i+1)+' ---\nপ্রশ্ন: '+String(it.question||'')+'\nModel উত্তর: '+String(it.modelAnswer||'')+(it.typedText?'\nলিখিত উত্তর: '+String(it.typedText):'\n(উত্তর voice-এ, পরের audio-তে)')});
     if(it.audioBase64)parts.push({inlineData:{mimeType:(it.mimeType||'audio/webm').split(';')[0],data:it.audioBase64}});
   });
-  const r=await geminiFetch({contents:[{parts}],generationConfig:{responseMimeType:'application/json', temperature:0,maxOutputTokens:512}});
+  const r=await geminiFetch({contents:[{parts}],generationConfig:{responseMimeType:'application/json', temperature:0,maxOutputTokens:384}});
   const j=await r.json();
   const text=j.candidates?.[0]?.content?.parts?.map(x=>x.text||'').join('')||'';
   const out=parseJsonLoose(text);

@@ -156,7 +156,7 @@ export default async function handler(req,res){
   try{
     const tok = (req.headers.authorization||'').replace(/^Bearer\s+/i,'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
-    const user = await verifyUser(tok);
+    const [user, atEarly] = await Promise.all([verifyUser(tok), serviceToken().catch(()=>null)]);
     if(!user) return res.status(401).json({error:'login যাচাই হয়নি'});
     const now = Date.now(), uid = user.uid, isAdmin = user.email === ADMIN_EMAIL;
     hits[uid] = (hits[uid]||[]).filter(t => now-t < 600000);
@@ -168,7 +168,7 @@ export default async function handler(req,res){
     if(!isAdmin && qHour > 1000)
       return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
     const body = typeof req.body === 'string' ? JSON.parse(req.body||'{}') : (req.body||{});
-    const at = await serviceToken();
+    const at = atEarly || await serviceToken();
     const base = 'https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/';
     if(body.mode==='admin-unblock'){
       if(!isAdmin) return res.status(403).json({error:'শুধু admin'});
@@ -213,9 +213,8 @@ export default async function handler(req,res){
     if(body.mode !== 'recent-page' || !CATS.includes(body.cat))
       return res.status(400).json({error:'ভুল request'});
     if(!isAdmin){
-      const flags = await getDoc(base, at, 'userFlags/'+uid);
+      const [flags, ac] = await Promise.all([getDoc(base, at, 'userFlags/'+uid), getDoc(base, at, 'accessControl/'+uid)]);
       if(flags && flags.disabled) return res.status(403).json({error:'আপনার account সাময়িকভাবে বন্ধ আছে। Admin-এর সঙ্গে যোগাযোগ করুন।',blocked:true});
-      const ac = await getDoc(base, at, 'accessControl/'+uid);
       const locked = (ac && Array.isArray(ac.locked)) ? ac.locked : [];
       if(body.cat !== 'it' && (locked.includes('non-it') || locked.includes('non-it-'+body.cat)))
         return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
@@ -228,17 +227,17 @@ export default async function handler(req,res){
     if(!groupCache[ck] || now - groupCache[ck].t > 300000){
       const meta = await getDoc(base, at, 'recentExamMeta/published');
       const groups = ((meta && meta.groups)||[]).filter(g => String(g.id||g).startsWith(body.cat+'-'));
-      let sets = [];
-      for(const g of groups){
+      const docs = await Promise.all(groups.map(g=>{
         const gid = typeof g === 'string' ? g : g.id;
-        const doc = await getDoc(base, at, 'recentExamGroups/'+gid);
-        if(doc && Array.isArray(doc.sets)) sets = sets.concat(doc.sets);
-      }
-      groupCache[ck] = {t:now, sets: strip(sets)};
+        return getDoc(base, at, 'recentExamGroups/'+gid);
+      }));
+      let sets = [];
+      for(const doc of docs) if(doc && Array.isArray(doc.sets)) sets = sets.concat(doc.sets);
+      const flat = [];
+      for(const s of strip(sets)) for(const q of (s.questions||[])) flat.push({...q, exam:s.exam, category:s.category});
+      groupCache[ck] = {t:now, sets: strip(sets), flat};
     }
-    const all = [];
-    for(const s of groupCache[ck].sets)
-      for(const q of (s.questions||[])) all.push({...q, exam:s.exam, category:s.category});
+    const all = groupCache[ck].flat || [];
     const page = all.slice(cursor, cursor+limit);
     qHits[uid].push({t:now, n:page.length});
     let blockedCount=0;

@@ -159,8 +159,16 @@ function open(){
 function close(){if(root)root.style.display='none'}
 window.PreparationRoadmap={open:open,close:close};
 
+var RM_ICON='<svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true" style="flex:none;vertical-align:middle"><path d="M8 40 C20 40 14 30 24 27 C34 24 30 16 40 14" fill="none" stroke="#e8c476" stroke-width="4.5" stroke-linecap="round"/><circle cx="10" cy="39" r="4" fill="#0a1230" stroke="#e8c476" stroke-width="2.4"/><circle cx="24" cy="27" r="3.6" fill="#0a1230" stroke="#e8c476" stroke-width="2.4"/><circle cx="34" cy="18" r="3.2" fill="#0a1230" stroke="#e8c476" stroke-width="2.4"/><path d="M40 14 V4" stroke="#e8c476" stroke-width="2.4" stroke-linecap="round"/><path d="M40 4 C44 2.5 46 4 47 4 C46 6.5 46 8 47 10 C44 9 42 10.5 40 10 Z" fill="#e8c476"/></svg>';
+function setRmIcon(el){
+ var old=el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
+ var holder=document.createElement('span');holder.innerHTML=RM_ICON;holder.style.cssText='display:inline-flex;flex:none';
+ if(old&&old.parentNode){old.parentNode.replaceChild(holder,old)}
+ else el.insertBefore(holder,el.firstChild);
+}
 /* sidebar entry: glossyNav + rail, existing item clone করে */
 function injectNav(){
+ document.querySelectorAll('[data-go="roadmap"]').forEach(function(el){if(!el.dataset.rmIcon){el.dataset.rmIcon='1';setRmIcon(el)}});
  var nav=document.getElementById('glossyNav');
  if(nav&&!nav.querySelector('[data-go="roadmap"]')){
   var sample=nav.querySelector('.gn-item[data-go]');
@@ -175,7 +183,7 @@ function injectNav(){
    while(walker.nextNode())nodes.push(walker.currentNode);
    nodes.forEach(function(n,i){n.textContent=i===nodes.length-1?'রোডম্যাপ':''});
    if(!nodes.length)item.textContent='🗺️ রোডম্যাপ';
-   item.title='Preparation Roadmap';
+   item.title='Preparation Roadmap';setRmIcon(item);
    var anchor=nav.querySelector('.gn-item[data-go="account"]');
    if(anchor&&anchor.parentNode===nav)nav.insertBefore(item,anchor.nextSibling);
    else nav.appendChild(item);
@@ -194,6 +202,7 @@ function injectNav(){
    while(rw.nextNode())rn.push(rw.currentNode);
    rn.forEach(function(n,i){n.textContent=i===0?'🗺️':''});
    var spacer=rail.querySelector('.rail-spacer');
+   setRmIcon(rb);
    if(spacer)rail.insertBefore(rb,spacer);else rail.appendChild(rb);
   }
  }

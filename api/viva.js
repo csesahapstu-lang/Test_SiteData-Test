@@ -6,7 +6,7 @@
 const MODEL = 'gemini-3.5-flash-lite';
 const GROQ_MODEL = 'openai/gpt-oss-120b';
 const DAILY_LIMIT = 500;
-let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {}, studyLastByIp = {}, weakqByIp = {}, weakqLastByIp = {}, doubtByIp = {}, doubtLastByIp = {};
+let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {}, studyLastByIp = {}, weakqByIp = {}, weakqLastByIp = {}, doubtByIp = {}, doubtLastByIp = {}, vsearchByIp = {}, vsearchLastByIp = {};
 export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
 function parseJsonLoose(text){
   if(!text)return null;
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({error:'POST only'});
   const today = new Date().toISOString().slice(0,10);
-  if (dayKey !== today) { dayKey = today; dayCount = 0; lastByIp = {}; studyByIp = {}; studyLastByIp = {}; weakqByIp = {}; weakqLastByIp = {}; doubtByIp = {}; doubtLastByIp = {}; }
+  if (dayKey !== today) { dayKey = today; dayCount = 0; lastByIp = {}; studyByIp = {}; studyLastByIp = {}; weakqByIp = {}; weakqLastByIp = {}; doubtByIp = {}; doubtLastByIp = {}; vsearchByIp = {}; vsearchLastByIp = {}; }
   const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   const now = Date.now();
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -135,6 +135,40 @@ export default async function handler(req, res) {
     const answer = String(gout.answer || '').trim();
     if (!answer) return res.status(502).json({error:'উত্তর তৈরি হয়নি — একটু পরে আবার চেষ্টা করুন'});
     return res.status(200).json({answer});
+  }
+  if (body.mode === 'vsearch') {
+    /* Voice conceptual search: Groq semantic সাজেশন (z144) — Gemini pool ছোঁয় না।
+       Client আগে free fuzzy চালায়, দুর্বল হলেই এখানে আসে।
+       সীমা: দিনে ৩০টা/IP, দুটোর মাঝে ১০ সেকেন্ড gap। */
+    if (!process.env.GROQ_API_KEY) return res.status(500).json({error:'GROQ_API_KEY বসানো হয়নি — Vercel Environment Variables-এ বসান'});
+    const query = String(body.query || '').trim().slice(0, 300);
+    if (!query) return res.status(400).json({error:'আগে concept-টা বলুন বা লিখুন'});
+    if ((vsearchByIp[ip] || 0) >= 30) return res.status(429).json({error:'আজকের AI search সাজেশনের সীমা (৩০টা) শেষ, কাল আবার'});
+    if (vsearchLastByIp[ip] && now - vsearchLastByIp[ip] < 10000) return res.status(429).json({error:'দুটো AI search-এর মাঝে ১০ সেকেন্ড gap রাখুন'});
+    const catalog = (Array.isArray(body.catalog) ? body.catalog : []).slice(0, 40)
+      .map(c => ({id:String(c.id||'').slice(0,40), t:String(c.t||'').slice(0,80), n:String(c.n||'').slice(0,120)}))
+      .filter(c => c.id && c.t);
+    if (!catalog.length) return res.status(400).json({error:'catalog নেই'});
+    const prompt = 'তুমি Turing IT Job Solution app-এর search সহকারী। শিক্ষার্থী topic-এর নাম না জেনে concept বলেছে (বাংলা/English মিশিয়ে হতে পারে)। ' +
+      'নিচের catalog থেকে সবচেয়ে মিলে এমন সর্বোচ্চ ৫টা বেছে দাও, মিলের ক্রমে। catalog-এর বাইরের কিছু বানাবে না। ' +
+      'প্রতিটার why বাংলায় এক লাইন: কেন এখানে গেলে তার কাজ হবে। শুধু JSON: {"suggestions":[{"id":"catalog id","why":"এক লাইন"}]}' +
+      '\nশিক্ষার্থী বলেছে: ' + query + '\ncatalog: ' + JSON.stringify(catalog);
+    const gr = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer ' + process.env.GROQ_API_KEY},
+      body: JSON.stringify({model:GROQ_MODEL, temperature:0.2, max_tokens:300, response_format:{type:'json_object'},
+        messages:[{role:'user', content:prompt}]})
+    });
+    if (!gr.ok) return res.status(502).json({error:'Groq '+gr.status});
+    vsearchByIp[ip] = (vsearchByIp[ip] || 0) + 1; vsearchLastByIp[ip] = now;
+    const gj = await gr.json();
+    const gtext = gj.choices?.[0]?.message?.content || '{}';
+    let gout; try { gout = JSON.parse(gtext); } catch { gout = {}; }
+    const ids = new Set(catalog.map(c => c.id));
+    const suggestions = (Array.isArray(gout.suggestions) ? gout.suggestions : [])
+      .filter(x => x && ids.has(String(x.id)))
+      .slice(0, 5).map(x => ({id:String(x.id), why:String(x.why||'').slice(0,160)}));
+    return res.status(200).json({suggestions, usage: gj.usage || null});
   }
   if (body.mode === 'batch') {
     /* Batch মূল্যায়ন: জমা থাকা সর্বোচ্চ ৫টা উত্তর একটাই

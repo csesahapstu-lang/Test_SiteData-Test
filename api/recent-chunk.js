@@ -154,7 +154,8 @@ export default async function handler(req,res){
   if(req.method === 'OPTIONS') return res.status(204).end();
   if(req.method !== 'POST') return res.status(405).json({error:'POST only'});
   try{
-    const tok = (req.headers.authorization||'').replace(/^Bearer\s+/i,'');
+    const body = typeof req.body === 'string' ? JSON.parse(req.body||'{}') : (req.body||{});
+    const tok = (req.headers.authorization||'').replace(/^Bearer\s+/i,'') || String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
     const [user, atEarly] = await Promise.all([verifyUser(tok), serviceToken().catch(()=>null)]);
     if(!user) return res.status(401).json({error:'login যাচাই হয়নি'});
@@ -167,7 +168,6 @@ export default async function handler(req,res){
     const qHour = qHits[uid].reduce((s,e)=>s+e.n,0);
     if(!isAdmin && qHour > 1000)
       return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
-    const body = typeof req.body === 'string' ? JSON.parse(req.body||'{}') : (req.body||{});
     const at = atEarly || await serviceToken();
     const base = 'https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/';
     if(body.mode==='admin-unblock'){

@@ -60,7 +60,8 @@ export default async function handler(req,res){
   if(req.method==='OPTIONS') return res.status(204).end();
   if(req.method!=='POST') return res.status(405).json({error:'POST only'});
   try{
-    const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
+    const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
     const user=await verifyUser(tok);
     if(!user) return res.status(401).json({error:'login যাচাই হয়নি'});
@@ -69,7 +70,6 @@ export default async function handler(req,res){
     hits[uid]=(hits[uid]||[]).filter(t=>now-t<600000);
     if(hits[uid].length>=180) return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
     hits[uid].push(now);
-    const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const parts=String(body.path||'').split('/');
     // content|contentV2/{file} অথবা .../parts/{gid} ছাড়া কিছু নয়।
     // z127: recentExamGroups/{cat}-{bucket} + recentExamMeta/published-ও

@@ -94,11 +94,12 @@ export default async function handler(req,res){
   if(req.method==='OPTIONS') return res.status(204).end();
   if(req.method!=='POST') return res.status(405).json({error:'POST only'});
   try{
-    const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
+    const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    /* z167: token body-তেও (preflight-ছাড়া simple request-এর জন্য) */
+    const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
     const admin=await verifyAdmin(tok);
     if(!admin) return res.status(403).json({error:'শুধু admin PIN চাইতে পারবেন'});
-    const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const at=await serviceToken();
     const state=await readState(at);
     const now=Date.now();

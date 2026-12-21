@@ -50,6 +50,7 @@ var CAT=[
 {id:"vulviva",t:"ভুলের viva",n:"ভাইভা পোর্টালে ভুলের viva card থেকে শুরু",api:"VivaPortal",go:"viva",a:"ভুলের viva ভুল থেকে আবার"},
 {id:"lab",t:"অ্যালগরিদম ল্যাব",n:"ভিজুয়ালাইজেশন দেখে শেখা",api:"VisualizationLab",go:"visual",a:"algorithm lab অ্যালগরিদম এলগরিদম আলগরিদম sorting সাজানো data structure visualization দেখে শেখা অ্যানিমেশন"},
 {id:"roadmap",t:"রোডম্যাপ",n:"কোথা থেকে শুরু করবেন",api:"PreparationRoadmap",go:"roadmap",a:"roadmap কোথা থেকে শুরু পথ কিভাবে এগোব রোডম্যাপ"},
+{id:"game",t:"Game Section",n:"বাস্তব ঘটনা দিয়ে খেলে শেখা",api:"GameSection",go:"game",a:"game গেম game section খেলা scenario journey যাত্রা সিদ্ধান্ত"},
 {id:"voicesearch",t:"ভয়েস সার্চ",n:"concept বললেই সাজেশন",api:"VoiceSearch",go:"voicesearch",a:"voice search ভয়েস সার্চ মুখে বলা খোঁজা concept"},
 {id:"guide",t:"Guide",n:"সব feature-এর নির্দেশিকা",api:null,go:"help",a:"guide গাইড নির্দেশিকা সাহায্য help কিভাবে ব্যবহার"},
 {id:"account",t:"Account / Sync",n:"অ্যাকাউন্ট ও sync",api:null,go:"account",a:"account sync অ্যাকাউন্ট প্রোফাইল profile সিঙ্ক"},

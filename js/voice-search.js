@@ -216,20 +216,33 @@ function aiSuggest(q){
  lastAi=Date.now();
  var payload=JSON.stringify({mode:'vsearch',query:q.slice(0,300),
    catalog:CAT.map(function(c){return{id:c.id,t:c.t,n:c.n}})});
- function once(){
+ function once(kind){
   var ctl=('AbortController' in window)?new AbortController():null;
   var timer=ctl?setTimeout(function(){ctl.abort()},20000):null;
-  return fetch(OMEGA,{method:'POST',headers:{'Content-Type':'application/json'},
-   body:payload,signal:ctl?ctl.signal:undefined})
-  .then(function(r){if(timer)clearTimeout(timer);
-   return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'AI ব্যর্থ');return j})},
+  var req;
+  if(kind==='get'){
+   /* শেষ fallback: preflight-ছাড়া GET, catalog server-এই আছে (z166) */
+   req=fetch(OMEGA+'?mode=vsearch&q='+encodeURIComponent(q.slice(0,300)),
+    {method:'GET',signal:ctl?ctl.signal:undefined});
+  }else{
+   /* z166: text/plain = simple request, CORS preflight লাগে না।
+      কিছু phone/network-এ preflight আটকে গিয়ে Failed to fetch হচ্ছিল,
+      অথচ server ঠিক ছিল। Body আগের মতোই JSON string। */
+   req=fetch(OMEGA,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+    body:payload,signal:ctl?ctl.signal:undefined});
+  }
+  return req.then(function(r){if(timer)clearTimeout(timer);
+   return r.text().then(function(tx){var j=null;try{j=JSON.parse(tx)}catch(e){}
+    if(!j)throw new Error('AI ব্যর্থ ('+r.status+')');
+    if(!r.ok)throw new Error(j.error||'AI ব্যর্থ');return j})},
    function(e){if(timer)clearTimeout(timer);throw e});
  }
- return once().catch(function(e){
-  /* network ভাঙলে (Failed to fetch / timeout) একবার নিজে retry */
-  if(e&&/ব্যর্থ|Groq|Gemini|catalog|অপেক্ষা/.test(e.message||''))throw e;
-  return new Promise(function(res){setTimeout(res,1200)}).then(once)
-   .catch(function(){throw new Error('নেটওয়ার্কে আটকে গেছে — আবার AI দিয়ে try করুন')});
+ return once('post').catch(function(e){
+  if(e&&/ব্যর্থ|Groq|Gemini|catalog|অপেক্ষা|সীমা|gap/.test(e.message||''))throw e;
+  return new Promise(function(res){setTimeout(res,800)}).then(function(){return once('get')})
+   .catch(function(e2){
+    if(e2&&/ব্যর্থ|Groq|Gemini|সীমা|gap/.test(e2.message||''))throw e2;
+    throw new Error('নেটওয়ার্কে আটকে গেছে — আবার AI দিয়ে try করুন')});
  })
  .then(function(j){
   var out=(j.suggestions||[]).map(function(s){

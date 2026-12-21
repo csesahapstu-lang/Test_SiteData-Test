@@ -7,6 +7,7 @@ const MODEL = 'gemini-3.5-flash-lite';
 const GROQ_MODEL = 'openai/gpt-oss-120b';
 const DAILY_LIMIT = 500;
 let dayKey = '', dayCount = 0, lastByIp = {}, studyByIp = {}, studyLastByIp = {}, weakqByIp = {}, weakqLastByIp = {}, doubtByIp = {}, doubtLastByIp = {}, vsearchByIp = {}, vsearchLastByIp = {};
+const VSEARCH_CATALOG=[{"id": "home", "t": "হোম", "n": "মূল পাতা"}, {"id": "syllabus", "t": "সিলেবাস", "n": "কোন কোন টপিক কভার হবে"}, {"id": "sylexp", "t": "সিলেবাস এক্সপ্লোরার", "n": "অধ্যায় ধরে পুরো সিলেবাস"}, {"id": "syljourney", "t": "সিলেবাস যাত্রা", "n": "chapter ধরে ধাপে ধাপে পথ"}, {"id": "tutorial", "t": "Topic-wise YouTube Tutorial", "n": "ছোট টপিকে ছোট ভিডিও"}, {"id": "targetlock", "t": "টার্গেট লক", "n": "লক্ষ্য ঠিক করে এগোনো"}, {"id": "written", "t": "Written পড়া", "n": "মূল ধারণা ও লিখিত উত্তর"}, {"id": "prevyear", "t": "Previous Year", "n": "Exam Wise / Chapter Wise আগের প্রশ্ন"}, {"id": "custommade", "t": "Custom Made", "n": "নিজের মতো সাজানো প্রশ্ন"}, {"id": "skim", "t": "Skim through", "n": "দ্রুত চোখ বুলিয়ে revision"}, {"id": "doubt", "t": "Doubt জিজ্ঞেস", "n": "Written card-এর নিচে doubt বাক্স খুলবে"}, {"id": "mcq", "t": "MCQ অনুশীলন", "n": "অধ্যায়ভিত্তিক ও টাইমড প্র্যাকটিস"}, {"id": "wrong", "t": "Wrong Tracking / Next Read", "n": "ভুল প্রশ্ন আবার সামনে আসে"}, {"id": "vulkhata", "t": "ভুলের খাতা", "n": "১, ৩, ৭ দিনে ভুল revision"}, {"id": "speed", "t": "স্পিড রান", "n": "৬০ সেকেন্ডে দ্রুত শেষ করা"}, {"id": "revenge", "t": "প্রতিশোধ পরীক্ষা", "n": "ভুলের বদলা পরীক্ষা দিয়ে"}, {"id": "aiweakq", "t": "দুর্বল topic থেকে AI প্রশ্ন", "n": "স্টাডি প্ল্যানের AI প্রশ্ন card-এ যাবেন"}, {"id": "flash", "t": "ফ্ল্যাশকার্ড", "n": "ঝটপট মনে রাখা"}, {"id": "cloze", "t": "শূন্যস্থান পূরণ", "n": "ফাঁকা জায়গা পূরণ অনুশীলন"}, {"id": "compare", "t": "কম্পেয়ার কার্ড", "n": "পাশাপাশি তুলনা করে শেখা"}, {"id": "radar", "t": "দুর্বলতা রাডার", "n": "Self Assessment-এর নতুন feature অংশে"}, {"id": "prepmeter", "t": "প্রস্তুতির মিটার", "n": "হোমের প্রস্তুতির মিটার card-এ যাবেন"}, {"id": "plan", "t": "স্টাডি প্ল্যান", "n": "১–৭ দিনের পড়ার ছক"}, {"id": "moodplan", "t": "মুড অনুযায়ী স্টাডি প্ল্যান", "n": "স্টাডি প্ল্যানের ‘আজ মন কেমন?’ card-এ"}, {"id": "mission", "t": "আজকের মিশন", "n": "আজকের ছোট লক্ষ্য"}, {"id": "streak", "t": "স্ট্রিক", "n": "রোজ পড়ার ধারাবাহিকতা"}, {"id": "daily", "t": "দৈনিক পরীক্ষা", "n": "রোজ ছোট পরীক্ষা"}, {"id": "self", "t": "Self Assessment", "n": "তিনটা section-এ নিজেকে যাচাই"}, {"id": "recent", "t": "সাম্প্রতিক পরীক্ষার প্রশ্ন", "n": "সদ্য হওয়া পরীক্ষার প্রশ্ন"}, {"id": "circular", "t": "সাম্প্রতিক সার্কুলার ও পরীক্ষা", "n": "চাকরির খবর এক জায়গায়"}, {"id": "circplan", "t": "সার্কুলার ও countdown", "n": "সার্কুলার পাতায় তারিখ ও countdown"}, {"id": "nonit", "t": "Non-IT পরীক্ষা", "n": "ব্যাংক/BCS ধরনের পরীক্ষা অংশে"}, {"id": "nonitstudy", "t": "Non-IT পড়াশোনা", "n": "subject ধরে Non-IT পড়া অংশে"}, {"id": "viva", "t": "ভাইভা Practice", "n": "একা একা মৌখিক অনুশীলন"}, {"id": "board", "t": "Board room", "n": "আসল বোর্ডের মতো পরিবেশে session শুরু"}, {"id": "vulviva", "t": "ভুলের viva", "n": "ভাইভা পোর্টালে ভুলের viva card থেকে শুরু"}, {"id": "lab", "t": "অ্যালগরিদম ল্যাব", "n": "ভিজুয়ালাইজেশন দেখে শেখা"}, {"id": "roadmap", "t": "রোডম্যাপ", "n": "কোথা থেকে শুরু করবেন"}, {"id": "voicesearch", "t": "ভয়েস সার্চ", "n": "concept বললেই সাজেশন"}, {"id": "guide", "t": "Guide", "n": "সব feature-এর নির্দেশিকা"}, {"id": "account", "t": "Account / Sync", "n": "অ্যাকাউন্ট ও sync"}, {"id": "blog", "t": "Blog", "n": "লেখালেখি"}, {"id": "badge", "t": "ব্যাজ গ্যালারি", "n": "Account-এর ব্যাজ গ্যালারিতে যাবেন"}, {"id": "logic", "t": "Logic Puzzle", "n": "যুক্তির ধাঁধা"}, {"id": "exam", "t": "পরীক্ষা", "n": "মডেল টেস্ট দিয়ে যাচাই"}, {"id": "prog", "t": "Programming", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "oop", "t": "OOP", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "ds", "t": "Data Structure", "n": "ডেটা সাজানো ও রাখার নিয়ম"}, {"id": "algo", "t": "Algorithm", "n": "অ্যালগরিদম ও complexity"}, {"id": "dbms", "t": "DBMS / SQL", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "os", "t": "Operating System", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "net", "t": "Networking", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "web", "t": "Web Development", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "se", "t": "Software Engineering", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "compiler", "t": "Compiler", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "discrete", "t": "Discrete Mathematics", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "digital", "t": "Digital Logic", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "micro", "t": "Microprocessor", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "ai", "t": "AI / Machine Learning", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "security", "t": "Cyber Security", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "cloud", "t": "Cloud Computing", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "ict", "t": "ICT", "n": "সিলেবাসে এই অধ্যায় খুলবে"}, {"id": "bankit", "t": "Bank IT", "n": "ব্যাংকের IT প্রশ্ন"}];
 export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
 function parseJsonLoose(text){
   if(!text)return null;
@@ -69,15 +70,19 @@ async function evaluateItems(items){
 }
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({error:'POST only'});
+  const isVsearchGet = req.method === 'GET' && req.query && req.query.mode === 'vsearch';
+  if (req.method !== 'POST' && !isVsearchGet) return res.status(405).json({error:'POST only'});
   const today = new Date().toISOString().slice(0,10);
   if (dayKey !== today) { dayKey = today; dayCount = 0; lastByIp = {}; studyByIp = {}; studyLastByIp = {}; weakqByIp = {}; weakqLastByIp = {}; doubtByIp = {}; doubtLastByIp = {}; vsearchByIp = {}; vsearchLastByIp = {}; }
   const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   const now = Date.now();
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  let body = {};
+  if (isVsearchGet) body = {mode:'vsearch', query:String(req.query.q || ''), catalog:VSEARCH_CATALOG};
+  else if (typeof req.body === 'string') { try { body = JSON.parse(req.body || '{}'); } catch { body = {}; } }
+  else body = req.body || {};
   const isStudy = body.mode === 'study';
   const isWeakQ = body.mode === 'weakq';
   if (isWeakQ) {
@@ -146,7 +151,7 @@ export default async function handler(req, res) {
     const query = String(body.query || '').trim().slice(0, 300);
     if (!query) return res.status(400).json({error:'আগে concept-টা বলুন বা লিখুন'});
     if ((vsearchByIp[ip] || 0) >= 30) return res.status(429).json({error:'আজকের AI search সাজেশনের সীমা (৩০টা) শেষ, কাল আবার'});
-    if (vsearchLastByIp[ip] && now - vsearchLastByIp[ip] < 10000) return res.status(429).json({error:'দুটো AI search-এর মাঝে ১০ সেকেন্ড gap রাখুন'});
+    if (vsearchLastByIp[ip] && now - vsearchLastByIp[ip] < 3000) return res.status(429).json({error:'দুটো AI search-এর মাঝে একটু gap রাখুন'});
     const catalog = (Array.isArray(body.catalog) ? body.catalog : []).slice(0, 80)
       .map(c => ({id:String(c.id||'').slice(0,40), t:String(c.t||'').slice(0,80), n:String(c.n||'').slice(0,120)}))
       .filter(c => c.id && c.t);

@@ -495,15 +495,24 @@ function open(prefill){
   var deb=null;
   inp.addEventListener('input',function(){clearTimeout(deb);deb=setTimeout(function(){search(inp.value)},180)});
  }
+ injectNav();
  document.body.classList.add('menu');
  var nav2=document.getElementById('glossyNav');
  var anchor2=nav2&&nav2.querySelector('[data-go="voicesearch"]');
- if(nav2&&anchor2&&root.parentNode!==nav2)nav2.insertBefore(root,anchor2.nextSibling);
+ if(nav2&&root.parentNode!==nav2){if(anchor2)nav2.insertBefore(root,anchor2.nextSibling);else nav2.appendChild(root)}
  if(nav2)nav2.classList.add('vs-takeover');root.style.display='block';
- try{root.scrollIntoView({block:'nearest'})}catch(e){}
+ document.querySelectorAll('[data-go="voicesearch"]').forEach(function(el){el.classList.add('active')});
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
-function close(){stopRec();if(root)root.style.display='none';var n=document.getElementById('glossyNav');if(n)n.classList.remove('vs-takeover')}
+function vsVisiblyOpen(){
+ /* sidebar hide করা থাকলে panel state খোলা থাকলেও চোখে দেখা যায় না —
+    তখন icon tap মানে আবার খোলা, বন্ধ করা নয় (অন্য icon-এর মতোই) */
+ return !!(root&&root.isConnected&&root.style.display!=='none'
+  &&document.body.classList.contains('menu')
+  &&root.offsetParent!==null);
+}
+function close(){stopRec();if(root)root.style.display='none';var n=document.getElementById('glossyNav');if(n)n.classList.remove('vs-takeover');
+ document.querySelectorAll('[data-go="voicesearch"]').forEach(function(el){el.classList.remove('active')})}
 window.VoiceSearch={open:open,close:close,search:function(q){open(q)},fuzzy:fuzzy};
 
 
@@ -700,14 +709,14 @@ document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-go="voicesearch"]');
  if(!b)return;
  e.preventDefault();e.stopPropagation();
- if(root&&root.style.display!=='none')close();else open('');
+ if(vsVisiblyOpen())close();else open('');
 },true);
 var st0=document.createElement('style');st0.textContent=CSS;document.head.appendChild(st0);
 injectNav();
 if(window.MutationObserver){
  var mo=new MutationObserver(function(){injectNav()});
  mo.observe(document.body,{childList:true,subtree:false});
- setTimeout(function(){mo.disconnect()},30000);
+ /* observer থাকে — nav rebuild হলেও icon ফিরে আসে; injectNav আছে কিনা দেখেই থামে, খরচ নেই */
 }
 
 /* Guide bn+en + NEW badge */

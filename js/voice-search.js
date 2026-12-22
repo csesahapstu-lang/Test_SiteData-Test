@@ -705,6 +705,13 @@ function injectNav(){
   }
  }
 }
+/* z175: voice panel শুধু voice icon-এই sidebar দখল করবে; Home/menu/
+   অন্য module/panel-এ click মানেই panel সরে normal sidebar ফিরবে */
+document.addEventListener('click',function(e){
+ var t=e.target;
+ var nb=t.closest&&t.closest('[data-go],#appRail .ri-menu,#railHide,.gn-bottom [data-go]');
+ if(nb&&nb.getAttribute('data-go')!=='voicesearch')close();
+},true);
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-go="voicesearch"]');
  if(!b)return;

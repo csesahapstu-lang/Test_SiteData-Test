@@ -1,4 +1,4 @@
-/* Game Section (z172, test): প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
+/* Game Section (z175, test): প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
    real-life ঘটনা, choice অনুযায়ী ডালপালা, শেষে ending + recap।
    Template generator: নাম/সংখ্যা/সমস্যার ধরন/option ক্রম প্রতিবার বদলায়।
    কোনো AI/API call নেই, quota শূন্য। Login-এর পর s.js থেকে load হয়। */
@@ -758,7 +758,7 @@ document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-go="game"]');
  if(!b)return;
  e.preventDefault();e.stopPropagation();
- if(root&&root.style.display!=='none')close();else open();
+ open(); /* z175: toggle atomic handler-এর কাজ; এখানে সবসময় open */
 },true);
 injectNav();
 if(window.MutationObserver){

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-21T14:22:27.570Z",
+  "updatedAt": "2026-12-22T04:20:13.679Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -12,7 +12,7 @@
       "source": "Jobs Test BD",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 0
+      "newCandidates": 2
     },
     {
       "source": "BD Jobs Career",
@@ -23,14 +23,14 @@
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 15,
+      "scanned": 18,
       "newCandidates": 0
     },
     {
       "source": "ARBS Academy IT Jobs",
       "ok": true,
-      "scanned": 5,
-      "newCandidates": 0
+      "scanned": 7,
+      "newCandidates": 2
     },
     {
       "source": "IT Job BD",
@@ -95,7 +95,7 @@
       "source": "Telegram: Job Guidelines",
       "ok": true,
       "scanned": 4,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -112,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 434,
+      "scanned": 411,
       "newCandidates": 0
     },
     {
@@ -123,6 +123,74 @@
     }
   ],
   "candidates": [
+    {
+      "id": "fbd84512d0b00b10",
+      "source": "Jobs Test BD",
+      "sourceId": "jobstestbd",
+      "title": "Bangladesh Public Service Commission Secretariat (BPSCS) Job Panel Result 2026",
+      "link": "https://jobstestbd.com/bpscs-job-panel-result-2026/",
+      "examNameGuess": "Bangladesh Public Service Commission Secretariat (BPSCS) Job Panel Result 2026",
+      "publishedAt": "2026-12-21T22:58:04",
+      "foundAt": "2026-12-22T04:20:13.679Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "Bangladesh Public Service Commission Secretariat (BPSCS) Job Panel Result 2026 has been published. The authority has published the BPSCS Exam Result 2026. BPSCS Office Assistant Cum Computer Typist Job Panel",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "8f7921f4c30fb727",
+      "source": "Jobs Test BD",
+      "sourceId": "jobstestbd",
+      "title": "Bangladesh Bank Exam Result 2026",
+      "link": "https://jobstestbd.com/bb-exam-result-2026/",
+      "examNameGuess": "Bangladesh Bank Exam Result 2026",
+      "publishedAt": "2026-12-21T21:04:54",
+      "foundAt": "2026-12-22T04:20:13.679Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "Bangladesh Bank Exam Result 2026 has been published. The BB Data Entry/Control Operator (IT) Exam Result 2026 has been published by the authorities. The Bangladesh Bank Data Entry/Control Operator (IT)",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "3983b77c8d7a2700",
+      "source": "ARBS Academy IT Jobs",
+      "sourceId": "arbs",
+      "title": "bangladesh bank assistant director ict exam 11 12 2026",
+      "link": "https://itjobs.arbsacademy.com/papers/bangladesh-bank-assistant-director-ict-exam-11-12-2026",
+      "examNameGuess": "bangladesh bank assistant director ict exam 11 12 2026",
+      "publishedAt": "2026-12-15T14:53:19.052Z",
+      "foundAt": "2026-12-22T04:20:13.679Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "text-questions",
+      "questionMarkers": 160,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "16c732ab5f07d6d1",
+      "source": "ARBS Academy IT Jobs",
+      "sourceId": "arbs",
+      "title": "combined bank senior officer general exam 14 11 2026",
+      "link": "https://itjobs.arbsacademy.com/papers/combined-bank-senior-officer-general-exam-14-11-2026",
+      "examNameGuess": "combined bank senior officer general exam 14 11 2026",
+      "publishedAt": "2026-11-16T07:15:50.456Z",
+      "foundAt": "2026-12-22T04:20:13.679Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "text-questions",
+      "questionMarkers": 158,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "02126a4784acb86f",
       "source": "Telegram: Job Guidelines",

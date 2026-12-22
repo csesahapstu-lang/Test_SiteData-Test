@@ -1,4 +1,4 @@
-/* Game Section (z179, test): universal energy + per-game life + auto-save foundation. z176: প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
+/* Game Section (z180, test): মোট ৫টা game — ১) Scenario Journey (ভেতরে ৫ journey + ৫ action), ২) Startup, ৩) Cyber, ৪) Academy, ৫) Insider। universal energy + per-game life + auto-save foundation. z176: প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
    real-life ঘটনা, choice অনুযায়ী ডালপালা, শেষে ending + recap।
    Template generator: নাম/সংখ্যা/সমস্যার ধরন/option ক্রম প্রতিবার বদলায়।
    কোনো AI/API call নেই, quota শূন্য। Login-এর পর s.js থেকে load হয়। */
@@ -18,11 +18,27 @@ function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math
    বাড়াতে পারে, life ছুঁতে পারে না। Save: প্রতিটা ধাপে device +
    cloud (users/{uid}/data/gameState), crash/exit-এ resume। */
 var GS_KEY='itqa_game_state_v1',GS_MAX=50,GS_LIVES=5,GS_REFILL=4*3600*1000;
-var GS_GAMES=['net','db','os','sec','prog','debug','output','terminal','sql','memory','startup','cyber','academy','insider'];
-var GS_NAMES={net:'Networking Journey',db:'Database Journey',os:'OS Journey',sec:'Cyber Security Journey',prog:'Programming Journey',debug:'Debug Hunt',output:'Output Prediction',terminal:'Terminal Challenge',sql:'SQL Builder',memory:'Memory Match',startup:'Startup Tycoon',cyber:'Cyber Defender',academy:'Turing Academy',insider:'The Insider'};
+var GS_GAMES=['journey','startup','cyber','academy','insider'];
+var GS_JOURNEY_PARTS=['net','db','os','sec','prog','debug','output','terminal','sql','memory'];
+function gsGameId(g){return GS_JOURNEY_PARTS.indexOf(g)>=0?'journey':g}
+var GS_NAMES={journey:'Scenario Journey',net:'Networking Journey',db:'Database Journey',os:'OS Journey',sec:'Cyber Security Journey',prog:'Programming Journey',debug:'Debug Hunt',output:'Output Prediction',terminal:'Terminal Challenge',sql:'SQL Builder',memory:'Memory Match',startup:'Startup Tycoon',cyber:'Cyber Defender',academy:'Turing Academy',insider:'The Insider'};
 var GS=null,gsSaveT=null,gsCloudLoaded=false;
 function gsDefault(){var l={};GS_GAMES.forEach(function(g){l[g]={n:GS_LIVES,at:0}});return{energy:0,mcqProg:0,seenMcq:{},seenWritten:{},lives:l,saves:{},examLife:{},disabled:{},baseInit:false,updatedAt:0}}
 function gsLoad(){try{var o=JSON.parse(localStorage.getItem(GS_KEY)||'null');if(o&&typeof o==='object'){var d=gsDefault();for(var k in d)if(o[k]!==undefined)d[k]=o[k];GS=d;return}}catch(e){}GS=gsDefault()}
+function gsMigrate(){
+ /* z180: আগের ১০টা আলাদা life -> Scenario Journey-র একটাই life।
+    Progress save (net/db/.../memory) অপরিবর্তিত থাকে, কিছু হারায় না।
+    Life: আগেরগুলোর মধ্যে সবচেয়ে বেশি যেটা ছিল সেটাই থাকে (কমে না);
+    refill timer সবচেয়ে পুরনোটা। Disabled: সবগুলো বন্ধ থাকলেই বন্ধ। */
+ if(!GS.lives)GS.lives={};if(!GS.disabled)GS.disabled={};if(!GS.saves)GS.saves={};
+ if(!GS.lives.journey){
+  var best=null,oldest=0,any=false;
+  GS_JOURNEY_PARTS.forEach(function(g){var L=GS.lives[g];if(L){any=true;if(best===null||L.n>best)best=L.n;if(L.at&&(!oldest||L.at<oldest))oldest=L.at}});
+  GS.lives.journey={n:any?best:GS_LIVES,at:(any&&best<GS_LIVES)?oldest:0};
+ }
+ if(GS.disabled.journey===undefined&&GS_JOURNEY_PARTS.every(function(g){return GS.disabled[g]}))GS.disabled.journey=1;
+ GS_GAMES.forEach(function(g){if(!GS.lives[g])GS.lives[g]={n:GS_LIVES,at:0}});
+}
 function gsCloud(){var C=window.ITQA_CLOUD;return C&&C.ready&&C.uid&&C.fdb&&C.M&&C.M.fs?C:null}
 function gsPersist(){
  GS.updatedAt=Date.now();
@@ -43,7 +59,7 @@ function gsCloudLoad(){
    var d=snap.data()||{};
    if((+d.updatedAt||0)>=(+GS.updatedAt||0)){
     GS.energy=Math.min(GS_MAX,Math.max(0,+d.energy||0));GS.mcqProg=+d.mcqProg||0;
-    if(d.lives)GS.lives=d.lives;if(d.saves)GS.saves=d.saves;if(d.examLife)GS.examLife=d.examLife;if(d.disabled)GS.disabled=d.disabled;
+    if(d.lives)GS.lives=d.lives;if(d.saves)GS.saves=d.saves;if(d.examLife)GS.examLife=d.examLife;if(d.disabled)GS.disabled=d.disabled;gsMigrate();
     (d.seenMcq||[]).forEach(function(id){GS.seenMcq[id]=1});
     (d.seenWritten||[]).forEach(function(id){GS.seenWritten[id]=1});
     GS.baseInit=true;
@@ -61,14 +77,14 @@ function gsRefill(){
    L.n=Math.min(GS_LIVES,L.n+add);L.at=L.n>=GS_LIVES?0:L.at+add*GS_REFILL;changed=true}});
  if(changed)gsPersist();
 }
-function gsLives(g){gsRefill();var L=GS.lives[g]||{n:GS_LIVES};return L.n}
+function gsLives(g){g=gsGameId(g);gsRefill();var L=GS.lives[g]||{n:GS_LIVES};return L.n}
 function gsLoseLife(g){
- var L=GS.lives[g];if(!L)return;
+ g=gsGameId(g);var L=GS.lives[g];if(!L)return;
  if(L.n>0){L.n--;if(!L.at)L.at=Date.now()}
  gsPersist();
 }
 function gsGrantLife(g){
- var L=GS.lives[g];if(!L)return false;
+ g=gsGameId(g);var L=GS.lives[g];if(!L)return false;
  if(L.n>=GS_LIVES)return false;
  L.n++;if(L.n>=GS_LIVES)L.at=0;gsPersist();return true;
 }
@@ -136,7 +152,7 @@ function gsBatteryHTML(){
  +(GS.mcqProg?' পরের energy-র জন্য আর '+bn(5-GS.mcqProg)+'টা সঠিক MCQ।':'')+'</div></div>';
 }
 function gsLifeHTML(g){
- var n=gsLives(g),s='';
+ g=gsGameId(g);var n=gsLives(g),s='';
  for(var i=0;i<GS_LIVES;i++)s+=i<n?'❤️':'🤍';
  return '<span class="gm-chip">'+s+' '+bn(n)+'</span>';
 }
@@ -189,14 +205,14 @@ function gsExamAds(){
   });
  }catch(e){}
 }
-gsLoad();gsRefill();
+gsLoad();gsMigrate();gsRefill();
 window.ITQA_GAME_ENERGY={
  get:function(){return GS.energy},
  earnMcq:function(id){if(id&&!GS.seenMcq[id]){GS.seenMcq[id]=1;GS.mcqProg++;if(GS.mcqProg>=5){GS.mcqProg-=5;GS.energy=Math.min(GS_MAX,GS.energy+1)}gsPersist()}},
  earnWritten:function(id){if(id&&!GS.seenWritten[id]){GS.seenWritten[id]=1;GS.energy=Math.min(GS_MAX,GS.energy+1);gsPersist()}},
  lives:function(g){return gsLives(g)},
  state:function(){return GS},
- spend:gsSpend,loseLife:gsLoseLife,grantLife:gsGrantLife,persist:gsPersist,toast:gsToast,lifeHTML:gsLifeHTML,esc:esc,bn:bn,isAdmin:gsIsAdmin,cloud:gsCloud,names:GS_NAMES,games:GS_GAMES,MAX:GS_MAX,LIVES:GS_LIVES
+ spend:gsSpend,loseLife:gsLoseLife,grantLife:gsGrantLife,persist:gsPersist,toast:gsToast,lifeHTML:gsLifeHTML,esc:esc,bn:bn,isAdmin:gsIsAdmin,cloud:gsCloud,names:GS_NAMES,games:GS_GAMES,journeyParts:GS_JOURNEY_PARTS,gameId:gsGameId,MAX:GS_MAX,LIVES:GS_LIVES
 };
 setTimeout(function(){gsCloudLoad();gsScanStudy();gsScanExam();gsExamAds()},2500);
 setInterval(function(){gsScanStudy();gsScanExam();gsExamAds()},20000);
@@ -570,13 +586,14 @@ function art(j,step){
 }
 function fill(t,v){return t.replace(/\{(\w+)\}/g,function(m,k){return v[k]||m})}
 
-var root=null,state=null;
+var root=null,state=null,gmView='home';
 function gsSaveJourney(){
  if(!state)return;
  GS.saves[state.j.id]={kind:'journey',v:state.v,step:state.step,score:state.score,trail:state.trail,phase:state.phase,lastCons:state.lastCons,started:state.started,risky:state.risky||0,at:Date.now()};
  gsPersist();
 }
 function gsGate(g){
+ g=gsGameId(g);
  if(GS.disabled&&GS.disabled[g]){gsToast('🔒 এই game-টি আপনার জন্য বন্ধ করা আছে।');return false}
  if(gsLives(g)<=0){gsToast('❤️ Life শেষ — refill-এর অপেক্ষা করুন অথবা daily exam pass করে free life নিন।');return false}
  if(!gsSpend(1)){gsToast('⚡ Energy নেই — MCQ/Written পড়ে energy জমান।');return false}
@@ -608,16 +625,23 @@ function render(){
  +'<p class="gm-sub">বাস্তব ঘটনা দিয়ে যাত্রা — প্রতিটা সিদ্ধান্তে পথ বদলাবে। ঠিক-ভুলের হিসাব মিলবে একদম শেষে।</p></div>'
  +'<button class="gm-x" id="gmClose" aria-label="বন্ধ করুন">✕</button></div>';
  var body=gsBatteryHTML();
- if(!state){
-  body+=mascot('happy')+'<h3 style="color:#fff;margin:8px 0 2px">🗺️ Scenario Journey</h3><div class="gm-grid">'+JOURNEYS.map(function(j,i){
-   var sv=GS.saves[j.id];return '<button class="gm-card" data-gm-j="'+i+'"><span class="ic">'+j.icon+'</span><b>'+esc(j.title)+'</b><span>'+esc(j.sub)+'</span><span>'+bn(j.steps.length)+' ধাপ · '+'❤️'.repeat(gsLives(j.id))+(sv&&sv.phase!=='end'?' · ▶ ধাপ '+bn((sv.step||0)+1)+' থেকে continue (save আছে)':'')+'</span></button>';
+ if(!state&&gmView==='journey'){
+  body+=mascot('happy')
+  +'<h3 style="color:#fff;margin:8px 0 2px">🗺️ Scenario Journey</h3>'
+  +'<p style="color:#b9c4e8;font-size:13.5px;margin:4px 0 0">এই একটা game-এর ভেতরেই ৫টা topic journey আর ৫টা action game। Life একটাই: '+'❤️'.repeat(gsLives('journey'))+'</p>'
+  +'<h3 style="color:#fff;margin:18px 0 2px">Topic Journey</h3><div class="gm-grid">'+JOURNEYS.map(function(j,i){
+   var sv=GS.saves[j.id];return '<button class="gm-card" data-gm-j="'+i+'"><span class="ic">'+j.icon+'</span><b>'+esc(j.title)+'</b><span>'+esc(j.sub)+'</span><span>'+bn(j.steps.length)+' ধাপ'+(sv&&sv.phase!=='end'?' · ▶ ধাপ '+bn((sv.step||0)+1)+' থেকে continue (save আছে)':'')+'</span></button>';
   }).join('')+'</div>'
-  +'<h3 style="color:#fff;margin:20px 0 2px">⚡ Action Games</h3><div class="gm-grid">'
+  +'<h3 style="color:#fff;margin:20px 0 2px">Action Games</h3><div class="gm-grid">'
   +ACT.map(function(a){return '<button class="gm-card" data-gm-act="'+a.id+'"><span class="ic">'+a.icon+'</span><b>'+esc(a.title)+'</b><span>'+esc(a.sub)+'</span><span>Level · timer · streak · ভুলে পয়েন্ট কাটবে</span></button>'}).join('')
-  +'</div>'
-  +'<h3 style="color:#fff;margin:20px 0 2px">🏙️ Long Campaign</h3><div class="gm-grid">'
+  +'</div><button class="gm-b" data-gm-home="1">← ৫টা গেম</button>';
+ }else if(!state){
+  var jsv=GS_JOURNEY_PARTS.some(function(g){var sv=GS.saves[g];return sv&&sv.phase!=='end'});
+  body+=mascot('happy')+'<div class="gm-grid">'
+  +'<button class="gm-card" data-gm-journey="1"><span class="ic">🗺️</span><b>Scenario Journey</b><span>৫টা topic journey + ৫টা action game, এক game-এর ভেতরে</span><span>'+'❤️'.repeat(gsLives('journey'))+(jsv?' · ▶ continue (save আছে)':'')+'</span></button>'
   +[['startup','🏢','Startup Tycoon','IT company গড়ুন — ৬০ মাসের simulation'],['cyber','🛡️','Cyber Defender','ব্যাংকের security chief — ৯০ দিন, এশিয়া/ইউরোপ/আমেরিকা আক্রমণ'],['academy','🕵️','Turing Academy','গোয়েন্দা রহস্য — সব topic একসাথে জোড়া'],['insider','🎭','The Insider','hacker দলের ভেতরে গোপনে — বিশ্বাস বনাম নিরাপত্তা, ১২ অধ্যায়']].map(function(c){
-    return '<button class="gm-card" data-gm-camp="'+c[0]+'"><span class="ic">'+c[1]+'</span><b>'+c[2]+'</b><span>'+c[3]+'</span><span>'+'❤️'.repeat(gsLives(c[0]))+' · পরের batch-এ খেলা যাবে, energy/life/save তৈরি</span></button>';
+    var sv=GS.saves[c[0]];
+    return '<button class="gm-card" data-gm-camp="'+c[0]+'"><span class="ic">'+c[1]+'</span><b>'+c[2]+'</b><span>'+c[3]+'</span><span>'+'❤️'.repeat(gsLives(c[0]))+(sv?' · ▶ continue (save আছে)':'')+'</span></button>';
    }).join('')+'</div>'
   +(gsIsAdmin()?'<p style="color:#b9c4e8;font-size:13px;margin-top:16px">🛠️ Game Control এখন Admin Panel → 🎮 Game Control section-এ (user ধরে সব control)।</p>':'');
  }else if(state.phase==='q'){
@@ -629,7 +653,7 @@ function render(){
   +'<div class="gm-opts">'+opts.map(function(x,k){
      return '<button class="gm-opt" data-gm-o="'+k+'">'+esc(fill(x.o[0],state.v))+'</button>';
    }).join('')+'</div></div>'
-  +'<button class="gm-b" data-gm-home="1">← সব গেম</button>';
+  +'<button class="gm-b" data-gm-home="1">← Scenario Journey</button>';
  }else if(state.phase==='cons'){
   body=hud()+'<div class="gm-scene"><div class="gm-art">'+art(state.j,state.step)+'</div>'
   +'<div class="gm-cons">'+esc(fill(state.lastCons,state.v))+'</div>'
@@ -649,18 +673,19 @@ function render(){
      +'<br><span style="color:#b9c4e8">মনে রাখো: '+esc(t.concept)+'</span></div>';
    }).join('')+'</div>'
   +'<button class="gm-b gold" data-gm-again="1">↻ অন্য পথে আবার খেলি</button> '
-  +'<button class="gm-b" data-gm-home="1">সব গেম</button>';
+  +'<button class="gm-b" data-gm-home="1">Scenario Journey</button>';
  }
  root.innerHTML='<div class="gm-wrap">'+head+body+'</div>';
  root.scrollTop=0;
  root.querySelector('#gmClose').onclick=close;
+ root.querySelectorAll('[data-gm-journey]').forEach(function(b){b.onclick=function(){if(GS.disabled&&GS.disabled.journey){gsToast('🔒 এই game-টি আপনার জন্য বন্ধ করা আছে।');return}gmView='journey';render()}});
  root.querySelectorAll('[data-gm-j]').forEach(function(b){b.onclick=function(){var j=JOURNEYS[+b.getAttribute('data-gm-j')];var sv=GS.saves[j.id];start(j,!!(sv&&sv.phase!=='end'))}});
  root.querySelectorAll('[data-gm-camp]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-gm-camp');
   if(GS.disabled&&GS.disabled[id]){gsToast('🔒 এই game-টি আপনার জন্য বন্ধ করা আছে।');return}
-  if(window.ITQA_CAMPAIGN){window.ITQA_CAMPAIGN.open(id,root,function(){state=null;act=null;render()});return}
+  if(window.ITQA_CAMPAIGN){window.ITQA_CAMPAIGN.open(id,root,function(){state=null;act=null;gmView='home';render()});return}
   gsToast('🎮 '+GS_NAMES[id]+' লোড হচ্ছে…');
-  var sc=document.createElement('script');sc.src='js/campaign-games.js?v='+(window.__ITQA_VER||'z179');
-  sc.onload=function(){if(window.ITQA_CAMPAIGN)window.ITQA_CAMPAIGN.open(id,root,function(){state=null;act=null;render()})};
+  var sc=document.createElement('script');sc.src='js/campaign-games.js?v='+(window.__ITQA_VER||'z180');
+  sc.onload=function(){if(window.ITQA_CAMPAIGN)window.ITQA_CAMPAIGN.open(id,root,function(){state=null;act=null;gmView='home';render()})};
   sc.onerror=function(){gsToast('লোড হয়নি — internet দেখে আবার চেষ্টা করুন।')};
   document.body.appendChild(sc);}});
  root.querySelectorAll('[data-gm-adm]').forEach(function(b){b.onclick=function(){gsAdminGrant(parseInt(b.getAttribute('data-gm-adm'),10))}});
@@ -679,7 +704,7 @@ function render(){
   state.phase=state.step>=state.j.steps.length?'end':'q';gsSaveJourney();render();
  };
  var hm=root.querySelector('[data-gm-home]');
- if(hm)hm.onclick=function(){state=null;render()};
+ if(hm)hm.onclick=function(){var wasPlaying=!!state;state=null;gmView=wasPlaying?'journey':'home';render()};
  var ag=root.querySelector('[data-gm-again]');
  if(ag)ag.onclick=function(){start(state.j)};
 }
@@ -839,7 +864,7 @@ function renderAct(){
   body+='<div class="gm-scene"><div class="gm-q" style="text-align:center"><b>'+esc(act.msg)+'</b>'
   +'<br><span style="color:#e8c476;font-weight:700">মোট পয়েন্ট: '+bn(act.points)+'</span></div></div>'
   +'<button class="gm-b gold" data-act-level="1">Level '+bn(act.level+1)+' — আরো কঠিন →</button> '
-  +'<button class="gm-b" data-act-home="1">সব গেম</button>';
+  +'<button class="gm-b" data-act-home="1">Scenario Journey</button>';
  }else{
   body+='<div class="gm-scene">'+mascot(act.phase==='fb'?(act.feedback.indexOf('✅')===0?'happy':'sad'):'neutral')+'<div class="gm-q">'+esc(act.q)+'</div>';
   if(act.def.id==='debug'){
@@ -875,13 +900,13 @@ function renderAct(){
    body+='<div class="gm-cons">'+esc(act.feedback)+'</div>'
    +'<button class="gm-b gold" data-act-next="1">পরের round →</button>';
   }
-  body+='</div><button class="gm-b" data-act-home="1">← সব গেম</button>';
+  body+='</div><button class="gm-b" data-act-home="1">← Scenario Journey</button>';
  }
  root.innerHTML='<div class="gm-wrap">'+head+body+'</div>';
  root.scrollTop=0;
  root.querySelector('#gmClose').onclick=function(){actStop();close()};
  var hm=root.querySelector('[data-act-home]');
- if(hm)hm.onclick=function(){actStop();act=null;state=null;render()};
+ if(hm)hm.onclick=function(){actStop();act=null;state=null;gmView='journey';render()};
  var lv=root.querySelector('[data-act-level]');
  if(lv)lv.onclick=function(){act.level++;act.round=1;actGen();renderAct()};
  var nx=root.querySelector('[data-act-next]');
@@ -924,6 +949,7 @@ function renderAct(){
 }
 
 function open(){
+ if(!state&&!act)gmView='home';
  if(root){root.style.display='block';render();return}
  var st=document.createElement('style');st.textContent=CSS+GM_CSS2;document.head.appendChild(st);
  root=document.createElement('div');root.id='gmRoot';root.setAttribute('role','dialog');
@@ -1000,15 +1026,15 @@ try{
   bn:'<h3>🎮 Game Section (নতুন)</h3>'
   +'<p>বাস্তব জীবনের ঘটনা দিয়ে শেখার খেলা: একটা বড় topic বেছে যাত্রা শুরু করুন, প্রতিটা যাত্রা ১৫ ধাপের, প্রতিটা সিদ্ধান্তে পথ বদলাবে, শেষে ending আর পুরো পথের হিসাব মিলবে।</p><ol>'
   +'<li>Sidebar-এর <b>Game Section</b> খুলুন।</li>'
-  +'<li>Networking, Database, Operating System, Cyber Security বা Programming — একটা যাত্রা বাছুন।</li>'
+  +'<li>মোট ৫টা game: Scenario Journey, Startup Tycoon, Cyber Defender, Turing Academy, The Insider। Scenario Journey খুললে তার ভেতরে ৫টা topic journey (Networking, Database, Operating System, Cyber Security, Programming) আর ৫টা action game পাবেন।</li>'
   +'<li>প্রতিটা ধাপে ঘটনা পড়ে একটা সিদ্ধান্ত নিন; পরিণতি দেখে এগিয়ে যান। মাঝপথে ঠিক-ভুল বলা হবে না।</li>'
-  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (কোডে bug খুঁজুন), 🔮 Output Prediction (output বলুন), ⌨️ Terminal Challenge (command লিখুন), 🧱 SQL Builder (টুকরো সাজিয়ে query), 🃏 Memory Match (জোড়া মেলান)। প্রতিটায় Level, timer, streak আর পয়েন্ট আছে; ভুলে পয়েন্ট কাটবে, Level বাড়লে সময় কমবে। সব গেম প্রতিবার নতুন করে তৈরি হয়।</p><p><b>⚡ Energy ও ❤️ Life:</b> সব game-এর একই energy (সর্বোচ্চ ৫০), Game Section-এর উপরে battery-র মতো দেখা যায়। ৫টা সঠিক MCQ = ১ energy, ১টা Written পড়া = ১ energy; Viva থেকে energy আসে না, একই প্রশ্ন আবার দাগালে আসে না। Game শুরুতে ১ energy লাগে। Life প্রতিটা game-এর আলাদা; ঝুঁকির পথে life যাবে, সময়ে refill হবে, daily exam (সহজ/মাঝারি/কঠিন) pass করলে নির্দিষ্ট game-এ free life। Progress প্রতিটা ধাপে auto-save — app crash বা বের হয়ে গেলেও সেখান থেকেই continue হবে।</p><p><b>🏙️ Long Campaign:</b> 🏢 Startup Tycoon (৬০ মাস company simulation), 🛡️ Cyber Defender (৯০ দিন, এশিয়া/ইউরোপ/আমেরিকা আক্রমণ), 🕵️ Turing Academy (১৮ দৃশ্যের গোয়েন্দা রহস্য), 🎭 The Insider (১২ অধ্যায় × ১৮ ধাপ, hacker দলের ভেতরে বিশ্বাস বনাম নিরাপত্তা)। প্রতিটা বড় ধাপে ১ energy, ভুল পথে ফেরত নেই, প্রতিবার নতুন গল্পের variation। Life শেষ হলে refill-এর অপেক্ষা অথবা daily exam pass করে free life।</p>',
+  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (কোডে bug খুঁজুন), 🔮 Output Prediction (output বলুন), ⌨️ Terminal Challenge (command লিখুন), 🧱 SQL Builder (টুকরো সাজিয়ে query), 🃏 Memory Match (জোড়া মেলান)। প্রতিটায় Level, timer, streak আর পয়েন্ট আছে; ভুলে পয়েন্ট কাটবে, Level বাড়লে সময় কমবে। সব গেম প্রতিবার নতুন করে তৈরি হয়।</p><p><b>⚡ Energy ও ❤️ Life:</b> সব game-এর একই energy (সর্বোচ্চ ৫০), Game Section-এর উপরে battery-র মতো দেখা যায়। ৫টা সঠিক MCQ = ১ energy, ১টা Written পড়া = ১ energy; Viva থেকে energy আসে না, একই প্রশ্ন আবার দাগালে আসে না। Game শুরুতে ১ energy লাগে। Life ৫টা game-এর প্রতিটার আলাদা (Scenario Journey-র ভেতরের সব অংশের life একটাই); ঝুঁকির পথে life যাবে, সময়ে refill হবে, daily exam (সহজ/মাঝারি/কঠিন) pass করলে নির্দিষ্ট game-এ free life। Progress প্রতিটা ধাপে auto-save — app crash বা বের হয়ে গেলেও সেখান থেকেই continue হবে।</p><p><b>🏙️ Long Campaign:</b> 🏢 Startup Tycoon (৬০ মাস company simulation), 🛡️ Cyber Defender (৯০ দিন, এশিয়া/ইউরোপ/আমেরিকা আক্রমণ), 🕵️ Turing Academy (১৮ দৃশ্যের গোয়েন্দা রহস্য), 🎭 The Insider (১২ অধ্যায় × ১৮ ধাপ, hacker দলের ভেতরে বিশ্বাস বনাম নিরাপত্তা)। প্রতিটা বড় ধাপে ১ energy, ভুল পথে ফেরত নেই, প্রতিবার নতুন গল্পের variation। Life শেষ হলে refill-এর অপেক্ষা অথবা daily exam pass করে free life।</p>',
   en:'<h3>🎮 Game Section (new)</h3>'
   +'<p>Learn through real-life scenarios: pick a big topic, start the journey, and each journey has 15 steps and every decision changes your path. The ending and a full recap wait at the finish.</p><ol>'
   +'<li>Open <b>Game Section</b> in the sidebar.</li>'
-  +'<li>Choose a journey: Networking, Database, Operating System, Cyber Security, or Programming.</li>'
+  +'<li>There are 5 games in total: Scenario Journey, Startup Tycoon, Cyber Defender, Turing Academy, and The Insider. Open Scenario Journey to find its 5 topic journeys (Networking, Database, Operating System, Cyber Security, Programming) and 5 action games inside it.</li>'
   +'<li>Read each situation and make a decision; see the consequence and move on. Right or wrong is not revealed mid-game.</li>'
-  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (find the bug), 🔮 Output Prediction (guess the output), ⌨️ Terminal Challenge (type commands), 🧱 SQL Builder (arrange query pieces), 🃏 Memory Match (match pairs). Each has levels, a timer, streaks and points; mistakes cost points and higher levels give less time. Every game is generated fresh each play.</p><p><b>⚡ Energy &amp; ❤️ Lives:</b> one shared energy for all games (max 50), shown like a battery at the top of the Game Section. 5 correct MCQs = 1 energy, reading 1 Written question = 1 energy; Viva gives none and repeats give none. Starting a game costs 1 energy. Lives are per game; risky paths cost lives, they refill over time, and passing a daily exam (easy/medium/hard) grants a free life in its game. Progress auto-saves every step — crash or exit and you resume exactly there.</p><p><b>🏙️ Long Campaign:</b> 🏢 Startup Tycoon (60-month company simulation), 🛡️ Cyber Defender (90 days, Asia/Europe/America attacks), 🕵️ Turing Academy (18-scene detective mystery), 🎭 The Insider (12 chapters × 18 steps, trust vs safety inside a hacker group). Each big step costs 1 energy, wrong paths are not refunded, and every run varies. Lives refill over time or via a passed daily exam.</p>'});
+  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (find the bug), 🔮 Output Prediction (guess the output), ⌨️ Terminal Challenge (type commands), 🧱 SQL Builder (arrange query pieces), 🃏 Memory Match (match pairs). Each has levels, a timer, streaks and points; mistakes cost points and higher levels give less time. Every game is generated fresh each play.</p><p><b>⚡ Energy &amp; ❤️ Lives:</b> one shared energy for all games (max 50), shown like a battery at the top of the Game Section. 5 correct MCQs = 1 energy, reading 1 Written question = 1 energy; Viva gives none and repeats give none. Starting a game costs 1 energy. Lives are per game (all parts inside Scenario Journey share one life pool); risky paths cost lives, they refill over time, and passing a daily exam (easy/medium/hard) grants a free life in its game. Progress auto-saves every step — crash or exit and you resume exactly there.</p><p><b>🏙️ Long Campaign:</b> 🏢 Startup Tycoon (60-month company simulation), 🛡️ Cyber Defender (90 days, Asia/Europe/America attacks), 🕵️ Turing Academy (18-scene detective mystery), 🎭 The Insider (12 chapters × 18 steps, trust vs safety inside a hacker group). Each big step costs 1 energy, wrong paths are not refunded, and every run varies. Lives refill over time or via a passed daily exam.</p>'});
  }
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}
  if(!seen){

@@ -1,4 +1,4 @@
-/* Admin Panel → 🎮 Game Control (z179, test): user-based সব game control।
+/* Admin Panel → 🎮 Game Control (z180, test): মোট ৫টা game। user-based সব game control।
    নিয়ম: admin energy শুধু বাড়াতে পারে, কমাতে পারে না 🔒।
    Life বাড়ানো/কমানো admin-এর পক্ষেও বন্ধ 🔒 (refill / daily exam pass)।
    এই তথ্য user Guide-এ নেই — শুধু Admin Panel-এ। */
@@ -29,6 +29,12 @@ function btn(label,attr,disabled){
  +(disabled?'opacity:.45;cursor:not-allowed':'cursor:pointer')+'">'+label+'</button>';
 }
 function progressText(g){
+ if(g==='journey'){
+  var e=eng(),parts=(e&&e.journeyParts)||[],names=gameNames(),out=[];
+  parts.forEach(function(part){var sv=selState&&selState.saves&&selState.saves[part];
+   if(sv)out.push((names[part]||part)+': '+(sv.phase==='end'?'শেষ':'ধাপ '+((sv.step||0)+1)+' save'))});
+  return out.length?out.join(' · '):'শুরু হয়নি';
+ }
  if(!selState||!selState.saves||!selState.saves[g])return 'শুরু হয়নি';
  var s=selState.saves[g];
  if(s.phase==='end')return 'শেষ হয়েছে (পয়েন্ট '+(s.score||0)+')';
@@ -146,7 +152,8 @@ function resetGame(g){
  var label=g?(names[g]||g):'সব game';
  if(!window.confirm(label+'-এর progress reset করবেন? Energy/life বদলাবে না।'))return;
  var saves=Object.assign({},(selState&&selState.saves)||{});
- if(g)delete saves[g];else saves={};
+ if(g==='journey'){var e=eng();((e&&e.journeyParts)||[]).forEach(function(part){delete saves[part]});delete saves.journey}
+ else if(g)delete saves[g];else saves={};
  writeState({saves:saves},'reset '+(g||'all'));
 }
 window.ITQA_ADMIN_GAME_CONTROL={open:open};

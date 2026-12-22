@@ -1,13 +1,15 @@
-/* z192: delete mail PIN — phone 'Failed to fetch' fix.
+/* z193: delete mail PIN — phone 'Failed to fetch' fix.
    Root cause: payload called omega with Authorization header /
    application/json -> CORS preflight dies on his phone/network
    (same as z166/z167 other APIs). Rewrite to simple text/plain
    request, token in body (server accepts body.idToken since z167),
-   15s timeout so 'PIN পাঠানো হচ্ছে...' never sticks forever.
+   30s manual AbortController timeout (z192 15s aborted on his phone ->
+   raw 'signal is aborted without reason' shown by payload). Thrown
+   error is friendly Bengali so payload never displays raw abort text.
    Also layout: label full-width above PIN input, button own row. */
 (function () {
   'use strict';
-  var TIMEOUT = 15000;
+  var TIMEOUT = 30000;
 
   /* ---------- fetch rewrite ---------- */
   var origFetch = window.fetch;
@@ -50,8 +52,12 @@
         return r;
       }, function (err) {
         if (timer) clearTimeout(timer);
-        setStatus('❌ PIN পাঠানো যায়নি — network/সময় শেষ। আবার “মেইলে PIN পাঠান” চাপুন।', '#f87171');
-        throw err;
+        var msg = 'PIN পাঠানো যায়নি — network ধীর বা সময় শেষ। আবার “মেইলে PIN পাঠান” চাপুন।';
+        setStatus('❌ ' + msg, '#f87171');
+        /* payload catch overwrites status with thrown message; re-assert
+           friendly text after it runs, and throw friendly, never raw abort */
+        setTimeout(function () { setStatus('❌ ' + msg, '#f87171'); }, 400);
+        throw new Error(msg);
       });
     };
   }
@@ -122,7 +128,7 @@
       var inp = box.querySelector('input');
       if (inp) { inp.style.width = '100%'; inp.style.boxSizing = 'border-box'; }
     }
-    /* watchdog: sending text stuck >15s -> error, never frozen */
+    /* watchdog: sending text stuck >30s -> error, never frozen */
     var txt = box.textContent || '';
     if (txt.indexOf('PIN পাঠানো হচ্ছে') !== -1) {
       if (!stuckSince) stuckSince = Date.now();

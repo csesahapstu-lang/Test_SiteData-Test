@@ -1,4 +1,4 @@
-/* Game Section (z178, test): universal energy + per-game life + auto-save foundation. z176: প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
+/* Game Section (z179, test): universal energy + per-game life + auto-save foundation. z176: প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
    real-life ঘটনা, choice অনুযায়ী ডালপালা, শেষে ending + recap।
    Template generator: নাম/সংখ্যা/সমস্যার ধরন/option ক্রম প্রতিবার বদলায়।
    কোনো AI/API call নেই, quota শূন্য। Login-এর পর s.js থেকে load হয়। */
@@ -11,17 +11,17 @@ function bn(n){return String(n).replace(/\d/g,function(d){return'০১২৩৪
 function rnd(a){return a[Math.floor(Math.random()*a.length)]}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
-/* ===== Universal Energy + Life + Save (z178, test) =====
+/* ===== Universal Energy + Life + Save (z179, test) =====
    Energy: সবার জন্য একটাই, সর্বোচ্চ ৫০। আসে শুধু MCQ (৫ সঠিক=১)
    আর Written পড়া (১=১) থেকে; Viva থেকে নয়। একই প্রশ্ন আবার = ০।
    Life: প্রতিটা game-এর আলাদা, ভেতরে দেখা যায়। Admin energy শুধু
    বাড়াতে পারে, life ছুঁতে পারে না। Save: প্রতিটা ধাপে device +
    cloud (users/{uid}/data/gameState), crash/exit-এ resume। */
 var GS_KEY='itqa_game_state_v1',GS_MAX=50,GS_LIVES=5,GS_REFILL=4*3600*1000;
-var GS_GAMES=['net','db','os','sec','prog','debug','output','terminal','sql','memory','startup','cyber','academy'];
-var GS_NAMES={net:'Networking Journey',db:'Database Journey',os:'OS Journey',sec:'Cyber Security Journey',prog:'Programming Journey',debug:'Debug Hunt',output:'Output Prediction',terminal:'Terminal Challenge',sql:'SQL Builder',memory:'Memory Match',startup:'Startup Tycoon',cyber:'Cyber Defender',academy:'Turing Academy'};
+var GS_GAMES=['net','db','os','sec','prog','debug','output','terminal','sql','memory','startup','cyber','academy','insider'];
+var GS_NAMES={net:'Networking Journey',db:'Database Journey',os:'OS Journey',sec:'Cyber Security Journey',prog:'Programming Journey',debug:'Debug Hunt',output:'Output Prediction',terminal:'Terminal Challenge',sql:'SQL Builder',memory:'Memory Match',startup:'Startup Tycoon',cyber:'Cyber Defender',academy:'Turing Academy',insider:'The Insider'};
 var GS=null,gsSaveT=null,gsCloudLoaded=false;
-function gsDefault(){var l={};GS_GAMES.forEach(function(g){l[g]={n:GS_LIVES,at:0}});return{energy:0,mcqProg:0,seenMcq:{},seenWritten:{},lives:l,saves:{},examLife:{},baseInit:false,updatedAt:0}}
+function gsDefault(){var l={};GS_GAMES.forEach(function(g){l[g]={n:GS_LIVES,at:0}});return{energy:0,mcqProg:0,seenMcq:{},seenWritten:{},lives:l,saves:{},examLife:{},disabled:{},baseInit:false,updatedAt:0}}
 function gsLoad(){try{var o=JSON.parse(localStorage.getItem(GS_KEY)||'null');if(o&&typeof o==='object'){var d=gsDefault();for(var k in d)if(o[k]!==undefined)d[k]=o[k];GS=d;return}}catch(e){}GS=gsDefault()}
 function gsCloud(){var C=window.ITQA_CLOUD;return C&&C.ready&&C.uid&&C.fdb&&C.M&&C.M.fs?C:null}
 function gsPersist(){
@@ -31,7 +31,7 @@ function gsPersist(){
  gsSaveT=setTimeout(function(){
   var C=gsCloud();if(!C)return;
   try{C.M.fs.setDoc(C.M.fs.doc(C.fdb,'users',C.uid,'data','gameState'),
-   {energy:GS.energy,mcqProg:GS.mcqProg,lives:GS.lives,saves:GS.saves,examLife:GS.examLife,
+   {energy:GS.energy,mcqProg:GS.mcqProg,lives:GS.lives,saves:GS.saves,examLife:GS.examLife,disabled:GS.disabled||{},
     seenMcq:Object.keys(GS.seenMcq),seenWritten:Object.keys(GS.seenWritten),updatedAt:GS.updatedAt},
    {merge:true}).catch(function(){})}catch(e){}
  },1200);
@@ -43,7 +43,7 @@ function gsCloudLoad(){
    var d=snap.data()||{};
    if((+d.updatedAt||0)>=(+GS.updatedAt||0)){
     GS.energy=Math.min(GS_MAX,Math.max(0,+d.energy||0));GS.mcqProg=+d.mcqProg||0;
-    if(d.lives)GS.lives=d.lives;if(d.saves)GS.saves=d.saves;if(d.examLife)GS.examLife=d.examLife;
+    if(d.lives)GS.lives=d.lives;if(d.saves)GS.saves=d.saves;if(d.examLife)GS.examLife=d.examLife;if(d.disabled)GS.disabled=d.disabled;
     (d.seenMcq||[]).forEach(function(id){GS.seenMcq[id]=1});
     (d.seenWritten||[]).forEach(function(id){GS.seenWritten[id]=1});
     GS.baseInit=true;
@@ -109,7 +109,7 @@ function gsScanStudy(){
  }catch(e){}
 }
 /* Daily exam pass = free life (সহজ→Startup, মাঝারি→Cyber, কঠিন→Academy) */
-var GS_EXAM_GAME=['startup','cyber','academy'];
+var GS_EXAM_GAME=['startup','cyber','academy','insider'];
 function gsScanExam(){
  try{
   var a=JSON.parse(localStorage.getItem('itqa_daily')||'[]')||[];
@@ -195,7 +195,8 @@ window.ITQA_GAME_ENERGY={
  earnMcq:function(id){if(id&&!GS.seenMcq[id]){GS.seenMcq[id]=1;GS.mcqProg++;if(GS.mcqProg>=5){GS.mcqProg-=5;GS.energy=Math.min(GS_MAX,GS.energy+1)}gsPersist()}},
  earnWritten:function(id){if(id&&!GS.seenWritten[id]){GS.seenWritten[id]=1;GS.energy=Math.min(GS_MAX,GS.energy+1);gsPersist()}},
  lives:function(g){return gsLives(g)},
- state:function(){return GS}
+ state:function(){return GS},
+ spend:gsSpend,loseLife:gsLoseLife,grantLife:gsGrantLife,persist:gsPersist,toast:gsToast,lifeHTML:gsLifeHTML,esc:esc,bn:bn,isAdmin:gsIsAdmin,cloud:gsCloud,names:GS_NAMES,games:GS_GAMES,MAX:GS_MAX,LIVES:GS_LIVES
 };
 setTimeout(function(){gsCloudLoad();gsScanStudy();gsScanExam();gsExamAds()},2500);
 setInterval(function(){gsScanStudy();gsScanExam();gsExamAds()},20000);
@@ -576,6 +577,7 @@ function gsSaveJourney(){
  gsPersist();
 }
 function gsGate(g){
+ if(GS.disabled&&GS.disabled[g]){gsToast('🔒 এই game-টি আপনার জন্য বন্ধ করা আছে।');return false}
  if(gsLives(g)<=0){gsToast('❤️ Life শেষ — refill-এর অপেক্ষা করুন অথবা daily exam pass করে free life নিন।');return false}
  if(!gsSpend(1)){gsToast('⚡ Energy নেই — MCQ/Written পড়ে energy জমান।');return false}
  return true;
@@ -614,10 +616,10 @@ function render(){
   +ACT.map(function(a){return '<button class="gm-card" data-gm-act="'+a.id+'"><span class="ic">'+a.icon+'</span><b>'+esc(a.title)+'</b><span>'+esc(a.sub)+'</span><span>Level · timer · streak · ভুলে পয়েন্ট কাটবে</span></button>'}).join('')
   +'</div>'
   +'<h3 style="color:#fff;margin:20px 0 2px">🏙️ Long Campaign</h3><div class="gm-grid">'
-  +[['startup','🏢','Startup Tycoon','IT company গড়ুন — ৬০ মাসের simulation'],['cyber','🛡️','Cyber Defender','ব্যাংকের security chief — ৯০ দিন, এশিয়া/ইউরোপ/আমেরিকা আক্রমণ'],['academy','🕵️','Turing Academy','গোয়েন্দা রহস্য — সব topic একসাথে জোড়া']].map(function(c){
+  +[['startup','🏢','Startup Tycoon','IT company গড়ুন — ৬০ মাসের simulation'],['cyber','🛡️','Cyber Defender','ব্যাংকের security chief — ৯০ দিন, এশিয়া/ইউরোপ/আমেরিকা আক্রমণ'],['academy','🕵️','Turing Academy','গোয়েন্দা রহস্য — সব topic একসাথে জোড়া'],['insider','🎭','The Insider','hacker দলের ভেতরে গোপনে — বিশ্বাস বনাম নিরাপত্তা, ১২ অধ্যায়']].map(function(c){
     return '<button class="gm-card" data-gm-camp="'+c[0]+'"><span class="ic">'+c[1]+'</span><b>'+c[2]+'</b><span>'+c[3]+'</span><span>'+'❤️'.repeat(gsLives(c[0]))+' · পরের batch-এ খেলা যাবে, energy/life/save তৈরি</span></button>';
    }).join('')+'</div>'
-  +gsAdminHTML();
+  +(gsIsAdmin()?'<p style="color:#b9c4e8;font-size:13px;margin-top:16px">🛠️ Game Control এখন Admin Panel → 🎮 Game Control section-এ (user ধরে সব control)।</p>':'');
  }else if(state.phase==='q'){
   var st=state.j.steps[state.step];
   var opts=shuf(st.o.map(function(o,i){return{i:i,o:o}}));
@@ -653,7 +655,14 @@ function render(){
  root.scrollTop=0;
  root.querySelector('#gmClose').onclick=close;
  root.querySelectorAll('[data-gm-j]').forEach(function(b){b.onclick=function(){var j=JOURNEYS[+b.getAttribute('data-gm-j')];var sv=GS.saves[j.id];start(j,!!(sv&&sv.phase!=='end'))}});
- root.querySelectorAll('[data-gm-camp]').forEach(function(b){b.onclick=function(){gsToast('🏙️ '+GS_NAMES[b.getAttribute('data-gm-camp')]+' পরের batch-এ আসছে — energy, life আর save তৈরি আছে।')}});
+ root.querySelectorAll('[data-gm-camp]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-gm-camp');
+  if(GS.disabled&&GS.disabled[id]){gsToast('🔒 এই game-টি আপনার জন্য বন্ধ করা আছে।');return}
+  if(window.ITQA_CAMPAIGN){window.ITQA_CAMPAIGN.open(id,root,function(){state=null;act=null;render()});return}
+  gsToast('🎮 '+GS_NAMES[id]+' লোড হচ্ছে…');
+  var sc=document.createElement('script');sc.src='js/campaign-games.js?v='+(window.__ITQA_VER||'z179');
+  sc.onload=function(){if(window.ITQA_CAMPAIGN)window.ITQA_CAMPAIGN.open(id,root,function(){state=null;act=null;render()})};
+  sc.onerror=function(){gsToast('লোড হয়নি — internet দেখে আবার চেষ্টা করুন।')};
+  document.body.appendChild(sc);}});
  root.querySelectorAll('[data-gm-adm]').forEach(function(b){b.onclick=function(){gsAdminGrant(parseInt(b.getAttribute('data-gm-adm'),10))}});
  root.querySelectorAll('[data-gm-act]').forEach(function(b){b.onclick=function(){actStart(b.getAttribute('data-gm-act'))}});
  root.querySelectorAll('[data-gm-o]').forEach(function(b){b.onclick=function(){
@@ -993,13 +1002,13 @@ try{
   +'<li>Sidebar-এর <b>Game Section</b> খুলুন।</li>'
   +'<li>Networking, Database, Operating System, Cyber Security বা Programming — একটা যাত্রা বাছুন।</li>'
   +'<li>প্রতিটা ধাপে ঘটনা পড়ে একটা সিদ্ধান্ত নিন; পরিণতি দেখে এগিয়ে যান। মাঝপথে ঠিক-ভুল বলা হবে না।</li>'
-  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (কোডে bug খুঁজুন), 🔮 Output Prediction (output বলুন), ⌨️ Terminal Challenge (command লিখুন), 🧱 SQL Builder (টুকরো সাজিয়ে query), 🃏 Memory Match (জোড়া মেলান)। প্রতিটায় Level, timer, streak আর পয়েন্ট আছে; ভুলে পয়েন্ট কাটবে, Level বাড়লে সময় কমবে। সব গেম প্রতিবার নতুন করে তৈরি হয়।</p><p><b>⚡ Energy ও ❤️ Life:</b> সব game-এর একই energy (সর্বোচ্চ ৫০), Game Section-এর উপরে battery-র মতো দেখা যায়। ৫টা সঠিক MCQ = ১ energy, ১টা Written পড়া = ১ energy; Viva থেকে energy আসে না, একই প্রশ্ন আবার দাগালে আসে না। Game শুরুতে ১ energy লাগে। Life প্রতিটা game-এর আলাদা; ঝুঁকির পথে life যাবে, সময়ে refill হবে, daily exam (সহজ/মাঝারি/কঠিন) pass করলে নির্দিষ্ট game-এ free life। Progress প্রতিটা ধাপে auto-save — app crash বা বের হয়ে গেলেও সেখান থেকেই continue হবে।</p>',
+  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (কোডে bug খুঁজুন), 🔮 Output Prediction (output বলুন), ⌨️ Terminal Challenge (command লিখুন), 🧱 SQL Builder (টুকরো সাজিয়ে query), 🃏 Memory Match (জোড়া মেলান)। প্রতিটায় Level, timer, streak আর পয়েন্ট আছে; ভুলে পয়েন্ট কাটবে, Level বাড়লে সময় কমবে। সব গেম প্রতিবার নতুন করে তৈরি হয়।</p><p><b>⚡ Energy ও ❤️ Life:</b> সব game-এর একই energy (সর্বোচ্চ ৫০), Game Section-এর উপরে battery-র মতো দেখা যায়। ৫টা সঠিক MCQ = ১ energy, ১টা Written পড়া = ১ energy; Viva থেকে energy আসে না, একই প্রশ্ন আবার দাগালে আসে না। Game শুরুতে ১ energy লাগে। Life প্রতিটা game-এর আলাদা; ঝুঁকির পথে life যাবে, সময়ে refill হবে, daily exam (সহজ/মাঝারি/কঠিন) pass করলে নির্দিষ্ট game-এ free life। Progress প্রতিটা ধাপে auto-save — app crash বা বের হয়ে গেলেও সেখান থেকেই continue হবে।</p><p><b>🏙️ Long Campaign:</b> 🏢 Startup Tycoon (৬০ মাস company simulation), 🛡️ Cyber Defender (৯০ দিন, এশিয়া/ইউরোপ/আমেরিকা আক্রমণ), 🕵️ Turing Academy (১৮ দৃশ্যের গোয়েন্দা রহস্য), 🎭 The Insider (১২ অধ্যায় × ১৮ ধাপ, hacker দলের ভেতরে বিশ্বাস বনাম নিরাপত্তা)। প্রতিটা বড় ধাপে ১ energy, ভুল পথে ফেরত নেই, প্রতিবার নতুন গল্পের variation। Life শেষ হলে refill-এর অপেক্ষা অথবা daily exam pass করে free life।</p>',
   en:'<h3>🎮 Game Section (new)</h3>'
   +'<p>Learn through real-life scenarios: pick a big topic, start the journey, and each journey has 15 steps and every decision changes your path. The ending and a full recap wait at the finish.</p><ol>'
   +'<li>Open <b>Game Section</b> in the sidebar.</li>'
   +'<li>Choose a journey: Networking, Database, Operating System, Cyber Security, or Programming.</li>'
   +'<li>Read each situation and make a decision; see the consequence and move on. Right or wrong is not revealed mid-game.</li>'
-  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (find the bug), 🔮 Output Prediction (guess the output), ⌨️ Terminal Challenge (type commands), 🧱 SQL Builder (arrange query pieces), 🃏 Memory Match (match pairs). Each has levels, a timer, streaks and points; mistakes cost points and higher levels give less time. Every game is generated fresh each play.</p><p><b>⚡ Energy &amp; ❤️ Lives:</b> one shared energy for all games (max 50), shown like a battery at the top of the Game Section. 5 correct MCQs = 1 energy, reading 1 Written question = 1 energy; Viva gives none and repeats give none. Starting a game costs 1 energy. Lives are per game; risky paths cost lives, they refill over time, and passing a daily exam (easy/medium/hard) grants a free life in its game. Progress auto-saves every step — crash or exit and you resume exactly there.</p>'});
+  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (find the bug), 🔮 Output Prediction (guess the output), ⌨️ Terminal Challenge (type commands), 🧱 SQL Builder (arrange query pieces), 🃏 Memory Match (match pairs). Each has levels, a timer, streaks and points; mistakes cost points and higher levels give less time. Every game is generated fresh each play.</p><p><b>⚡ Energy &amp; ❤️ Lives:</b> one shared energy for all games (max 50), shown like a battery at the top of the Game Section. 5 correct MCQs = 1 energy, reading 1 Written question = 1 energy; Viva gives none and repeats give none. Starting a game costs 1 energy. Lives are per game; risky paths cost lives, they refill over time, and passing a daily exam (easy/medium/hard) grants a free life in its game. Progress auto-saves every step — crash or exit and you resume exactly there.</p><p><b>🏙️ Long Campaign:</b> 🏢 Startup Tycoon (60-month company simulation), 🛡️ Cyber Defender (90 days, Asia/Europe/America attacks), 🕵️ Turing Academy (18-scene detective mystery), 🎭 The Insider (12 chapters × 18 steps, trust vs safety inside a hacker group). Each big step costs 1 energy, wrong paths are not refunded, and every run varies. Lives refill over time or via a passed daily exam.</p>'});
  }
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}
  if(!seen){

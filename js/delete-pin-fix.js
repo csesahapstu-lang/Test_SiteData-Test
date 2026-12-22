@@ -1,4 +1,5 @@
-/* z193: delete mail PIN — phone 'Failed to fetch' fix.
+/* z194: একবার auto-retry (phone->omega connection মাঝে মাঝে ঝুলে যায়),
+   status একটাই (duplicate error বন্ধ)। z193: delete mail PIN — phone 'Failed to fetch' fix.
    Root cause: payload called omega with Authorization header /
    application/json -> CORS preflight dies on his phone/network
    (same as z166/z167 other APIs). Rewrite to simple text/plain
@@ -9,7 +10,7 @@
    Also layout: label full-width above PIN input, button own row. */
 (function () {
   'use strict';
-  var TIMEOUT = 30000;
+  var TIMEOUT = 20000;
 
   /* ---------- fetch rewrite ---------- */
   var origFetch = window.fetch;
@@ -33,25 +34,34 @@
       try { body = JSON.parse(init.body || '{}') || {}; } catch (e) { body = {}; }
       var auth = headers['authorization'] || '';
       if (auth && !body.idToken) body.idToken = auth.replace(/^Bearer\s+/i, '');
-      var ctl = ('AbortController' in window) ? new AbortController() : null;
-      var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, TIMEOUT) : null;
-      var opts = {
-        method: init.method || 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(body)
-      };
-      if (ctl) opts.signal = ctl.signal;
-      return origFetch.call(window, url, opts).then(function (r) {
-        if (timer) clearTimeout(timer);
+      function attempt() {
+        var ctl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, TIMEOUT) : null;
+        var opts = {
+          method: init.method || 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(body)
+        };
+        if (ctl) opts.signal = ctl.signal;
+        return origFetch.call(window, url, opts).then(function (r) {
+          if (timer) clearTimeout(timer);
+          return r;
+        }, function (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        });
+      }
+      /* network ঝুললে একবার নিজে থেকে আবার চেষ্টা; server-এর ৬০s resend
+         gap আছে বলে PIN দুবার যাবে না (দ্বিতীয়বার 429 আসবে) */
+      return attempt().catch(function () { return attempt(); }).then(function (r) {
         try {
           r.clone().json().then(function (j) {
             if (j && j.sent) setStatus('✅ PIN মেইলে পাঠানো হয়েছে — ১০ মিনিটের মধ্যে বসান।', '#4ade80');
-            else if (j && j.error) setStatus('❌ ' + j.error, '#f87171');
+            else if (j && j.error) setStatus(r.status===429 ? '✅ PIN হয়তো আগের চেষ্টাতেই পাঠানো হয়েছে — mail দেখুন। না এলে ৬০ সেকেন্ড পরে আবার চাপুন।' : '❌ ' + j.error, r.status===429 ? '#4ade80' : '#f87171');
           }).catch(function () {});
         } catch (e) {}
         return r;
       }, function (err) {
-        if (timer) clearTimeout(timer);
         var msg = 'PIN পাঠানো যায়নি — network ধীর বা সময় শেষ। আবার “মেইলে PIN পাঠান” চাপুন।';
         setStatus('❌ ' + msg, '#f87171');
         /* payload catch overwrites status with thrown message; re-assert
@@ -84,14 +94,20 @@
     if (!st) {
       var els = box.querySelectorAll('div,p,span');
       for (var i = 0; i < els.length; i++)
-        if (/PIN পাঠানো হচ্ছে|Failed to fetch/.test(els[i].textContent || '') &&
+        if (/PIN পাঠানো হচ্ছে|Failed to fetch|PIN পাঠানো যায়নি|PIN মেইলে|PIN হয়তো/.test(els[i].textContent || '') &&
             els[i].children.length === 0) { st = els[i]; break; }
     }
     if (!st) {
       st = document.createElement('div');
-      st.setAttribute('data-pin-status', '1');
       box.appendChild(st);
     }
+    st.setAttribute('data-pin-status', '1');
+    /* একই লেখার অন্য status থাকলে মুছে দাও — error দুবার নয় */
+    var all = box.querySelectorAll('div,p,span');
+    for (var k = 0; k < all.length; k++)
+      if (all[k] !== st && all[k].children.length === 0 &&
+          /PIN পাঠানো যায়নি|Failed to fetch|signal is aborted/.test(all[k].textContent || ''))
+        all[k].remove();
     st.textContent = msg;
     st.style.color = color || '';
     st.style.marginTop = '8px';
@@ -132,7 +148,7 @@
     var txt = box.textContent || '';
     if (txt.indexOf('PIN পাঠানো হচ্ছে') !== -1) {
       if (!stuckSince) stuckSince = Date.now();
-      else if (Date.now() - stuckSince > TIMEOUT) {
+      else if (Date.now() - stuckSince > 45000) {
         stuckSince = 0;
         setStatus('❌ PIN পাঠানো যায়নি — সময় শেষ। আবার “মেইলে PIN পাঠান” চাপুন।', '#f87171');
       }

@@ -18,6 +18,19 @@ const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 let accessToken = '', accessExp = 0;
 
 function b64url(x){return Buffer.from(x).toString('base64url')}
+/* z194: প্রতিটা upstream call-এ ৮s timeout — valid path-এর কোনো ধাপ
+   (verify/service-token/Firestore/Resend) ঝুলে থাকলে পুরো function
+   client-এর ৩০s abort পর্যন্ত ঝুলত, phone-এ শুধু network error দেখাত।
+   এখন ধাপের নামসহ দ্রুত error ফেরে। */
+let STAGE='start';
+async function fetchT(url,opts,stage){
+  STAGE=stage;
+  const ctl=new AbortController();
+  const t=setTimeout(()=>ctl.abort(),8000);
+  try{ return await fetch(url,{...(opts||{}),signal:ctl.signal}); }
+  catch(e){ const er=new Error(stage+' ধাপে সাড়া নেই (timeout/network) — PIN পাঠানো হয়নি, আবার চাপুন।'); er.stage=stage; throw er; }
+  finally{ clearTimeout(t); }
+}
 async function serviceToken(){
   if(accessToken && Date.now()<accessExp-60000) return accessToken;
   const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'{}');
@@ -28,17 +41,17 @@ async function serviceToken(){
     aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600,
     scope:'https://www.googleapis.com/auth/datastore'}));
   const sig=crypto.createSign('RSA-SHA256').update(head+'.'+body).sign(sa.private_key,'base64url');
-  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',
+  const r=await fetchT('https://oauth2.googleapis.com/token',{method:'POST',
     headers:{'Content-Type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})});
+    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})},'service-token');
   if(!r.ok) throw new Error('service token '+r.status);
   const j=await r.json(); accessToken=j.access_token; accessExp=Date.now()+(j.expires_in||3600)*1000;
   return accessToken;
 }
 async function verifyAdmin(idToken){
   if(!process.env.FIREBASE_API_KEY) throw new Error('FIREBASE_API_KEY বসানো হয়নি');
-  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
-    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})});
+  const r=await fetchT('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})},'admin-verify');
   if(!r.ok) return null;
   const j=await r.json(); const u=(j.users||[])[0];
   if(!u||!u.emailVerified) return null;
@@ -48,7 +61,7 @@ async function verifyAdmin(idToken){
 const DOC='deletePinState/admin';
 function fsBase(){return 'https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/'}
 async function readState(at){
-  const r=await fetch(fsBase()+DOC,{headers:{Authorization:'Bearer '+at}});
+  const r=await fetchT(fsBase()+DOC,{headers:{Authorization:'Bearer '+at}},'firestore-read');
   if(r.status===404) return {};
   if(!r.ok) throw new Error('Firestore '+r.status);
   const doc=await r.json(), out={};
@@ -64,9 +77,9 @@ async function writeState(at,state){
     if(state[k]==null) continue;
     fields[k]=typeof state[k]==='number'?{integerValue:String(state[k])}:{stringValue:String(state[k])};
   }
-  const r=await fetch(fsBase()+DOC,{method:'PATCH',
+  const r=await fetchT(fsBase()+DOC,{method:'PATCH',
     headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},
-    body:JSON.stringify({fields})});
+    body:JSON.stringify({fields})},'firestore-write');
   if(!r.ok) throw new Error('Firestore write '+r.status);
 }
 function hashPin(salt,pin){
@@ -77,14 +90,14 @@ async function sendMail(pin){
     const e=new Error('Mail setup বাকি: Vercel-এ RESEND_API_KEY বসানো হয়নি — PIN পাঠানো হয়নি, কিছুই delete হয়নি।');
     e.setup=true; throw e;
   }
-  const r=await fetch('https://api.resend.com/emails',{method:'POST',
+  const r=await fetchT('https://api.resend.com/emails',{method:'POST',
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.RESEND_API_KEY},
     body:JSON.stringify({
       from:process.env.DELETE_PIN_FROM||'Turing IT Job Solution <onboarding@resend.dev>',
       to:[ADMIN_EMAIL],
       subject:'Turing delete PIN: '+pin,
       text:'আজকের delete সীমা cross করার PIN: '+pin+'\n১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। আপনি না চাইলে এই mail উপেক্ষা করুন — কেউ delete করতে চেষ্টা করেছে কিনা খেয়াল করুন।'
-    })});
+    })},'resend-mail');
   if(!r.ok) throw new Error('Mail পাঠানো যায়নি (Resend '+r.status+') — কিছুই delete হয়নি।');
 }
 export default async function handler(req,res){
@@ -133,6 +146,7 @@ export default async function handler(req,res){
     }
     return res.status(400).json({error:'ভুল action'});
   }catch(e){
-    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup});
+    console.error('delete-pin fail stage='+STAGE+' '+(e.message||e));
+    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup,stage:e.stage||STAGE});
   }
 }

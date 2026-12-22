@@ -709,8 +709,22 @@ function injectNav(){
    অন্য module/panel-এ click মানেই panel সরে normal sidebar ফিরবে */
 document.addEventListener('click',function(e){
  var t=e.target;
- var nb=t.closest&&t.closest('[data-go],#appRail .ri-menu,#railHide,.gn-bottom [data-go]');
- if(nb&&nb.getAttribute('data-go')!=='voicesearch')close();
+ var nb=t.closest&&t.closest('[data-go],#appRail .ri-menu,#railHide,.gn-bottom [data-go],#glossyNav .gn-mark');
+ if(!nb||nb.getAttribute('data-go')==='voicesearch')return;
+ var wasTakeover=!!(root&&root.style.display!=='none'&&document.getElementById('glossyNav')&&document.getElementById('glossyNav').classList.contains('vs-takeover'));
+ close();
+ if(wasTakeover&&(nb.classList.contains('ri-menu')||nb.classList.contains('gn-mark'))){
+  /* z176: menu click মানে normal sidebar দেখাও — bundle-এর
+     toggleSidebar drawer বন্ধ করে দেবে বলে এখানেই থামাও */
+  e.preventDefault();e.stopImmediatePropagation();
+  document.body.classList.add('menu');document.body.classList.remove('side-off');
+  var hdr=document.querySelector('header');
+  if(hdr)hdr.querySelectorAll('.sp').forEach(function(p){
+   var on=p.getAttribute('data-sp')==='nav';
+   p.classList.toggle('on',on);
+   if(on)p.removeAttribute('hidden');else p.setAttribute('hidden','');
+  });
+ }
 },true);
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-go="voicesearch"]');

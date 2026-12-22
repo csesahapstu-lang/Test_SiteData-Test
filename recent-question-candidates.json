@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T08:27:58.427Z",
+  "updatedAt": "2026-12-22T14:20:14.812Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -10,8 +10,9 @@
     },
     {
       "source": "Jobs Test BD",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 50,
+      "newCandidates": 0
     },
     {
       "source": "BD Jobs Career",
@@ -46,7 +47,7 @@
     {
       "source": "Tusher Academy",
       "ok": true,
-      "scanned": 4,
+      "scanned": 0,
       "newCandidates": 0
     },
     {
@@ -81,8 +82,9 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 33,
+      "newCandidates": 0
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -93,7 +95,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 4,
+      "scanned": 7,
       "newCandidates": 0
     },
     {

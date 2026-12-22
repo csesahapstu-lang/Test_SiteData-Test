@@ -1,4 +1,4 @@
-/* Central Module Registry + Auto Admin Controls (z188, test) — Admin Panel সহজ সাজানো:
+/* Central Module Registry + Auto Admin Controls (z189, test) — Admin search fix: আসল option সব category থেকে index, panel re-render-এ results হারায় না। (z188) — Admin Panel সহজ সাজানো:
    শুধু সহজ category (User/Access/আর্থিক/Content/যোগাযোগ/Game/System) + search।
    Voice/Roadmap/Admin guide System-এর ভেতরে। Duplicate map/breadcrumb নেই।
    (z184) — SUBRATA-এর standing rule:
@@ -21,6 +21,7 @@
 'use strict';
 if(window.ITQA_MODULES)return;
 var entries=[],byId={};
+var realIndex=[],harvestedSig='',harvesting=false,activeChipText='';
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function cloud(){var c=window.ITQA_CLOUD;return(c&&c.ready&&c.M&&c.M.fs&&c.fdb)?c:null}
 function bn(n){return String(n).replace(/\d/g,function(d){return'০১২৩৪৫৬৭৮৯'[+d]})}
@@ -320,14 +321,24 @@ function norm(t){return String(t||'').toLowerCase().replace(/[০-৯]/g,functio
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var dp=[],i,j;for(i=0;i<=b.length;i++)dp[i]=i;
  for(i=1;i<=a.length;i++){var prev=dp[0];dp[0]=i;for(j=1;j<=b.length;j++){var t=dp[j];
  dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return dp[b.length]}
+var SYN={'lock':'লক access','লক':'lock access','taka':'টাকা payment আর্থিক','টাকা':'taka payment',
+ 'notice':'নোটিশ যোগাযোগ','নোটিশ':'notice','guide':'গাইড','গাইড':'guide',
+ 'delete':'ডিলিট মুছ','ডিলিট':'delete','hide':'লুকানো হাইড','লুকানো':'hide',
+ 'user':'ইউজার','ইউজার':'user','voice':'ভয়েস','ভয়েস':'voice',
+ 'roadmap':'রোডম্যাপ','রোডম্যাপ':'roadmap','game':'গেম','গেম':'game',
+ 'energy':'এনার্জি','এনার্জি':'energy','life':'লাইফ','লাইফ':'life',
+ 'payment':'taka টাকা আর্থিক','access':'lock লক'};
+function expandQ(q){var extra=[];norm(q).split(' ').forEach(function(w){
+ if(SYN[w])extra.push(SYN[w])});return q+(extra.length?' '+extra.join(' '):'')}
 function match(e,q){
  q=norm(q);if(q.length<2)return false;
- var hay=norm(e.title+' '+e.category+' '+(e.desc||'')+' '+e.aliases);
+ var hay=norm(e.title+' '+e.category+' '+(e.desc||'')+' '+(e.aliases||'')+' '+expandQ(e.title+' '+(e.aliases||'')));
  if(hay.indexOf(q)>=0)return true;
  var words=hay.split(' ');
- return q.split(' ').every(function(w){
-  if(w.length<2)return true;
-  return words.some(function(x){return x.indexOf(w)>=0||w.indexOf(x)>=0&&x.length>2||lev(w,x)<=(w.length>5?2:1)});
+ var terms=q.split(' ').concat(norm(expandQ(q)).split(' '));
+ return terms.some(function(w){
+  if(w.length<2)return false;
+  return words.some(function(x){return x.indexOf(w)>=0||(w.indexOf(x)>=0&&x.length>2)||lev(w,x)<=(w.length>5?2:1)});
  });
 }
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(x){return[]}}
@@ -345,7 +356,9 @@ function cardHtml(e){
  +'<button data-mr-ctl="'+esc(e.id)+'" style="padding:8px 12px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer">🎛️ User control</button>'
  +'</div></div>';
 }
-function visible(el){return el&&el.offsetParent!==null}
+function visible(el){if(!el)return false;if(el.getClientRects&&el.getClientRects().length>0)return true;
+ if(el.offsetParent!==null)return true;
+ try{var cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden'}catch(x){return false}}
 function findSearch(){
  var inputs=document.querySelectorAll('input[type="search"],input[type="text"],input:not([type])');
  for(var i=0;i<inputs.length;i++){
@@ -366,6 +379,92 @@ function findChipRow(host){
    return {row:btns[i].parentElement,chip:btns[i]};
  }
  return null;
+}
+
+/* ---- আসল Admin option index (z189) ----
+   Panel-এর নিজের search শুধু selected category-র ভেতরে খোঁজে, তাই
+   Content selected থাকলে lock/taka/notice খুঁজলে কিছু আসত না।
+   এখানে সব category ঘুরে আসল option-এর নাম index করা হয় (একবার,
+   cache), search সব category মিলিয়ে ফল দেয়, tap করলে সেই category
+   খুলে আসল option-টাই click হয়। */
+function chipName(b){return norm((b.textContent||'').replace(/\d+\s*$/,''))}
+function realChips(cr){
+ return Array.prototype.filter.call(cr.row.querySelectorAll('button'),function(b){
+  var n=chipName(b);
+  return b.id!=='mrChip-Game'&&n&&n!=='প্রিয়'&&n!=='সম্প্রতি'&&n!=='game';
+ });
+}
+function harvestCurrent(host,cr,cat){
+ var els=host.querySelectorAll('button,[role="button"],a');
+ els.forEach(function(el){
+  if(cr.row.contains(el))return;
+  if(el.closest&&el.closest('#mrResults,#agcCard,#mrcRoot'))return;
+  var t=(el.textContent||'').replace(/\s+/g,' ').trim();
+  if(t.length<3||t.length>90)return;
+  if(/^(user view|খুলুন|🎛️ user control)$/i.test(t))return;
+  if(/^[\d০-৯\s]+$/.test(t))return;
+  if(/dashboard|মোট user|active|pending|mark/i.test(t)&&t.length<40&&/\d/.test(t))return;
+  var key=norm(t);
+  if(realIndex.some(function(r){return norm(r.title)===key}))return;
+  realIndex.push({id:'real:'+key,title:t,icon:'',category:cat,
+   aliases:t+' '+cat,desc:'Admin Panel › '+cat,real:true});
+ });
+}
+function ensureHarvest(found,cr,done){
+ var chips=realChips(cr);
+ var sig=chips.map(function(b){return b.textContent.trim()}).join('|');
+ if(harvesting||sig===harvestedSig){if(done)done();return}
+ harvesting=true;
+ /* search লেখা থাকলে panel প্রতিটা category-তেই filter করে ফাঁকা দেখায়,
+    তাই harvest-এর সময় search সাময়িক খালি, শেষে ফিরিয়ে দেওয়া হয় */
+ var savedQ=found.inp.value;
+ if(savedQ){found.inp.value='';
+  found.inp.dispatchEvent(new Event('input',{bubbles:true}));}
+ var orig=null;
+ chips.forEach(function(b){
+  if(activeChipText&&chipName(b)===activeChipText)orig=b;
+  else if(!orig&&(b.getAttribute('aria-pressed')==='true'
+   ||/active|selected|current/i.test(b.className||'')))orig=b;
+ });
+ var i=0;
+ (function next(){
+  if(i>=chips.length){
+   harvestedSig=sig;harvesting=false;
+   if(orig)orig.click();
+   if(savedQ){found.inp.value=savedQ;
+    found.inp.dispatchEvent(new Event('input',{bubbles:true}));}
+   setTimeout(function(){renderAdmin();if(done)done()},60);
+   return;
+  }
+  var b=chips[i++];
+  try{b.click()}catch(x){}
+  setTimeout(function(){harvestCurrent(found.host,cr,chipName(b));next()},70);
+ })();
+}
+function openReal(r,found,cr){
+ var chips=realChips(cr),target=null;
+ chips.forEach(function(b){if(chipName(b)===norm(r.category))target=b});
+ var inp=found.inp,oldQ=inp.value;
+ inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));
+ if(target)target.click();
+ setTimeout(function(){
+  var els=found.host.querySelectorAll('button,[role="button"],a'),hit=null;
+  els.forEach(function(el){
+   if(hit||cr.row.contains(el))return;
+   if((el.textContent||'').replace(/\s+/g,' ').trim()===r.title)hit=el;
+  });
+  if(hit)hit.click();
+  else{inp.value=oldQ;renderAdmin();}
+ },120);
+}
+function realCardHtml(r){
+ return '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:13px;margin:0 0 8px;'
+ +'border-radius:14px;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.08)">'
+ +'<b style="font-size:16px">'+esc(r.title)+'</b>'
+ +'<br><span style="opacity:.88;font-size:13.5px">'+esc(r.desc)+'</span>'
+ +'<div style="margin-top:9px"><button data-mr-real="'+esc(r.id)+'" '
+ +'style="padding:8px 14px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer">খুলুন</button>'
+ +'</div></div>';
 }
 var lastSig='';
 function renderAdmin(){
@@ -398,26 +497,35 @@ function renderAdmin(){
   if(b.id==='mrChip-Game'||b.dataset.mrHook)return;
   b.dataset.mrHook='1';
   b.addEventListener('click',function(){
+   if(harvesting)return;
    var t=(b.textContent||'').trim();
+   activeChipText=chipName(b);
    selectedCat=/System\s*\d+$/.test(t)?'System':'';
    lastSig='';setTimeout(renderAdmin,30);
   });
  });
  var q=found.inp.value;
- var hits=q.trim()?entries.filter(function(e){return match(e,q)})
+ if(q.trim()&&!harvesting)ensureHarvest(found,cr);
+ var regHits=q.trim()?entries.filter(function(e){return match(e,q)})
   :(selectedCat?entries.filter(function(e){return e.category===selectedCat}):[]);
- var sig=JSON.stringify([q,selectedCat,entries.map(function(e){return e.id})]);
+ var realHits=q.trim()?realIndex.filter(function(r){
+   return match(r,q)&&!regHits.some(function(e){return norm(e.title)===norm(r.title)});
+  }):[];
+ var hits=regHits.concat(realHits);
+ var sig=JSON.stringify([q,selectedCat,entries.length,realIndex.length,
+  hits.map(function(e){return e.id})]);
  var box=document.getElementById('mrResults');
  if(!box){box=document.createElement('div');box.id='mrResults';
   box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:10px 0';}
  if(box.parentElement!==cr.row.parentElement)
   cr.row.parentElement.insertBefore(box,cr.row.nextSibling);
- if(sig!==lastSig){
-  lastSig=sig;
+ if(sig!==lastSig||box.dataset.mrSig!==sig){
+  lastSig=sig;box.dataset.mrSig=sig;
   box.innerHTML=hits.length
    ?('<div style="font-weight:700;margin:2px 0 8px">'
      +(q.trim()?'খুঁজে পাওয়া option':esc(selectedCat)+' option')
-     +' ('+bn(hits.length)+'টা)</div>'+hits.map(cardHtml).join(''))
+     +' ('+bn(hits.length)+'টা)</div>'
+     +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join(''))
    :'';
   box.querySelectorAll('[data-mr-open]').forEach(function(b){
    b.onclick=function(){var e=byId[b.getAttribute('data-mr-open')];
@@ -426,6 +534,12 @@ function renderAdmin(){
   box.querySelectorAll('[data-mr-ctl]').forEach(function(b){
    b.onclick=function(){pushRecent(b.getAttribute('data-mr-ctl'));
     openControls(b.getAttribute('data-mr-ctl'))};
+  });
+  box.querySelectorAll('[data-mr-real]').forEach(function(b){
+   b.onclick=function(){
+    var r=realIndex.filter(function(x){return x.id===b.getAttribute('data-mr-real')})[0];
+    if(r)openReal(r,found,cr);
+   };
   });
  }
  box.style.display=hits.length?'block':'none';

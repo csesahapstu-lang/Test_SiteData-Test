@@ -1,4 +1,4 @@
-/* Admin Panel → 🎮 Game Control (z181, test): মোট ৫টা game। user-based সব game control।
+/* Admin Panel → 🎮 Game Control (z182, test): মোট ৫টা game। user-based সব game control।
    নিয়ম: admin energy শুধু বাড়াতে পারে, কমাতে পারে না 🔒।
    Life বাড়ানো/কমানো admin-এর পক্ষেও বন্ধ 🔒 (refill / daily exam pass)।
    এই তথ্য user Guide-এ নেই — শুধু Admin Panel-এ। */
@@ -188,5 +188,87 @@ function inject(){
   return;
  }
 }
+
+/* z182: Admin Panel search/category registration — Game Control যেন
+   Admin Panel-এর নিজের option হিসেবে খোঁজা যায় (Game/energy/life/গেম…)।
+   Payload-এর admin search DOM-এ result + 🎮 Game chip বসানো হয়। */
+var AGC_ALIASES=['game','game control','energy','life','control','progress','reset','গেম','এনার্জি','লাইফ','কন্ট্রোল','প্রগ্রেস'];
+var agcForce=false;
+function agcMatch(q){
+ q=String(q||'').trim().toLowerCase();if(q.length<2)return false;
+ return AGC_ALIASES.some(function(a){return a.indexOf(q)>=0||q.indexOf(a)>=0});
+}
+function agcVisible(el){return el&&el.offsetParent!==null}
+function agcFindSearch(){
+ var inputs=document.querySelectorAll('input[type="search"],input[type="text"],input:not([type])');
+ for(var i=0;i<inputs.length;i++){
+  var inp=inputs[i];if(!agcVisible(inp)||inp.id==='agcQ')continue;
+  var node=inp,txt='';
+  for(var d=0;d<7&&node;d++){node=node.parentElement;if(node)txt=node.textContent||'';
+   if(txt.indexOf('Admin Panel')>=0&&(txt.indexOf('System')>=0||txt.indexOf('Content')>=0))return inp;}
+ }
+ return null;
+}
+function agcFindChipRow(inp){
+ var node=inp;
+ for(var d=0;d<7&&node;d++){
+  node=node.parentElement;if(!node)break;
+  var btns=node.querySelectorAll('button,[role="button"]');
+  for(var i=0;i<btns.length;i++){
+   var t=(btns[i].textContent||'').trim();
+   if(/^(⚙️?\s*)?System\s*\d+$/.test(t)||/^(📝\s*)?Content\s*\d+$/.test(t))
+    return {row:btns[i].parentElement,chip:btns[i],host:node};
+  }
+ }
+ return null;
+}
+function agcEnsureResult(anchor){
+ var r=document.getElementById('agcSearchResult');
+ if(!r){
+  r=document.createElement('div');r.id='agcSearchResult';
+  r.style.cssText='display:none;width:100%;max-width:100%;box-sizing:border-box;margin:10px 0';
+  r.innerHTML='<button id="agcSearchOpen" style="display:block;width:100%;max-width:100%;box-sizing:border-box;'
+  +'text-align:left;white-space:normal;padding:13px;border-radius:14px;font:inherit;cursor:pointer;'
+  +'border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.08)">'
+  +'<b>🎮 Game Control</b><br><span style="opacity:.85;font-size:13.5px">প্রত্যেক user ধরে energy/life/progress, '
+  +'energy শুধু বাড়ানো, game চালু/বন্ধ, progress reset</span></button>';
+  r.querySelector('#agcSearchOpen').onclick=open;
+ }
+ if(anchor&&r.parentElement!==anchor.parentElement)
+  anchor.parentElement.insertBefore(r,anchor.nextSibling);
+ return r;
+}
+function agcRegister(){
+ if(!isAdmin())return;
+ var inp=agcFindSearch();if(!inp)return;
+ var found=agcFindChipRow(inp);if(!found)return;
+ if(!document.getElementById('agcChip')){
+  var chip=document.createElement('button');
+  chip.id='agcChip';chip.type='button';chip.className=found.chip.className;
+  chip.textContent='🎮 Game 1';
+  chip.onclick=function(ev){ev.preventDefault();ev.stopPropagation();agcForce=true;agcRegister();
+   var r=document.getElementById('agcSearchResult');
+   if(r)r.scrollIntoView({block:'center',behavior:'smooth'});};
+  found.row.appendChild(chip);
+ }
+ var result=agcEnsureResult(found.row);
+ var show=agcForce||agcMatch(inp.value);
+ result.style.display=show?'block':'none';
+ /* "কোনো option পাওয়া যায়নি" বার্তা Game মিললে লুকানো, নাহলে ফেরত */
+ var all=found.host.querySelectorAll('div,p,span');
+ for(var i=0;i<all.length;i++){
+  var t=(all[i].textContent||'').trim();
+  if(t.indexOf('কোনো option পাওয়া যায়নি')===0&&t.length<160){
+   if(show){all[i].dataset.agcHidden='1';all[i].style.display='none';}
+   else if(all[i].dataset.agcHidden){all[i].style.display='';delete all[i].dataset.agcHidden;}
+  }
+ }
+}
+document.addEventListener('input',function(ev){
+ var inp=agcFindSearch();
+ if(inp&&ev.target===inp){agcForce=false;setTimeout(agcRegister,30);}
+},true);
+setInterval(agcRegister,900);
+
 setInterval(inject,2500);
 })();

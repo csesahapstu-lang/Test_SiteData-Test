@@ -348,6 +348,8 @@ var CSS='#glossyNav.vs-takeover>*:not(#vsRoot){display:none!important}'
 +'@media (max-width:480px){#vsRoot .vs-sheet{padding:12px;border-radius:14px}#vsRoot h3{font-size:15px}#vsRoot button.vs-mic{padding:10px 10px;font-size:12.5px}#vsRoot input{font-size:13.5px;padding:10px 11px}#vsRoot .vs-item b{font-size:14.5px}}'+'@media (min-width:1024px){#vsRoot .vs-sheet{padding:16px}#vsRoot .vs-list{gap:9px}}'+'.vs-newbadge{display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:10px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:middle}';
 
 var root=null,rec=null,recTimer=null,recStart=0,finalText='';
+var vsOpenedAt=0,vsActiveAtOpen='';
+function vsActiveKey(){var a=[];document.querySelectorAll('[data-go].active').forEach(function(el){var g=el.getAttribute('data-go');if(g&&g!=='voicesearch'&&a.indexOf(g)<0)a.push(g)});return a.sort().join(',')}
 function stopRec(){
  if(recTimer){clearInterval(recTimer);recTimer=null}
  if(rec){try{rec.stop()}catch(e){}rec=null}
@@ -500,7 +502,7 @@ function open(prefill){
  var nav2=document.getElementById('glossyNav');
  var anchor2=nav2&&nav2.querySelector('[data-go="voicesearch"]');
  if(nav2&&root.parentNode!==nav2){if(anchor2)nav2.insertBefore(root,anchor2.nextSibling);else nav2.appendChild(root)}
- if(nav2)nav2.classList.add('vs-takeover');root.style.display='block';
+ if(nav2)nav2.classList.add('vs-takeover');root.style.display='block';vsOpenedAt=Date.now();vsActiveAtOpen=vsActiveKey();
  document.querySelectorAll('[data-go="voicesearch"]').forEach(function(el){el.classList.add('active')});
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
@@ -511,7 +513,7 @@ function vsVisiblyOpen(){
   &&document.body.classList.contains('menu')
   &&root.offsetParent!==null);
 }
-function close(){stopRec();if(root)root.style.display='none';var n=document.getElementById('glossyNav');if(n)n.classList.remove('vs-takeover');
+function close(){vsOpenedAt=0;stopRec();if(root)root.style.display='none';var n=document.getElementById('glossyNav');if(n)n.classList.remove('vs-takeover');
  document.querySelectorAll('[data-go="voicesearch"]').forEach(function(el){el.classList.remove('active')})}
 window.VoiceSearch={open:open,close:close,search:function(q){open(q)},fuzzy:fuzzy};
 
@@ -705,17 +707,21 @@ function injectNav(){
   }
  }
 }
-/* z175: voice panel শুধু voice icon-এই sidebar দখল করবে; Home/menu/
-   অন্য module/panel-এ click মানেই panel সরে normal sidebar ফিরবে */
+/* z177: voice panel শুধু voice icon click-এই আসবে; panel-এর বাইরে
+   যেকোনো click (Home/menu/module/hide/main body) মানেই panel বন্ধ,
+   normal menu ফিরবে — নির্দিষ্ট button-এর তালিকার উপর নির্ভর নয় */
 document.addEventListener('click',function(e){
+ if(!root||root.style.display==='none')return;
  var t=e.target;
- var nb=t.closest&&t.closest('[data-go],#appRail .ri-menu,#railHide,.gn-bottom [data-go],#glossyNav .gn-mark');
- if(!nb||nb.getAttribute('data-go')==='voicesearch')return;
- var wasTakeover=!!(root&&root.style.display!=='none'&&document.getElementById('glossyNav')&&document.getElementById('glossyNav').classList.contains('vs-takeover'));
+ if(t.closest&&t.closest('#vsRoot'))return;
+ if(t.closest&&t.closest('[data-go="voicesearch"]'))return;
+ var nb=t.closest&&t.closest('.ri-menu,.gn-mark,#menuBtn,.menu-btn,.hamburger,#hamburger,.nav-toggle,#navToggle');
+ var nav=document.getElementById('glossyNav');
+ var wasTakeover=!!(nav&&nav.classList.contains('vs-takeover'));
  close();
- if(wasTakeover&&(nb.classList.contains('ri-menu')||nb.classList.contains('gn-mark'))){
-  /* z176: menu click মানে normal sidebar দেখাও — bundle-এর
-     toggleSidebar drawer বন্ধ করে দেবে বলে এখানেই থামাও */
+ if(wasTakeover&&nb){
+  /* menu click মানে normal sidebar দেখাও — bundle-এর toggleSidebar
+     drawer বন্ধ করে দেবে বলে এখানেই থামাও */
   e.preventDefault();e.stopImmediatePropagation();
   document.body.classList.add('menu');document.body.classList.remove('side-off');
   var hdr=document.querySelector('header');
@@ -726,6 +732,24 @@ document.addEventListener('click',function(e){
   });
  }
 },true);
+/* click ছাড়া navigation (back/programmatic go) হলেও panel থাকবে না:
+   খোলার সময়ের active module বদলে গেলেই বন্ধ */
+if(window.MutationObserver){
+ var vsMoTimer=null;
+ var vsMo=new MutationObserver(function(){
+  if(!root||root.style.display==='none'||!vsOpenedAt)return;
+  clearTimeout(vsMoTimer);
+  vsMoTimer=setTimeout(function(){
+   if(!root||root.style.display==='none'||!vsOpenedAt)return;
+   if(Date.now()-vsOpenedAt<400)return;
+   var now=vsActiveKey();
+   if(!now)return;
+   if(!vsActiveAtOpen){vsActiveAtOpen=now;return}
+   if(now!==vsActiveAtOpen)close();
+  },60);
+ });
+ vsMo.observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
+}
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-go="voicesearch"]');
  if(!b)return;
@@ -733,7 +757,7 @@ document.addEventListener('click',function(e){
  if(vsVisiblyOpen())close();else open('');
 },true);
 var st0=document.createElement('style');st0.textContent=CSS;document.head.appendChild(st0);
-injectNav();
+close();injectNav();
 if(window.MutationObserver){
  var mo=new MutationObserver(function(){injectNav()});
  mo.observe(document.body,{childList:true,subtree:false});

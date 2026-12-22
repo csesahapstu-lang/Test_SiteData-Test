@@ -1,4 +1,4 @@
-/* Game Section (z176, test): প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
+/* Game Section (z178, test): universal energy + per-game life + auto-save foundation. z176: প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
    real-life ঘটনা, choice অনুযায়ী ডালপালা, শেষে ending + recap।
    Template generator: নাম/সংখ্যা/সমস্যার ধরন/option ক্রম প্রতিবার বদলায়।
    কোনো AI/API call নেই, quota শূন্য। Login-এর পর s.js থেকে load হয়। */
@@ -10,6 +10,197 @@ function esc(s){return String(s).replace(/[&<>\"]/g,function(c){return{'&':'&amp
 function bn(n){return String(n).replace(/\d/g,function(d){return'০১২৩৪৫৬৭৮৯'[+d]})}
 function rnd(a){return a[Math.floor(Math.random()*a.length)]}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ===== Universal Energy + Life + Save (z178, test) =====
+   Energy: সবার জন্য একটাই, সর্বোচ্চ ৫০। আসে শুধু MCQ (৫ সঠিক=১)
+   আর Written পড়া (১=১) থেকে; Viva থেকে নয়। একই প্রশ্ন আবার = ০।
+   Life: প্রতিটা game-এর আলাদা, ভেতরে দেখা যায়। Admin energy শুধু
+   বাড়াতে পারে, life ছুঁতে পারে না। Save: প্রতিটা ধাপে device +
+   cloud (users/{uid}/data/gameState), crash/exit-এ resume। */
+var GS_KEY='itqa_game_state_v1',GS_MAX=50,GS_LIVES=5,GS_REFILL=4*3600*1000;
+var GS_GAMES=['net','db','os','sec','prog','debug','output','terminal','sql','memory','startup','cyber','academy'];
+var GS_NAMES={net:'Networking Journey',db:'Database Journey',os:'OS Journey',sec:'Cyber Security Journey',prog:'Programming Journey',debug:'Debug Hunt',output:'Output Prediction',terminal:'Terminal Challenge',sql:'SQL Builder',memory:'Memory Match',startup:'Startup Tycoon',cyber:'Cyber Defender',academy:'Turing Academy'};
+var GS=null,gsSaveT=null,gsCloudLoaded=false;
+function gsDefault(){var l={};GS_GAMES.forEach(function(g){l[g]={n:GS_LIVES,at:0}});return{energy:0,mcqProg:0,seenMcq:{},seenWritten:{},lives:l,saves:{},examLife:{},baseInit:false,updatedAt:0}}
+function gsLoad(){try{var o=JSON.parse(localStorage.getItem(GS_KEY)||'null');if(o&&typeof o==='object'){var d=gsDefault();for(var k in d)if(o[k]!==undefined)d[k]=o[k];GS=d;return}}catch(e){}GS=gsDefault()}
+function gsCloud(){var C=window.ITQA_CLOUD;return C&&C.ready&&C.uid&&C.fdb&&C.M&&C.M.fs?C:null}
+function gsPersist(){
+ GS.updatedAt=Date.now();
+ try{localStorage.setItem(GS_KEY,JSON.stringify(GS))}catch(e){}
+ if(gsSaveT)clearTimeout(gsSaveT);
+ gsSaveT=setTimeout(function(){
+  var C=gsCloud();if(!C)return;
+  try{C.M.fs.setDoc(C.M.fs.doc(C.fdb,'users',C.uid,'data','gameState'),
+   {energy:GS.energy,mcqProg:GS.mcqProg,lives:GS.lives,saves:GS.saves,examLife:GS.examLife,
+    seenMcq:Object.keys(GS.seenMcq),seenWritten:Object.keys(GS.seenWritten),updatedAt:GS.updatedAt},
+   {merge:true}).catch(function(){})}catch(e){}
+ },1200);
+}
+function gsCloudLoad(){
+ var C=gsCloud();if(!C||gsCloudLoaded)return;gsCloudLoaded=true;
+ try{C.M.fs.getDoc(C.M.fs.doc(C.fdb,'users',C.uid,'data','gameState')).then(function(snap){
+  if(snap&&snap.exists&&snap.exists()){
+   var d=snap.data()||{};
+   if((+d.updatedAt||0)>=(+GS.updatedAt||0)){
+    GS.energy=Math.min(GS_MAX,Math.max(0,+d.energy||0));GS.mcqProg=+d.mcqProg||0;
+    if(d.lives)GS.lives=d.lives;if(d.saves)GS.saves=d.saves;if(d.examLife)GS.examLife=d.examLife;
+    (d.seenMcq||[]).forEach(function(id){GS.seenMcq[id]=1});
+    (d.seenWritten||[]).forEach(function(id){GS.seenWritten[id]=1});
+    GS.baseInit=true;
+    try{localStorage.setItem(GS_KEY,JSON.stringify(GS))}catch(e){}
+    if(root&&root.style.display!=='none'&&!state&&!act)render();
+   }
+  }
+ }).catch(function(){})}catch(e){}
+}
+function gsRefill(){
+ var now=Date.now(),changed=false;
+ GS_GAMES.forEach(function(g){var L=GS.lives[g];if(!L){GS.lives[g]={n:GS_LIVES,at:0};return}
+  if(L.n<GS_LIVES&&L.at&&now-L.at>=GS_REFILL){
+   var add=Math.floor((now-L.at)/GS_REFILL);
+   L.n=Math.min(GS_LIVES,L.n+add);L.at=L.n>=GS_LIVES?0:L.at+add*GS_REFILL;changed=true}});
+ if(changed)gsPersist();
+}
+function gsLives(g){gsRefill();var L=GS.lives[g]||{n:GS_LIVES};return L.n}
+function gsLoseLife(g){
+ var L=GS.lives[g];if(!L)return;
+ if(L.n>0){L.n--;if(!L.at)L.at=Date.now()}
+ gsPersist();
+}
+function gsGrantLife(g){
+ var L=GS.lives[g];if(!L)return false;
+ if(L.n>=GS_LIVES)return false;
+ L.n++;if(L.n>=GS_LIVES)L.at=0;gsPersist();return true;
+}
+function gsSpend(n){
+ if(GS.energy<n)return false;
+ GS.energy-=n;gsPersist();return true;
+}
+function gsToast(m){
+ if(window.__lazyToast){window.__lazyToast(m);return}
+ var t=document.createElement('div');t.textContent=m;
+ t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:2147482900;max-width:90vw;text-align:center';
+ document.body.appendChild(t);setTimeout(function(){t.remove()},3200);
+}
+/* পড়াশোনা থেকে energy: bundle-এর নিজের mark storage পড়া হয়,
+   reading code-এ হাত দেওয়া হয় না। প্রথমবার baseline, retro নয়। */
+function gsScanStudy(){
+ try{
+  var done=JSON.parse(localStorage.getItem('itqa_mcqdone')||'{}')||{};
+  var marks=JSON.parse(localStorage.getItem('itqa')||'{}')||{};
+  var read=marks.read||{};
+  if(!GS.baseInit){
+   Object.keys(done).forEach(function(id){if(done[id]===1)GS.seenMcq[id]=1});
+   Object.keys(read).forEach(function(id){GS.seenWritten[id]=1});
+   GS.baseInit=true;gsPersist();return;
+  }
+  var gained=0,newMcq=0,newW=0;
+  Object.keys(done).forEach(function(id){
+   if(done[id]===1&&!GS.seenMcq[id]){GS.seenMcq[id]=1;newMcq++;
+    GS.mcqProg++;if(GS.mcqProg>=5){GS.mcqProg-=5;gained++}}});
+  Object.keys(read).forEach(function(id){
+   if(!GS.seenWritten[id]){GS.seenWritten[id]=1;newW++;gained++}});
+  if(gained>0){
+   var before=GS.energy;
+   GS.energy=Math.min(GS_MAX,GS.energy+gained);
+   if(GS.energy>before)gsToast('⚡ +'+bn(GS.energy-before)+' energy (পড়াশোনা থেকে) · মোট '+bn(GS.energy)+'/'+bn(GS_MAX));
+  }
+  if(newMcq||newW)gsPersist();
+ }catch(e){}
+}
+/* Daily exam pass = free life (সহজ→Startup, মাঝারি→Cyber, কঠিন→Academy) */
+var GS_EXAM_GAME=['startup','cyber','academy'];
+function gsScanExam(){
+ try{
+  var a=JSON.parse(localStorage.getItem('itqa_daily')||'[]')||[];
+  var C=window.ITQA_CLOUD,uid=C&&C.uid?C.uid:'';
+  a.forEach(function(r){
+   if(!r||r.status!=='done'||!r.passed)return;
+   if(uid&&r.uid&&r.uid!==uid)return;
+   var key=r.day+'_'+r.lv;
+   if(GS.examLife[key])return;
+   GS.examLife[key]=1;
+   var g=GS_EXAM_GAME[+r.lv]||'startup';
+   if(gsGrantLife(g))gsToast('❤️ Daily exam pass — '+GS_NAMES[g]+'-এ free life!');
+   else gsPersist();
+  });
+ }catch(e){}
+}
+function gsBatteryHTML(){
+ gsRefill();
+ var pct=Math.round(GS.energy/GS_MAX*100);
+ return '<div style="border:1px solid rgba(232,196,118,.45);border-radius:14px;padding:12px 14px;margin:14px 0 4px;background:rgba(232,196,118,.07)">'
+ +'<div style="display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700"><span>⚡ Energy</span><span>'+bn(GS.energy)+' / '+bn(GS_MAX)+'</span></div>'
+ +'<div class="gm-meter" style="height:12px"><div class="gm-fill" style="width:'+pct+'%"></div></div>'
+ +'<div style="color:#b9c4e8;font-size:13px;margin-top:7px;line-height:1.55">সব game-এর একই energy। ৫টা সঠিক MCQ = ১ ⚡ · ১টা Written পড়া = ১ ⚡ · একই প্রশ্ন আবার দাগালে energy নেই। Game শুরুতে ১ ⚡ লাগে।'
+ +(GS.mcqProg?' পরের energy-র জন্য আর '+bn(5-GS.mcqProg)+'টা সঠিক MCQ।':'')+'</div></div>';
+}
+function gsLifeHTML(g){
+ var n=gsLives(g),s='';
+ for(var i=0;i<GS_LIVES;i++)s+=i<n?'❤️':'🤍';
+ return '<span class="gm-chip">'+s+' '+bn(n)+'</span>';
+}
+function gsIsAdmin(){
+ var C=window.ITQA_CLOUD;if(!C||!C.email)return false;
+ var adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
+ return adm.indexOf(String(C.email).toLowerCase())>=0;
+}
+function gsAdminHTML(){
+ if(!gsIsAdmin())return '';
+ return '<h3 style="color:#fff;margin:20px 0 2px">🛠️ Admin — Game Control</h3>'
+ +'<div class="gm-scene"><div style="color:#dbe4ff;font-size:14px;line-height:1.6">'
+ +'User-এর UID বসিয়ে energy বাড়ান (কমানো যাবে না 🔒)। Life বাড়ানো/কমানো admin-এর পক্ষেও বন্ধ 🔒 — life ফেরে refill অথবা daily exam pass-এ।</div>'
+ +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+ +'<input id="gmAdmUid" placeholder="User UID" style="flex:1;min-width:160px;padding:10px 12px;border-radius:10px;border:1px solid rgba(185,196,232,.4);background:rgba(10,18,48,.7);color:#fff;font:inherit">'
+ +'<button class="gm-b gold" data-gm-adm="+10" style="margin-top:0">⚡ +১০</button>'
+ +'<button class="gm-b gold" data-gm-adm="+25" style="margin-top:0">⚡ +২৫</button>'
+ +'<button class="gm-b" disabled style="margin-top:0;opacity:.5">⚡ কমানো 🔒</button>'
+ +'<button class="gm-b" disabled style="margin-top:0;opacity:.5">❤️ Life 🔒</button>'
+ +'</div><div id="gmAdmMsg" style="color:#b9c4e8;font-size:13px;margin-top:8px"></div></div>';
+}
+function gsAdminGrant(amount){
+ var inp=document.getElementById('gmAdmUid'),msg=document.getElementById('gmAdmMsg');
+ var uid=inp?inp.value.trim():'';
+ var C=gsCloud();
+ if(!uid){if(msg)msg.textContent='আগে User UID বসান।';return}
+ if(!C){if(msg)msg.textContent='Cloud সংযোগ নেই।';return}
+ var ref=C.M.fs.doc(C.fdb,'users',uid,'data','gameState');
+ C.M.fs.getDoc(ref).then(function(snap){
+  var cur=snap&&snap.exists&&snap.exists()?(+snap.data().energy||0):0;
+  var next=Math.min(GS_MAX,cur+amount);
+  return C.M.fs.setDoc(ref,{energy:next,updatedAt:Date.now()},{merge:true}).then(function(){
+   if(msg)msg.textContent='✅ Energy '+bn(cur)+' → '+bn(next)+' (শুধু বাড়ানো হয়েছে)';
+  });
+ }).catch(function(e){if(msg)msg.textContent='হয়নি: '+((e&&e.code)||'error')});
+}
+/* Daily exam-এর পাশে advertisement: pass = কোন game-এর life */
+function gsExamAds(){
+ try{
+  document.querySelectorAll('#saBody .sa-li').forEach(function(row){
+   if(row.dataset.gmAd)return;
+   var t=row.textContent||'';
+   var lv=t.indexOf('সহজ')>=0?0:t.indexOf('মাঝারি')>=0?1:t.indexOf('কঠিন')>=0?2:-1;
+   if(lv<0||t.indexOf('প্রশ্ন')<0)return;
+   row.dataset.gmAd='1';
+   var s=document.createElement('div');
+   s.style.cssText='color:#e8c476;font-size:12.5px;margin-top:3px;font-weight:700';
+   s.textContent='🎮 এই exam pass করলে '+GS_NAMES[GS_EXAM_GAME[lv]]+'-এ ১টা free life!';
+   var m=row.querySelector('.m')||row;m.appendChild(s);
+  });
+ }catch(e){}
+}
+gsLoad();gsRefill();
+window.ITQA_GAME_ENERGY={
+ get:function(){return GS.energy},
+ earnMcq:function(id){if(id&&!GS.seenMcq[id]){GS.seenMcq[id]=1;GS.mcqProg++;if(GS.mcqProg>=5){GS.mcqProg-=5;GS.energy=Math.min(GS_MAX,GS.energy+1)}gsPersist()}},
+ earnWritten:function(id){if(id&&!GS.seenWritten[id]){GS.seenWritten[id]=1;GS.energy=Math.min(GS_MAX,GS.energy+1);gsPersist()}},
+ lives:function(g){return gsLives(g)},
+ state:function(){return GS}
+};
+setTimeout(function(){gsCloudLoad();gsScanStudy();gsScanExam();gsExamAds()},2500);
+setInterval(function(){gsScanStudy();gsScanExam();gsExamAds()},20000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){gsScanStudy();gsScanExam()}});
+
 
 /* প্রতিটা step: q=ঘটনা, o=option [লেখা, মান(2=সেরা,1=আংশিক,0=ঝুঁকি), পরিণতি, ধারণা]
    ভুল/আংশিক পথে detour ঘটনা আসে, তারপর মূল পথে ফেরে — গেম আগেই শেষ হয় না। */
@@ -379,17 +570,33 @@ function art(j,step){
 function fill(t,v){return t.replace(/\{(\w+)\}/g,function(m,k){return v[k]||m})}
 
 var root=null,state=null;
-function start(j){
- var v={};Object.keys(j.vars).forEach(function(k){v[k]=rnd(j.vars[k])});
- state={j:j,v:v,step:0,score:0,max:j.steps.length*2,trail:[],phase:'q',lastCons:'',started:Date.now()};
- render();
+function gsSaveJourney(){
+ if(!state)return;
+ GS.saves[state.j.id]={kind:'journey',v:state.v,step:state.step,score:state.score,trail:state.trail,phase:state.phase,lastCons:state.lastCons,started:state.started,risky:state.risky||0,at:Date.now()};
+ gsPersist();
+}
+function gsGate(g){
+ if(gsLives(g)<=0){gsToast('❤️ Life শেষ — refill-এর অপেক্ষা করুন অথবা daily exam pass করে free life নিন।');return false}
+ if(!gsSpend(1)){gsToast('⚡ Energy নেই — MCQ/Written পড়ে energy জমান।');return false}
+ return true;
+}
+function start(j,resume){
+ if(!resume&&!gsGate(j.id))return;
+ if(resume){
+  var sv=GS.saves[j.id];
+  state={j:j,v:sv.v,step:sv.step,score:sv.score,max:j.steps.length*2,trail:sv.trail||[],phase:sv.phase==='end'?'q':sv.phase,lastCons:sv.lastCons||'',started:sv.started||Date.now(),risky:sv.risky||0};
+ }else{
+  var v={};Object.keys(j.vars).forEach(function(k){v[k]=rnd(j.vars[k])});
+  state={j:j,v:v,step:0,score:0,max:j.steps.length*2,trail:[],phase:'q',lastCons:'',started:Date.now(),risky:0};
+ }
+ gsSaveJourney();render();
 }
 function hud(){
  var s=state,pct=Math.round(s.step/s.j.steps.length*100);
  var mins=Math.max(0,Math.round((Date.now()-s.started)/60000));
  return '<div class="gm-hud"><span class="gm-chip">'+s.j.icon+' '+esc(s.j.title)+'</span>'
  +'<span class="gm-chip">ধাপ '+bn(Math.min(s.step+1,s.j.steps.length))+'/'+bn(s.j.steps.length)+'</span>'
- +'<span class="gm-chip">⏱ '+bn(mins)+' মিনিট</span></div>'
+ +'<span class="gm-chip">⏱ '+bn(mins)+' মিনিট</span>'+gsLifeHTML(s.j.id)+'<span class="gm-chip">⚡ '+bn(GS.energy)+'/'+bn(GS_MAX)+'</span></div>'
  +'<div class="gm-meter"><div class="gm-fill" style="width:'+pct+'%"></div></div>'
  +'<div class="gm-trail">'+s.j.steps.map(function(_,i){return '<span class="gm-dot'+(i<s.step?' done':'')+'"></span>'}).join('')+'</div>';
 }
@@ -398,14 +605,19 @@ function render(){
  var head='<div class="gm-top"><div><h2>🎮 Game <b>Section</b></h2>'
  +'<p class="gm-sub">বাস্তব ঘটনা দিয়ে যাত্রা — প্রতিটা সিদ্ধান্তে পথ বদলাবে। ঠিক-ভুলের হিসাব মিলবে একদম শেষে।</p></div>'
  +'<button class="gm-x" id="gmClose" aria-label="বন্ধ করুন">✕</button></div>';
- var body='';
+ var body=gsBatteryHTML();
  if(!state){
-  body=mascot('happy')+'<h3 style="color:#fff;margin:8px 0 2px">🗺️ Scenario Journey</h3><div class="gm-grid">'+JOURNEYS.map(function(j,i){
-   return '<button class="gm-card" data-gm-j="'+i+'"><span class="ic">'+j.icon+'</span><b>'+esc(j.title)+'</b><span>'+esc(j.sub)+'</span><span>'+bn(j.steps.length)+' ধাপের যাত্রা</span></button>';
+  body+=mascot('happy')+'<h3 style="color:#fff;margin:8px 0 2px">🗺️ Scenario Journey</h3><div class="gm-grid">'+JOURNEYS.map(function(j,i){
+   var sv=GS.saves[j.id];return '<button class="gm-card" data-gm-j="'+i+'"><span class="ic">'+j.icon+'</span><b>'+esc(j.title)+'</b><span>'+esc(j.sub)+'</span><span>'+bn(j.steps.length)+' ধাপ · '+'❤️'.repeat(gsLives(j.id))+(sv&&sv.phase!=='end'?' · ▶ ধাপ '+bn((sv.step||0)+1)+' থেকে continue (save আছে)':'')+'</span></button>';
   }).join('')+'</div>'
   +'<h3 style="color:#fff;margin:20px 0 2px">⚡ Action Games</h3><div class="gm-grid">'
   +ACT.map(function(a){return '<button class="gm-card" data-gm-act="'+a.id+'"><span class="ic">'+a.icon+'</span><b>'+esc(a.title)+'</b><span>'+esc(a.sub)+'</span><span>Level · timer · streak · ভুলে পয়েন্ট কাটবে</span></button>'}).join('')
-  +'</div>';
+  +'</div>'
+  +'<h3 style="color:#fff;margin:20px 0 2px">🏙️ Long Campaign</h3><div class="gm-grid">'
+  +[['startup','🏢','Startup Tycoon','IT company গড়ুন — ৬০ মাসের simulation'],['cyber','🛡️','Cyber Defender','ব্যাংকের security chief — ৯০ দিন, এশিয়া/ইউরোপ/আমেরিকা আক্রমণ'],['academy','🕵️','Turing Academy','গোয়েন্দা রহস্য — সব topic একসাথে জোড়া']].map(function(c){
+    return '<button class="gm-card" data-gm-camp="'+c[0]+'"><span class="ic">'+c[1]+'</span><b>'+c[2]+'</b><span>'+c[3]+'</span><span>'+'❤️'.repeat(gsLives(c[0]))+' · পরের batch-এ খেলা যাবে, energy/life/save তৈরি</span></button>';
+   }).join('')+'</div>'
+  +gsAdminHTML();
  }else if(state.phase==='q'){
   var st=state.j.steps[state.step];
   var opts=shuf(st.o.map(function(o,i){return{i:i,o:o}}));
@@ -440,18 +652,22 @@ function render(){
  root.innerHTML='<div class="gm-wrap">'+head+body+'</div>';
  root.scrollTop=0;
  root.querySelector('#gmClose').onclick=close;
- root.querySelectorAll('[data-gm-j]').forEach(function(b){b.onclick=function(){start(JOURNEYS[+b.getAttribute('data-gm-j')])}});
+ root.querySelectorAll('[data-gm-j]').forEach(function(b){b.onclick=function(){var j=JOURNEYS[+b.getAttribute('data-gm-j')];var sv=GS.saves[j.id];start(j,!!(sv&&sv.phase!=='end'))}});
+ root.querySelectorAll('[data-gm-camp]').forEach(function(b){b.onclick=function(){gsToast('🏙️ '+GS_NAMES[b.getAttribute('data-gm-camp')]+' পরের batch-এ আসছে — energy, life আর save তৈরি আছে।')}});
+ root.querySelectorAll('[data-gm-adm]').forEach(function(b){b.onclick=function(){gsAdminGrant(parseInt(b.getAttribute('data-gm-adm'),10))}});
  root.querySelectorAll('[data-gm-act]').forEach(function(b){b.onclick=function(){actStart(b.getAttribute('data-gm-act'))}});
  root.querySelectorAll('[data-gm-o]').forEach(function(b){b.onclick=function(){
   var x=state.curOpts[+b.getAttribute('data-gm-o')];
   state.score+=x.o[1];
   state.trail.push({choice:x.o[0],val:x.o[1],concept:x.o[3]});
-  state.lastCons=x.o[2];state.phase='cons';render();
+  if(x.o[1]===0){state.risky=(state.risky||0)+1;
+   if(state.risky%3===0){gsLoseLife(state.j.id);gsToast('❤️ ঝুঁকির পথে life গেল — বাকি '+bn(gsLives(state.j.id)))}}
+  state.lastCons=x.o[2];state.phase='cons';gsSaveJourney();render();
  }});
  var nx=root.querySelector('[data-gm-next]');
  if(nx)nx.onclick=function(){
   state.step++;
-  state.phase=state.step>=state.j.steps.length?'end':'q';render();
+  state.phase=state.step>=state.j.steps.length?'end':'q';gsSaveJourney();render();
  };
  var hm=root.querySelector('[data-gm-home]');
  if(hm)hm.onclick=function(){state=null;render()};
@@ -498,7 +714,7 @@ function actHud(){
  +'<span class="gm-chip">Level '+bn(act.level)+'</span>'
  +'<span class="gm-chip">⭐ '+bn(act.points)+'</span>'
  +'<span class="gm-chip">🔥 streak '+bn(act.streak)+'</span>'
- +'<span class="gm-chip" id="gmClock">⏱ '+bn(act.left)+'s</span></div>'
+ +'<span class="gm-chip" id="gmClock">⏱ '+bn(act.left)+'s</span>'+gsLifeHTML(act.def.id)+'<span class="gm-chip">⚡ '+bn(GS.energy)+'/'+bn(GS_MAX)+'</span></div>'
  +'<div class="gm-meter"><div class="gm-fill" id="gmTimeFill" style="width:'+Math.max(0,act.left/act.total*100)+'%"></div></div>';
 }
 function actTick(){
@@ -509,7 +725,7 @@ function actTick(){
   var c=document.getElementById('gmClock'),f=document.getElementById('gmTimeFill');
   if(c)c.textContent='⏱ '+bn(Math.max(0,act.left))+'s';
   if(f)f.style.width=Math.max(0,act.left/act.total*100)+'%';
-  if(act.left<=0){actStop();act.phase='over';act.msg='⏰ সময় শেষ!';renderAct()}
+  if(act.left<=0){actStop();act.phase='over';act.msg='⏰ সময় শেষ!';gsLoseLife(act.def.id);GS.saves[act.def.id]={kind:'action',level:act.level,points:act.points,at:Date.now()};gsPersist();renderAct()}
  },1000);
 }
 function actScore(ok,base){
@@ -522,8 +738,9 @@ function actNext(){
  actGen();renderAct();
 }
 function actStart(id){
+ if(!gsGate(id))return;
  var def=ACT.filter(function(a){return a.id===id})[0];
- act={def:def,level:1,points:0,streak:0,round:1,phase:'play',msg:''};
+ act={def:def,level:1,points:0,streak:0,round:1,phase:'play',msg:''};GS.saves[id]={kind:'action',level:1,points:0,at:Date.now()};gsPersist();
  actGen();renderAct();
 }
 function ri(a,b){return a+Math.floor(Math.random()*(b-a+1))}
@@ -776,13 +993,13 @@ try{
   +'<li>Sidebar-এর <b>Game Section</b> খুলুন।</li>'
   +'<li>Networking, Database, Operating System, Cyber Security বা Programming — একটা যাত্রা বাছুন।</li>'
   +'<li>প্রতিটা ধাপে ঘটনা পড়ে একটা সিদ্ধান্ত নিন; পরিণতি দেখে এগিয়ে যান। মাঝপথে ঠিক-ভুল বলা হবে না।</li>'
-  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (কোডে bug খুঁজুন), 🔮 Output Prediction (output বলুন), ⌨️ Terminal Challenge (command লিখুন), 🧱 SQL Builder (টুকরো সাজিয়ে query), 🃏 Memory Match (জোড়া মেলান)। প্রতিটায় Level, timer, streak আর পয়েন্ট আছে; ভুলে পয়েন্ট কাটবে, Level বাড়লে সময় কমবে। সব গেম প্রতিবার নতুন করে তৈরি হয়।</p>',
+  +'<li>শেষে ending, পয়েন্ট আর ধাপে ধাপে কোন সিদ্ধান্ত কেমন ছিল তার হিসাব পাবেন। প্রতিবার খেলায় নাম, সংখ্যা আর option-এর ক্রম বদলায়।</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (কোডে bug খুঁজুন), 🔮 Output Prediction (output বলুন), ⌨️ Terminal Challenge (command লিখুন), 🧱 SQL Builder (টুকরো সাজিয়ে query), 🃏 Memory Match (জোড়া মেলান)। প্রতিটায় Level, timer, streak আর পয়েন্ট আছে; ভুলে পয়েন্ট কাটবে, Level বাড়লে সময় কমবে। সব গেম প্রতিবার নতুন করে তৈরি হয়।</p><p><b>⚡ Energy ও ❤️ Life:</b> সব game-এর একই energy (সর্বোচ্চ ৫০), Game Section-এর উপরে battery-র মতো দেখা যায়। ৫টা সঠিক MCQ = ১ energy, ১টা Written পড়া = ১ energy; Viva থেকে energy আসে না, একই প্রশ্ন আবার দাগালে আসে না। Game শুরুতে ১ energy লাগে। Life প্রতিটা game-এর আলাদা; ঝুঁকির পথে life যাবে, সময়ে refill হবে, daily exam (সহজ/মাঝারি/কঠিন) pass করলে নির্দিষ্ট game-এ free life। Progress প্রতিটা ধাপে auto-save — app crash বা বের হয়ে গেলেও সেখান থেকেই continue হবে।</p>',
   en:'<h3>🎮 Game Section (new)</h3>'
   +'<p>Learn through real-life scenarios: pick a big topic, start the journey, and each journey has 15 steps and every decision changes your path. The ending and a full recap wait at the finish.</p><ol>'
   +'<li>Open <b>Game Section</b> in the sidebar.</li>'
   +'<li>Choose a journey: Networking, Database, Operating System, Cyber Security, or Programming.</li>'
   +'<li>Read each situation and make a decision; see the consequence and move on. Right or wrong is not revealed mid-game.</li>'
-  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (find the bug), 🔮 Output Prediction (guess the output), ⌨️ Terminal Challenge (type commands), 🧱 SQL Builder (arrange query pieces), 🃏 Memory Match (match pairs). Each has levels, a timer, streaks and points; mistakes cost points and higher levels give less time. Every game is generated fresh each play.</p>'});
+  +'<li>At the end you get your ending, points, and a step-by-step recap. Names, numbers, and option order change every play.</li></ol>'+'<p><b>⚡ Action Games:</b> 🐛 Debug Hunt (find the bug), 🔮 Output Prediction (guess the output), ⌨️ Terminal Challenge (type commands), 🧱 SQL Builder (arrange query pieces), 🃏 Memory Match (match pairs). Each has levels, a timer, streaks and points; mistakes cost points and higher levels give less time. Every game is generated fresh each play.</p><p><b>⚡ Energy &amp; ❤️ Lives:</b> one shared energy for all games (max 50), shown like a battery at the top of the Game Section. 5 correct MCQs = 1 energy, reading 1 Written question = 1 energy; Viva gives none and repeats give none. Starting a game costs 1 energy. Lives are per game; risky paths cost lives, they refill over time, and passing a daily exam (easy/medium/hard) grants a free life in its game. Progress auto-saves every step — crash or exit and you resume exactly there.</p>'});
  }
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}
  if(!seen){

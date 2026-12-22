@@ -1,4 +1,4 @@
-/* Central Module Registry + Auto Admin Controls (z185, test) — Admin Panel preview design:
+/* Central Module Registry + Auto Admin Controls (z187, test) — Admin Panel preview design:
    বড় forgiving search, ⭐প্রিয়/🕘সম্প্রতি, "কোথায় কী আছে" map, breadcrumb card,
    ধাপে ধাপে steps। Real panel-এর সব option আগের মতোই; শুধু সাজানো/search ভালো।
    (z184) — SUBRATA-এর standing rule:
@@ -28,10 +28,12 @@ function isAdmin(){
  var C=window.ITQA_CLOUD,adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
  return !!(C&&C.ready&&C.email&&adm.indexOf(String(C.email).toLowerCase())>=0);
 }
+var ALLOWED_CATS=['প্রিয়','সম্প্রতি','User','Access','আর্থিক','Content','যোগাযোগ','System','🎮 Game','🎤 Voice','🗺️ Roadmap','🛠️ Admin'];
 function register(e){
  if(!e||!e.id||byId[e.id])return;
- e.icon=e.icon||'✨';
- e.category=e.category||(e.icon+' '+e.title);
+ e.icon=e.icon||'🛠️';
+ /* শুধু আসল admin category — user module-এর নামে category হবে না (z187) */
+ if(ALLOWED_CATS.indexOf(e.category)<0)e.category='System';
  e.aliases=(e.title+' '+(e.aliases||'')).toLowerCase();
  entries.push(e);byId[e.id]=e;
  if(e.guide&&!e.adminOnly&&typeof window.addGuideFeature==='function'){
@@ -46,6 +48,8 @@ function openEntry(e){
   var b=document.querySelector('#glossyNav [data-go="'+e.go+'"],#appRail [data-go="'+e.go+'"]');
   if(b){b.click();return}
  }
+ /* dead tap নয়: কিছু না খুললে user control panel খুলবে */
+ openControls(e.id);
 }
 /* ---- সাম্প্রতিক module গুলো (audit করে বসানো) ---- */
 register({id:'game-section',title:'Game Section',icon:'🎮',category:'🎮 Game',go:'game',api:'GameSection',
@@ -65,20 +69,8 @@ register({id:'admin-auto-controls-guide',title:'নতুন feature-এর auto
  desc:'নতুন feature যোগ হলেই user control Admin Panel-এ automatic — কীভাবে declare করতে হয়',
  open:function(){openAdminGuide()}});
 
-/* ---- auto-discovery: sidebar-এ অচেনা নতুন data-go = নতুন module ---- */
-var KNOWN_GO={home:1,syllabus:1,written:1,'written-py':1,'written-cm':1,mcq:1,wrong:1,flashcards:1,
- cloze:1,compare:1,plan:1,missions:1,daily:1,self:1,recent:1,circulars:1,nonit:1,viva:1,visual:1,
- help:1,account:1,blog:1,interactive:1,roadmap:1,game:1,voicesearch:1,admin:1,settings:1};
-function discover(){
- document.querySelectorAll('#glossyNav [data-go],#appRail [data-go]').forEach(function(el){
-  var go=el.getAttribute('data-go');
-  if(!go||KNOWN_GO[go]||byId['auto-'+go])return;
-  var label=(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,50);
-  if(!label)return;
-  register({id:'auto-'+go,title:label,icon:'✨',category:'✨ '+label,go:go,
-   aliases:go+' '+label,desc:'sidebar module — user control automatic তৈরি'});
- });
-}
+/* auto-discovery বাদ (z187): sidebar user module Admin Panel category হবে না।
+   নতুন feature শুধু declare করলেই admin control পাবে। */
 
 /* ================= Generic per-user Admin controls =================
    controls declare করলেই এই renderer user picker + সব control বানায়।
@@ -405,6 +397,12 @@ function renderAdmin(){
   if(!found.inp.placeholder)found.inp.placeholder='কোন control খুঁজছেন? বাংলা/English যেকোনো নামে লিখুন';}
  /* category chips (count সহ) */
  var cats={};entries.forEach(function(e){cats[e.category]=(cats[e.category]||0)+1});
+ /* পুরনো junk chip থাকলে সরিয়ে দাও */
+ cr.row.querySelectorAll('button[id^="mrChip-"]').forEach(function(b){
+  var keep=false;Object.keys(cats).forEach(function(c){
+   if(b.id==='mrChip-'+c.replace(/[^\w]+/g,'-'))keep=true;});
+  if(!keep)b.remove();
+ });
  Object.keys(cats).forEach(function(cat){
   var id='mrChip-'+cat.replace(/[^\w]+/g,'-');
   var chip=document.getElementById(id);
@@ -429,7 +427,8 @@ function renderAdmin(){
  cr.row.querySelectorAll('button').forEach(function(b){
   if(b.id&&b.id.indexOf('mrChip-')===0)return;
   var t=(b.textContent||'').trim().replace(/\s+/g,' ');
-  if(t)realCats.push(t);
+  var ok=false;ALLOWED_CATS.forEach(function(c){if(t.indexOf(c)>=0)ok=true});
+  if(t&&ok)realCats.push(t);
  });
  var sig=JSON.stringify([q,selectedCat,entries.map(function(e){return e.id}),
   favs(),recents(),realCats]);
@@ -503,7 +502,10 @@ function renderAdmin(){
   box.querySelectorAll('[data-mr-realcat]').forEach(function(b){
    b.onclick=function(){
     var btns=[];cr.row.querySelectorAll('button').forEach(function(x){
-     if(!(x.id&&x.id.indexOf('mrChip-')===0))btns.push(x)});
+     if(x.id&&x.id.indexOf('mrChip-')===0)return;
+     var tt=(x.textContent||'').trim(),ok2=false;
+     ALLOWED_CATS.forEach(function(c){if(tt.indexOf(c)>=0)ok2=true});
+     if(ok2)btns.push(x)});
     var t=btns[+b.getAttribute('data-mr-realcat')];if(t)t.click();
    };
   });
@@ -522,7 +524,7 @@ document.addEventListener('input',function(ev){
  var f=findSearch();
  if(f&&ev.target===f.inp)setTimeout(renderAdmin,30);
 },true);
-setInterval(function(){discover();renderAdmin()},1200);
+setInterval(renderAdmin,1200);
 
 window.ITQA_MODULES={register:register,
  list:function(){return entries.slice()},

@@ -1,4 +1,4 @@
-/* Admin Panel → 🎮 Game Control (z180, test): মোট ৫টা game। user-based সব game control।
+/* Admin Panel → 🎮 Game Control (z181, test): মোট ৫টা game। user-based সব game control।
    নিয়ম: admin energy শুধু বাড়াতে পারে, কমাতে পারে না 🔒।
    Life বাড়ানো/কমানো admin-এর পক্ষেও বন্ধ 🔒 (refill / daily exam pass)।
    এই তথ্য user Guide-এ নেই — শুধু Admin Panel-এ। */
@@ -166,15 +166,24 @@ function inject(){
  for(var i=0;i<heads.length;i++){
   var el=heads[i],t=(el.textContent||'');
   if(t.indexOf('Admin Panel')<0&&t.indexOf('অ্যাডমিন প্যানেল')<0&&t.indexOf('Admin')!==0)continue;
-  var host=el.closest('section,div');
-  if(!host||host.querySelector('#agcCard'))continue;
+  if(document.querySelector('#agcCard'))return;
+  /* z181 fix: header flex row-র ভেতরে বসালে card সরু column হয়ে যায়।
+     তাই header row পেরিয়ে panel-এর পুরো প্রস্থের flow-তে, row-র ঠিক পরে বসানো হয়। */
+  var row=el,vw=document.documentElement.clientWidth||window.innerWidth||360,guard=0;
+  while(row.parentElement&&row!==document.body&&(row.offsetWidth||0)<vw*0.9&&guard<10){
+   row=row.parentElement;guard++;
+  }
+  var host=row.parentElement;
+  if(!host||row===document.body)continue;
   var card=document.createElement('div');card.id='agcCard';
-  card.style.cssText='border:1px solid rgba(232,196,118,.55);border-radius:14px;padding:13px;margin:12px 0';
-  card.innerHTML='<h3 style="margin:0 0 6px">🎮 Game Control</h3>'
+  card.style.cssText='display:block;clear:both;flex:none;grid-column:1/-1;width:100%;max-width:100%;box-sizing:border-box;'
+  +'border:1px solid rgba(232,196,118,.55);border-radius:14px;padding:13px;margin:12px 0;text-align:left';
+  card.innerHTML='<h3 style="margin:0 0 6px;font-size:18px;line-height:1.35">🎮 Game Control</h3>'
   +'<p style="opacity:.85;font-size:13.5px;line-height:1.6;margin:0 0 10px">প্রত্যেক user ধরে সব game-এর control: '
   +'energy/life/progress দেখা, energy শুধু বাড়ানো (কমানো 🔒), life 🔒, game চালু/বন্ধ, progress reset।</p>'
-  +'<button id="agcOpen" style="padding:10px 18px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer">🎮 Game Control খুলুন</button>';
-  host.appendChild(card);
+  +'<button id="agcOpen" style="display:inline-block;width:auto;max-width:100%;box-sizing:border-box;white-space:normal;'
+  +'padding:10px 16px;border-radius:10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer">🎮 Game Control খুলুন</button>';
+  host.insertBefore(card,row.nextSibling);
   card.querySelector('#agcOpen').onclick=open;
   return;
  }

@@ -12,6 +12,12 @@
                                 (Resend-এ নিজের domain verify না হলে
                                 শুধু account-এর mail-এই যাবে) */
 import crypto from 'crypto';
+/* z195: Vercel Hobby default function limit 10s — valid PIN path-এ ৫টা
+   sequential upstream call (verify/service-token/Firestore read/Resend/
+   Firestore write) cold start-এ 10s পেরিয়ে function কেটে যেত, phone-এ
+   Failed to fetch/abort দেখাত (wrong-token path ১ call-এই শেষ, তাই দ্রুত
+   403 আসত)। maxDuration 60 + verify/service-token parallel + stage timing log। */
+export const config = { maxDuration: 60 };
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
@@ -24,10 +30,10 @@ function b64url(x){return Buffer.from(x).toString('base64url')}
    এখন ধাপের নামসহ দ্রুত error ফেরে। */
 let STAGE='start';
 async function fetchT(url,opts,stage){
-  STAGE=stage;
+  STAGE=stage; const t0=Date.now();
   const ctl=new AbortController();
   const t=setTimeout(()=>ctl.abort(),8000);
-  try{ return await fetch(url,{...(opts||{}),signal:ctl.signal}); }
+  try{ const r=await fetch(url,{...(opts||{}),signal:ctl.signal}); console.log('pin-stage',stage,r.status,(Date.now()-t0)+'ms'); return r; }
   catch(e){ const er=new Error(stage+' ধাপে সাড়া নেই (timeout/network) — PIN পাঠানো হয়নি, আবার চাপুন।'); er.stage=stage; throw er; }
   finally{ clearTimeout(t); }
 }
@@ -111,9 +117,8 @@ export default async function handler(req,res){
     /* z167: token body-তেও (preflight-ছাড়া simple request-এর জন্য) */
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
-    const admin=await verifyAdmin(tok);
+    const [admin,at]=await Promise.all([verifyAdmin(tok),serviceToken()]);
     if(!admin) return res.status(403).json({error:'শুধু admin PIN চাইতে পারবেন'});
-    const at=await serviceToken();
     const state=await readState(at);
     const now=Date.now();
     if(body.action==='send'){

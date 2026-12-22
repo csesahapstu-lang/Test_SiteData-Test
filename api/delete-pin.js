@@ -117,9 +117,11 @@ export default async function handler(req,res){
     /* z167: token body-তেও (preflight-ছাড়া simple request-এর জন্য) */
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
-    const [admin,at]=await Promise.all([verifyAdmin(tok),serviceToken()]);
+    /* z196: Firestore read admin-verify-এর সঙ্গে parallel (service-token
+       পেলেই read শুরু; admin না হলে state ব্যবহার হয় না) */
+    const atP=serviceToken();
+    const [admin,at,state]=await Promise.all([verifyAdmin(tok),atP,atP.then(readState)]);
     if(!admin) return res.status(403).json({error:'শুধু admin PIN চাইতে পারবেন'});
-    const state=await readState(at);
     const now=Date.now();
     if(body.action==='send'){
       if(state.lastSentAt && now-state.lastSentAt<60000)

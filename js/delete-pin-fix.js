@@ -1,4 +1,5 @@
-/* z194: একবার auto-retry (phone->omega connection মাঝে মাঝে ঝুলে যায়),
+/* z196: PIN URL force omega, 45s timeout single attempt no retry, watchdog 75s.
+   z194: একবার auto-retry (phone->omega connection মাঝে মাঝে ঝুলে যায়),
    status একটাই (duplicate error বন্ধ)। z193: delete mail PIN — phone 'Failed to fetch' fix.
    Root cause: payload called omega with Authorization header /
    application/json -> CORS preflight dies on his phone/network
@@ -10,7 +11,8 @@
    Also layout: label full-width above PIN input, button own row. */
 (function () {
   'use strict';
-  var TIMEOUT = 20000;
+  var TIMEOUT = 45000;
+  var PIN_URL = 'https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/delete-pin';
 
   /* ---------- fetch rewrite ---------- */
   var origFetch = window.fetch;
@@ -43,7 +45,7 @@
           body: JSON.stringify(body)
         };
         if (ctl) opts.signal = ctl.signal;
-        return origFetch.call(window, url, opts).then(function (r) {
+        return origFetch.call(window, PIN_URL, opts).then(function (r) {
           if (timer) clearTimeout(timer);
           return r;
         }, function (err) {
@@ -51,9 +53,9 @@
           throw err;
         });
       }
-      /* network ঝুললে একবার নিজে থেকে আবার চেষ্টা; server-এর ৬০s resend
-         gap আছে বলে PIN দুবার যাবে না (দ্বিতীয়বার 429 আসবে) */
-      return attempt().catch(function () { return attempt(); }).then(function (r) {
+      /* z196: single attempt, no retry — retry-তে দ্বিতীয় attempt-ও
+         ঝুলে মোট সময় client abort পেরিয়ে যেত */
+      return attempt().then(function (r) {
         try {
           r.clone().json().then(function (j) {
             if (j && j.sent) setStatus('✅ PIN মেইলে পাঠানো হয়েছে — ১০ মিনিটের মধ্যে বসান।', '#4ade80');
@@ -148,7 +150,7 @@
     var txt = box.textContent || '';
     if (txt.indexOf('PIN পাঠানো হচ্ছে') !== -1) {
       if (!stuckSince) stuckSince = Date.now();
-      else if (Date.now() - stuckSince > 45000) {
+      else if (Date.now() - stuckSince > 75000) {
         stuckSince = 0;
         setStatus('❌ PIN পাঠানো যায়নি — সময় শেষ। আবার “মেইলে PIN পাঠান” চাপুন।', '#f87171');
       }

@@ -1,4 +1,7 @@
-/* Central Module Registry + Auto Admin Controls (z184, test) — SUBRATA-এর standing rule:
+/* Central Module Registry + Auto Admin Controls (z185, test) — Admin Panel preview design:
+   বড় forgiving search, ⭐প্রিয়/🕘সম্প্রতি, "কোথায় কী আছে" map, breadcrumb card,
+   ধাপে ধাপে steps। Real panel-এর সব option আগের মতোই; শুধু সাজানো/search ভালো।
+   (z184) — SUBRATA-এর standing rule:
    নতুন যত module open হয়েছে/হবে, সব Admin Panel-এর সকল জায়গায় থাকবে,
    বারবার add করা লাগবে না।
    ভবিষ্যৎ module-এর জন্য শুধু এক লাইন:
@@ -321,9 +324,53 @@ function openAdminGuide(){
 
 /* ---- Admin Panel search + category chips ---- */
 var selectedCat='';
+function norm(t){return String(t||'').toLowerCase().replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)}).replace(/[^\u0980-\u09FFa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()}
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var dp=[],i,j;for(i=0;i<=b.length;i++)dp[i]=i;
+ for(i=1;i<=a.length;i++){var prev=dp[0];dp[0]=i;for(j=1;j<=b.length;j++){var t=dp[j];
+ dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return dp[b.length]}
 function match(e,q){
- q=String(q||'').trim().toLowerCase();if(q.length<2)return false;
- return e.aliases.indexOf(q)>=0||q.split(/\s+/).some(function(w){return w.length>1&&e.aliases.indexOf(w)>=0});
+ q=norm(q);if(q.length<2)return false;
+ var hay=norm(e.title+' '+e.category+' '+(e.desc||'')+' '+e.aliases);
+ if(hay.indexOf(q)>=0)return true;
+ var words=hay.split(' ');
+ return q.split(' ').every(function(w){
+  if(w.length<2)return true;
+  return words.some(function(x){return x.indexOf(w)>=0||w.indexOf(x)>=0&&x.length>2||lev(w,x)<=(w.length>5?2:1)});
+ });
+}
+var CAT_DESC={'User':'user তালিকা, profile ও account control','Access':'কে কী দেখতে/খুলতে পারবে, lock ও অনুমতি',
+ 'আর্থিক':'payment, package ও টাকা-পয়সার হিসাব','Content':'প্রশ্ন, pending, proofreading, delete/hide',
+ 'যোগাযোগ':'notice ও user-কে বার্তা পাঠানো','System':'site-এর system setting ও ভেতরের ব্যবস্থা',
+ '🎮 Game':'৫টা game-এর user control — energy, life, progress','🎤 Voice':'ভয়েস সার্চ ও শেখা alias',
+ '🗺️ Roadmap':'সিলেবাস থেকে Viva পর্যন্ত পড়ার পথ','🛠️ Admin':'Admin Panel-এর নিজের guide ও auto control',
+ 'প্রিয়':'আপনার ⭐ চিহ্নিত control','সম্প্রতি':'সদ্য খোলা control'};
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(x){return[]}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v.slice(0,12)))}catch(x){}}
+function favs(){return lsGet('mrFav')} function recents(){return lsGet('mrRecent')}
+function pushRecent(id){var r=recents().filter(function(x){return x!==id});r.unshift(id);lsSet('mrRecent',r)}
+function stepsOf(e){
+ if(e.steps&&e.steps.length)return e.steps;
+ return ['উপরে search-এ "'+e.title+'" লিখুন, অথবা '+e.category+' category-তে tap করুন।',
+  '"'+e.title+'" card-এ tap করলে control খুলবে।',
+  'User ধরে control করতে "🎛️ User control" চাপুন — user বেছে নিলেই সব option আসবে।'];
+}
+function cardHtml(e){
+ var fav=favs().indexOf(e.id)>=0;
+ return '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:13px;margin:0 0 8px;'
+ +'border-radius:14px;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.08)">'
+ +'<div style="font-size:12px;opacity:.7;margin-bottom:4px">Admin Panel › '+esc(e.category)+' › '+esc(e.title)+'</div>'
+ +'<b style="font-size:16px">'+esc(e.icon)+' '+esc(e.title)+'</b>'
+ +(e.adminOnly?' <span style="opacity:.7;font-size:12px">(admin)</span>':'')
+ +'<br><span style="opacity:.88;font-size:13.5px;line-height:1.55">এখানে কী করা যায়: '
+ +esc(e.desc||e.category)+'</span>'
+ +'<details style="margin-top:7px"><summary style="cursor:pointer;font-size:13.5px;font-weight:700">ধাপে ধাপে কীভাবে করবেন</summary>'
+ +'<ol style="margin:7px 0 2px;padding-left:20px;font-size:13.5px;line-height:1.65">'
+ +stepsOf(e).map(function(st){return '<li>'+esc(st)+'</li>'}).join('')+'</ol></details>'
+ +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'
+ +'<button data-mr-open="'+esc(e.id)+'" style="padding:8px 14px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer">খুলুন</button>'
+ +'<button data-mr-ctl="'+esc(e.id)+'" style="padding:8px 12px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer">🎛️ User control</button>'
+ +'<button data-mr-fav="'+esc(e.id)+'" style="padding:8px 12px;border-radius:9px;font:inherit;cursor:pointer">'
+ +(fav?'⭐ প্রিয়তে আছে':'☆ প্রিয়তে রাখুন')+'</button></div></div>';
 }
 function visible(el){return el&&el.offsetParent!==null}
 function findSearch(){
@@ -347,10 +394,15 @@ function findChipRow(host){
  }
  return null;
 }
+var lastSig='';
 function renderAdmin(){
  if(!isAdmin())return;
  var found=findSearch();if(!found)return;
  var cr=findChipRow(found.host);if(!cr)return;
+ /* বড় forgiving search (preview) — শুধু presentation */
+ if(!found.inp.dataset.mrBig){found.inp.dataset.mrBig='1';
+  found.inp.style.fontSize='16px';found.inp.style.padding='13px 14px';
+  if(!found.inp.placeholder)found.inp.placeholder='কোন control খুঁজছেন? বাংলা/English যেকোনো নামে লিখুন';}
  /* category chips (count সহ) */
  var cats={};entries.forEach(function(e){cats[e.category]=(cats[e.category]||0)+1});
  Object.keys(cats).forEach(function(cat){
@@ -360,44 +412,103 @@ function renderAdmin(){
    chip=document.createElement('button');chip.id=id;chip.type='button';
    chip.className=cr.chip.className;
    chip.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
-    selectedCat=(selectedCat===cat?'':cat);renderAdmin();
-    var r=document.getElementById('mrResults');
-    if(r)r.scrollIntoView({block:'center',behavior:'smooth'});};
+    selectedCat=(selectedCat===cat?'':cat);lastSig='';renderAdmin();
+    var r=document.getElementById('mrMap');
+    if(r)r.scrollIntoView({block:'start',behavior:'smooth'});};
    cr.row.appendChild(chip);
   }
   chip.textContent=cat+' '+cats[cat];
   chip.style.outline=(selectedCat===cat)?'2px solid #e8c476':'';
  });
- /* results */
- var box=document.getElementById('mrResults');
- if(!box){
-  box=document.createElement('div');box.id='mrResults';
-  box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:10px 0';
- }
- if(box.parentElement!==cr.row.parentElement)
-  cr.row.parentElement.insertBefore(box,cr.row.nextSibling);
  var q=found.inp.value;
  var hits=entries.filter(function(e){
   return (selectedCat&&e.category===selectedCat)||match(e,q);
  });
- box.innerHTML=hits.map(function(e){
-  return '<div style="width:100%;max-width:100%;box-sizing:border-box;padding:13px;margin:0 0 8px;'
-  +'border-radius:14px;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.08)">'
-  +'<button data-mr-open="'+esc(e.id)+'" style="display:block;width:100%;box-sizing:border-box;'
-  +'text-align:left;white-space:normal;padding:0;border:0;background:none;font:inherit;cursor:pointer">'
-  +'<b>'+esc(e.icon)+' '+esc(e.title)+'</b>'
-  +(e.adminOnly?' <span style="opacity:.7;font-size:12px">(admin)</span>':'')
-  +'<br><span style="opacity:.85;font-size:13.5px">'+esc(e.desc||e.category)+'</span></button>'
-  +'<button data-mr-ctl="'+esc(e.id)+'" style="margin-top:8px;padding:7px 12px;border-radius:9px;'
-  +'font:inherit;font-weight:700;cursor:pointer">🎛️ User control</button></div>';
- }).join('');
- box.style.display=hits.length?'block':'none';
- box.querySelectorAll('[data-mr-open]').forEach(function(b){
-  b.onclick=function(){var e=byId[b.getAttribute('data-mr-open')];if(e)openEntry(e)};
+ /* real panel-এর নিজের category chip গুলো (map-এর জন্য) */
+ var realCats=[];
+ cr.row.querySelectorAll('button').forEach(function(b){
+  if(b.id&&b.id.indexOf('mrChip-')===0)return;
+  var t=(b.textContent||'').trim().replace(/\s+/g,' ');
+  if(t)realCats.push(t);
  });
- box.querySelectorAll('[data-mr-ctl]').forEach(function(b){
-  b.onclick=function(){openControls(b.getAttribute('data-mr-ctl'))};
- });
+ var sig=JSON.stringify([q,selectedCat,entries.map(function(e){return e.id}),
+  favs(),recents(),realCats]);
+ var box=document.getElementById('mrResults');
+ if(!box){box=document.createElement('div');box.id='mrResults';
+  box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:10px 0';}
+ if(box.parentElement!==cr.row.parentElement)
+  cr.row.parentElement.insertBefore(box,cr.row.nextSibling);
+ if(sig!==lastSig){
+  lastSig=sig;
+  var favList=favs().map(function(id){return byId[id]}).filter(Boolean);
+  var recList=recents().map(function(id){return byId[id]}).filter(Boolean);
+  function mini(e){return '<button data-mr-open="'+esc(e.id)+'" style="padding:7px 12px;'
+   +'border-radius:999px;font:inherit;font-size:13.5px;cursor:pointer">'
+   +esc(e.icon)+' '+esc(e.title)+'</button>'}
+  var mapHtml='<div id="mrMap" style="width:100%;max-width:100%;box-sizing:border-box;'
+   +'padding:13px;margin:0 0 10px;border-radius:14px;'
+   +'border:1px solid rgba(150,160,200,.4)">'
+   +'<b style="font-size:16px">🗺️ কোথায় কী আছে</b>'
+   +'<div style="opacity:.8;font-size:13px;margin:3px 0 10px">'
+   +'কোন control কোথায় পাবেন — category-তে tap করলেই সেই অংশ খুলবে। '
+   +'উপরে search-এ যেকোনো নামে লিখলেও পাবেন।</div>';
+  if(favList.length)mapHtml+='<div style="margin-bottom:8px"><b>⭐ প্রিয়</b> '
+   +'<span style="display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle">'
+   +favList.map(mini).join('')+'</span></div>';
+  if(recList.length)mapHtml+='<div style="margin-bottom:8px"><b>🕘 সম্প্রতি</b> '
+   +'<span style="display:inline-flex;gap:6px;flex-wrap:wrap;vertical-align:middle">'
+   +recList.map(mini).join('')+'</span></div>';
+  mapHtml+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">';
+  realCats.forEach(function(t,i){
+   var name=t.replace(/\s*\d+$/,'');
+   mapHtml+='<button data-mr-realcat="'+i+'" style="text-align:left;padding:11px;'
+    +'border-radius:12px;font:inherit;cursor:pointer">'
+    +'<b>'+esc(t)+'</b><br><span style="opacity:.8;font-size:12.5px;line-height:1.5">'
+    +esc((CAT_DESC||{})[name]||(CAT_DESC||{})[t]||'এই অংশের সব control')+'</span>'
+    +'<br><span style="opacity:.6;font-size:11.5px">Admin Panel › '+esc(name)+'</span></button>';
+  });
+  Object.keys(cats).forEach(function(cat){
+   mapHtml+='<button data-mr-cat="'+esc(cat)+'" style="text-align:left;padding:11px;'
+    +'border-radius:12px;font:inherit;cursor:pointer;'
+    +(selectedCat===cat?'outline:2px solid #e8c476;':'')+'">'
+    +'<b>'+esc(cat)+' '+cats[cat]+'</b><br><span style="opacity:.8;font-size:12.5px;line-height:1.5">'
+    +esc((CAT_DESC||{})[cat]||'এই অংশের সব control')+'</span>'
+    +'<br><span style="opacity:.6;font-size:11.5px">Admin Panel › '+esc(cat)+'</span></button>';
+  });
+  mapHtml+='</div></div>';
+  var showList=(q.trim()||selectedCat)?hits:entries;
+  box.innerHTML=mapHtml
+   +(showList.length?('<div style="font-weight:700;margin:2px 0 8px">'
+     +((q.trim()||selectedCat)?'খুঁজে পাওয়া control':'সব নতুন module-এর control')
+     +' ('+bn(showList.length)+'টা)</div>'+showList.map(cardHtml).join(''))
+    :'<div style="opacity:.85;font-size:13.5px">এই নামে নতুন module-এর control নেই — '
+     +'উপরের category থেকে খুঁজুন, অথবা অন্য নামে লিখুন।</div>');
+  box.querySelectorAll('[data-mr-open]').forEach(function(b){
+   b.onclick=function(){var e=byId[b.getAttribute('data-mr-open')];
+    if(e){pushRecent(e.id);lastSig='';openEntry(e)}};
+  });
+  box.querySelectorAll('[data-mr-ctl]').forEach(function(b){
+   b.onclick=function(){pushRecent(b.getAttribute('data-mr-ctl'));
+    openControls(b.getAttribute('data-mr-ctl'))};
+  });
+  box.querySelectorAll('[data-mr-fav]').forEach(function(b){
+   b.onclick=function(){var id=b.getAttribute('data-mr-fav'),f=favs();
+    f=(f.indexOf(id)>=0)?f.filter(function(x){return x!==id}):[id].concat(f);
+    lsSet('mrFav',f);lastSig='';renderAdmin()};
+  });
+  box.querySelectorAll('[data-mr-cat]').forEach(function(b){
+   b.onclick=function(){var cat=b.getAttribute('data-mr-cat');
+    selectedCat=(selectedCat===cat?'':cat);lastSig='';renderAdmin()};
+  });
+  box.querySelectorAll('[data-mr-realcat]').forEach(function(b){
+   b.onclick=function(){
+    var btns=[];cr.row.querySelectorAll('button').forEach(function(x){
+     if(!(x.id&&x.id.indexOf('mrChip-')===0))btns.push(x)});
+    var t=btns[+b.getAttribute('data-mr-realcat')];if(t)t.click();
+   };
+  });
+ }
+ box.style.display='block';
  /* "কোনো option পাওয়া যায়নি" — registry hit থাকলে লুকানো */
  found.host.querySelectorAll('div,p,span').forEach(function(el){
   var t=(el.textContent||'').trim();

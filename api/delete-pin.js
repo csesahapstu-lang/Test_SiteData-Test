@@ -50,7 +50,7 @@ async function serviceToken(){
   const r=await fetchT('https://oauth2.googleapis.com/token',{method:'POST',
     headers:{'Content-Type':'application/x-www-form-urlencoded'},
     body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})},'service-token');
-  if(!r.ok) throw new Error('service token '+r.status);
+  if(!r.ok){ const e=new Error('service-token ধাপে ব্যর্থ (Google '+r.status+')'); e.stage='service-token'; throw e; }
   const j=await r.json(); accessToken=j.access_token; accessExp=Date.now()+(j.expires_in||3600)*1000;
   return accessToken;
 }
@@ -69,7 +69,7 @@ function fsBase(){return 'https://firestore.googleapis.com/v1/projects/'+PROJECT
 async function readState(at){
   const r=await fetchT(fsBase()+DOC,{headers:{Authorization:'Bearer '+at}},'firestore-read');
   if(r.status===404) return {};
-  if(!r.ok) throw new Error('Firestore '+r.status);
+  if(!r.ok){ const e=new Error('firestore-read ধাপে ব্যর্থ (Firestore '+r.status+')'); e.stage='firestore-read'; throw e; }
   const doc=await r.json(), out={};
   for(const k in (doc.fields||{})){
     const v=doc.fields[k];
@@ -86,7 +86,7 @@ async function writeState(at,state){
   const r=await fetchT(fsBase()+DOC,{method:'PATCH',
     headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},
     body:JSON.stringify({fields})},'firestore-write');
-  if(!r.ok) throw new Error('Firestore write '+r.status);
+  if(!r.ok){ const e=new Error('firestore-write ধাপে ব্যর্থ (Firestore '+r.status+')'); e.stage='firestore-write'; throw e; }
 }
 function hashPin(salt,pin){
   return crypto.createHash('sha256').update(salt+':'+pin).digest('hex');
@@ -104,9 +104,24 @@ async function sendMail(pin){
       subject:'Turing delete PIN: '+pin,
       text:'আজকের delete সীমা cross করার PIN: '+pin+'\n১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। আপনি না চাইলে এই mail উপেক্ষা করুন — কেউ delete করতে চেষ্টা করেছে কিনা খেয়াল করুন।'
     })},'resend-mail');
-  if(!r.ok) throw new Error('Mail পাঠানো যায়নি (Resend '+r.status+') — কিছুই delete হয়নি।');
+  if(!r.ok){
+    /* z197: Resend error body surface করো — onboarding@resend.dev
+       (domain verify ছাড়া) শুধু Resend account-owner-এর mail-এ পাঠাতে
+       পারে; admin mail তার সঙ্গে না মিললে Resend 403 দেয়। সেটা
+       generic network error হিসেবে হারিয়ে যেত। */
+    let detail='';
+    try{ const t=await r.text(); try{ const j=JSON.parse(t); detail=String(j.message||j.name||t); }catch(_){ detail=t; } }catch(_){}
+    detail=detail.slice(0,300);
+    const from=process.env.DELETE_PIN_FROM||'onboarding@resend.dev';
+    let hint='';
+    if(/only send|testing emails|verify a domain|own email/i.test(detail))
+      hint=' কারণ: প্রেরক '+from+' (domain verify হয়নি) — Resend শুধু নিজের account-এর mail-এ পাঠাতে দেয়, admin mail-এ নয়। সমাধান: Resend-এ domain verify করে DELETE_PIN_FROM বসানো, অথবা Resend account-এর mail admin mail-এর সঙ্গে মেলানো।';
+    const e=new Error('resend-mail ধাপে ব্যর্থ (Resend '+r.status+'): '+detail+hint+' — কিছুই delete হয়নি।');
+    e.stage='resend-mail'; throw e;
+  }
 }
 export default async function handler(req,res){
+  const reqT0=Date.now();
   res.setHeader('Access-Control-Allow-Origin','*');
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
@@ -154,6 +169,6 @@ export default async function handler(req,res){
     return res.status(400).json({error:'ভুল action'});
   }catch(e){
     console.error('delete-pin fail stage='+STAGE+' '+(e.message||e));
-    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup,stage:e.stage||STAGE});
+    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup,stage:e.stage||STAGE,serverMs:Date.now()-reqT0});
   }
 }

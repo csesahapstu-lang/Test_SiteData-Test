@@ -1,4 +1,7 @@
-/* z196: PIN URL force omega, 45s timeout single attempt no retry, watchdog 75s.
+/* z197: diagnostic — elapsed seconds + exact fetch error name shown;
+   server stage error (non-200 body) displayed verbatim and re-asserted
+   so payload generic text cannot overwrite it.
+   z196: PIN URL force omega, 45s timeout single attempt no retry, watchdog 75s.
    z194: একবার auto-retry (phone->omega connection মাঝে মাঝে ঝুলে যায়),
    status একটাই (duplicate error বন্ধ)। z193: delete mail PIN — phone 'Failed to fetch' fix.
    Root cause: payload called omega with Authorization header /
@@ -36,6 +39,12 @@
       try { body = JSON.parse(init.body || '{}') || {}; } catch (e) { body = {}; }
       var auth = headers['authorization'] || '';
       if (auth && !body.idToken) body.idToken = auth.replace(/^Bearer\s+/i, '');
+      var t0 = Date.now();
+      function elapsed() { return Math.round((Date.now() - t0) / 1000); }
+      var tick = setInterval(function () {
+        setStatus('⏳ PIN পাঠানো হচ্ছে… ' + elapsed() + ' সেকেন্ড', '');
+      }, 1000);
+      setStatus('⏳ PIN পাঠানো হচ্ছে… 0 সেকেন্ড', '');
       function attempt() {
         var ctl = ('AbortController' in window) ? new AbortController() : null;
         var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, TIMEOUT) : null;
@@ -56,19 +65,34 @@
       /* z196: single attempt, no retry — retry-তে দ্বিতীয় attempt-ও
          ঝুলে মোট সময় client abort পেরিয়ে যেত */
       return attempt().then(function (r) {
-        try {
-          r.clone().json().then(function (j) {
-            if (j && j.sent) setStatus('✅ PIN মেইলে পাঠানো হয়েছে — ১০ মিনিটের মধ্যে বসান।', '#4ade80');
-            else if (j && j.error) setStatus(r.status===429 ? '✅ PIN হয়তো আগের চেষ্টাতেই পাঠানো হয়েছে — mail দেখুন। না এলে ৬০ সেকেন্ড পরে আবার চাপুন।' : '❌ ' + j.error, r.status===429 ? '#4ade80' : '#f87171');
-          }).catch(function () {});
-        } catch (e) {}
+        clearInterval(tick);
+        var sec = elapsed();
+        /* z197: server error body verbatim (stage name সহ) — payload
+           generic লেখা দিয়ে মুছে ফেলতে পারে, তাই re-assert */
+        r.clone().text().then(function (txt) {
+          var j = null;
+          try { j = JSON.parse(txt); } catch (e) {}
+          var msg, color;
+          if (j && j.sent) { msg = '✅ PIN মেইলে পাঠানো হয়েছে (' + sec + ' সেকেন্ড) — ১০ মিনিটের মধ্যে বসান।'; color = '#4ade80'; }
+          else if (j && j.error && r.status === 429) { msg = '✅ PIN হয়তো আগের চেষ্টাতেই পাঠানো হয়েছে — mail দেখুন। (' + sec + ' সেকেন্ড, server: ' + j.error + ')'; color = '#4ade80'; }
+          else if (j && j.error) { msg = '❌ server (' + r.status + ', ' + sec + ' সেকেন্ড): ' + j.error; color = '#f87171'; }
+          else { msg = '❌ server সাড়া দিয়েছে কিন্তু error লেখা নেই (HTTP ' + r.status + ', ' + sec + ' সেকেন্ড): ' + String(txt || '').slice(0, 200); color = '#f87171'; }
+          setStatus(msg, color);
+          setTimeout(function () { setStatus(msg, color); }, 400);
+          setTimeout(function () { setStatus(msg, color); }, 1500);
+        }).catch(function (e) {
+          setStatus('❌ server response পড়া যায়নি (' + sec + ' সেকেন্ড, ' + (e && e.name) + ')', '#f87171');
+        });
         return r;
       }, function (err) {
-        var msg = 'PIN পাঠানো যায়নি — network ধীর বা সময় শেষ। আবার “মেইলে PIN পাঠান” চাপুন।';
+        clearInterval(tick);
+        var sec = elapsed();
+        var ename = (err && err.name) || 'Error';
+        var emsg = (err && err.message) || String(err);
+        var msg = 'PIN পাঠানো যায়নি — ' + sec + ' সেকেন্ডে fetch ব্যর্থ (' + ename + ': ' + emsg + ')। আবার “মেইলে PIN পাঠান” চাপুন।';
         setStatus('❌ ' + msg, '#f87171');
-        /* payload catch overwrites status with thrown message; re-assert
-           friendly text after it runs, and throw friendly, never raw abort */
         setTimeout(function () { setStatus('❌ ' + msg, '#f87171'); }, 400);
+        setTimeout(function () { setStatus('❌ ' + msg, '#f87171'); }, 1500);
         throw new Error(msg);
       });
     };
@@ -108,7 +132,7 @@
     var all = box.querySelectorAll('div,p,span');
     for (var k = 0; k < all.length; k++)
       if (all[k] !== st && all[k].children.length === 0 &&
-          /PIN পাঠানো যায়নি|Failed to fetch|signal is aborted/.test(all[k].textContent || ''))
+          /PIN পাঠানো যায়নি|Failed to fetch|signal is aborted|network ধীর|^❌|^✅ PIN|^⏳ PIN/.test((all[k].textContent || '').trim()))
         all[k].remove();
     st.textContent = msg;
     st.style.color = color || '';

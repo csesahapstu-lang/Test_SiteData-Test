@@ -107,6 +107,11 @@ function harvestDom(){
    if(!go||!label||CAT.some(function(c){return c.go===go&&c.t===label}))return;
    CAT.push({id:'dom-'+go+'-'+CAT.length,t:label,n:'sidebar থেকে খুলুন',api:null,go:go,a:label+' '+go});
   });
+  /* central registry: নতুন module নিজে থেকেই voice catalog-এ (adminOnly বাদ) */
+  if(window.ITQA_MODULES)window.ITQA_MODULES.list().forEach(function(e){
+   if(e.adminOnly||CAT.some(function(c){return c.t===e.title||(e.go&&c.go===e.go)}))return;
+   CAT.push({id:'reg-'+e.id,t:e.title,n:e.desc||e.category,api:null,go:e.go||'help',a:e.aliases});
+  });
   document.querySelectorAll('h3').forEach(function(h){
    var label=(h.textContent||'').trim().replace(/\s+/g,' ').slice(0,60);
    if(label.length<3||CAT.some(function(c){return c.t===label}))return;

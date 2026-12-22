@@ -1,4 +1,4 @@
-/* Game Section (z180, test): মোট ৫টা game — ১) Scenario Journey (ভেতরে ৫ journey + ৫ action), ২) Startup, ৩) Cyber, ৪) Academy, ৫) Insider। universal energy + per-game life + auto-save foundation. z176: প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
+/* Game Section (z186, test) — daily exam advertisement robust scan + ৫ game rotation (z180: মোট ৫টা game — ১) Scenario Journey (ভেতরে ৫ journey + ৫ action), ২) Startup, ৩) Cyber, ৪) Academy, ৫) Insider। universal energy + per-game life + auto-save foundation. z176: প্রতিটা journey ১৫ ধাপ। branching scenario journey — বড় topic থেকে
    real-life ঘটনা, choice অনুযায়ী ডালপালা, শেষে ending + recap।
    Template generator: নাম/সংখ্যা/সমস্যার ধরন/option ক্রম প্রতিবার বদলায়।
    কোনো AI/API call নেই, quota শূন্য। Login-এর পর s.js থেকে load হয়। */
@@ -124,8 +124,19 @@ function gsScanStudy(){
   if(newMcq||newW)gsPersist();
  }catch(e){}
 }
-/* Daily exam pass = free life (সহজ→Startup, মাঝারি→Cyber, কঠিন→Academy) */
-var GS_EXAM_GAME=['startup','cyber','academy','insider'];
+/* Daily exam pass = free life — ৫টা game-ই rotation-এ:
+   প্রতিদিন সহজ/মাঝারি/কঠিন তিনটা আলাদা game, পরের দিন ঘুরে যায়,
+   তাই Scenario Journey ও Insider-সহ সব game-ই life পায়। */
+function gsDayNum(day){
+ var m=String(day||'').match(/(\d{4})\D?(\d{1,2})\D?(\d{1,2})/);
+ if(m)return Math.floor(Date.UTC(+m[1],+m[2]-1,+m[3])/86400000);
+ var d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+}
+function gsTodayStr(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function gsExamGameFor(day,lv){
+ return GS_GAMES[((gsDayNum(day)%5)+5+(+lv||0))%5];
+}
+var GS_LV_NAME=['সহজ','মাঝারি','কঠিন'];
 function gsScanExam(){
  try{
   var a=JSON.parse(localStorage.getItem('itqa_daily')||'[]')||[];
@@ -136,10 +147,63 @@ function gsScanExam(){
    var key=r.day+'_'+r.lv;
    if(GS.examLife[key])return;
    GS.examLife[key]=1;
-   var g=GS_EXAM_GAME[+r.lv]||'startup';
-   if(gsGrantLife(g))gsToast('❤️ Daily exam pass — '+GS_NAMES[g]+'-এ free life!');
-   else gsPersist();
+   var g=gsExamGameFor(r.day,r.lv);
+   if(gsGrantLife(g)){
+    gsToast('❤️ Daily exam pass — '+GS_NAMES[g]+'-এ ১টা free life পেয়েছেন!');
+    GS.lastGrant={game:g,day:r.day,lv:r.lv,at:Date.now()};gsPersist();
+   }else{GS.lastGrant={game:g,day:r.day,lv:r.lv,full:true,at:Date.now()};gsPersist();
+    gsToast('❤️ '+GS_NAMES[g]+'-এর life ইতিমধ্যে পূর্ণ — free life জমা হয়নি।');}
   });
+ }catch(e){}
+}
+/* Daily exam-এর পাশে advertisement — exam শুরু করার আগেই দেখা যাবে।
+   আসল exam UI payload-এর ভেতরে, তাই selector অনুমান না করে
+   সহজ/মাঝারি/কঠিন লেখা visible row খুঁজে তার পাশে বসানো হয়। */
+function gsExamAds(){
+ try{
+  var today=gsTodayStr(),done={};
+  var els=[].slice.call(document.querySelectorAll('button,a,li,[class*="card"],[class*="row"],[class*="item"],div'));
+  els.sort(function(a,b){return (a.textContent||'').length-(b.textContent||'').length});
+  for(var i=0;i<els.length;i++){
+   var el=els[i];
+   if(el.dataset&&el.dataset.gmAd)continue;
+   if(el.querySelector&&el.querySelector('.gm-exam-ad'))continue;
+   if(el.closest&&el.closest('[data-gm-ad]'))continue;
+   if(el.offsetParent===null&&el!==document.body)continue;
+   var t=(el.textContent||'').replace(/\s+/g,' ').trim();
+   if(t.length<4||t.length>220)continue;
+   var lv=t.indexOf('সহজ')>=0?0:t.indexOf('মাঝারি')>=0?1:t.indexOf('কঠিন')>=0?2:-1;
+   if(lv<0||done[lv])continue;
+   if(!/(exam|পরীক্ষা|প্রশ্ন|মিনিট|daily|দৈনিক)/i.test(t))continue;
+   /* সবচেয়ে ছোট matching element-টাই row — parent-এ উঠলে লেখা বড় হয় */
+   if(el.children&&el.children.length>6)continue;
+   done[lv]=1;el.dataset.gmAd='1';
+   var g=gsExamGameFor(today,lv);
+   var s=document.createElement('div');
+   s.className='gm-exam-ad';
+   s.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;'
+    +'color:#e8c476;font-size:13px;margin:6px 0 2px;font-weight:700;line-height:1.5';
+   s.textContent='🎮 এই '+GS_LV_NAME[lv]+' exam pass করলে '+GS_NAMES[g]+'-এ ১টা free life!';
+   el.appendChild(s);
+  }
+  /* তিনটার অন্তত একটা পেলেই উপরে সারসংক্ষেপ banner (আজকের mapping) */
+  if(Object.keys(done).length&&!document.getElementById('gmExamAdBanner')){
+   var first=document.querySelector('.gm-exam-ad');
+   if(first&&first.parentElement){
+    var b=document.createElement('div');b.id='gmExamAdBanner';
+    b.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;'
+     +'border:1px solid rgba(232,196,118,.55);border-radius:12px;padding:10px 12px;'
+     +'margin:8px 0;color:#f3ead2;font-size:13.5px;line-height:1.65;'
+     +'background:rgba(232,196,118,.08)';
+    b.innerHTML='<b>🎮 Daily exam pass = game-এ free life!</b><br>'
+     +GS_LV_NAME.map(function(n,lv){
+       return n+' → <b>'+GS_NAMES[gsExamGameFor(today,lv)]+'</b>';}).join(' · ')
+     +'<br><span style="opacity:.8">প্রতিদিন game ঘুরে যায় — ৫টা game-ই পালা করে আসে। '
+     +'একটা exam থেকে দিনে একবারই life পাওয়া যাবে।</span>';
+    var host=first.parentElement;
+    host.parentElement?host.parentElement.insertBefore(b,host):host.appendChild(b);
+   }
+  }
  }catch(e){}
 }
 function gsBatteryHTML(){
@@ -189,22 +253,6 @@ function gsAdminGrant(amount){
   });
  }).catch(function(e){if(msg)msg.textContent='হয়নি: '+((e&&e.code)||'error')});
 }
-/* Daily exam-এর পাশে advertisement: pass = কোন game-এর life */
-function gsExamAds(){
- try{
-  document.querySelectorAll('#saBody .sa-li').forEach(function(row){
-   if(row.dataset.gmAd)return;
-   var t=row.textContent||'';
-   var lv=t.indexOf('সহজ')>=0?0:t.indexOf('মাঝারি')>=0?1:t.indexOf('কঠিন')>=0?2:-1;
-   if(lv<0||t.indexOf('প্রশ্ন')<0)return;
-   row.dataset.gmAd='1';
-   var s=document.createElement('div');
-   s.style.cssText='color:#e8c476;font-size:12.5px;margin-top:3px;font-weight:700';
-   s.textContent='🎮 এই exam pass করলে '+GS_NAMES[GS_EXAM_GAME[lv]]+'-এ ১টা free life!';
-   var m=row.querySelector('.m')||row;m.appendChild(s);
-  });
- }catch(e){}
-}
 gsLoad();gsMigrate();gsRefill();
 window.ITQA_GAME_ENERGY={
  get:function(){return GS.energy},
@@ -215,7 +263,8 @@ window.ITQA_GAME_ENERGY={
  spend:gsSpend,loseLife:gsLoseLife,grantLife:gsGrantLife,persist:gsPersist,toast:gsToast,lifeHTML:gsLifeHTML,esc:esc,bn:bn,isAdmin:gsIsAdmin,cloud:gsCloud,names:GS_NAMES,games:GS_GAMES,journeyParts:GS_JOURNEY_PARTS,gameId:gsGameId,MAX:GS_MAX,LIVES:GS_LIVES
 };
 setTimeout(function(){gsCloudLoad();gsScanStudy();gsScanExam();gsExamAds()},2500);
-setInterval(function(){gsScanStudy();gsScanExam();gsExamAds()},20000);
+setInterval(function(){gsScanStudy();gsScanExam();gsExamAds()},3000);
+document.addEventListener('click',function(){setTimeout(gsExamAds,600)},true);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){gsScanStudy();gsScanExam()}});
 
 

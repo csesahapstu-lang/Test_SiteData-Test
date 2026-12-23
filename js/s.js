@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.24z215'; window.__ITQA_VER = VER;
+  var VER = '2026.12.24z216'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -125,7 +125,7 @@
   }
   function b64buf(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   async function fetchKey() {
-    var snap = await withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 10000);
+    var snap = await withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 15000);
     var d = snap.exists() ? snap.data() : null;
     var k = d && d.extra && d.extra.key;
     if (!k) throw new Error('missing');
@@ -133,11 +133,11 @@
   }
   async function fetchBlob() {
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 20000) : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 30000) : null;
     try {
-      var r = await withTimeout(fetch('js/p.dat?v=' + VER, { signal: ctl ? ctl.signal : undefined }), 25000);
+      var r = await withTimeout(fetch('js/p.dat?v=2026.12.24z215', { signal: ctl ? ctl.signal : undefined, cache: 'force-cache' }), 35000);
       if (!r.ok) throw new Error('http ' + r.status);
-      return await withTimeout(r.text(), 10000);
+      return await withTimeout(r.text(), 15000);
     } finally { if (timer) clearTimeout(timer); }
   }
   async function openPayload(keyB64, blobText) {
@@ -165,9 +165,19 @@
     loading = true;
     splash('লোড হচ্ছে…');
     try {
-      var res = await Promise.all([fetchKey(), fetchBlob()]);
-      window.__ck = res[0];
-      var p = await openPayload(res[0], res[1]);
+      var p = null, lastErr = null;
+      for (var attempt = 1; attempt <= 3 && !p; attempt++) {
+        try {
+          if (attempt > 1) splash('লোড হচ্ছে… আবার চেষ্টা ' + attempt + '/৩');
+          var res = await Promise.all([fetchKey(), fetchBlob()]);
+          window.__ck = res[0];
+          p = await openPayload(res[0], res[1]);
+        } catch (e1) {
+          lastErr = e1; window.__ck = null;
+          if (attempt < 3) await new Promise(function (r) { setTimeout(r, attempt * 1500); });
+        }
+      }
+      if (!p) throw lastErr || new Error('load');
       await applyPayload(p);
       try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
       try{var rs=document.createElement('script');rs.src='js/roadmap.js?v='+VER;document.body.appendChild(rs);}catch(e){}

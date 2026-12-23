@@ -57,7 +57,10 @@ function draw(cv,time){
 }
 function vis(cv){if(!cv.isConnected||document.hidden)return false;var r=cv.getBoundingClientRect();return r.width>0&&r.height>0}
 function loop(ts){raf=0;if(!ready)return;if(t0===null)t0=ts;
- if(ts-last>=33){last=ts;var any=false;canvases.forEach(function(cv){if(vis(cv)){any=true;draw(cv,(ts-t0)/1000)}});if(!any)t0=null}
+ if(ts-last>=33){last=ts;var any=false;canvases.forEach(function(cv){if(vis(cv)){any=true;draw(cv,(ts-t0)/1000)}});
+  /* z203 smoothness: logo দেখা না গেলে rAF থামবে (আগে 60/90Hz-এ
+     সারাক্ষণ জাগত); 400ms interval আবার চালু করবে দেখা গেলে। */
+  if(!any){t0=null;return}}
  raf=requestAnimationFrame(loop)}
 function start(){if(ready&&!raf)raf=requestAnimationFrame(loop)}
 function init(){canvases=Array.prototype.slice.call(document.querySelectorAll('canvas.turing-anim'));

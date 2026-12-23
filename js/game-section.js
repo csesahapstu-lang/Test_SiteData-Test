@@ -161,34 +161,41 @@ function gsScanExam(){
    সহজ/মাঝারি/কঠিন লেখা visible row খুঁজে তার পাশে বসানো হয়। */
 function gsExamAds(){
  try{
+  /* z210: ad শুধু daily exam-এর সহজ/মাঝারি/কঠিন কার্ডে (#saRoot .sa-li)।
+     আগে পুরো page scan করে "মাঝারি ... প্রশ্ন" লেখা পড়াশোনা/Non-IT
+     কার্ডেও ad বসত, level-ও ভুল আসত। ভুল জায়গার পুরনো ad সরানো হয়। */
+  document.querySelectorAll('.gm-exam-ad,#gmExamAdBanner').forEach(function(x){
+   if(!x.closest('#saRoot'))x.remove();});
+  var root=document.getElementById('saRoot');
+  if(!root||root.hidden)return;
   var today=gsTodayStr(),done={};
-  var els=[].slice.call(document.querySelectorAll('button,a,li,[class*="card"],[class*="row"],[class*="item"],div'));
-  els.sort(function(a,b){return (a.textContent||'').length-(b.textContent||'').length});
-  for(var i=0;i<els.length;i++){
-   var el=els[i];
-   if(el.dataset&&el.dataset.gmAd)continue;
-   if(el.querySelector&&el.querySelector('.gm-exam-ad'))continue;
-   if(el.closest&&el.closest('[data-gm-ad]'))continue;
-   if(el.offsetParent===null&&el!==document.body)continue;
-   var t=(el.textContent||'').replace(/\s+/g,' ').trim();
-   if(t.length<4||t.length>220)continue;
-   var lv=t.indexOf('সহজ')>=0?0:t.indexOf('মাঝারি')>=0?1:t.indexOf('কঠিন')>=0?2:-1;
-   if(lv<0||done[lv])continue;
-   if(!/(exam|পরীক্ষা|প্রশ্ন|মিনিট|daily|দৈনিক)/i.test(t))continue;
-   /* সবচেয়ে ছোট matching element-টাই row — parent-এ উঠলে লেখা বড় হয় */
-   if(el.children&&el.children.length>6)continue;
-   done[lv]=1;el.dataset.gmAd='1';
+  root.querySelectorAll('.sa-li').forEach(function(el){
+   var btn=el.querySelector('[data-sa="dstart"]');
+   var lv=btn?+btn.getAttribute('data-i'):-1;
+   if(!(lv>=0&&lv<=2)){
+    var b=el.querySelector('.m b');
+    var name=b?(b.textContent||'').trim():'';
+    lv=GS_LV_NAME.indexOf(name);
+   }
+   if(lv<0||lv>2||done[lv])return;
+   /* daily exam কার্ড চেনা: ২০ প্রশ্ন + পাস % hint থাকবেই */
+   var t=(el.textContent||'').replace(/\s+/g,' ');
+   if(t.indexOf('২০ প্রশ্ন')<0||t.indexOf('পাস')<0)return;
+   done[lv]=1;
+   var old=el.querySelector('.gm-exam-ad');
    var g=gsExamGameFor(today,lv);
-   var s=document.createElement('div');
-   s.className='gm-exam-ad';
-   s.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;'
+   var txt='🎮 এই '+GS_LV_NAME[lv]+' exam pass করলে '+GS_NAMES[g]+'-এ ১টা free life!';
+   if(old){if(old.textContent!==txt)old.textContent=txt;return;}
+   el.dataset.gmAd='1';
+   var ad=document.createElement('div');
+   ad.className='gm-exam-ad';
+   ad.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;'
     +'color:#e8c476;font-size:13px;margin:6px 0 2px;font-weight:700;line-height:1.5';
-   s.textContent='🎮 এই '+GS_LV_NAME[lv]+' exam pass করলে '+GS_NAMES[g]+'-এ ১টা free life!';
-   el.appendChild(s);
-  }
-  /* তিনটার অন্তত একটা পেলেই উপরে সারসংক্ষেপ banner (আজকের mapping) */
+   ad.textContent=txt;
+   el.appendChild(ad);
+  });
   if(Object.keys(done).length&&!document.getElementById('gmExamAdBanner')){
-   var first=document.querySelector('.gm-exam-ad');
+   var first=root.querySelector('.gm-exam-ad');
    if(first&&first.parentElement){
     var b=document.createElement('div');b.id='gmExamAdBanner';
     b.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;'
@@ -620,7 +627,7 @@ var CSS='#gmRoot{position:fixed;inset:0;z-index:2147482000;background:radial-gra
 +'#gmRoot .gm-recap{margin-top:14px;display:grid;gap:9px}'
 +'#gmRoot .gm-rrow{border:1px solid rgba(185,196,232,.28);border-radius:13px;padding:11px 13px;background:rgba(10,18,48,.55);font-size:14.5px;line-height:1.6}'
 +'#gmRoot .gm-rrow b{color:#fff}'
-+'.gm-newbadge{display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:10px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:middle}';
++'.gm-newbadge{position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2}';
 
 function art(j,step){
  var c=j.color;
@@ -1088,8 +1095,8 @@ try{
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}
  if(!seen){
   document.querySelectorAll('[data-go="help"],#helpBtn').forEach(function(b){
-   if(!b.querySelector('.gm-newbadge')){
-    var s=document.createElement('span');s.className='gm-newbadge';s.textContent='NEW';
+   if(!b.querySelector('.gm-newbadge,.rm-newbadge,.vs-newbadge')){
+    var s=document.createElement('span');s.className='gm-newbadge';s.textContent='NEW';s.style.cssText='position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2';if(getComputedStyle(b).position==='static')b.style.position='relative';
     b.appendChild(s);
    }
    b.addEventListener('click',function(){

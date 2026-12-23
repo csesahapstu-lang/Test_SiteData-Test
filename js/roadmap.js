@@ -85,7 +85,7 @@ var CSS='#rmRoot{position:fixed;inset:0;z-index:2147482000;background:radial-gra
 +'#rmRoot .rm-branch b{display:block;font-size:14.5px;color:#fff}'
 +'#rmRoot .rm-branch span{display:block;font-size:12.5px;color:#b9c4e8;margin-top:2px}'
 +'#rmRoot .rm-branch:active{border-color:#e8c476}'
-+'.rm-newbadge{display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:10px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:middle}';
++'.rm-newbadge{position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2}';
 
 var root=null,openIdx=2;
 function toast(m){
@@ -240,8 +240,8 @@ try{
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}
  if(!seen){
   document.querySelectorAll('[data-go="help"],#helpBtn').forEach(function(b){
-   if(!b.querySelector('.rm-newbadge')){
-    var s=document.createElement('span');s.className='rm-newbadge';s.textContent='NEW';
+   if(!b.querySelector('.gm-newbadge,.rm-newbadge,.vs-newbadge')){
+    var s=document.createElement('span');s.className='rm-newbadge';s.textContent='NEW';s.style.cssText='position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2';if(getComputedStyle(b).position==='static')b.style.position='relative';
     b.appendChild(s);
    }
    b.addEventListener('click',function(){

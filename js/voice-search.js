@@ -350,7 +350,7 @@ var CSS='#glossyNav.vs-takeover>*:not(#vsRoot){display:none!important}'
 +'#vsRoot .vs-item b{display:block;color:#fff;font-size:15.5px}'
 +'#vsRoot .vs-item span{display:block;color:#b9c4e8;font-size:13px;margin-top:2px}'
 +'#vsRoot .vs-x{float:right;width:36px;height:36px;border-radius:50%;border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;font-size:16px;cursor:pointer}'
-+'@media (max-width:480px){#vsRoot .vs-sheet{padding:12px;border-radius:14px}#vsRoot h3{font-size:15px}#vsRoot button.vs-mic{padding:10px 10px;font-size:12.5px}#vsRoot input{font-size:13.5px;padding:10px 11px}#vsRoot .vs-item b{font-size:14.5px}}'+'@media (min-width:1024px){#vsRoot .vs-sheet{padding:16px}#vsRoot .vs-list{gap:9px}}'+'.vs-newbadge{display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:10px;font-weight:800;padding:1px 7px;margin-left:6px;vertical-align:middle}';
++'@media (max-width:480px){#vsRoot .vs-sheet{padding:12px;border-radius:14px}#vsRoot h3{font-size:15px}#vsRoot button.vs-mic{padding:10px 10px;font-size:12.5px}#vsRoot input{font-size:13.5px;padding:10px 11px}#vsRoot .vs-item b{font-size:14.5px}}'+'@media (min-width:1024px){#vsRoot .vs-sheet{padding:16px}#vsRoot .vs-list{gap:9px}}'+'.vs-newbadge{position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2}';
 
 var root=null,rec=null,recTimer=null,recStart=0,finalText='';
 var vsOpenedAt=0,vsActiveAtOpen='';
@@ -800,8 +800,8 @@ try{
  var seen=false;try{seen=localStorage.getItem(GKEY)==='1'}catch(e){}
  if(!seen){
   document.querySelectorAll('[data-go="help"],#helpBtn').forEach(function(b){
-   if(!b.querySelector('.vs-newbadge')){
-    var s=document.createElement('span');s.className='vs-newbadge';s.textContent='NEW';b.appendChild(s);}
+   if(!b.querySelector('.gm-newbadge,.rm-newbadge,.vs-newbadge')){
+    var s=document.createElement('span');s.className='vs-newbadge';s.textContent='NEW';s.style.cssText='position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s);}
    b.addEventListener('click',function(){
     try{localStorage.setItem(GKEY,'1')}catch(e){}
     document.querySelectorAll('.vs-newbadge').forEach(function(x){x.remove()});

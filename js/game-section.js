@@ -161,58 +161,75 @@ function gsScanExam(){
    সহজ/মাঝারি/কঠিন লেখা visible row খুঁজে তার পাশে বসানো হয়। */
 function gsExamAds(){
  try{
-  /* z210: ad শুধু daily exam-এর সহজ/মাঝারি/কঠিন কার্ডে (#saRoot .sa-li)।
-     আগে পুরো page scan করে "মাঝারি ... প্রশ্ন" লেখা পড়াশোনা/Non-IT
-     কার্ডেও ad বসত, level-ও ভুল আসত। ভুল জায়গার পুরনো ad সরানো হয়। */
-  document.querySelectorAll('.gm-exam-ad,#gmExamAdBanner').forEach(function(x){
-   if(!x.closest('#saRoot'))x.remove();});
-  var root=document.getElementById('saRoot');
-  if(!root||root.hidden)return;
-  var today=gsTodayStr(),done={};
-  root.querySelectorAll('.sa-li').forEach(function(el){
+  /* z211: ad শুধু পরীক্ষার কার্ডে — (১) Self Assessment daily exam
+     (#saRoot .sa-li, ২০ প্রশ্ন+পাস hint, level data-i/নাম থেকে),
+     (২) Non-IT পরীক্ষা entry কার্ড (#nitExGo-র article, level
+     selected [data-exhomelv] tab থেকে)। পড়াশোনা কার্ডে কখনো নয়:
+     study কার্ডে #nitExGo নেই, #saRoot-এর বাইরে।
+     z210-এ root.hidden থাকলে পুরো scan বাদ যেত আর Non-IT
+     পরীক্ষা কার্ড scope-এর বাইরে ছিল — তাই ad কোথাও দেখা যেত না। */
+  var today=gsTodayStr();
+  function adLine(host,lv){
+   var g=gsExamGameFor(today,lv);
+   var txt='🎮 এই '+GS_LV_NAME[lv]+' exam pass করলে '+GS_NAMES[g]+'-এ ১টা free life!';
+   var old=host.querySelector(':scope > .gm-exam-ad');
+   if(old){if(old.textContent!==txt)old.textContent=txt;return old;}
+   var ad=document.createElement('div');
+   ad.className='gm-exam-ad';
+   ad.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;flex:1 1 100%'
+    +'color:#e8c476;font-size:13px;margin:6px 0 2px;font-weight:700;line-height:1.5';
+   ad.textContent=txt;host.appendChild(ad);return ad;
+  }
+  function banner(host,before){
+   if(host.querySelector(':scope > .gm-exam-ad-banner'))return;
+   var b=document.createElement('div');b.className='gm-exam-ad-banner';
+   b.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;flex:1 1 100%'
+    +'border:1px solid rgba(232,196,118,.55);border-radius:12px;padding:10px 12px;'
+    +'margin:8px 0;color:#f3ead2;font-size:13.5px;line-height:1.65;'
+    +'background:rgba(232,196,118,.08)';
+   b.innerHTML='<b>🎮 Daily exam pass = game-এ free life!</b><br>'
+    +GS_LV_NAME.map(function(n,lv){
+      return n+' → <b>'+GS_NAMES[gsExamGameFor(today,lv)]+'</b>';}).join(' · ')
+    +'<br><span style="opacity:.8">প্রতিদিন game ঘুরে যায় — ৫টা game-ই পালা করে আসে। '
+    +'একটা exam থেকে দিনে একবারই life পাওয়া যাবে।</span>';
+   host.insertBefore(b,before||host.firstChild);
+  }
+  /* ভুল জায়গার (পড়াশোনা ইত্যাদি) পুরনো ad/banner সরানো */
+  document.querySelectorAll('.gm-exam-ad,.gm-exam-ad-banner,#gmExamAdBanner').forEach(function(x){
+   var ok=x.closest('#saRoot')||(x.closest('article')&&x.closest('article').querySelector('#nitExGo'));
+   if(!ok)x.remove();});
+  /* ১) Daily exam কার্ড */
+  var root=document.getElementById('saRoot'),done={};
+  if(root)root.querySelectorAll('.sa-li').forEach(function(el){
    var btn=el.querySelector('[data-sa="dstart"]');
    var lv=btn?+btn.getAttribute('data-i'):-1;
    if(!(lv>=0&&lv<=2)){
     var b=el.querySelector('.m b');
-    var name=b?(b.textContent||'').trim():'';
-    lv=GS_LV_NAME.indexOf(name);
+    lv=GS_LV_NAME.indexOf(b?(b.textContent||'').trim():'');
    }
    if(lv<0||lv>2||done[lv])return;
-   /* daily exam কার্ড চেনা: ২০ প্রশ্ন + পাস % hint থাকবেই */
    var t=(el.textContent||'').replace(/\s+/g,' ');
    if(t.indexOf('২০ প্রশ্ন')<0||t.indexOf('পাস')<0)return;
-   done[lv]=1;
-   var old=el.querySelector('.gm-exam-ad');
-   var g=gsExamGameFor(today,lv);
-   var txt='🎮 এই '+GS_LV_NAME[lv]+' exam pass করলে '+GS_NAMES[g]+'-এ ১টা free life!';
-   if(old){if(old.textContent!==txt)old.textContent=txt;return;}
-   el.dataset.gmAd='1';
-   var ad=document.createElement('div');
-   ad.className='gm-exam-ad';
-   ad.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;'
-    +'color:#e8c476;font-size:13px;margin:6px 0 2px;font-weight:700;line-height:1.5';
-   ad.textContent=txt;
-   el.appendChild(ad);
+   done[lv]=1;adLine(el,lv);
   });
-  if(Object.keys(done).length&&!document.getElementById('gmExamAdBanner')){
-   var first=root.querySelector('.gm-exam-ad');
-   if(first&&first.parentElement){
-    var b=document.createElement('div');b.id='gmExamAdBanner';
-    b.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;'
-     +'border:1px solid rgba(232,196,118,.55);border-radius:12px;padding:10px 12px;'
-     +'margin:8px 0;color:#f3ead2;font-size:13.5px;line-height:1.65;'
-     +'background:rgba(232,196,118,.08)';
-    b.innerHTML='<b>🎮 Daily exam pass = game-এ free life!</b><br>'
-     +GS_LV_NAME.map(function(n,lv){
-       return n+' → <b>'+GS_NAMES[gsExamGameFor(today,lv)]+'</b>';}).join(' · ')
-     +'<br><span style="opacity:.8">প্রতিদিন game ঘুরে যায় — ৫টা game-ই পালা করে আসে। '
-     +'একটা exam থেকে দিনে একবারই life পাওয়া যাবে।</span>';
-    var host=first.parentElement;
-    host.parentElement?host.parentElement.insertBefore(b,host):host.appendChild(b);
-   }
+  if(Object.keys(done).length){
+   var card=root.querySelector('.sa-li .gm-exam-ad');
+   if(card&&card.parentElement&&card.parentElement.parentElement)
+    banner(card.parentElement.parentElement,card.parentElement);
+  }
+  /* ২) Non-IT পরীক্ষা entry কার্ড, selected difficulty অনুযায়ী */
+  var go=document.getElementById('nitExGo');
+  if(go){
+   var art=go.closest('article')||go.parentElement;
+   var lv2=0;
+   document.querySelectorAll('[data-exhomelv]').forEach(function(b){
+    if(/background/.test(b.getAttribute('style')||''))lv2=+b.getAttribute('data-exhomelv');});
+   if(!(lv2>=0&&lv2<=2))lv2=0;
+   banner(art,art.querySelector('.acts'));adLine(art,lv2);
   }
  }catch(e){}
 }
+
 function gsBatteryHTML(){
  gsRefill();
  var pct=Math.round(GS.energy/GS_MAX*100);

@@ -1,16 +1,18 @@
 {
-  "updatedAt": "2026-12-23T08:29:21.818Z",
+  "updatedAt": "2026-12-23T14:22:31.118Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
-      "ok": false,
-      "error": "HTTP 403"
+      "ok": true,
+      "scanned": 50,
+      "newCandidates": 0
     },
     {
       "source": "Jobs Test BD",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 50,
+      "newCandidates": 1
     },
     {
       "source": "BD Jobs Career",
@@ -92,8 +94,8 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 10,
-      "newCandidates": 0
+      "scanned": 6,
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -110,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 409,
+      "scanned": 414,
       "newCandidates": 0
     },
     {
@@ -121,6 +123,40 @@
     }
   ],
   "candidates": [
+    {
+      "id": "6f69b72f7061b1fb",
+      "source": "Jobs Test BD",
+      "sourceId": "jobstestbd",
+      "title": "Combined 9 Bank Officer (General) MCQ Exam Result 2026",
+      "link": "https://jobstestbd.com/9-bank-officer-mcq-result-2026/",
+      "examNameGuess": "Combined 9 Bank Officer (General) MCQ Exam Result 2026",
+      "publishedAt": "2026-12-23T19:24:33",
+      "foundAt": "2026-12-23T14:22:31.118Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "সকল চাকরির পরীক্ষার সময়সূচী ও ফলাফল মোবাইলে Notification পেতে Android apps মোবাইলে রাখেন: Jobs EXam Alert Combined 9 Bank Officer (General) MCQ Exam Result 2026 has been published. The authority has published the Combined 9",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "1550946419b8f7e8",
+      "source": "Telegram: Job Guidelines",
+      "sourceId": "tg-jobguidelinesbd",
+      "title": "আমি Kabil Mahmud আপনাদের কথা দিচ্ছি, আমাদের Bank MCQ Digest বইটি পড়ার পর ব্যাংক জবের প্রিলিমিনারি প্রস্তুতির জ",
+      "link": "https://t.me/jobguidelinesbd/1182",
+      "examNameGuess": "আমি Kabil Mahmud আপনাদের কথা দিচ্ছি, আমাদের Bank MCQ Digest বইটি পড়ার পর ব্যাংক জবের প্রিল",
+      "publishedAt": null,
+      "foundAt": "2026-12-23T14:22:31.118Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "আমি Kabil Mahmud আপনাদের কথা দিচ্ছি, আমাদের Bank MCQ Digest বইটি পড়ার পর ব্যাংক জবের প্রিলিমিনারি প্রস্তুতির জন্য আলাদাভাবে একাধিক বইয়ের পেছনে ছুটতে হবে না। ❤️ ব্যাংক নিয়োগ পরীক্ষার বিগত প্রশ্ন, গুরুত্বপূর্ণ MCQ, প্রয়োজনীয় ব্যাখ্যা ও তথ্যের সমন্বয়ে বইটি এমনভাবে সাজানো হচ্ছে, যাতে আপনার প্রস্তুতি হয় ",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "fbd84512d0b00b10",
       "source": "Jobs Test BD",

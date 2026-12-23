@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.24z216'; window.__ITQA_VER = VER;
+  var VER = '2026.12.24z217'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -125,7 +125,7 @@
   }
   function b64buf(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   async function fetchKey() {
-    var snap = await withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 15000);
+    var snap = await withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 45000);
     var d = snap.exists() ? snap.data() : null;
     var k = d && d.extra && d.extra.key;
     if (!k) throw new Error('missing');
@@ -133,11 +133,23 @@
   }
   async function fetchBlob() {
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 30000) : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 120000) : null;
     try {
-      var r = await withTimeout(fetch('js/p.dat?v=2026.12.24z215', { signal: ctl ? ctl.signal : undefined, cache: 'force-cache' }), 35000);
+      var r = await fetch('js/p.dat?v=2026.12.24z215', { signal: ctl ? ctl.signal : undefined, cache: 'force-cache' });
       if (!r.ok) throw new Error('http ' + r.status);
-      return await withTimeout(r.text(), 15000);
+      if (r.body && r.body.getReader) {
+        var total = parseInt(r.headers.get('content-length') || '0', 10);
+        var reader = r.body.getReader(), chunks = [], got = 0, dec = new TextDecoder(), shown = -1;
+        for (;;) {
+          var part = await reader.read();
+          if (part.done) break;
+          chunks.push(dec.decode(part.value, { stream: true })); got += part.value.length;
+          if (total > 0) { var pc = Math.min(99, Math.round(got / total * 100)); if (pc !== shown) { shown = pc; splash('লোড হচ্ছে… ' + pc + '%'); } }
+        }
+        chunks.push(dec.decode());
+        return chunks.join('');
+      }
+      return await r.text();
     } finally { if (timer) clearTimeout(timer); }
   }
   async function openPayload(keyB64, blobText) {
@@ -165,16 +177,22 @@
     loading = true;
     splash('লোড হচ্ছে…');
     try {
-      var p = null, lastErr = null;
-      for (var attempt = 1; attempt <= 3 && !p; attempt++) {
+      var p = null, lastErr = null, stage = '', gotKey = null, gotBlob = null;
+      for (var attempt = 1; attempt <= 4 && !p; attempt++) {
         try {
-          if (attempt > 1) splash('লোড হচ্ছে… আবার চেষ্টা ' + attempt + '/৩');
-          var res = await Promise.all([fetchKey(), fetchBlob()]);
-          window.__ck = res[0];
-          p = await openPayload(res[0], res[1]);
+          if (attempt > 1) splash('লোড হচ্ছে… আবার চেষ্টা ' + attempt + '/৪');
+          stage = 'key+data';
+          var jobs = [];
+          if (!gotKey) jobs.push(fetchKey().then(function (k) { gotKey = k; }));
+          if (!gotBlob) jobs.push(fetchBlob().then(function (b) { gotBlob = b; }));
+          await Promise.all(jobs);
+          window.__ck = gotKey;
+          stage = 'open';
+          p = await openPayload(gotKey, gotBlob);
         } catch (e1) {
-          lastErr = e1; window.__ck = null;
-          if (attempt < 3) await new Promise(function (r) { setTimeout(r, attempt * 1500); });
+          lastErr = e1; e1.__stage = stage;
+          if (stage === 'open') { gotBlob = null; }
+          if (attempt < 4) await new Promise(function (r) { setTimeout(r, attempt * 2000); });
         }
       }
       if (!p) throw lastErr || new Error('load');
@@ -188,7 +206,7 @@
     } catch (e) {
       loading = false; window.__ck = null;
       try { if (window.__tsp) window.__tsp.fail(); } catch (x) {}
-      splash('লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+      splash('লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন। (' + esc(String((e && e.__stage) || '') + ' ' + String((e && (e.code || e.message)) || e)) + ')',
         '<div class="agrow"><button class="agbtn" id="agRetry" type="button">আবার চেষ্টা</button><button class="agbtn ghost" id="agOut" type="button">লগআউট</button></div>');
       bindLinks({
         agRetry: function () { loadInside(u); },
@@ -210,7 +228,12 @@
     if (booted) return;
     var V = '10.14.1', B = 'https://www.gstatic.com/firebasejs/' + V + '/';
     try {
-      var r = await withTimeout(Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js')]), 15000);
+      var r = null, berr = null;
+      for (var bi = 1; bi <= 3 && !r; bi++) {
+        try { r = await withTimeout(Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js')]), 45000); }
+        catch (be) { berr = be; if (bi < 3) await new Promise(function (res2) { setTimeout(res2, bi * 2000); }); }
+      }
+      if (!r) throw berr || new Error('sdk');
       M = { app: r[0], auth: r[1], fs: r[2] };
     } catch (e) {
       try { if (window.__tsp) window.__tsp.fail(); } catch (x) {}

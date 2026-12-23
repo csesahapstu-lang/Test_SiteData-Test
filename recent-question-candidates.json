@@ -1,18 +1,16 @@
 {
-  "updatedAt": "2026-12-23T04:22:36.110Z",
+  "updatedAt": "2026-12-23T08:29:21.818Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
-      "ok": true,
-      "scanned": 50,
-      "newCandidates": 0
+      "ok": false,
+      "error": "HTTP 403"
     },
     {
       "source": "Jobs Test BD",
-      "ok": true,
-      "scanned": 50,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "BD Jobs Career",
@@ -52,8 +50,9 @@
     },
     {
       "source": "Chakri Bangla",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 22,
+      "newCandidates": 0
     },
     {
       "source": "BD Question Bank",
@@ -81,9 +80,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -94,7 +92,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 8,
+      "scanned": 10,
       "newCandidates": 0
     },
     {
@@ -112,7 +110,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 405,
+      "scanned": 409,
       "newCandidates": 0
     },
     {

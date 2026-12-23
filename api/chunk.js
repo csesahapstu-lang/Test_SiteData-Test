@@ -8,6 +8,7 @@
    - FIREBASE_API_KEY         : web apiKey (firebase-config.js-এরটা)
    - FIREBASE_PROJECT_ID      : turing-83b2b (না দিলে এটাই ধরা হবে) */
 import crypto from 'crypto';
+export const config={maxDuration:60}; /* z208: 10s default valid path কাটত */
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json','syllabus-explorer_json'];
@@ -63,12 +64,12 @@ export default async function handler(req,res){
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
-    const user=await verifyUser(tok);
+    const [user,at0]=await Promise.all([verifyUser(tok),serviceToken().catch(()=>null)]);
     if(!user) return res.status(401).json({error:'login যাচাই হয়নি'});
     const uid=user.uid;
     const now=Date.now();
     hits[uid]=(hits[uid]||[]).filter(t=>now-t<600000);
-    if(hits[uid].length>=180) return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
+    if(hits[uid].length>=1500) /* z208: প্রতি part request গুনলে স্বাভাবিক first load-ই 180 পার হয়; ceiling শুধু loop আটকাতে, bot deactivation client/server pattern-এ */ return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
     hits[uid].push(now);
     const parts=String(body.path||'').split('/');
     // content|contentV2/{file} অথবা .../parts/{gid} ছাড়া কিছু নয়।
@@ -81,7 +82,7 @@ export default async function handler(req,res){
     if(!isRecent&&(!['content','contentV2'].includes(parts[0])||!FILES.includes(parts[1])||
        !(parts.length===2||(parts.length===4&&parts[2]==='parts'&&/^[A-Za-z0-9_-]{1,80}$/.test(parts[3])))))
       return res.status(400).json({error:'ভুল path'});
-    const at=await serviceToken();
+    const at=at0||await serviceToken();
     const base='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/';
     const url=base+parts.map(encodeURIComponent).join('/');
     const r=await fetch(url,{headers:{Authorization:'Bearer '+at}});

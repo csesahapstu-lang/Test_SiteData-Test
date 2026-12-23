@@ -13,7 +13,8 @@ export const config={maxDuration:60}; /* z208: 10s default valid path কাট�
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json','syllabus-explorer_json'];
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
-let hits = {}; // uid -> [timestamps] (instance-ভিত্তিক, best-effort)
+let hits = {}; // uid -> [timestamps] loop guard only
+let qEvents = {}; // uid -> [{t,n}] delivered questions, best-effort + Firestore counter
 let accessToken = '', accessExp = 0;
 
 function b64url(x){return Buffer.from(x).toString('base64url')}
@@ -54,6 +55,39 @@ function decode(v){
   if('mapValue' in v){const o={};for(const k in (v.mapValue.fields||{}))o[k]=decode(v.mapValue.fields[k]);return o}
   return null;
 }
+
+function questionCount(data){
+  if(!data||typeof data!=='object') return 0;
+  for(const k of ['items','questions','cards']) if(Array.isArray(data[k])) return data[k].length;
+  if(Array.isArray(data.sets)) return data.sets.reduce((a,x)=>a+((x&&x.questions&&x.questions.length)||0),0);
+  if(typeof data.count==='number'&&data.items) return data.count;
+  return 0;
+}
+function encode(v){ if(v===null||v===undefined)return{nullValue:null};
+  if(typeof v==='string')return{stringValue:v}; if(typeof v==='boolean')return{booleanValue:v};
+  if(typeof v==='number')return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};
+  if(Array.isArray(v))return{arrayValue:{values:v.map(encode)}};
+  const f={};for(const k in v)f[k]=encode(v[k]);return{mapValue:{fields:f}}; }
+/* z209 question-count limit: 180 NEW delivered questions/10min,
+   2000/Asia-Dhaka day, server-side, admin exempt. Meta (0 questions)
+   never counts. Generic error only; limits never shown to users. */
+async function recordQuestions(base,at,uid,n,now){
+  const day=new Date(now+6*3600000).toISOString().slice(0,10);
+  let c={};
+  try{const r=await fetch(base+'deliveryCounter/'+encodeURIComponent(uid),{headers:{Authorization:'Bearer '+at}});
+    if(r.ok){const d=await r.json();for(const k in (d.fields||{}))c[k]=decode(d.fields[k]);}}catch(e){}
+  const dayCount=(c.day===day?Number(c.dayCount)||0:0);
+  if(dayCount+n>2000) return false;
+  const events=(Array.isArray(c.events)?c.events:[]).filter(e=>now-e.t<3600000);
+  if(events.filter(e=>now-e.t<600000).reduce((a,e)=>a+e.n,0)+n>180) return false;
+  events.push({t:now,n});
+  const fields={events:encode(events),day:encode(day),dayCount:encode(dayCount+n),updatedAt:encode(now)};
+  const mask=Object.keys(fields).map(k=>'updateMask.fieldPaths='+k).join('&');
+  await fetch(base+'deliveryCounter/'+encodeURIComponent(uid)+'?'+mask,
+    {method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify({fields})}).catch(()=>{});
+  return true;
+}
+
 export default async function handler(req,res){
   res.setHeader('Access-Control-Allow-Origin','*');
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
@@ -106,6 +140,19 @@ export default async function handler(req,res){
           return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
       }
     }
-    return res.status(200).json({data});
+    /* z209: small chunk on demand — cursor page max 50 questions */
+    let out=data, nextCursor=null;
+    const listKey=['items','questions','cards'].find(k=>Array.isArray(data[k]));
+    if(listKey&&body.cursor!==undefined){
+      const cur=Math.max(0,Number(body.cursor)||0);
+      out={...data,[listKey]:data[listKey].slice(cur,cur+50)};
+      nextCursor=cur+50<data[listKey].length?cur+50:null;
+    }
+    const nq=questionCount(out);
+    if(nq>0&&user.email!==ADMIN_EMAIL){
+      const ok=await recordQuestions(base,at,uid,nq,now);
+      if(!ok) return res.status(429).json({error:'এখন এই সেবা সাময়িকভাবে পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।'});
+    }
+    return res.status(200).json({data:out,nextCursor});
   }catch(e){ return res.status(500).json({error:String(e.message||e)}) }
 }

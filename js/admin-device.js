@@ -31,6 +31,70 @@ function deviceLabel(){
    z234-এর 7s+retry তাঁর phone-এ দুবারই abort করেছে (15s screenshot):
    server-এর বৈধ authenticated পথ (cold start+service-token+firestore
    read, তারপর mail+write) 7s ছাড়াতে পারে, client আগেই কেটে দিত। */
+
+/* z236: Brave-এ fetch TypeError (response আসার আগেই reject) — CORS
+   header delete-PIN-এর সঙ্গে identical প্রমাণিত, তাই transport fallback:
+   fetch -> XMLHttpRequest -> hidden form POST (iframe, CORS-read লাগে না)।
+   Form-এ payload field-এ JSON যায় (simple request, preflight নেই)। */
+function parseResp(status,t){
+  var j=null;try{j=JSON.parse(t)}catch(e){}
+  if(status<200||status>=300)throw new Error(((j&&j.error)||('server HTTP '+status))
+    +((j&&j.stage)?' [ধাপ: '+j.stage+']':'')+((j&&j.api)?' ['+j.api+']':''));
+  return j||{};
+}
+function netErr(err){var e=new Error('server-এ পৌঁছানো যায়নি ('+((err&&err.name)||'network')
+  +((err&&err.message)?': '+err.message:'')+')');e.network=true;return e}
+function fetchOnce(body){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},45000):null;
+  var opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)};
+  if(ctl)opts.signal=ctl.signal;
+  return fetch(URL_,opts).then(function(r){
+    if(timer)clearTimeout(timer);
+    return r.text().then(function(t){return parseResp(r.status,t)});
+  },function(err){if(timer)clearTimeout(timer);throw netErr(err)});
+}
+function xhrOnce(body){
+  return new Promise(function(res,rej){
+    var x=new XMLHttpRequest();
+    x.open('POST',URL_,true);
+    x.setRequestHeader('Content-Type','text/plain');
+    x.timeout=45000;
+    x.onload=function(){try{res(parseResp(x.status,x.responseText||''))}catch(e){rej(e)}};
+    x.onerror=function(){rej(netErr(new Error('XHR network error')))};
+    x.ontimeout=function(){var e=netErr(new Error('XHR timeout'));e.name='AbortError';rej(e)};
+    x.send(JSON.stringify(body));
+  });
+}
+function formOnce(body){
+  return new Promise(function(res){
+    var name='adForm'+Date.now();
+    var ifr=document.createElement('iframe');ifr.name=name;ifr.style.display='none';
+    var form=document.createElement('form');
+    form.method='POST';form.action=URL_;form.target=name;
+    form.enctype='application/x-www-form-urlencoded';form.style.display='none';
+    var inp=document.createElement('input');inp.type='hidden';inp.name='payload';
+    inp.value=JSON.stringify(body);form.appendChild(inp);
+    var done=false;
+    function finish(){if(done)return;done=true;
+      setTimeout(function(){try{form.remove();ifr.remove()}catch(e){}},500);
+      res({ok:true,sent:true,viaForm:true});}
+    ifr.onload=function(){if(form.dataset.sent)finish()};
+    document.body.appendChild(ifr);document.body.appendChild(form);
+    form.dataset.sent='1';form.submit();
+    setTimeout(finish,25000);
+  });
+}
+function transport(body,allowForm){
+  return fetchOnce(body).catch(function(e){
+    if(!e.network)throw e;
+    return xhrOnce(body).catch(function(e2){
+      if(!e2.network||!allowForm)throw e2;
+      return formOnce(body);
+    });
+  });
+}
+
 function call(action,extra){
   var C=window.ITQA_CLOUD;
   if(!C||!C.user||!C.user.getIdToken)return Promise.reject(new Error('login পাওয়া যায়নি — আবার login করুন।'));
@@ -39,23 +103,7 @@ function call(action,extra){
   return tokP.then(function(tok){
     var body={action:action,idToken:tok,deviceId:deviceId(),deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
-    var ctl=('AbortController' in window)?new AbortController():null;
-    var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},45000):null;
-    var opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)};
-    if(ctl)opts.signal=ctl.signal;
-    return fetch(URL_,opts).then(function(r){
-      if(timer)clearTimeout(timer);
-      return r.text().then(function(t){
-        var j=null;try{j=JSON.parse(t)}catch(e){}
-        if(!r.ok)throw new Error(((j&&j.error)||('server HTTP '+r.status))
-          +((j&&j.stage)?' [ধাপ: '+j.stage+']':'')
-          +((j&&j.api)?' ['+j.api+']':''));
-        return j||{};
-      });
-    },function(err){
-      if(timer)clearTimeout(timer);
-      throw new Error('server-এ পৌঁছানো যায়নি ('+((err&&err.name)||'network')+') — আবার চেষ্টা করুন।');
-    });
+    return transport(body,action==='send'||action==='verify');
   });
 }
 function applyStatus(j){
@@ -168,7 +216,9 @@ function draw(msg,isErr,showPanel){
     if(!/^\d{6}$/.test(otp.trim())){status('৬ সংখ্যার OTP বসান।',true);showOtp();return}
     verify.disabled=true;verify.textContent='যাচাই হচ্ছে…';busy=true;state.error='';
     call('verify',{otp:otp.trim()}).then(function(j){
-      busy=false;applyStatus(j);
+      busy=false;
+      if(j.viaForm){status('✅ যাচাইয়ের অনুরোধ গেছে (fallback পথে) — একটু পরে আবার চেষ্টা বাটনে চাপুন, bound হলে panel খুলবে।',false);state.checked=false;setTimeout(check,3000);return}
+      applyStatus(j);
       if(state.trusted){hide();render();}
       else status('✅ হয়ে গেছে। এখন '+(state.count)+'/'+state.max+'টা device bound।',false);
     },function(e){busy=false;status(e.message,true);showOtp();});
@@ -197,14 +247,14 @@ function sendOtp(m,slot,status){
     var sec=Math.round((Date.now()-t0)/1000);
     var el=document.querySelector('#adminDeviceRoot [data-ad-status]');
     if(el)el.textContent='⏳ OTP পাঠানো হচ্ছে… '+sec+'s';
-    if(sec>=50){done=true;busy=false;clearInterval(tick);
-      status('OTP পাঠাতে 50s-এর বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
+    if(sec>=150){done=true;busy=false;clearInterval(tick);
+      status('OTP পাঠাতে অনেক বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
   },1000);
   call('send',{mode:m,slot:slot}).then(function(j){
     busy=false;
     if(done)return;done=true;clearInterval(tick);
     if(j.already){applyStatus(j);hide();render();return}
-    status('✅ OTP মেইলে পাঠানো হয়েছে ('+Math.round((Date.now()-t0)/1000)+'s) — ১০ মিনিটের মধ্যে বসান।',false);showOtp();
+    status(j.viaForm?'✅ OTP পাঠানোর অনুরোধ গেছে (fallback পথে) — মেইল দেখে OTP বসান। না এলে আবার চাপুন।':'✅ OTP মেইলে পাঠানো হয়েছে ('+Math.round((Date.now()-t0)/1000)+'s) — ১০ মিনিটের মধ্যে বসান।',false);showOtp();
   },function(e){busy=false;if(done)return;done=true;clearInterval(tick);
     status(e.message+' ('+Math.round((Date.now()-t0)/1000)+'s)',true);});
 }

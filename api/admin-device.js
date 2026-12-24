@@ -9,7 +9,7 @@
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
 export const config = { maxDuration: 60 };
-const API_VER='admin-device-z235';
+const API_VER='admin-device-z236';
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const MAX_DEVICES = 2;
@@ -124,13 +124,22 @@ async function sendMail(otp,what){
 export default async function handler(req,res){
   const reqT0=Date.now();
   res.setHeader('Access-Control-Allow-Origin','*');
+  res.setHeader('Access-Control-Expose-Headers','X-Turing-Api');
+  res.setHeader('Vary','Origin');
   res.setHeader('X-Turing-Api',API_VER);
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
   if(req.method==='OPTIONS') return res.status(204).end();
   if(req.method!=='POST') return res.status(405).json({error:'POST only'});
   try{
-    const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    let body={};
+    if(typeof req.body==='string'){
+      const raw=req.body||'';
+      try{ body=JSON.parse(raw||'{}'); }
+      catch(_){ try{ body=JSON.parse(new URLSearchParams(raw).get('payload')||'{}'); }catch(__){ body={}; } }
+    }else if(req.body&&typeof req.body==='object'){
+      body=req.body.payload?JSON.parse(req.body.payload):req.body;
+    }
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই',api:API_VER});
     const deviceId=String(body.deviceId||'');

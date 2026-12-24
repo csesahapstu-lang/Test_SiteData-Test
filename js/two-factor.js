@@ -14,33 +14,79 @@ function isAdmin(){
   var C=cloud(),adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
   return !!(C&&C.email&&adm.indexOf(String(C.email).toLowerCase())>=0);
 }
+
+/* z236: Brave-এ fetch TypeError (response আসার আগেই reject) — CORS
+   header delete-PIN-এর সঙ্গে identical প্রমাণিত, তাই transport fallback:
+   fetch -> XMLHttpRequest -> hidden form POST (iframe, CORS-read লাগে না)।
+   Form-এ payload field-এ JSON যায় (simple request, preflight নেই)। */
+function parseResp(status,t){
+  var j=null;try{j=JSON.parse(t)}catch(e){}
+  if(status<200||status>=300)throw new Error(((j&&j.error)||('server HTTP '+status))
+    +((j&&j.stage)?' [ধাপ: '+j.stage+']':'')+((j&&j.api)?' ['+j.api+']':''));
+  return j||{};
+}
+function netErr(err){var e=new Error('server-এ পৌঁছানো যায়নি ('+((err&&err.name)||'network')
+  +((err&&err.message)?': '+err.message:'')+')');e.network=true;return e}
+function fetchOnce(body){
+  var ctl=('AbortController' in window)?new AbortController():null;
+  var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},45000):null;
+  var opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)};
+  if(ctl)opts.signal=ctl.signal;
+  return fetch(URL_,opts).then(function(r){
+    if(timer)clearTimeout(timer);
+    return r.text().then(function(t){return parseResp(r.status,t)});
+  },function(err){if(timer)clearTimeout(timer);throw netErr(err)});
+}
+function xhrOnce(body){
+  return new Promise(function(res,rej){
+    var x=new XMLHttpRequest();
+    x.open('POST',URL_,true);
+    x.setRequestHeader('Content-Type','text/plain');
+    x.timeout=45000;
+    x.onload=function(){try{res(parseResp(x.status,x.responseText||''))}catch(e){rej(e)}};
+    x.onerror=function(){rej(netErr(new Error('XHR network error')))};
+    x.ontimeout=function(){var e=netErr(new Error('XHR timeout'));e.name='AbortError';rej(e)};
+    x.send(JSON.stringify(body));
+  });
+}
+function formOnce(body){
+  return new Promise(function(res){
+    var name='adForm'+Date.now();
+    var ifr=document.createElement('iframe');ifr.name=name;ifr.style.display='none';
+    var form=document.createElement('form');
+    form.method='POST';form.action=URL_;form.target=name;
+    form.enctype='application/x-www-form-urlencoded';form.style.display='none';
+    var inp=document.createElement('input');inp.type='hidden';inp.name='payload';
+    inp.value=JSON.stringify(body);form.appendChild(inp);
+    var done=false;
+    function finish(){if(done)return;done=true;
+      setTimeout(function(){try{form.remove();ifr.remove()}catch(e){}},500);
+      res({ok:true,sent:true,viaForm:true});}
+    ifr.onload=function(){if(form.dataset.sent)finish()};
+    document.body.appendChild(ifr);document.body.appendChild(form);
+    form.dataset.sent='1';form.submit();
+    setTimeout(finish,25000);
+  });
+}
+function transport(body,allowForm){
+  return fetchOnce(body).catch(function(e){
+    if(!e.network)throw e;
+    return xhrOnce(body).catch(function(e2){
+      if(!e2.network||!allowForm)throw e2;
+      return formOnce(body);
+    });
+  });
+}
+
 function call(action,extra){
   var C=cloud();
   if(!C||!C.user||!C.user.getIdToken)return Promise.reject(new Error('login পাওয়া যায়নি — আবার login করুন।'));
   var tokP=Promise.race([C.user.getIdToken(),new Promise(function(_,rej){
-    setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (5s timeout) — internet দেখে আবার চাপুন।'))},5000);})]);
+    setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (10s timeout) — internet দেখে আবার চাপুন।'))},10000);})]);
   return tokP.then(function(tok){
     var body={action:action,idToken:tok};
     if(extra)for(var k in extra)body[k]=extra[k];
-    function attempt(){
-      var ctl=('AbortController' in window)?new AbortController():null;
-      var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},7000):null;
-      var opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)};
-      if(ctl)opts.signal=ctl.signal;
-      return fetch(URL_,opts).then(function(r){if(timer)clearTimeout(timer);return r},
-        function(e){if(timer)clearTimeout(timer);throw e});
-    }
-    return attempt().catch(function(){
-      return new Promise(function(res){setTimeout(res,800)}).then(attempt);
-    }).then(function(r){
-      return r.text().then(function(t){
-        var j=null;try{j=JSON.parse(t)}catch(e){}
-        if(!r.ok)throw new Error((j&&j.error)||('server HTTP '+r.status));
-        return j||{};
-      });
-    },function(err){
-      throw new Error('server-এ পৌঁছানো যায়নি ('+((err&&err.name)||'network')+') — আবার চেষ্টা করুন।');
-    });
+    return transport(body,action==='send'||action==='verify');
   });
 }
 function sessKey(){var C=cloud();return 'turing2fa_'+String((C&&C.email)||'').toLowerCase()}

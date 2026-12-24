@@ -109,12 +109,21 @@ async function lookupUidByEmail(at,email){
 }
 export default async function handler(req,res){
   res.setHeader('Access-Control-Allow-Origin','*');
+  res.setHeader('Access-Control-Expose-Headers','X-Turing-Api');
+  res.setHeader('Vary','Origin');
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
   if(req.method==='OPTIONS') return res.status(204).end();
   if(req.method!=='POST') return res.status(405).json({error:'POST only'});
   try{
-    const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    let body={};
+    if(typeof req.body==='string'){
+      const raw=req.body||'';
+      try{ body=JSON.parse(raw||'{}'); }
+      catch(_){ try{ body=JSON.parse(new URLSearchParams(raw).get('payload')||'{}'); }catch(__){ body={}; } }
+    }else if(req.body&&typeof req.body==='object'){
+      body=req.body.payload?JSON.parse(req.body.payload):req.body;
+    }
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
     const atP=serviceToken();

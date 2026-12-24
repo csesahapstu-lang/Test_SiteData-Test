@@ -1,0 +1,196 @@
+/* Turing Admin device binding — Vercel serverless (test z229, SUBRATA 2026-12-24)
+   Admin Panel সর্বোচ্চ ২টা device-এ bound। Device add/remove — দুটোতেই
+   প্রাইমারি মেইলে ৬ সংখ্যার OTP (Resend, delete-PIN-এর একই pattern)।
+   OTP server-এ তৈরি, Firestore adminDeviceState/admin-এ শুধু hash (salt সহ),
+   ১০ মিনিট, একবারই ব্যবহার, ভুল চেষ্টা সর্বোচ্চ ৫, resend ৬০ সেকেন্ড gap।
+   Device id-ও শুধু hash আকারে থাকে। Client সরাসরি এই doc পড়তে/লিখতে
+   পারে না — সব server-verified (service account), UI-only নয়।
+   Env: FIREBASE_SERVICE_ACCOUNT, FIREBASE_API_KEY, RESEND_API_KEY,
+   DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
+import crypto from 'crypto';
+export const config = { maxDuration: 60 };
+const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
+const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
+const MAX_DEVICES = 2;
+let accessToken = '', accessExp = 0;
+function b64url(x){return Buffer.from(x).toString('base64url')}
+let STAGE='start';
+async function fetchT(url,opts,stage){
+  STAGE=stage; const t0=Date.now();
+  const ctl=new AbortController();
+  const t=setTimeout(()=>ctl.abort(),8000);
+  try{ const r=await fetch(url,{...(opts||{}),signal:ctl.signal}); console.log('admin-device-stage',stage,r.status,(Date.now()-t0)+'ms'); return r; }
+  catch(e){ const er=new Error(stage+' ধাপে সাড়া নেই (timeout/network) — আবার চাপুন।'); er.stage=stage; throw er; }
+  finally{ clearTimeout(t); }
+}
+async function serviceToken(){
+  if(accessToken && Date.now()<accessExp-60000) return accessToken;
+  const sa=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'{}');
+  if(!sa.client_email||!sa.private_key) throw new Error('FIREBASE_SERVICE_ACCOUNT বসানো হয়নি');
+  const now=Math.floor(Date.now()/1000);
+  const head=b64url(JSON.stringify({alg:'RS256',typ:'JWT'}));
+  const body=b64url(JSON.stringify({iss:sa.client_email,sub:sa.client_email,
+    aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600,
+    scope:'https://www.googleapis.com/auth/datastore'}));
+  const sig=crypto.createSign('RSA-SHA256').update(head+'.'+body).sign(sa.private_key,'base64url');
+  const r=await fetchT('https://oauth2.googleapis.com/token',{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})},'service-token');
+  if(!r.ok){ const e=new Error('service-token ধাপে ব্যর্থ (Google '+r.status+')'); e.stage='service-token'; throw e; }
+  const j=await r.json(); accessToken=j.access_token; accessExp=Date.now()+(j.expires_in||3600)*1000;
+  return accessToken;
+}
+async function verifyAdmin(idToken){
+  if(!process.env.FIREBASE_API_KEY) throw new Error('FIREBASE_API_KEY বসানো হয়নি');
+  const r=await fetchT('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})},'admin-verify');
+  if(!r.ok) return null;
+  const j=await r.json(); const u=(j.users||[])[0];
+  if(!u||!u.emailVerified) return null;
+  if(String(u.email||'').toLowerCase()!==ADMIN_EMAIL) return null;
+  return {uid:u.localId};
+}
+const DOC='adminDeviceState/admin';
+function fsBase(){return 'https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/'}
+async function readState(at){
+  const r=await fetchT(fsBase()+DOC,{headers:{Authorization:'Bearer '+at}},'firestore-read');
+  if(r.status===404) return {};
+  if(!r.ok){ const e=new Error('firestore-read ধাপে ব্যর্থ (Firestore '+r.status+')'); e.stage='firestore-read'; throw e; }
+  const doc=await r.json(), out={};
+  for(const k in (doc.fields||{})){
+    const v=doc.fields[k];
+    out[k]=('stringValue' in v)?v.stringValue:('integerValue' in v)?Number(v.integerValue):null;
+  }
+  return out;
+}
+async function writeState(at,state){
+  const fields={};
+  for(const k in state){
+    if(state[k]==null) continue;
+    fields[k]=typeof state[k]==='number'?{integerValue:String(state[k])}:{stringValue:String(state[k])};
+  }
+  const r=await fetchT(fsBase()+DOC,{method:'PATCH',
+    headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},
+    body:JSON.stringify({fields})},'firestore-write');
+  if(!r.ok){ const e=new Error('firestore-write ধাপে ব্যর্থ (Firestore '+r.status+')'); e.stage='firestore-write'; throw e; }
+}
+function hash(salt,val){ return crypto.createHash('sha256').update(salt+':'+val).digest('hex'); }
+function devHash(id){ return crypto.createHash('sha256').update('admin-device:'+id).digest('hex'); }
+function eq(a,b){
+  if(!a||!b||a.length!==b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b));
+}
+function devices(state,curHash){
+  const out=[];
+  for(const slot of [1,2]){
+    const h=state['bound'+slot+'Hash'];
+    if(h) out.push({slot,at:state['bound'+slot+'At']||0,
+      label:String(state['bound'+slot+'Label']||'Device '+slot),
+      current:eq(h,curHash)});
+  }
+  return out;
+}
+async function sendMail(otp,what){
+  if(!process.env.RESEND_API_KEY){
+    const e=new Error('Mail setup বাকি: Vercel-এ RESEND_API_KEY বসানো হয়নি — OTP পাঠানো হয়নি।');
+    e.setup=true; throw e;
+  }
+  const r=await fetchT('https://api.resend.com/emails',{method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.RESEND_API_KEY},
+    body:JSON.stringify({
+      from:process.env.DELETE_PIN_FROM||'Turing IT Job Solution <onboarding@resend.dev>',
+      to:[ADMIN_EMAIL],
+      subject:'Turing Admin device OTP: '+otp,
+      text:'Admin Panel-এ device '+what+' করার OTP: '+otp+'\n১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। আপনি না চাইলে এই mail উপেক্ষা করুন — কেউ Admin Panel-এ ঢুকতে চেষ্টা করেছে কিনা খেয়াল করুন।'
+    })},'resend-mail');
+  if(!r.ok){
+    let detail='';
+    try{ const t=await r.text(); try{ const j=JSON.parse(t); detail=String(j.message||j.name||t); }catch(_){ detail=t; } }catch(_){}
+    const e=new Error('resend-mail ধাপে ব্যর্থ (Resend '+r.status+'): '+detail.slice(0,300)+' — OTP পাঠানো হয়নি।');
+    e.stage='resend-mail'; throw e;
+  }
+}
+export default async function handler(req,res){
+  const reqT0=Date.now();
+  res.setHeader('Access-Control-Allow-Origin','*');
+  res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
+  if(req.method==='OPTIONS') return res.status(204).end();
+  if(req.method!=='POST') return res.status(405).json({error:'POST only'});
+  try{
+    const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
+    if(!tok) return res.status(401).json({error:'login token নেই'});
+    const deviceId=String(body.deviceId||'');
+    if(deviceId.length<16||deviceId.length>128) return res.status(400).json({error:'device id ঠিক নেই'});
+    const curHash=devHash(deviceId);
+    const label=String(body.deviceLabel||'').replace(/[^\w\s\-\.\(\)\/]/g,'').slice(0,80)||'Device';
+    const atP=serviceToken();
+    const [admin,at,state]=await Promise.all([verifyAdmin(tok),atP,atP.then(readState)]);
+    if(!admin) return res.status(403).json({error:'শুধু admin-এর জন্য'});
+    const now=Date.now();
+    const list=devices(state,curHash);
+    const trusted=list.some(d=>d.current);
+    const status={ok:true,trusted,count:list.length,max:MAX_DEVICES,devices:list};
+    if(body.action==='check') return res.status(200).json(status);
+    if(body.action==='send'){
+      const mode=body.mode==='remove'?'remove':'add';
+      const slot=Number(body.slot||0);
+      if(mode==='add'){
+        if(trusted) return res.status(200).json({...status,already:true});
+        if(list.length>=MAX_DEVICES)
+          return res.status(409).json({error:'ইতিমধ্যে ২টা device bound আছে। নতুন device যোগ করতে আগে একটা remove করুন (OTP লাগবে)।',...status});
+      }else{
+        if(!list.some(d=>d.slot===slot))
+          return res.status(400).json({error:'ওই slot-এ কোনো bound device নেই।',...status});
+      }
+      if(state.lastSentAt && now-state.lastSentAt<60000)
+        return res.status(429).json({error:'একটু অপেক্ষা করুন — ৬০ সেকেন্ডের মধ্যে আবার OTP পাঠানো যাবে না।'});
+      const otp=String(crypto.randomInt(100000,1000000));
+      await sendMail(otp,mode==='add'?'যোগ':'remove'); // mail না গেলে hash-ও বসবে না
+      const salt=crypto.randomBytes(16).toString('hex');
+      await writeState(at,{...state,otpHash:hash(salt,otp),otpSalt:salt,otpExp:now+600000,
+        otpAttempts:0,lastSentAt:now,pendingAction:mode,pendingHash:curHash,
+        pendingSlot:mode==='remove'?slot:0,pendingLabel:label});
+      return res.status(200).json({ok:true,sent:true,mode,expiresInSec:600});
+    }
+    if(body.action==='verify'){
+      const otp=String(body.otp||'').trim();
+      if(!state.otpHash||!state.otpExp||now>state.otpExp)
+        return res.status(400).json({error:'OTP-এর মেয়াদ শেষ বা OTP পাঠানো হয়নি — নতুন OTP পাঠান।'});
+      if((state.otpAttempts||0)>=5){
+        await writeState(at,{...state,otpHash:null,otpSalt:null,otpExp:0,pendingAction:null,pendingHash:null});
+        return res.status(429).json({error:'৫ বার ভুল OTP — OTP বাতিল। নতুন OTP পাঠান।'});
+      }
+      /* OTP যে device থেকে চাওয়া, verify-ও সেই device থেকেই হতে হবে */
+      if(!eq(state.pendingHash||'',curHash))
+        return res.status(400).json({error:'OTP অন্য device থেকে চাওয়া হয়েছিল — এই device থেকে নতুন OTP পাঠান।'});
+      if(!eq(hash(state.otpSalt||'',otp),state.otpHash)){
+        await writeState(at,{...state,otpAttempts:(state.otpAttempts||0)+1});
+        return res.status(400).json({error:'OTP ভুল।'});
+      }
+      const next={...state,otpHash:null,otpSalt:null,otpExp:0,otpAttempts:0,
+        pendingAction:null,pendingHash:null,pendingSlot:0,pendingLabel:null};
+      if(state.pendingAction==='remove'){
+        const slot=Number(state.pendingSlot||0);
+        if(![1,2].includes(slot)||!next['bound'+slot+'Hash'])
+          return res.status(400).json({error:'ওই slot-এ কোনো bound device নেই।'});
+        next['bound'+slot+'Hash']=null; next['bound'+slot+'At']=0; next['bound'+slot+'Label']=null;
+      }else{
+        if(trusted) return res.status(200).json({...status,already:true});
+        const free=[1,2].find(s=>!next['bound'+s+'Hash']);
+        if(!free) return res.status(409).json({error:'ইতিমধ্যে ২টা device bound আছে। আগে একটা remove করুন।',...status});
+        next['bound'+free+'Hash']=curHash; next['bound'+free+'At']=now;
+        next['bound'+free+'Label']=String(state.pendingLabel||label);
+      }
+      await writeState(at,next);
+      const list2=devices(next,curHash);
+      return res.status(200).json({ok:true,trusted:list2.some(d=>d.current),
+        count:list2.length,max:MAX_DEVICES,devices:list2});
+    }
+    return res.status(400).json({error:'ভুল action'});
+  }catch(e){
+    console.error('admin-device fail stage='+STAGE+' '+(e.message||e));
+    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup,stage:e.stage||STAGE,serverMs:Date.now()-reqT0});
+  }
+}

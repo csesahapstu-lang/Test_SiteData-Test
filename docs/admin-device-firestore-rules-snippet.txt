@@ -1,0 +1,21 @@
+Admin device binding — Firestore Rules (z229, test)
+====================================================
+এই feature-এর জন্য Rules বদল বাধ্যতামূলক নয়: adminDeviceState/admin doc
+শুধু server (Vercel omega, service account) পড়ে/লেখে, service account
+Rules bypass করে। Client কখনো সরাসরি এই doc ছোঁয় না।
+
+তবু নিরাপত্তার জন্য বর্তমান Rules-এর match /databases/{database}/documents
+ব্লকের ভেতরে নিচের অংশটা যোগ করে publish করা ভালো, যাতে কোনো client
+কখনো এই doc পড়তে/লিখতে না পারে:
+
+    match /adminDeviceState/{doc} {
+      allow read, write: if false;
+    }
+    match /deletePinState/{doc} {
+      allow read, write: if false;
+    }
+
+সাবধান: পুরো Rules file এই snippet দিয়ে replace করবেন না — শুধু উপরের
+match দুটো বিদ্যমান Rules-এর ভেতরে যোগ করুন। Publish করার আগে Rules
+Playground-এ signed-in user দিয়ে adminDeviceState/admin read deny হচ্ছে
+কিনা দেখে নিন।

@@ -24,8 +24,22 @@ function deviceId(){
 }
 function deviceLabel(){
   var ua=navigator.userAgent||'';
+  var browser=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox'
+    :/Chrome\//.test(ua)?'Chrome/Brave':/Safari\//.test(ua)?'Safari':'Browser';
+  try{
+    var brands=(navigator.userAgentData&&navigator.userAgentData.brands)||[];
+    for(var i=0;i<brands.length;i++)
+      if(/Brave/i.test(brands[i].brand))browser='Brave';
+  }catch(e){}
   var m=ua.match(/\(([^;]+);([^)]*)\)/);
-  return ((navigator.platform||'')+' '+(m?m[2].trim():'')).trim().slice(0,80)||'Device';
+  var os=m?m[2].trim():(navigator.platform||'');
+  return (browser+' · '+os).trim().slice(0,80)||'Device';
+}
+function dhakaTime(ts){
+  if(!ts)return '';
+  try{return new Date(ts).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',
+    day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});}
+  catch(e){return new Date(ts).toLocaleString('bn-BD');}
 }
 /* z235: delete-PIN-এর proven pattern — একটাই attempt, 45s timeout।
    z234-এর 7s+retry তাঁর phone-এ দুবারই abort করেছে (15s screenshot):
@@ -193,10 +207,11 @@ function devicesHtml(){
   var canRemove=state.trusted||state.count<state.max;
   if(!state.devices.length)return '<p>এখনো কোনো device bound নেই।</p>';
   return state.devices.map(function(d){
-    var when=d.at?new Date(d.at).toLocaleString('bn-BD'):'';
+    var when=dhakaTime(d.at),seen=dhakaTime(d.lastSeen);
     return '<div style="border:1px solid #445;border-radius:12px;padding:12px;margin:10px 0">'
-      +'<b>Device '+d.slot+'</b>'+(d.current?' (এই device)':'')+'<br>'+esc(d.label)
-      +(when?'<br><small>Bound: '+esc(when)+'</small>':'')
+      +'<b>Device '+d.slot+'</b>'+(d.current?' (এই device)':'')+'<br>'+esc(d.label||'Device')
+      +'<br><small>Bound: '+(when?esc(when)+' (ঢাকা)':'সময় জানা নেই')+'</small>'
+      +'<br><small>শেষ দেখা: '+(seen?esc(seen)+' (ঢাকা)':'জানা নেই')+'</small>'
       +(canRemove?btn('🗑 এই binding remove করুন (OTP লাগবে)','adRemove'+d.slot,false):'')+'</div>';
   }).join('');
 }

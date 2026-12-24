@@ -9,7 +9,7 @@
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
 export const config = { maxDuration: 60 };
-const API_VER='admin-device-z237';
+const API_VER='admin-device-z238';
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const MAX_DEVICES = 2;
@@ -96,6 +96,7 @@ function devices(state,curHash){
   for(const slot of [1,2]){
     const h=state['bound'+slot+'Hash'];
     if(h) out.push({slot,at:state['bound'+slot+'At']||0,
+      lastSeen:state['bound'+slot+'LastSeen']||0,
       label:String(state['bound'+slot+'Label']||'Device '+slot),
       current:eq(h,curHash)});
   }
@@ -160,7 +161,21 @@ export default async function handler(req,res){
     const list=devices(state,curHash);
     const trusted=list.some(d=>d.current);
     const status={ok:true,trusted,count:list.length,max:MAX_DEVICES,devices:list};
-    if(body.action==='check') return res.status(200).json(status);
+    if(body.action==='check'){
+      /* last-seen: bound device check করলে হালনাগাদ, ৫ মিনিটে একবার
+         write (quota বাঁচাতে)। পুরনো binding-এ timestamp না থাকলে
+         client 'সময় জানা নেই' দেখায় — বানানো সময় নয়। */
+      const cur=list.find(d=>d.current);
+      if(cur&&now-(cur.lastSeen||0)>300000){
+        try{
+          const upd={...state}; upd['bound'+cur.slot+'LastSeen']=now;
+          if(label&&label!=='Device')upd['bound'+cur.slot+'Label']=label;
+          await writeState(at,upd);
+          cur.lastSeen=now; if(upd['bound'+cur.slot+'Label'])cur.label=upd['bound'+cur.slot+'Label'];
+        }catch(_){}
+      }
+      return res.status(200).json({...status,devices:list,api:API_VER});
+    }
     if(body.action==='send'){
       const mode=body.mode==='remove'?'remove':'add';
       const slot=Number(body.slot||0);
@@ -227,12 +242,13 @@ export default async function handler(req,res){
         const slot=Number(state.pendingSlot||0);
         if(![1,2].includes(slot)||!next['bound'+slot+'Hash'])
           return res.status(400).json({error:'ওই slot-এ কোনো bound device নেই।'});
-        next['bound'+slot+'Hash']=null; next['bound'+slot+'At']=0; next['bound'+slot+'Label']=null;
+        next['bound'+slot+'Hash']=null; next['bound'+slot+'At']=0; next['bound'+slot+'Label']=null; next['bound'+slot+'LastSeen']=0;
       }else{
         if(trusted) return res.status(200).json({...status,already:true});
         const free=[1,2].find(s=>!next['bound'+s+'Hash']);
         if(!free) return res.status(409).json({error:'ইতিমধ্যে ২টা device bound আছে। আগে একটা remove করুন।',...status});
         next['bound'+free+'Hash']=curHash; next['bound'+free+'At']=now;
+        next['bound'+free+'LastSeen']=now;
         next['bound'+free+'Label']=String(state.pendingLabel||label);
       }
       await writeState(at,next);

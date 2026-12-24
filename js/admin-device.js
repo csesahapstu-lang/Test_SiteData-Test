@@ -94,6 +94,27 @@ function transport(body,allowForm){
     });
   });
 }
+/* z237: প্রথম attempt-এ TypeError (33s) তারপর retry-তে 2s-এ সফল —
+   cold omega function + প্রথম authenticated পথই ধীর। দুটো ব্যবস্থা:
+   ১) binding screen/Admin Panel খুললেই unauthenticated ping দিয়ে
+      function + service-token cache আগেই warm (OTP side-effect নেই);
+   ২) send-এ network error হলে একই requestId দিয়ে ভেতরে একবার
+      auto-retry — server requestId dedupe করে, double OTP যাবে না। */
+var lastWarm=0;
+function warmup(){
+  var now=Date.now();
+  if(now-lastWarm<60000)return; lastWarm=now;
+  try{fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({action:'ping'})}).catch(function(){});}catch(e){}
+}
+function transportRetry(body,allowForm){
+  return transport(body,allowForm).catch(function(e){
+    if(!e.network)throw e;
+    return new Promise(function(r){setTimeout(r,1500)}).then(function(){
+      return transport(body,allowForm);
+    });
+  });
+}
 
 function call(action,extra){
   var C=window.ITQA_CLOUD;
@@ -103,7 +124,8 @@ function call(action,extra){
   return tokP.then(function(tok){
     var body={action:action,idToken:tok,deviceId:deviceId(),deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
-    return transport(body,action==='send'||action==='verify');
+    return action==='send'?transportRetry(body,true)
+      :transport(body,action==='verify');
   });
 }
 function applyStatus(j){
@@ -179,6 +201,7 @@ function devicesHtml(){
   }).join('');
 }
 function draw(msg,isErr,showPanel){
+  warmup();
   var ov=overlay();ov.style.display='block';
   var full=state.count>=state.max&&!state.trusted;
   ov.innerHTML='<div style="max-width:520px;margin:24px auto">'
@@ -250,7 +273,8 @@ function sendOtp(m,slot,status){
     if(sec>=150){done=true;busy=false;clearInterval(tick);
       status('OTP পাঠাতে অনেক বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
   },1000);
-  call('send',{mode:m,slot:slot}).then(function(j){
+  var reqId='req-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+  call('send',{mode:m,slot:slot,requestId:reqId}).then(function(j){
     busy=false;
     if(done)return;done=true;clearInterval(tick);
     if(j.already){applyStatus(j);hide();render();return}
@@ -262,6 +286,7 @@ function hide(){var ov=document.getElementById('adminDeviceRoot');if(ov)ov.style
 function render(){
   if(!isAdmin()){hide();return}
   var vis=adminPanelVisible();
+  if(vis)warmup();
   if(vis&&!panelWasVisible)suppressed=false;
   panelWasVisible=vis;
   if(!state.checked){if(vis)check();return}

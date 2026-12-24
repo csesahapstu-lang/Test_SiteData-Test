@@ -9,7 +9,7 @@
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
 export const config = { maxDuration: 60 };
-const API_VER='admin-device-z236';
+const API_VER='admin-device-z237';
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const MAX_DEVICES = 2;
@@ -140,6 +140,13 @@ export default async function handler(req,res){
     }else if(req.body&&typeof req.body==='object'){
       body=req.body.payload?JSON.parse(req.body.payload):req.body;
     }
+    /* z237 warm-up ping: unauthenticated, OTP side-effect নেই। Cold
+       function জাগায় + service-token cache গরম করে, যাতে আসল OTP
+       request-টা প্রথম attempt-এই দ্রুত যায়। কোনো data ফেরত দেয় না। */
+    if(body.action==='ping'){
+      try{ await serviceToken(); }catch(_){}
+      return res.status(200).json({ok:true,ping:true,api:API_VER,serverMs:Date.now()-reqT0});
+    }
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
     if(!tok) return res.status(401).json({error:'login token নেই',api:API_VER});
     const deviceId=String(body.deviceId||'');
@@ -165,6 +172,15 @@ export default async function handler(req,res){
         if(!list.some(d=>d.slot===slot))
           return res.status(400).json({error:'ওই slot-এ কোনো bound device নেই।',...status});
       }
+      /* z237 idempotency: client auto-retry একই requestId পাঠায়।
+         আগের attempt server-এ পৌঁছে OTP পাঠিয়ে থাকলে আবার mail
+         নয় — একই OTP-ই valid থাকে, শুধু sent বলে ফেরত। */
+      const reqId=String(body.requestId||'').slice(0,80);
+      const reqHash=reqId?hash('request',reqId):'';
+      if(reqHash&&state.pendingRequestHash&&eq(state.pendingRequestHash,reqHash)
+        &&state.otpHash&&state.otpExp&&now<state.otpExp
+        &&eq(state.pendingHash||'',curHash)&&state.pendingAction===mode)
+        return res.status(200).json({ok:true,sent:true,deduped:true,mode,expiresInSec:600,api:API_VER,serverMs:Date.now()-reqT0});
       if(state.lastSentAt && now-state.lastSentAt<60000)
         return res.status(429).json({error:'একটু অপেক্ষা করুন — ৬০ সেকেন্ডের মধ্যে আবার OTP পাঠানো যাবে না।'});
       const otp=String(crypto.randomInt(100000,1000000));
@@ -176,7 +192,8 @@ export default async function handler(req,res){
         sendMail(otp,mode==='add'?'যোগ':'remove'),
         writeState(at,{...state,otpHash:hash(salt,otp),otpSalt:salt,otpExp:now+600000,
           otpAttempts:0,lastSentAt:now,pendingAction:mode,pendingHash:curHash,
-          pendingSlot:mode==='remove'?slot:0,pendingLabel:label})]);
+          pendingSlot:mode==='remove'?slot:0,pendingLabel:label,
+          pendingRequestHash:reqHash||null})]);
       if(mailR.status==='rejected'){
         if(writeR.status==='fulfilled')
           try{ await writeState(at,{...state}); }catch(_){}
@@ -204,7 +221,8 @@ export default async function handler(req,res){
         return res.status(400).json({error:'OTP ভুল।'});
       }
       const next={...state,otpHash:null,otpSalt:null,otpExp:0,otpAttempts:0,
-        pendingAction:null,pendingHash:null,pendingSlot:0,pendingLabel:null};
+        pendingAction:null,pendingHash:null,pendingSlot:0,pendingLabel:null,
+        pendingRequestHash:null};
       if(state.pendingAction==='remove'){
         const slot=Number(state.pendingSlot||0);
         if(![1,2].includes(slot)||!next['bound'+slot+'Hash'])

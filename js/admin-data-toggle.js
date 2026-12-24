@@ -1,4 +1,4 @@
-/* Admin data-load toggle (test z233) — Admin চাইলে প্রশ্নের data load বন্ধ
+/* Admin data-load toggle (test z239: cloud+device persist, logout/login-এও থাকে) — Admin চাইলে প্রশ্নের data load বন্ধ
    রেখে অন্য feature test করতে পারবেন (bandwidth/quota বাঁচে)।
    Device-local, admin-only, normal user-এর ওপর কোনো প্রভাব নেই।
    OFF থাকলে: chunk gate API + question loader বন্ধ; app code, login,
@@ -25,11 +25,84 @@ function knownAdmin(){
 }
 function blocking(){return off()&&knownAdmin()}
 
+/* ---- persist: cloud (admin account) + device-local ----
+   Logout-এ localStorage মুছে গেলেও cloud থেকে restore হবে।
+   Restore শেষ না হওয়া পর্যন্ত admin-এর প্রশ্নের fetch আটকে থাকবে,
+   যাতে fresh login-এও OFF থাকলে data load শুরুই না হয়। */
+var prefResolved=false,prefWaiters=[],restoreStarted=false;
+function resolvePref(){if(prefResolved)return;prefResolved=true;
+  prefWaiters.splice(0).forEach(function(f){f()});badge()}
+function waitPref(){
+  if(prefResolved)return Promise.resolve();
+  return new Promise(function(res){
+    prefWaiters.push(res);
+    setTimeout(resolvePref,6000); /* সর্বোচ্চ ৬s আটকাবে, তারপর স্বাভাবিক */
+  });
+}
+function pendingHold(){return !prefResolved&&knownAdmin()}
+function cloudRef(){
+  var C=window.ITQA_CLOUD;
+  if(!(C&&C.ready&&C.uid&&C.fdb&&C.M&&C.M.fs))return null;
+  try{return C.M.fs.doc(C.fdb,'users',C.uid,'data','adminPrefs')}catch(e){return null}
+}
+function saveCloud(v){
+  var C=window.ITQA_CLOUD,ref=cloudRef();
+  if(!ref)return Promise.resolve(false);
+  try{
+    return Promise.race([
+      C.M.fs.setDoc(ref,{dataLoadOff:!!v,updatedAt:Date.now()},{merge:true}).then(function(){return true}),
+      new Promise(function(res){setTimeout(function(){res(false)},3500)})
+    ]).catch(function(){return false});
+  }catch(e){return Promise.resolve(false)}
+}
+function applyAndReload(v){
+  setOff(v);
+  try{localStorage.setItem(KEY+'Admin','1')}catch(e){}
+  saveCloud(v).then(function(){location.reload()});
+}
+function restorePref(){
+  if(restoreStarted||prefResolved)return;
+  if(!isAdmin())return;
+  var C=window.ITQA_CLOUD,ref=cloudRef();
+  if(!ref)return; /* cloud তৈরি হলে আবার চেষ্টা হবে */
+  restoreStarted=true;
+  try{
+    C.M.fs.getDoc(ref).then(function(snap){
+      var d=(snap&&snap.exists&&snap.exists())?(snap.data()||{}):null;
+      if(d&&typeof d.dataLoadOff==='boolean'){
+        if(d.dataLoadOff!==off()){
+          setOff(d.dataLoadOff);
+          try{localStorage.setItem(KEY+'Admin','1')}catch(e){}
+          resolvePref();
+          var g='adtRestored_'+String(C.uid)+'_'+(d.dataLoadOff?'off':'on');
+          var done=false;try{done=sessionStorage.getItem(g)==='1';sessionStorage.setItem(g,'1')}catch(e){}
+          if(!done){location.reload();return}
+        }
+      }else{
+        saveCloud(off()); /* প্রথমবার: device-এর বর্তমান অবস্থা cloud-এ তোলা */
+      }
+      resolvePref();
+    }).catch(function(){resolvePref()});
+  }catch(e){resolvePref()}
+}
+setInterval(restorePref,250);
+setTimeout(function(){if(!knownAdmin())resolvePref()},8000);
+
 /* ---- 1) chunk gate / question-data fetch বন্ধ ---- */
 var origFetch=window.fetch;
 if(origFetch){
+  function emptyResp(){return new Response(
+    JSON.stringify({ok:true,items:[],questions:[],data:[],empty:true,adminDataOff:true}),
+    {status:200,headers:{'Content-Type':'application/json'}})}
   window.fetch=function(input,init){
     try{
+      var url0=String((input&&input.url)||input||'');
+      if(pendingHold()&&(/\/api\/chunk(\?|$)/.test(url0)||/contentV2/.test(url0))){
+        var self=this,args=arguments;
+        return waitPref().then(function(){
+          return blocking()?emptyResp():origFetch.apply(self,args);
+        });
+      }
       if(blocking()){
         var url=String((input&&input.url)||input||'');
         if(/\/api\/chunk(\?|$)/.test(url)||/contentV2/.test(url)){
@@ -52,6 +125,12 @@ if(origFetch){
         if(!real)return real;
         return function(){
           if(blocking())return Promise.resolve(null);
+          if(pendingHold()){
+            var self=this,args=arguments;
+            return waitPref().then(function(){
+              return blocking()?null:real.apply(self,args);
+            });
+          }
           return real.apply(this,arguments);
         };
       },
@@ -99,7 +178,7 @@ function draw(){
     +'<h2 style="margin:0 0 8px">📦 প্রশ্নের Data load '+(isOff?'🔴 OFF':'🟢 ON')+'</h2>'
     +'<p style="line-height:1.7">OFF থাকলে এই device-এ প্রশ্নের data (Written/MCQ/Non-IT/Viva) '
     +'load হবে না — bandwidth আর quota বাঁচবে, অন্য সব feature test করা যাবে। '
-    +'শুধু আপনার (admin) এই device-এর জন্য; normal user-দের কিছুই বদলাবে না।</p>'
+    +'শুধু আপনার (admin) জন্য; normal user-দের কিছুই বদলাবে না। Logout/login করলেও এই অবস্থা সেভ থাকবে।</p>'
     +'<p style="line-height:1.7">বদলালে page reload হবে। Data দরকার হলে আবার ON করে দিন।</p>'
     +'<button type="button" id="adtToggle" style="display:block;width:100%;margin:14px 0;padding:14px;'
     +'border-radius:12px;border:1px solid #d4af37;cursor:pointer;font-size:16px;font-weight:700;'
@@ -108,7 +187,7 @@ function draw(){
     +'<button type="button" id="adtClose" style="display:block;width:100%;margin:10px 0;padding:12px;'
     +'border-radius:12px;border:1px solid #556;cursor:pointer;font-size:15px;background:transparent;color:#f3ead2">✕ বন্ধ করুন</button>'
     +'</div>';
-  ov.querySelector('#adtToggle').onclick=function(){setOff(!off());location.reload()};
+  ov.querySelector('#adtToggle').onclick=function(){this.disabled=true;this.textContent='সেভ হচ্ছে…';applyAndReload(!off())};
   ov.querySelector('#adtClose').onclick=function(){ov.style.display='none'};
 }
 function badge(){
@@ -122,7 +201,7 @@ function badge(){
       +'border-radius:999px;border:1px solid #d4af37;background:#14100a;color:#f3ead2;'
       +'font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;cursor:pointer;'
       +'box-shadow:0 4px 16px rgba(0,0,0,.45)';
-    b.onclick=function(){setOff(false);location.reload()};
+    b.onclick=function(){b.disabled=true;b.textContent='সেভ হচ্ছে…';applyAndReload(false)};
     document.body.appendChild(b);
   }
   b.style.display='block';
@@ -180,7 +259,7 @@ function register(){
     id:'admin-data-load-toggle',title:'প্রশ্নের Data load ON/OFF 🆕',icon:'📦',category:'System',
     adminOnly:true,
     aliases:'data load off on toggle bandwidth quota প্রশ্ন ডেটা লোড বন্ধ চালু টেস্ট',
-    desc:'OFF রাখলে এই device-এ প্রশ্নের data load হবে না; অন্য feature test-এ bandwidth বাঁচবে',
+    desc:'OFF রাখলে প্রশ্নের data load হবে না; logout/login করলেও সেভ থাকে, অন্য feature test-এ bandwidth বাঁচবে',
     guide:{bn:'প্রশ্নের Data load ON/OFF: Admin Panel › System থেকে OFF করলে এই device-এ Written/MCQ/Non-IT/Viva প্রশ্নের data load বন্ধ থাকবে, অন্য সব feature চলবে। Data-র কাজের সময় আবার ON করুন। শুধু admin-এর এই device-এর জন্য, normal user-দের ওপর প্রভাব নেই।',
            en:'Question data load ON/OFF: turn OFF in Admin Panel > System to stop question data loading on this device while testing other features. Turn ON again when data work is needed. Admin device only.'},
     open:function(){draw()}

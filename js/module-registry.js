@@ -500,7 +500,8 @@ function renderAdmin(){
    if(harvesting)return;
    var t=(b.textContent||'').trim();
    activeChipText=chipName(b);
-   selectedCat=/System\s*\d+$/.test(t)?'System':'';
+   var _cats=['System','Access','User','Content','আর্থিক','যোগাযোগ'];
+   selectedCat='';_cats.forEach(function(c){if(new RegExp('^'+c+'\\s*\\d+$').test(t))selectedCat=c});
    lastSig='';setTimeout(renderAdmin,30);
   });
  });

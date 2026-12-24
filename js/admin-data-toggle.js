@@ -1,4 +1,4 @@
-/* Admin data-load toggle (test z231) — Admin চাইলে প্রশ্নের data load বন্ধ
+/* Admin data-load toggle (test z232) — Admin চাইলে প্রশ্নের data load বন্ধ
    রেখে অন্য feature test করতে পারবেন (bandwidth/quota বাঁচে)।
    Device-local, admin-only, normal user-এর ওপর কোনো প্রভাব নেই।
    OFF থাকলে: chunk gate API + question loader বন্ধ; app code, login,
@@ -68,14 +68,14 @@ function killOldLogo(root){
       c.style.setProperty('display','none','important');
       if(c.dataset.newlogo)return;c.dataset.newlogo=1;
       var i=document.createElement('img');
-      i.src=(c.closest&&c.closest('#tsp')||c.id==='agLogo')?'connect-logo-animated.svg?v=2026.12.24z231':'logo.svg?v=2026.12.24z231';
+      i.src=(c.closest&&c.closest('#tsp')||c.id==='agLogo')?'connect-logo-animated.svg?v=2026.12.24z232':'logo.svg?v=2026.12.24z232';
       i.alt='Turing IT Job Solution';i.className=c.className;i.id=c.id;
       if(!(c.closest&&c.closest('#tsp'))&&c.id!=='agLogo'){i.style.width='44px';i.style.height='44px'}
       if(c.parentNode)c.replaceWith(i);
     });
     (root||document).querySelectorAll('img').forEach(function(im){
       var src=im.getAttribute('src')||'';
-      if(/logo-anim|golden|brain/i.test(src))im.src='logo.svg?v=2026.12.24z231';
+      if(/logo-anim|golden|brain/i.test(src))im.src='logo.svg?v=2026.12.24z232';
     });
   }catch(e){}
 }

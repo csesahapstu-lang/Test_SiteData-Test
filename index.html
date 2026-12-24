@@ -88,7 +88,7 @@ html.ag-lock,html.ag-lock body{overflow:hidden}
 #authGate .agsplash p{color:var(--mut);margin:12px 0 0;line-height:1.6}
 #authGate .agspin{width:34px;height:34px;margin:6px auto 0;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:agspin .8s linear infinite}
 @keyframes agspin{to{transform:rotate(360deg)}}
-canvas.turing-anim{display:none!important;visibility:hidden!important}#tsp .w,#tsp .s{display:none!important}#tsp .tsplogo{display:block;width:min(560px,92vw)!important;height:auto!important;aspect-ratio:1/1!important;flex:none}#authGate #agLogo{display:block;width:min(360px,78vw)!important;height:auto!important;aspect-ratio:1/1!important;margin:0 auto 10px;flex:none}
+img.applogo{content:url(logo.svg?v=2026.12.25z244)!important}canvas.turing-anim{display:none!important;visibility:hidden!important}#tsp .w,#tsp .s{display:none!important}#tsp .tsplogo{display:block;width:min(560px,92vw)!important;height:auto!important;aspect-ratio:1/1!important;flex:none}#authGate #agLogo{display:block;width:min(360px,78vw)!important;height:auto!important;aspect-ratio:1/1!important;margin:0 auto 10px;flex:none}
 </style>
 </head><body>
 <script src="turing-splash.js?v=2026.12.25z242"></script>
@@ -143,14 +143,14 @@ window.__tsp={
 setTimeout(function(){if(!finished){authDone=true;dataDone=true;maybeFinish()}},15000);
 })();</script>
 <div id="authGate" style="display:none" role="dialog" aria-modal="true" aria-label="লগইন"><div class="agcard"><img id="agLogo" class="turing-anim aglogo" src="connect-logo-animated.svg?v=2026.12.25z242" alt="Turing IT Job Solution"><div id="agBody"><div class="agsplash"><div class="agspin"></div><p>লোড হচ্ছে…</p></div></div></div></div>
-<script src="js/admin-data-toggle.js?v=2026.12.25z239"></script><script>(function(){var B='2026.12.25z243';function go(v){var s=document.createElement('script');s.src='js/s.js?v='+encodeURIComponent(v);document.body.appendChild(s);}try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():B;}).then(function(t){go(String(t||'').trim()||B);}).catch(function(){go(B);});}catch(e){go(B);}})();</script><script defer src="js/delete-pin-fix.js?v=2026.12.24z233"></script><script>(function(){var V='?v=2026.12.25z243';
+<script src="js/admin-data-toggle.js?v=2026.12.25z239"></script><script>(function(){var B='2026.12.25z244';function go(v){var s=document.createElement('script');s.src='js/s.js?v='+encodeURIComponent(v);document.body.appendChild(s);var g=document.createElement('script');g.src='js/logo-guard.js?v='+encodeURIComponent(v);document.body.appendChild(g);}try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():B;}).then(function(t){go(String(t||'').trim()||B);}).catch(function(){go(B);});}catch(e){go(B);}})();</script><script defer src="js/delete-pin-fix.js?v=2026.12.24z233"></script><script>(function(){var V='?v=2026.12.25z244';
 function isNew(el){var src=el.getAttribute&&el.getAttribute('src')||'';return /logo\.svg|connect-logo-animated\.svg|favicon\.svg/.test(src)}
 function swap(c){if(c.dataset.newlogo||isNew(c))return;c.dataset.newlogo=1;
 var big=(c.closest&&c.closest('#tsp'))||c.id==='agLogo';
 var i=document.createElement('img');i.src=(big?'connect-logo-animated.svg':'logo.svg')+V;
 i.alt='Turing IT Job Solution';i.className=c.className;i.id=c.id;i.style.cssText=c.style.cssText||'';
 if(!i.style.width&&!big){i.style.width='44px';i.style.height='44px'}
-if(c.replaceWith)c.replaceWith(i)}
+try{i.style.setProperty('content','url('+(big?'connect-logo-animated.svg':'logo.svg')+V+')','important')}catch(e){}if(c.replaceWith)c.replaceWith(i)}
 var SEL='canvas.turing-anim,canvas[class*="logo" i],canvas[id*="logo" i],'
 +'img[class*="logo" i],img[id*="logo" i],img[src*="logo-anim"],'
 +'svg[class*="logo" i],svg[id*="logo" i]';
@@ -168,7 +168,7 @@ function brandImg(el){
  if(r.width&&r.height&&Math.abs(r.width-r.height)>Math.max(r.width,r.height)*0.45)return false;
  return true}
 function scan(){document.querySelectorAll(SEL).forEach(swap);
- document.querySelectorAll('img').forEach(function(el){if(brandImg(el)){el.dataset.newlogo=1;el.src='logo.svg'+V;el.alt='Turing IT Job Solution'}})}
+ document.querySelectorAll('img').forEach(function(el){if(brandImg(el)){el.dataset.newlogo=1;el.src='logo.svg'+V;try{el.style.setProperty('content','url(logo.svg'+V+')','important')}catch(e){}el.alt='Turing IT Job Solution'}})}
 function restart(el){if(!el||el.tagName!=='IMG')return;el.src='connect-logo-animated.svg'+V+'&t='+Date.now()}
 function syncImgs(){return document.querySelectorAll('#tsp img,#agLogo,img[src*="connect-logo-animated"]')}
 function visible(el){var r=el.getBoundingClientRect();return r.width>0&&getComputedStyle(el).visibility!=='hidden'}

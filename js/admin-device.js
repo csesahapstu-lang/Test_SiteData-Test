@@ -84,16 +84,39 @@ function ensureDeviceId(){
 function deviceId(){return cachedId}
 function deviceLabel(){
   var ua=navigator.userAgent||'';
-  var browser=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox'
-    :/Chrome\//.test(ua)?'Chrome/Brave':/Safari\//.test(ua)?'Safari':'Browser';
+  var browser=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera'
+    :/SamsungBrowser\//.test(ua)?'Samsung Internet'
+    :/Firefox\//.test(ua)?'Firefox'
+    :/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Browser';
   try{
     var brands=(navigator.userAgentData&&navigator.userAgentData.brands)||[];
-    for(var i=0;i<brands.length;i++)
+    for(var i=0;i<brands.length;i++){
       if(/Brave/i.test(brands[i].brand))browser='Brave';
+      else if(/Microsoft Edge/i.test(brands[i].brand))browser='Edge';
+      else if(/Opera/i.test(brands[i].brand))browser='Opera';
+    }
   }catch(e){}
-  var m=ua.match(/\(([^;]+);([^)]*)\)/);
-  var os=m?m[2].trim():(navigator.platform||'');
-  return (browser+' · '+os).trim().slice(0,80)||'Device';
+  var os=/Android/i.test(ua)?'Android':/iPhone/i.test(ua)?'iPhone'
+    :/iPad/i.test(ua)?'iPad':/Windows/i.test(ua)?'Windows'
+    :/Macintosh|Mac OS/i.test(ua)?'Mac':/Linux/i.test(ua)?'Linux':'';
+  return (os?browser+' · '+os:browser).slice(0,80);
+}
+/* z241: পুরনো raw label (যেমন 'Linux armv81 Android 10 K') দেখানোর
+   সময় মানুষের পড়ার মতো করা — browser জানা না থাকলে শুধু OS। */
+function prettyLabel(label){
+  var s=String(label||'').trim();
+  if(!s)return 'Device';
+  var browser=/Brave/i.test(s)?'Brave':/Edge/i.test(s)?'Edge'
+    :/Opera/i.test(s)?'Opera':/Samsung/i.test(s)?'Samsung Internet'
+    :/Firefox/i.test(s)?'Firefox':/Chrome/i.test(s)?'Chrome'
+    :/Safari/i.test(s)?'Safari':'';
+  var os=/Android/i.test(s)?'Android':/iPhone/i.test(s)?'iPhone'
+    :/iPad/i.test(s)?'iPad':/Windows/i.test(s)?'Windows'
+    :/Mac/i.test(s)?'Mac':/Linux/i.test(s)?'Linux':'';
+  if(browser&&os)return browser+' · '+os;
+  if(browser)return browser;
+  if(os)return os+' device';
+  return s.slice(0,80);
 }
 function dhakaTime(ts){
   if(!ts)return '';
@@ -275,7 +298,7 @@ function devicesHtml(){
   return state.devices.map(function(d){
     var when=dhakaTime(d.at),seen=dhakaTime(d.lastSeen);
     return '<div style="border:1px solid #445;border-radius:12px;padding:12px;margin:10px 0">'
-      +'<b>Device '+d.slot+'</b>'+(d.current?' (এই device)':'')+'<br>'+esc(d.label||'Device')
+      +'<b>Device '+d.slot+'</b>'+(d.current?' (এই device)':'')+'<br>'+esc(prettyLabel(d.label))
       +'<br><small>Bound: '+(when?esc(when)+' (ঢাকা)':'সময় জানা নেই')+'</small>'
       +'<br><small>শেষ দেখা: '+(seen?esc(seen)+' (ঢাকা)':'জানা নেই')+'</small>'
       +(canRemove?btn('🗑 এই binding remove করুন (OTP লাগবে)','adRemove'+d.slot,false):'')+'</div>';
@@ -295,7 +318,7 @@ function logHtml(){
       return '<div style="border-bottom:1px solid #334;padding:8px 0">'
         +esc(LOG_LABEL[e.ev]||e.ev)
         +(e.slot?' · Device '+e.slot:'')
-        +'<br><small>'+esc(e.label||'Device')+' · '
+        +'<br><small>'+esc(prettyLabel(e.label))+' · '
         +(when?esc(when)+' (ঢাকা)':'সময় জানা নেই')+'</small></div>';
     }).join('');
 }

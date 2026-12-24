@@ -9,7 +9,36 @@
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
 export const config = { maxDuration: 60 };
-const API_VER='admin-device-z240';
+const API_VER='admin-device-z241';
+/* z241: label মানুষের পড়ার মতো ('Brave · Android')। পুরনো raw label
+   ('Linux armv81 Android 10 K') normalize করে দেখানো/মেলানো হয়, যাতে
+   rebind-এ একই device-এর পুরনো slot-ই বদলায়, duplicate slot না খায়। */
+function prettyLabel(label){
+  const s=String(label||'').trim();
+  if(!s) return 'Device';
+  const browser=/Brave/i.test(s)?'Brave':/Edge/i.test(s)?'Edge'
+    :/Opera/i.test(s)?'Opera':/Samsung/i.test(s)?'Samsung Internet'
+    :/Firefox/i.test(s)?'Firefox':/Chrome/i.test(s)?'Chrome'
+    :/Safari/i.test(s)?'Safari':'';
+  const os=/Android/i.test(s)?'Android':/iPhone/i.test(s)?'iPhone'
+    :/iPad/i.test(s)?'iPad':/Windows/i.test(s)?'Windows'
+    :/Mac/i.test(s)?'Mac':/Linux/i.test(s)?'Linux':'';
+  if(browser&&os) return browser+' · '+os;
+  if(browser) return browser;
+  if(os) return os+' device';
+  return s.slice(0,80);
+}
+function sameDeviceLabel(a,b){
+  const pa=prettyLabel(a),pb=prettyLabel(b);
+  if(pa===pb) return true;
+  /* পুরনো label-এ browser জানা ছিল না ('Android device') — একই OS
+     হলে একই device ধরা হয়; OTP-ই আসল প্রমাণ। */
+  const osOf=x=>/Android/.test(x)?'Android':/iPhone/.test(x)?'iPhone'
+    :/iPad/.test(x)?'iPad':/Windows/.test(x)?'Windows'
+    :/Mac/.test(x)?'Mac':/Linux/.test(x)?'Linux':'';
+  const oa=osOf(pa),ob=osOf(pb);
+  return !!oa&&oa===ob&&(/ device$/.test(pa)||/ device$/.test(pb));
+}
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const MAX_DEVICES = 2;
@@ -97,7 +126,7 @@ function devices(state,curHash){
     const h=state['bound'+slot+'Hash'];
     if(h) out.push({slot,at:state['bound'+slot+'At']||0,
       lastSeen:state['bound'+slot+'LastSeen']||0,
-      label:String(state['bound'+slot+'Label']||'Device '+slot),
+      label:prettyLabel(state['bound'+slot+'Label']||'Device '+slot),
       current:eq(h,curHash)});
   }
   return out;
@@ -111,7 +140,7 @@ function parseLog(state){
 }
 function withLog(state,ev,label,slot){
   const log=parseLog(state);
-  log.unshift({t:Date.now(),ev,label:String(label||'Device').slice(0,80),
+  log.unshift({t:Date.now(),ev,label:prettyLabel(label),
     ...(slot?{slot}:{})});
   return {...state,logJson:JSON.stringify(log.slice(0,50))};
 }
@@ -166,7 +195,7 @@ export default async function handler(req,res){
     const deviceId=String(body.deviceId||'');
     if(deviceId.length<16||deviceId.length>128) return res.status(400).json({error:'device id ঠিক নেই'});
     const curHash=devHash(deviceId);
-    const label=String(body.deviceLabel||'').replace(/[^\w\s\-\.\(\)\/]/g,'').slice(0,80)||'Device';
+    const label=prettyLabel(String(body.deviceLabel||'').replace(/[^\w\s\-\.\(\)\/·]/g,'').slice(0,80));
     const atP=serviceToken();
     const [admin,at,state]=await Promise.all([verifyAdmin(tok),atP,atP.then(readState)]);
     if(!admin) return res.status(403).json({error:'শুধু admin-এর জন্য',api:API_VER,serverMs:Date.now()-reqT0});
@@ -212,7 +241,7 @@ export default async function handler(req,res){
            পুরনো slot-ই বদলাবে — ২টা bound থাকলেও OTP পাঠানো যাবে,
            duplicate slot খরচ হবে না। OTP-ই প্রমাণ, label শুধু কোন
            slot বদলাবে সেটা ঠিক করে। */
-        if(list.length>=MAX_DEVICES&&!list.some(d=>d.label===label))
+        if(list.length>=MAX_DEVICES&&!list.some(d=>sameDeviceLabel(d.label,label)))
           return res.status(409).json({error:'ইতিমধ্যে ২টা device bound আছে। নতুন device যোগ করতে আগে একটা remove করুন (OTP লাগবে)।',...status});
       }else{
         if(!list.some(d=>d.slot===slot))
@@ -281,7 +310,7 @@ export default async function handler(req,res){
         const pendLabel=String(state.pendingLabel||label);
         /* z240: একই label-এর পুরনো slot থাকলে সেটাই বদল (rebind),
            নতুন slot নয় — id হারানো একই device duplicate খাবে না */
-        const same=list.find(d=>d.label===pendLabel);
+        const same=list.find(d=>sameDeviceLabel(d.label,pendLabel));
         const free=same?same.slot:[1,2].find(s=>!next['bound'+s+'Hash']);
         if(!free) return res.status(409).json({error:'ইতিমধ্যে ২টা device bound আছে। আগে একটা remove করুন।',...status});
         next['bound'+free+'Hash']=curHash; next['bound'+free+'At']=now;

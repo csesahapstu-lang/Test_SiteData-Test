@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T14:22:31.118Z",
+  "updatedAt": "2026-12-24T04:23:16.822Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -12,7 +12,7 @@
       "source": "Jobs Test BD",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "BD Jobs Career",
@@ -23,7 +23,7 @@
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 18,
+      "scanned": 17,
       "newCandidates": 0
     },
     {
@@ -94,8 +94,8 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 6,
-      "newCandidates": 1
+      "scanned": 7,
+      "newCandidates": 0
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -112,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 414,
+      "scanned": 390,
       "newCandidates": 0
     },
     {

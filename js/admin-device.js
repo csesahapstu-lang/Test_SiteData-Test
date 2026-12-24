@@ -30,7 +30,9 @@ function deviceLabel(){
 function call(action,extra){
   var C=window.ITQA_CLOUD;
   if(!C||!C.user||!C.user.getIdToken)return Promise.reject(new Error('login পাওয়া যায়নি — আবার login করুন।'));
-  return C.user.getIdToken().then(function(tok){
+  var tokP=Promise.race([C.user.getIdToken(),new Promise(function(_,rej){
+    setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (10s timeout) — internet দেখে আবার চাপুন।'))},10000);})]);
+  return tokP.then(function(tok){
     var body={action:action,idToken:tok,deviceId:deviceId(),deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
     var ctl=('AbortController' in window)?new AbortController():null;
@@ -121,7 +123,7 @@ function draw(msg,isErr,showPanel){
     +'style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #556;'
     +'background:#0b1020;color:#f3ead2;font-size:20px;letter-spacing:4px;text-align:center">'
     +btn('✅ OTP যাচাই করুন','adVerify',true)+'</div>'
-    +(msg?'<p style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>':'')
+    +(msg?'<p data-ad-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>':'')
     +(state.error?'<p style="color:#f87171">'+esc(state.error)+'</p>'+btn('↻ আবার চেষ্টা','adRetry',false):'')
     +(showPanel||state.trusted?btn('✕ বন্ধ করুন','adClose',false)
       :btn('Admin Panel ছাড়া সাইট ব্যবহার করুন','adLater',false))
@@ -163,11 +165,22 @@ function showOtp(){
 }
 function sendOtp(m,slot,status){
   mode=m;removeSlot=slot;
-  status('⏳ OTP পাঠানো হচ্ছে…',false);
+  var t0=Date.now(),done=false;
+  status('⏳ OTP পাঠানো হচ্ছে… 0s',false);
+  var tick=setInterval(function(){
+    if(done){clearInterval(tick);return}
+    var sec=Math.round((Date.now()-t0)/1000);
+    var el=document.querySelector('#adminDeviceRoot [data-ad-status]');
+    if(el)el.textContent='⏳ OTP পাঠানো হচ্ছে… '+sec+'s';
+    if(sec>=50){done=true;clearInterval(tick);
+      status('OTP পাঠাতে 50s-এর বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
+  },1000);
   call('send',{mode:m,slot:slot}).then(function(j){
+    if(done)return;done=true;clearInterval(tick);
     if(j.already){applyStatus(j);hide();render();return}
-    status('✅ OTP মেইলে পাঠানো হয়েছে — ১০ মিনিটের মধ্যে বসান।',false);showOtp();
-  },function(e){status(e.message,true);});
+    status('✅ OTP মেইলে পাঠানো হয়েছে ('+Math.round((Date.now()-t0)/1000)+'s) — ১০ মিনিটের মধ্যে বসান।',false);showOtp();
+  },function(e){if(done)return;done=true;clearInterval(tick);
+    status(e.message+' ('+Math.round((Date.now()-t0)/1000)+'s)',true);});
 }
 function hide(){var ov=document.getElementById('adminDeviceRoot');if(ov)ov.style.display='none';}
 function render(){
@@ -176,7 +189,10 @@ function render(){
   if(vis&&!panelWasVisible)suppressed=false;
   panelWasVisible=vis;
   if(!state.checked){if(vis)check();return}
-  if(vis&&!state.trusted&&!suppressed)draw('',false,false);
+  if(vis&&!state.trusted&&!suppressed){
+    var ov=document.getElementById('adminDeviceRoot');
+    if(!ov||ov.style.display==='none'||!ov.innerHTML)draw('',false,false);
+  }
   else if(state.trusted)hide();
 }
 try{new MutationObserver(function(){render()}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}

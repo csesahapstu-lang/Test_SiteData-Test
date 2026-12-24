@@ -6,22 +6,82 @@
 'use strict';
 if(window.__adminDevice)return; window.__adminDevice=true;
 var URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/admin-device';
-var state={checked:false,trusted:false,count:0,max:2,devices:[],error:''};
+var state={checked:false,known:false,trusted:false,count:0,max:2,devices:[],log:[],error:''};
 var checking=false,busy=false,suppressed=false,panelWasVisible=false,mode='add',removeSlot=0;
 function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function isAdmin(){
   var C=window.ITQA_CLOUD,adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
   return !!(C&&C.ready&&C.email&&adm.indexOf(String(C.email).toLowerCase())>=0);
 }
-function deviceId(){
-  var k='turingAdminDeviceId',v='';
-  try{v=localStorage.getItem(k)||''}catch(e){}
-  if(!v||v.length<16){
-    v='dev-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
-    try{localStorage.setItem(k,v)}catch(e){}
-  }
-  return v;
+/* z240: bound থাকলেও "bound নেই" — কারণ device id শুধু localStorage-এ
+   ছিল, logout-এ localStorage মুছলে নতুন id তৈরি হয়ে server চিনত না।
+   এখন id তিন জায়গায় থাকে: localStorage + cookie + IndexedDB।
+   Logout localStorage মুছলেও cookie/IndexedDB থেকে আসল id ফিরে আসে
+   এবং তিন জায়গাতেই আবার লেখা হয়। নতুন id তৈরি হয় শুধু তিন
+   জায়গাতেই না থাকলে (আগে IndexedDB পর্যন্ত দেখে নেওয়া হয়)। */
+var DID_KEY='turingAdminDeviceId',cachedId='',idReady=null;
+function idOk(v){return !!v&&String(v).length>=16&&String(v).length<=128}
+function idFromCookie(){
+  try{
+    var m=document.cookie.match(/(?:^|;\s*)turingAdminDeviceId=([^;]+)/);
+    return m?decodeURIComponent(m[1]):'';
+  }catch(e){return ''}
 }
+function mirrorId(v){
+  cachedId=v;
+  try{localStorage.setItem(DID_KEY,v)}catch(e){}
+  try{document.cookie=DID_KEY+'='+encodeURIComponent(v)
+    +'; max-age=31536000; path=/; SameSite=Lax'
+    +(location.protocol==='https:'?'; Secure':'');}catch(e){}
+  idbSet(v);
+}
+function idbOpen(){
+  return new Promise(function(res){
+    try{
+      var r=indexedDB.open('turingAdminDevice',1);
+      r.onupgradeneeded=function(){try{r.result.createObjectStore('kv')}catch(e){}};
+      r.onsuccess=function(){res(r.result)};
+      r.onerror=function(){res(null)};
+      setTimeout(function(){res(null)},3000);
+    }catch(e){res(null)}
+  });
+}
+function idbGet(){
+  return idbOpen().then(function(db){
+    if(!db)return '';
+    return new Promise(function(res){
+      try{
+        var rq=db.transaction('kv','readonly').objectStore('kv').get(DID_KEY);
+        rq.onsuccess=function(){res(rq.result||'')};
+        rq.onerror=function(){res('')};
+        setTimeout(function(){res('')},3000);
+      }catch(e){res('')}
+    });
+  });
+}
+function idbSet(v){
+  idbOpen().then(function(db){
+    if(!db)return;
+    try{db.transaction('kv','readwrite').objectStore('kv').put(v,DID_KEY)}catch(e){}
+  });
+}
+function ensureDeviceId(){
+  if(cachedId)return Promise.resolve(cachedId);
+  if(idReady)return idReady;
+  var v='';
+  try{v=localStorage.getItem(DID_KEY)||''}catch(e){}
+  if(!idOk(v))v=idFromCookie();
+  if(idOk(v)){mirrorId(v);return Promise.resolve(v)}
+  idReady=idbGet().then(function(iv){
+    idReady=null;
+    if(idOk(iv)){mirrorId(iv);return iv}
+    var nv='dev-'+Date.now().toString(36)+'-'
+      +Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+    mirrorId(nv);return nv;
+  });
+  return idReady;
+}
+function deviceId(){return cachedId}
 function deviceLabel(){
   var ua=navigator.userAgent||'';
   var browser=/Edg\//.test(ua)?'Edge':/Firefox\//.test(ua)?'Firefox'
@@ -135,17 +195,19 @@ function call(action,extra){
   if(!C||!C.user||!C.user.getIdToken)return Promise.reject(new Error('login পাওয়া যায়নি — আবার login করুন।'));
   var tokP=Promise.race([C.user.getIdToken(),new Promise(function(_,rej){
     setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (10s timeout) — internet দেখে আবার চাপুন।'))},10000);})]);
-  return tokP.then(function(tok){
-    var body={action:action,idToken:tok,deviceId:deviceId(),deviceLabel:deviceLabel()};
+  return Promise.all([tokP,ensureDeviceId()]).then(function(pr){
+    var tok=pr[0];
+    var body={action:action,idToken:tok,deviceId:pr[1],deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
     return action==='send'?transportRetry(body,true)
       :transport(body,action==='verify');
   });
 }
 function applyStatus(j){
-  state.checked=true;state.error='';
+  state.checked=true;state.known=true;state.error='';
   state.trusted=!!j.trusted;state.count=j.count||0;state.max=j.max||2;
   state.devices=j.devices||[];
+  if(j.log)state.log=j.log;
 }
 var loggingOut=false;
 function forceLogout(){
@@ -169,7 +231,11 @@ function check(){
   return call('check').then(function(j){applyStatus(j);checking=false;
     if(!state.trusted&&state.count>=state.max){forceLogout();return}
     render();},
-    function(e){checking=false;state.checked=true;state.error=e.message||String(e);render();});
+    function(e){checking=false;state.checked=true;state.error=e.message||String(e);
+      /* z240: check fail হলে "bound নেই" বলা যাবে না — জানা নেই, সেটাই বলবে */
+      var ov=document.getElementById('adminDeviceRoot');
+      if(ov&&ov.style.display!=='none'&&ov.innerHTML)draw('',true,false);
+      render();});
 }
 /* Admin Panel খোলা আছে কিনা: module-registry-র findSearch-এর মতোই
    search input + ancestor-এ System/Content category লেখা */
@@ -215,19 +281,43 @@ function devicesHtml(){
       +(canRemove?btn('🗑 এই binding remove করুন (OTP লাগবে)','adRemove'+d.slot,false):'')+'</div>';
   }).join('');
 }
+var LOG_LABEL={bind:'✅ Device bound',rebind:'🔁 আবার bound (পুরনো slot বদল)',
+  remove:'🗑 Binding remove',otp_sent:'📧 OTP পাঠানো হয়েছে',
+  otp_failed:'⚠️ OTP ব্যর্থ',unbound:'⛔ Bound নয় এমন device থেকে চেষ্টা',
+  auto_logout:'🚪 Auto-logout (bound নয়)'};
+function logHtml(){
+  if(!state.log||!state.log.length)
+    return '<h3 style="margin:18px 0 6px">📜 Binding history</h3>'
+      +'<p><small>এখনো কোনো history নেই।</small></p>';
+  return '<h3 style="margin:18px 0 6px">📜 Binding history</h3>'
+    +state.log.slice(0,30).map(function(e){
+      var when=dhakaTime(e.t);
+      return '<div style="border-bottom:1px solid #334;padding:8px 0">'
+        +esc(LOG_LABEL[e.ev]||e.ev)
+        +(e.slot?' · Device '+e.slot:'')
+        +'<br><small>'+esc(e.label||'Device')+' · '
+        +(when?esc(when)+' (ঢাকা)':'সময় জানা নেই')+'</small></div>';
+    }).join('');
+}
 function draw(msg,isErr,showPanel){
   warmup();
   var ov=overlay();ov.style.display='block';
-  var full=state.count>=state.max&&!state.trusted;
+  var full=state.known&&state.count>=state.max&&!state.trusted;
   ov.innerHTML='<div style="max-width:520px;margin:24px auto">'
     +'<h2 style="margin:0 0 8px">🔐 Admin device binding</h2>'
-    +'<p>'+(state.trusted
+    +'<p>'+(!state.known
+      ?'এই device bound কিনা যাচাই করা যায়নি — নিচে আবার চেষ্টা করুন।'
+      :state.trusted
       ?'এই device bound আছে ('+state.count+'/'+state.max+')।'
-      :'এই device bound নেই। Admin Panel খুলতে মেইল OTP দিয়ে এই device যোগ করুন (সর্বোচ্চ '+state.max+'টা device)।')
+      :'এই browser-টা bound হিসেবে চেনা যাচ্ছে না। Admin Panel খুলতে মেইল OTP দিয়ে এই device যোগ করুন (সর্বোচ্চ '+state.max+'টা device)।')
     +'</p>'
-    +(full?'<p style="color:#fbbf24">ইতিমধ্যে '+state.max+'টা device bound আছে — আগে নিচ থেকে একটা remove করুন (OTP লাগবে), তারপর এই device যোগ করুন।</p>':'')
-    +devicesHtml()
-    +(!state.trusted&&!full?btn('📧 মেইলে OTP পাঠান (device যোগ)','adSendAdd',true):'')
+    +(state.known&&!state.trusted&&state.count>0
+      ?'<p><small>আগে এই device-ই bound করে থাকলে: অন্য browser-এ খুললে বা browser-এর storage মুছে গেলে এমন দেখায়। '
+        +'একই device থেকে আবার OTP দিয়ে যোগ করলে পুরনো slot-টাই বদলে যাবে — নতুন slot খরচ হবে না।</small></p>':'')
+    +(full?'<p style="color:#fbbf24">ইতিমধ্যে '+state.max+'টা device bound আছে। এই device-টা ওই দুটোর একটা হলে OTP দিয়ে আবার যোগ করলেই পুরনো slot বদলে যাবে; নতুন device হলে আগে নিচ থেকে একটা remove করুন (OTP লাগবে)।</p>':'')
+    +(state.known?devicesHtml():'')
+    +(state.known&&!state.trusted?btn('📧 মেইলে OTP পাঠান (device যোগ)','adSendAdd',true):'')
+    +(!state.known?btn('↻ আবার চেষ্টা','adRetry',true):'')
     +'<div id="adOtpBox" style="display:none">'
     +'<label style="display:block;margin:12px 0 6px">মেইলে পাঠানো ৬ সংখ্যার OTP</label>'
     +'<input id="adOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" '
@@ -235,9 +325,11 @@ function draw(msg,isErr,showPanel){
     +'background:#0b1020;color:#f3ead2;font-size:20px;letter-spacing:4px;text-align:center">'
     +btn('✅ OTP যাচাই করুন','adVerify',true)+'</div>'
     +(msg?'<p data-ad-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>':'')
-    +(!msg&&state.error?'<p style="color:#f87171">'+esc(state.error)+'</p>'+btn('↻ আবার চেষ্টা','adRetry',false):'')
+    +(!msg&&state.error?'<p style="color:#f87171">'+esc(state.error)+'</p>'
+      +(state.known?btn('↻ আবার চেষ্টা','adRetry',false):''):'')
     +(showPanel||state.trusted?btn('✕ বন্ধ করুন','adClose',false)
       :btn('Admin Panel ছাড়া সাইট ব্যবহার করুন','adLater',false))
+    +(state.known?logHtml():'')
     +'<p><small>OTP প্রাইমারি মেইলে যাবে, ১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। '
     +'Device হারালে অন্য device থেকে OTP দিয়ে binding remove করে নতুন device যোগ করা যাবে।</small></p>'
     +'</div>';
@@ -321,9 +413,9 @@ function register(){
     id:'admin-device-binding',title:'Admin device binding 🆕',icon:'🔐',category:'Access',
     adminOnly:true,
     aliases:'device binding otp admin security ডিভাইস বাইন্ডিং ওটিপি নিরাপত্তা লক',
-    desc:'Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে; device যোগ/remove-এ মেইল OTP',
-    guide:{bn:'Admin device binding: Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে। নতুন device যোগ করতে ও binding remove করতে — দুটোতেই প্রাইমারি মেইলে OTP যাবে, ১০ মিনিটের মধ্যে বসাতে হবে। Device হারালে অন্য device থেকে OTP দিয়ে পুরনো binding remove করে নতুনটা যোগ করুন।',
-           en:'Admin device binding: the Admin Panel opens only on up to 2 bound devices. Adding a device and removing a binding both need a mail OTP within 10 minutes.'},
+    desc:'Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে; device যোগ/remove-এ মেইল OTP; নিচে binding history',
+    guide:{bn:'Admin device binding: Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে। নতুন device যোগ করতে ও binding remove করতে — দুটোতেই প্রাইমারি মেইলে OTP যাবে, ১০ মিনিটের মধ্যে বসাতে হবে। এই section-এর নিচে binding history-তে কখন কোন device bound/remove হয়েছে, OTP পাঠানো/ব্যর্থ, bound নয় এমন চেষ্টা — সব ঢাকার সময়সহ দেখা যাবে। একই device আবার যোগ করলে পুরনো slot-ই বদলে যায়।',
+           en:'Admin device binding: the Admin Panel opens only on up to 2 bound devices. Adding a device and removing a binding both need a mail OTP within 10 minutes. Binding history at the bottom of this section shows bind/remove/OTP events with Dhaka time.'},
     open:function(){
       suppressed=false;
       check().then(function(){draw('',false,true)});

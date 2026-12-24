@@ -9,7 +9,7 @@
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
 export const config = { maxDuration: 60 };
-const API_VER='admin-device-z238';
+const API_VER='admin-device-z240';
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const MAX_DEVICES = 2;
@@ -102,6 +102,19 @@ function devices(state,curHash){
   }
   return out;
 }
+/* z240 binding history: একই doc-এ logJson (সর্বোচ্চ ৫০টা, নতুন আগে)।
+   শুধু event + সময় + device label + slot — Gmail/OTP value কখনো নয়।
+   Admin-verified request ছাড়া এই log কেউ পায় না। */
+function parseLog(state){
+  try{ const a=JSON.parse(state.logJson||'[]'); return Array.isArray(a)?a:[]; }
+  catch(_){ return []; }
+}
+function withLog(state,ev,label,slot){
+  const log=parseLog(state);
+  log.unshift({t:Date.now(),ev,label:String(label||'Device').slice(0,80),
+    ...(slot?{slot}:{})});
+  return {...state,logJson:JSON.stringify(log.slice(0,50))};
+}
 async function sendMail(otp,what){
   if(!process.env.RESEND_API_KEY){
     const e=new Error('Mail setup বাকি: Vercel-এ RESEND_API_KEY বসানো হয়নি — OTP পাঠানো হয়নি।');
@@ -160,8 +173,22 @@ export default async function handler(req,res){
     const now=Date.now();
     const list=devices(state,curHash);
     const trusted=list.some(d=>d.current);
-    const status={ok:true,trusted,count:list.length,max:MAX_DEVICES,devices:list};
+    const status={ok:true,trusted,count:list.length,max:MAX_DEVICES,devices:list,
+      log:parseLog(state)};
     if(body.action==='check'){
+      /* z240: bound নয় এমন device Admin Panel খুলতে এলে history-তে
+         ওঠে, কিন্তু ২০s পরপর check-এ spam/write নয় — একই device
+         থেকে ১০ মিনিটে একবার। ২টা bound থাকলে client auto-logout
+         করে, সেটা আলাদা event। */
+      if(!trusted&&list.length>0
+        &&!(state.lastUnboundHash===curHash&&now-(state.lastUnboundAt||0)<600000)){
+        try{
+          const upd=withLog({...state,lastUnboundHash:curHash,lastUnboundAt:now},
+            list.length>=MAX_DEVICES?'auto_logout':'unbound',label,0);
+          await writeState(at,upd);
+          status.log=parseLog(upd);
+        }catch(_){}
+      }
       /* last-seen: bound device check করলে হালনাগাদ, ৫ মিনিটে একবার
          write (quota বাঁচাতে)। পুরনো binding-এ timestamp না থাকলে
          client 'সময় জানা নেই' দেখায় — বানানো সময় নয়। */
@@ -181,7 +208,11 @@ export default async function handler(req,res){
       const slot=Number(body.slot||0);
       if(mode==='add'){
         if(trusted) return res.status(200).json({...status,already:true});
-        if(list.length>=MAX_DEVICES)
+        /* z240: storage মুছে একই device-এর id হারালে label মিলিয়ে
+           পুরনো slot-ই বদলাবে — ২টা bound থাকলেও OTP পাঠানো যাবে,
+           duplicate slot খরচ হবে না। OTP-ই প্রমাণ, label শুধু কোন
+           slot বদলাবে সেটা ঠিক করে। */
+        if(list.length>=MAX_DEVICES&&!list.some(d=>d.label===label))
           return res.status(409).json({error:'ইতিমধ্যে ২টা device bound আছে। নতুন device যোগ করতে আগে একটা remove করুন (OTP লাগবে)।',...status});
       }else{
         if(!list.some(d=>d.slot===slot))
@@ -205,13 +236,12 @@ export default async function handler(req,res){
          একবার, ৫ চেষ্টা, ৬০s resend gap। */
       const [mailR,writeR]=await Promise.allSettled([
         sendMail(otp,mode==='add'?'যোগ':'remove'),
-        writeState(at,{...state,otpHash:hash(salt,otp),otpSalt:salt,otpExp:now+600000,
+        writeState(at,withLog({...state,otpHash:hash(salt,otp),otpSalt:salt,otpExp:now+600000,
           otpAttempts:0,lastSentAt:now,pendingAction:mode,pendingHash:curHash,
           pendingSlot:mode==='remove'?slot:0,pendingLabel:label,
-          pendingRequestHash:reqHash||null})]);
+          pendingRequestHash:reqHash||null},'otp_sent',label,mode==='remove'?slot:0))]);
       if(mailR.status==='rejected'){
-        if(writeR.status==='fulfilled')
-          try{ await writeState(at,{...state}); }catch(_){}
+        try{ await writeState(at,withLog({...state},'otp_failed',label,mode==='remove'?slot:0)); }catch(_){}
         throw mailR.reason;
       }
       if(writeR.status==='rejected'){
@@ -232,29 +262,37 @@ export default async function handler(req,res){
       if(!eq(state.pendingHash||'',curHash))
         return res.status(400).json({error:'OTP অন্য device থেকে চাওয়া হয়েছিল — এই device থেকে নতুন OTP পাঠান।'});
       if(!eq(hash(state.otpSalt||'',otp),state.otpHash)){
-        await writeState(at,{...state,otpAttempts:(state.otpAttempts||0)+1});
+        await writeState(at,withLog({...state,otpAttempts:(state.otpAttempts||0)+1},
+          'otp_failed',label,Number(state.pendingSlot||0)));
         return res.status(400).json({error:'OTP ভুল।'});
       }
-      const next={...state,otpHash:null,otpSalt:null,otpExp:0,otpAttempts:0,
+      let next={...state,otpHash:null,otpSalt:null,otpExp:0,otpAttempts:0,
         pendingAction:null,pendingHash:null,pendingSlot:0,pendingLabel:null,
         pendingRequestHash:null};
       if(state.pendingAction==='remove'){
         const slot=Number(state.pendingSlot||0);
         if(![1,2].includes(slot)||!next['bound'+slot+'Hash'])
           return res.status(400).json({error:'ওই slot-এ কোনো bound device নেই।'});
+        const removedLabel=String(next['bound'+slot+'Label']||label);
         next['bound'+slot+'Hash']=null; next['bound'+slot+'At']=0; next['bound'+slot+'Label']=null; next['bound'+slot+'LastSeen']=0;
+        next=withLog(next,'remove',removedLabel,slot);
       }else{
         if(trusted) return res.status(200).json({...status,already:true});
-        const free=[1,2].find(s=>!next['bound'+s+'Hash']);
+        const pendLabel=String(state.pendingLabel||label);
+        /* z240: একই label-এর পুরনো slot থাকলে সেটাই বদল (rebind),
+           নতুন slot নয় — id হারানো একই device duplicate খাবে না */
+        const same=list.find(d=>d.label===pendLabel);
+        const free=same?same.slot:[1,2].find(s=>!next['bound'+s+'Hash']);
         if(!free) return res.status(409).json({error:'ইতিমধ্যে ২টা device bound আছে। আগে একটা remove করুন।',...status});
         next['bound'+free+'Hash']=curHash; next['bound'+free+'At']=now;
         next['bound'+free+'LastSeen']=now;
-        next['bound'+free+'Label']=String(state.pendingLabel||label);
+        next['bound'+free+'Label']=pendLabel;
+        next=withLog(next,same?'rebind':'bind',pendLabel,free);
       }
       await writeState(at,next);
       const list2=devices(next,curHash);
       return res.status(200).json({ok:true,trusted:list2.some(d=>d.current),
-        count:list2.length,max:MAX_DEVICES,devices:list2});
+        count:list2.length,max:MAX_DEVICES,devices:list2,log:parseLog(next)});
     }
     return res.status(400).json({error:'ভুল action'});
   }catch(e){

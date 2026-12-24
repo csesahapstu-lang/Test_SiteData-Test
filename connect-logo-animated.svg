@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" xmlns:c2pa="http://c2pa.org/manifest">
 <style>
-  .ring{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 1.2s ease-in-out forwards}
+  .ring{stroke-dasharray:100;stroke-dashoffset:100;animation:draw 2.4s ease-in-out infinite alternate}
   .t,.node,.dot{transform-box:fill-box;transform-origin:center}
-  .t{opacity:0;animation:pop .6s .9s cubic-bezier(.3,1.6,.6,1) forwards}
-  .node,.dot{opacity:0;animation:pop .5s cubic-bezier(.3,1.6,.6,1) forwards,flash 3s infinite}
+  .t{opacity:0;animation:pop 2.4s .3s ease-in-out infinite alternate}
+  .node,.dot{opacity:0;animation:pop 2.4s ease-in-out infinite alternate,flash 3s infinite}
   .dot{animation-delay:.1s,2s}
   .n1{animation-delay:.6s,3s}
   .n2{animation-delay:.9s,4s}

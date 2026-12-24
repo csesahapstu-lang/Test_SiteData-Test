@@ -1,5 +1,5 @@
 (function(){if(window.__logoGuard244)return;window.__logoGuard244=1;
-var V='?v=2026.12.25z244';
+var V='?v=2026.12.25z245';
 var st=document.createElement('style');
 st.textContent='img.applogo{content:url(logo.svg'+V+')!important}';
 document.head.appendChild(st);
@@ -9,7 +9,7 @@ function fix(el,big){var f=big?'connect-logo-animated.svg':'logo.svg';
  el.alt='Turing IT Job Solution';el.dataset.newlogo=1}
 function scan(){
  document.querySelectorAll('img.applogo,img[class*="logo" i],img[id*="logo" i]').forEach(function(el){
-  if(el.id==='agLogo')return;
+  if(el.id==='agLogo'||el.dataset.anim||el.classList.contains('tsplogo'))return;
   if(!isNew(el)||!/logo\.svg/.test(el.style.content||''))fix(el,false)});
  document.querySelectorAll('canvas.turing-anim,canvas[class*="logo" i]').forEach(function(c){
   if(c.dataset.newlogo)return;c.dataset.newlogo=1;

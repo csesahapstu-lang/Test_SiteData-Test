@@ -1,6 +1,6 @@
-(function(){if(window.__logoGuard246)return;window.__logoGuard246=1;
-var V='?v=2026.12.25z246',LOGO='logo.svg'+V;
-var st=document.createElement('style');st.id='logoGuard246Style';
+(function(){if(window.__logoGuard247)return;window.__logoGuard247=1;
+var V='?v=2026.12.25z247',LOGO='logo.svg'+V;
+var st=document.createElement('style');st.id='logoGuard247Style';
 st.textContent=[
  'img.applogo{content:url('+LOGO+')!important}',
  '#appRail img,#appRail .rail-brand img,.rail-brand img{content:url('+LOGO+')!important;object-fit:cover!important}',
@@ -32,7 +32,27 @@ function auditCss(){
  if(extra.length){var s2=document.createElement('style');
   s2.textContent=extra.join('\n');document.head.appendChild(s2)}
 }
+
+function authImg(el){
+ if(el.tagName!=='IMG'||el.dataset.newlogo||el.dataset.anim||isNew(el))return false;
+ var src=el.getAttribute('src')||'',alt=el.alt||'',cls=(el.className||'')+' '+(el.id||'');
+ if(/avatar|profile|photo|user-?pic/i.test(cls+' '+alt))return false;
+ var embedded=/^data:image\//i.test(src)||/brain|golden|turing[-_ ]?icon|logo/i.test(src);
+ if(!embedded&&!/turing|logo/i.test(alt+' '+cls))return false;
+ var n=el;
+ for(var i=0;i<7&&n;i++){n=n.parentElement;if(!n)break;
+  var tag=(n.tagName||'')+' '+(n.className||'')+' '+(n.id||'');
+  if(/auth|login|signup|sign-up|forgot|register/i.test(tag))return true;
+  var t=n.textContent||'';
+  if(t.length<800&&/(লগইন|নতুন অ্যাকাউন্ট|পাসওয়ার্ড ভুলে|অ্যাকাউন্ট খুলুন)/.test(t))return true;}
+ return false}
+function fixAuth(el){var A='connect-logo-animated.svg'+V;el.dataset.newlogo=1;el.dataset.anim=1;el.src=A;
+ try{el.style.setProperty('content','url('+A+')','important')}catch(e){}
+ el.style.width='min(200px,55vw)';el.style.height='auto';el.style.aspectRatio='1/1';
+ el.style.display='block';el.style.margin='0 auto 14px';el.style.borderRadius='24px';
+ el.alt='Turing IT Job Solution'}
 function scan(){
+ document.querySelectorAll('img').forEach(function(el){if(authImg(el))fixAuth(el)});
  document.querySelectorAll('img.applogo,img[class*="logo" i],img[id*="logo" i],#appRail img,.rail-brand img,header img').forEach(function(el){
   if(el.id==='agLogo'||el.dataset.anim||el.classList.contains('tsplogo'))return;
   if(/avatar|profile|photo/i.test((el.className||'')+(el.id||'')))return;

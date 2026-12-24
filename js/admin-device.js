@@ -31,15 +31,27 @@ function call(action,extra){
   var C=window.ITQA_CLOUD;
   if(!C||!C.user||!C.user.getIdToken)return Promise.reject(new Error('login পাওয়া যায়নি — আবার login করুন।'));
   var tokP=Promise.race([C.user.getIdToken(),new Promise(function(_,rej){
-    setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (10s timeout) — internet দেখে আবার চাপুন।'))},10000);})]);
+    setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (5s timeout) — internet দেখে আবার চাপুন।'))},5000);})]);
   return tokP.then(function(tok){
     var body={action:action,idToken:tok,deviceId:deviceId(),deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
     var ctl=('AbortController' in window)?new AbortController():null;
-    var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},45000):null;
+    var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},7000):null;
     var opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)};
     if(ctl)opts.signal=ctl.signal;
-    return fetch(URL_,opts).then(function(r){
+    return fetch(URL_,opts).catch(function(err){
+      /* phone network-এ vercel request মাঝে মাঝে আটকে যায় (45s abort
+         screenshot) — একবার fresh retry; OTP double যাবে না, server-এ
+         ৬০s resend gap আছে। */
+      return new Promise(function(res){setTimeout(res,800)}).then(function(){
+        var ctl2=('AbortController' in window)?new AbortController():null;
+        var t2=ctl2?setTimeout(function(){try{ctl2.abort()}catch(e){}},7000):null;
+        var o2={method:'POST',headers:{'Content-Type':'text/plain'},body:opts.body};
+        if(ctl2)o2.signal=ctl2.signal;
+        return fetch(URL_,o2).then(function(r){if(t2)clearTimeout(t2);return r},
+          function(e2){if(t2)clearTimeout(t2);throw e2});
+      });
+    }).then(function(r){
       if(timer)clearTimeout(timer);
       return r.text().then(function(t){
         var j=null;try{j=JSON.parse(t)}catch(e){}
@@ -57,10 +69,28 @@ function applyStatus(j){
   state.trusted=!!j.trusted;state.count=j.count||0;state.max=j.max||2;
   state.devices=j.devices||[];
 }
+var loggingOut=false;
+function forceLogout(){
+  if(loggingOut)return;loggingOut=true;
+  draw('⛔ ২টা device ইতিমধ্যে bound। এই device bound নয় — শুধু ID/password দিয়ে Admin Panel খুলবে না। এই session logout হচ্ছে…',true,false);
+  setTimeout(function(){
+    var els=document.querySelectorAll('button,a,[role="button"]');
+    for(var i=0;i<els.length;i++){
+      var t=(els[i].textContent||'').trim();
+      if(t==='লগআউট'||t==='Logout'||t==='Log out'){els[i].click();return}
+    }
+    try{Object.keys(localStorage).forEach(function(k){
+      if(k.indexOf('firebase')>=0)localStorage.removeItem(k)});}catch(e){}
+    try{indexedDB.deleteDatabase('firebaseLocalStorageDb');}catch(e){}
+    setTimeout(function(){location.reload()},600);
+  },2500);
+}
 function check(){
   if(checking||!isAdmin())return Promise.resolve();
   checking=true;
-  return call('check').then(function(j){applyStatus(j);checking=false;render();},
+  return call('check').then(function(j){applyStatus(j);checking=false;
+    if(!state.trusted&&state.count>=state.max){forceLogout();return}
+    render();},
     function(e){checking=false;state.checked=true;state.error=e.message||String(e);render();});
 }
 /* Admin Panel খোলা আছে কিনা: module-registry-র findSearch-এর মতোই
@@ -83,7 +113,7 @@ function overlay(){
   var ov=document.getElementById('adminDeviceRoot');
   if(!ov){
     ov=document.createElement('div');ov.id='adminDeviceRoot';
-    ov.style.cssText='position:fixed;inset:0;z-index:2147483646;background:rgba(5,8,20,.94);'
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#050814;'
       +'color:#f3ead2;overflow:auto;padding:20px 16px;box-sizing:border-box;'
       +'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
     document.body.appendChild(ov);
@@ -96,13 +126,14 @@ function btn(label,id,primary){
     +'background:'+(primary?'#d4af37':'transparent')+';color:'+(primary?'#14100a':'#f3ead2')+'">'+esc(label)+'</button>';
 }
 function devicesHtml(){
+  var canRemove=state.trusted||state.count<state.max;
   if(!state.devices.length)return '<p>এখনো কোনো device bound নেই।</p>';
   return state.devices.map(function(d){
     var when=d.at?new Date(d.at).toLocaleString('bn-BD'):'';
     return '<div style="border:1px solid #445;border-radius:12px;padding:12px;margin:10px 0">'
       +'<b>Device '+d.slot+'</b>'+(d.current?' (এই device)':'')+'<br>'+esc(d.label)
       +(when?'<br><small>Bound: '+esc(when)+'</small>':'')
-      +btn('🗑 এই binding remove করুন (OTP লাগবে)','adRemove'+d.slot,false)+'</div>';
+      +(canRemove?btn('🗑 এই binding remove করুন (OTP লাগবে)','adRemove'+d.slot,false):'')+'</div>';
   }).join('');
 }
 function draw(msg,isErr,showPanel){
@@ -172,8 +203,8 @@ function sendOtp(m,slot,status){
     var sec=Math.round((Date.now()-t0)/1000);
     var el=document.querySelector('#adminDeviceRoot [data-ad-status]');
     if(el)el.textContent='⏳ OTP পাঠানো হচ্ছে… '+sec+'s';
-    if(sec>=50){done=true;clearInterval(tick);
-      status('OTP পাঠাতে 50s-এর বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
+    if(sec>=15){done=true;clearInterval(tick);
+      status('OTP পাঠাতে 15s-এর বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
   },1000);
   call('send',{mode:m,slot:slot}).then(function(j){
     if(done)return;done=true;clearInterval(tick);
@@ -197,6 +228,7 @@ function render(){
 }
 try{new MutationObserver(function(){render()}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
 setInterval(render,1500);
+setInterval(function(){if(isAdmin()&&!loggingOut)check()},20000);
 /* Admin Panel-এ section: search/category/Guide (admin-only, user Guide-এ নয়) */
 function register(){
   if(!window.ITQA_MODULES||!window.ITQA_MODULES.register)return false;

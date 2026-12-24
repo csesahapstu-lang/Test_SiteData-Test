@@ -8,17 +8,17 @@
    Env: FIREBASE_SERVICE_ACCOUNT, FIREBASE_API_KEY, RESEND_API_KEY,
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
-export const config = { maxDuration: 60 };
+export const config = { maxDuration: 20 };
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const MAX_DEVICES = 2;
 let accessToken = '', accessExp = 0;
 function b64url(x){return Buffer.from(x).toString('base64url')}
 let STAGE='start';
-async function fetchT(url,opts,stage){
+async function fetchT(url,opts,stage,ms){
   STAGE=stage; const t0=Date.now();
   const ctl=new AbortController();
-  const t=setTimeout(()=>ctl.abort(),8000);
+  const t=setTimeout(()=>ctl.abort(),ms||4000);
   try{ const r=await fetch(url,{...(opts||{}),signal:ctl.signal}); console.log('admin-device-stage',stage,r.status,(Date.now()-t0)+'ms'); return r; }
   catch(e){ const er=new Error(stage+' ধাপে সাড়া নেই (timeout/network) — আবার চাপুন।'); er.stage=stage; throw er; }
   finally{ clearTimeout(t); }
@@ -102,7 +102,7 @@ async function sendMail(otp,what){
       to:[ADMIN_EMAIL],
       subject:'Turing Admin device OTP: '+otp,
       text:'Admin Panel-এ device '+what+' করার OTP: '+otp+'\n১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। আপনি না চাইলে এই mail উপেক্ষা করুন — কেউ Admin Panel-এ ঢুকতে চেষ্টা করেছে কিনা খেয়াল করুন।'
-    })},'resend-mail');
+    })},'resend-mail',6000);
   if(!r.ok){
     let detail='';
     try{ const t=await r.text(); try{ const j=JSON.parse(t); detail=String(j.message||j.name||t); }catch(_){ detail=t; } }catch(_){}
@@ -147,11 +147,24 @@ export default async function handler(req,res){
       if(state.lastSentAt && now-state.lastSentAt<60000)
         return res.status(429).json({error:'একটু অপেক্ষা করুন — ৬০ সেকেন্ডের মধ্যে আবার OTP পাঠানো যাবে না।'});
       const otp=String(crypto.randomInt(100000,1000000));
-      await sendMail(otp,mode==='add'?'যোগ':'remove'); // mail না গেলে hash-ও বসবে না
       const salt=crypto.randomBytes(16).toString('hex');
-      await writeState(at,{...state,otpHash:hash(salt,otp),otpSalt:salt,otpExp:now+600000,
-        otpAttempts:0,lastSentAt:now,pendingAction:mode,pendingHash:curHash,
-        pendingSlot:mode==='remove'?slot:0,pendingLabel:label});
+      /* mail আর hash-write parallel (দ্রুত); mail fail হলে hash rollback —
+         OTP তখন verify হবে না, আগের মতোই। Security একই: hash, ১০ মিনিট,
+         একবার, ৫ চেষ্টা, ৬০s resend gap। */
+      const [mailR,writeR]=await Promise.allSettled([
+        sendMail(otp,mode==='add'?'যোগ':'remove'),
+        writeState(at,{...state,otpHash:hash(salt,otp),otpSalt:salt,otpExp:now+600000,
+          otpAttempts:0,lastSentAt:now,pendingAction:mode,pendingHash:curHash,
+          pendingSlot:mode==='remove'?slot:0,pendingLabel:label})]);
+      if(mailR.status==='rejected'){
+        if(writeR.status==='fulfilled')
+          try{ await writeState(at,{...state}); }catch(_){}
+        throw mailR.reason;
+      }
+      if(writeR.status==='rejected'){
+        const e=new Error('OTP মেইলে গেছে কিন্তু server-এ বসেনি — ওই OTP কাজ করবে না, আবার OTP পাঠান।');
+        e.stage='firestore-write'; throw e;
+      }
       return res.status(200).json({ok:true,sent:true,mode,expiresInSec:600});
     }
     if(body.action==='verify'){

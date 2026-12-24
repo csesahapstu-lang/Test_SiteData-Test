@@ -1,22 +1,54 @@
-(function(){if(window.__logoGuard244)return;window.__logoGuard244=1;
-var V='?v=2026.12.25z245';
-var st=document.createElement('style');
-st.textContent='img.applogo{content:url(logo.svg'+V+')!important}';
+(function(){if(window.__logoGuard246)return;window.__logoGuard246=1;
+var V='?v=2026.12.25z246',LOGO='logo.svg'+V;
+var st=document.createElement('style');st.id='logoGuard246Style';
+st.textContent=[
+ 'img.applogo{content:url('+LOGO+')!important}',
+ '#appRail img,#appRail .rail-brand img,.rail-brand img{content:url('+LOGO+')!important;object-fit:cover!important}',
+ '#appRail .rail-brand{background-image:url('+LOGO+')!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;color:transparent!important}',
+ '#appRail .rail-brand::before,#appRail .rail-brand::after{content:url('+LOGO+')!important}',
+ 'header img.applogo,header .brand img,.brand img{content:url('+LOGO+')!important}'
+].join('\n');
 document.head.appendChild(st);
 function isNew(el){var src=el.getAttribute&&el.getAttribute('src')||'';return /logo\.svg|connect-logo-animated\.svg|favicon\.svg/.test(src)}
-function fix(el,big){var f=big?'connect-logo-animated.svg':'logo.svg';
- el.src=f+V;try{el.style.setProperty('content','url('+f+V+')','important')}catch(e){}
+function fixImg(el){el.src=LOGO;try{el.style.setProperty('content','url('+LOGO+')','important')}catch(e){}
  el.alt='Turing IT Job Solution';el.dataset.newlogo=1}
+function checkRule(r,extra){
+ if(!r.selectorText||!r.style)return;
+ var sel=r.selectorText;
+ if(/avatar|profile|photo|user-?pic|thumb/i.test(sel))return;
+ if(!/logo|brand|rail|applogo|header|h1|tsp|splash|auth/i.test(sel))return;
+ var c=(r.style.content||'')+(r.style.backgroundImage||'')+(r.style.background||'');
+ if(/data:image|logo-anim|golden|brain/i.test(c)&&!/logo\.svg/.test(c)){
+  extra.push(sel+'{content:url('+LOGO+')!important;background-image:url('+LOGO+')!important;background-size:cover!important;background-position:center!important}')}
+}
+function auditCss(){
+ var extra=[];
+ try{for(var i=0;i<document.styleSheets.length;i++){var sh=document.styleSheets[i],rules;
+  try{rules=sh.cssRules}catch(e){continue}
+  if(!rules)continue;
+  for(var j=0;j<rules.length;j++){var r=rules[j];
+   if(r.cssRules){for(var k=0;k<r.cssRules.length;k++)checkRule(r.cssRules[k],extra);continue}
+   checkRule(r,extra)}}}catch(e){}
+ if(extra.length){var s2=document.createElement('style');
+  s2.textContent=extra.join('\n');document.head.appendChild(s2)}
+}
 function scan(){
- document.querySelectorAll('img.applogo,img[class*="logo" i],img[id*="logo" i]').forEach(function(el){
+ document.querySelectorAll('img.applogo,img[class*="logo" i],img[id*="logo" i],#appRail img,.rail-brand img,header img').forEach(function(el){
   if(el.id==='agLogo'||el.dataset.anim||el.classList.contains('tsplogo'))return;
-  if(!isNew(el)||!/logo\.svg/.test(el.style.content||''))fix(el,false)});
+  if(/avatar|profile|photo/i.test((el.className||'')+(el.id||'')))return;
+  if(!isNew(el)||!/logo\.svg/.test(el.style.content||''))fixImg(el)});
+ document.querySelectorAll('#appRail .rail-brand,.rail-brand').forEach(function(el){
+  try{el.style.setProperty('background-image','url('+LOGO+')','important');
+  el.style.setProperty('background-size','cover','important');
+  el.style.setProperty('background-position','center','important');
+  el.style.setProperty('color','transparent','important')}catch(e){}});
  document.querySelectorAll('canvas.turing-anim,canvas[class*="logo" i]').forEach(function(c){
   if(c.dataset.newlogo)return;c.dataset.newlogo=1;
   var i=document.createElement('img');i.className=c.className;i.id=c.id;
-  i.style.cssText=c.style.cssText||'';fix(i,!!(c.closest&&c.closest('#tsp')));
+  i.style.cssText=c.style.cssText||'';fixImg(i);
   if(c.replaceWith)c.replaceWith(i)});
 }
-scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','class']});
-setInterval(scan,2000);
+scan();auditCss();
+new MutationObserver(function(){scan()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','class','style']});
+setInterval(function(){scan();auditCss()},3000);
 })();

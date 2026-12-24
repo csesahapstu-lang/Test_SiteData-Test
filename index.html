@@ -143,7 +143,7 @@ window.__tsp={
 setTimeout(function(){if(!finished){authDone=true;dataDone=true;maybeFinish()}},15000);
 })();</script>
 <div id="authGate" style="display:none" role="dialog" aria-modal="true" aria-label="লগইন"><div class="agcard"><img id="agLogo" class="turing-anim aglogo" src="connect-logo-animated.svg?v=2026.12.25z242" alt="Turing IT Job Solution"><div id="agBody"><div class="agsplash"><div class="agspin"></div><p>লোড হচ্ছে…</p></div></div></div></div>
-<script src="js/admin-data-toggle.js?v=2026.12.25z239"></script><script>(function(){var B='2026.12.25z242';function go(v){var s=document.createElement('script');s.src='js/s.js?v='+encodeURIComponent(v);document.body.appendChild(s);}try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():B;}).then(function(t){go(String(t||'').trim()||B);}).catch(function(){go(B);});}catch(e){go(B);}})();</script><script defer src="js/delete-pin-fix.js?v=2026.12.24z233"></script><script>(function(){var V='?v=2026.12.25z242';
+<script src="js/admin-data-toggle.js?v=2026.12.25z239"></script><script>(function(){var B='2026.12.25z243';function go(v){var s=document.createElement('script');s.src='js/s.js?v='+encodeURIComponent(v);document.body.appendChild(s);}try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():B;}).then(function(t){go(String(t||'').trim()||B);}).catch(function(){go(B);});}catch(e){go(B);}})();</script><script defer src="js/delete-pin-fix.js?v=2026.12.24z233"></script><script>(function(){var V='?v=2026.12.25z243';
 function isNew(el){var src=el.getAttribute&&el.getAttribute('src')||'';return /logo\.svg|connect-logo-animated\.svg|favicon\.svg/.test(src)}
 function swap(c){if(c.dataset.newlogo||isNew(c))return;c.dataset.newlogo=1;
 var big=(c.closest&&c.closest('#tsp'))||c.id==='agLogo';
@@ -154,5 +154,25 @@ if(c.replaceWith)c.replaceWith(i)}
 var SEL='canvas.turing-anim,canvas[class*="logo" i],canvas[id*="logo" i],'
 +'img[class*="logo" i],img[id*="logo" i],img[src*="logo-anim"],'
 +'svg[class*="logo" i],svg[id*="logo" i]';
-function scan(){document.querySelectorAll(SEL).forEach(swap)}
+function brandImg(el){
+ if(el.tagName!=='IMG'||el.dataset.newlogo||isNew(el))return false;
+ var src=el.getAttribute('src')||'',alt=el.alt||'',cls=(el.className||'')+' '+(el.id||'');
+ if(/avatar|profile|photo|user-?pic/i.test(cls+' '+alt))return false;
+ var embedded=/^data:image\//i.test(src)||/brain|golden|turing[-_ ]?icon/i.test(src);
+ if(!embedded)return false;
+ var ctx=el.closest&&el.closest('aside,nav,header,[class*="sidebar" i],[id*="sidebar" i],[class*="brand" i],[class*="drawer" i]');
+ var near=el.parentElement&&/Turing IT/i.test(el.parentElement.textContent||'');
+ if(!(/turing|logo/i.test(alt)||ctx||near))return false;
+ var r=el.getBoundingClientRect?el.getBoundingClientRect():{width:0,height:0};
+ if(r.width>140||r.height>140)return false;
+ if(r.width&&r.height&&Math.abs(r.width-r.height)>Math.max(r.width,r.height)*0.45)return false;
+ return true}
+function scan(){document.querySelectorAll(SEL).forEach(swap);
+ document.querySelectorAll('img').forEach(function(el){if(brandImg(el)){el.dataset.newlogo=1;el.src='logo.svg'+V;el.alt='Turing IT Job Solution'}})}
+function restart(el){if(!el||el.tagName!=='IMG')return;el.src='connect-logo-animated.svg'+V+'&t='+Date.now()}
+function syncImgs(){return document.querySelectorAll('#tsp img,#agLogo,img[src*="connect-logo-animated"]')}
+function visible(el){var r=el.getBoundingClientRect();return r.width>0&&getComputedStyle(el).visibility!=='hidden'}
+var wasVis=false;
+setInterval(function(){var any=false;syncImgs().forEach(function(el){if(visible(el)){any=true;if(!wasVis)restart(el)}});wasVis=any},400);
+setInterval(function(){syncImgs().forEach(function(el){if(visible(el))restart(el)})},4500);
 scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','class']})})();</script><script defer src="js/admin-device.js?v=2026.12.25z242"></script><script defer src="js/two-factor.js?v=2026.12.24z236"></script></body></html>

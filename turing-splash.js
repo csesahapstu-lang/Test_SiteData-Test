@@ -1,6 +1,6 @@
 // Website splash. Put turing-splash.html next to this file.
 (function(){
-  try{ if(sessionStorage.getItem('turingSplash'))return; sessionStorage.setItem('turingSplash','1'); }catch(e){}
+  try{ if(sessionStorage.getItem('turingSplashZ224'))return; sessionStorage.setItem('turingSplashZ224','1'); }catch(e){}
   var f=document.createElement('iframe'), src=document.currentScript.src;
   f.src=new URL('turing-splash.html',src).href;
   f.title='Turing IT Job Solution';
@@ -10,4 +10,7 @@
   addEventListener('message',onMsg);
   setTimeout(close,7000); // safety: never block the site
   document.body.appendChild(f);
+  // Old #tsp splash is parsed after this script with the same max z-index, so it painted over this iframe. Remove it as soon as it appears.
+  function killOld(){ var o=document.getElementById('tsp'); if(o){o.style.display='none'; return true;} return false; }
+  if(!killOld()){ var mo=new MutationObserver(function(){ if(killOld())mo.disconnect(); }); mo.observe(document.documentElement,{childList:true,subtree:true}); setTimeout(function(){mo.disconnect();killOld();},3000); }
 })();

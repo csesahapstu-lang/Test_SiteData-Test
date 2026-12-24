@@ -5,7 +5,7 @@
   f.src=new URL('turing-splash.html',src).href;
   f.title='Turing IT Job Solution';
   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#020b17;transition:opacity .4s';
-  function close(){ f.style.opacity=0; setTimeout(function(){f.remove()},400); removeEventListener('message',onMsg); }
+  function close(){ var o=document.getElementById('tsp'); if(o)o.style.display=''; f.style.opacity=0; setTimeout(function(){f.remove()},400); removeEventListener('message',onMsg); }
   function onMsg(e){ if(e.source===f.contentWindow && e.data==='turing-splash-done')close(); }
   addEventListener('message',onMsg);
   setTimeout(close,7000); // safety: never block the site

@@ -7,7 +7,7 @@
 if(window.__adminDevice)return; window.__adminDevice=true;
 var URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/admin-device';
 var state={checked:false,trusted:false,count:0,max:2,devices:[],error:''};
-var checking=false,suppressed=false,panelWasVisible=false,mode='add',removeSlot=0;
+var checking=false,busy=false,suppressed=false,panelWasVisible=false,mode='add',removeSlot=0;
 function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function isAdmin(){
   var C=window.ITQA_CLOUD,adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
@@ -27,35 +27,29 @@ function deviceLabel(){
   var m=ua.match(/\(([^;]+);([^)]*)\)/);
   return ((navigator.platform||'')+' '+(m?m[2].trim():'')).trim().slice(0,80)||'Device';
 }
+/* z235: delete-PIN-এর proven pattern — একটাই attempt, 45s timeout।
+   z234-এর 7s+retry তাঁর phone-এ দুবারই abort করেছে (15s screenshot):
+   server-এর বৈধ authenticated পথ (cold start+service-token+firestore
+   read, তারপর mail+write) 7s ছাড়াতে পারে, client আগেই কেটে দিত। */
 function call(action,extra){
   var C=window.ITQA_CLOUD;
   if(!C||!C.user||!C.user.getIdToken)return Promise.reject(new Error('login পাওয়া যায়নি — আবার login করুন।'));
   var tokP=Promise.race([C.user.getIdToken(),new Promise(function(_,rej){
-    setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (5s timeout) — internet দেখে আবার চাপুন।'))},5000);})]);
+    setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (10s timeout) — internet দেখে আবার চাপুন।'))},10000);})]);
   return tokP.then(function(tok){
     var body={action:action,idToken:tok,deviceId:deviceId(),deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
     var ctl=('AbortController' in window)?new AbortController():null;
-    var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},7000):null;
+    var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},45000):null;
     var opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)};
     if(ctl)opts.signal=ctl.signal;
-    return fetch(URL_,opts).catch(function(err){
-      /* phone network-এ vercel request মাঝে মাঝে আটকে যায় (45s abort
-         screenshot) — একবার fresh retry; OTP double যাবে না, server-এ
-         ৬০s resend gap আছে। */
-      return new Promise(function(res){setTimeout(res,800)}).then(function(){
-        var ctl2=('AbortController' in window)?new AbortController():null;
-        var t2=ctl2?setTimeout(function(){try{ctl2.abort()}catch(e){}},7000):null;
-        var o2={method:'POST',headers:{'Content-Type':'text/plain'},body:opts.body};
-        if(ctl2)o2.signal=ctl2.signal;
-        return fetch(URL_,o2).then(function(r){if(t2)clearTimeout(t2);return r},
-          function(e2){if(t2)clearTimeout(t2);throw e2});
-      });
-    }).then(function(r){
+    return fetch(URL_,opts).then(function(r){
       if(timer)clearTimeout(timer);
       return r.text().then(function(t){
         var j=null;try{j=JSON.parse(t)}catch(e){}
-        if(!r.ok)throw new Error((j&&j.error)||('server HTTP '+r.status));
+        if(!r.ok)throw new Error(((j&&j.error)||('server HTTP '+r.status))
+          +((j&&j.stage)?' [ধাপ: '+j.stage+']':'')
+          +((j&&j.api)?' ['+j.api+']':''));
         return j||{};
       });
     },function(err){
@@ -86,7 +80,7 @@ function forceLogout(){
   },2500);
 }
 function check(){
-  if(checking||!isAdmin())return Promise.resolve();
+  if(checking||busy||!isAdmin())return Promise.resolve();
   checking=true;
   return call('check').then(function(j){applyStatus(j);checking=false;
     if(!state.trusted&&state.count>=state.max){forceLogout();return}
@@ -155,7 +149,7 @@ function draw(msg,isErr,showPanel){
     +'background:#0b1020;color:#f3ead2;font-size:20px;letter-spacing:4px;text-align:center">'
     +btn('✅ OTP যাচাই করুন','adVerify',true)+'</div>'
     +(msg?'<p data-ad-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>':'')
-    +(state.error?'<p style="color:#f87171">'+esc(state.error)+'</p>'+btn('↻ আবার চেষ্টা','adRetry',false):'')
+    +(!msg&&state.error?'<p style="color:#f87171">'+esc(state.error)+'</p>'+btn('↻ আবার চেষ্টা','adRetry',false):'')
     +(showPanel||state.trusted?btn('✕ বন্ধ করুন','adClose',false)
       :btn('Admin Panel ছাড়া সাইট ব্যবহার করুন','adLater',false))
     +'<p><small>OTP প্রাইমারি মেইলে যাবে, ১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। '
@@ -172,12 +166,12 @@ function draw(msg,isErr,showPanel){
   if(verify)verify.onclick=function(){
     var otp=(document.getElementById('adOtp')||{}).value||'';
     if(!/^\d{6}$/.test(otp.trim())){status('৬ সংখ্যার OTP বসান।',true);showOtp();return}
-    verify.disabled=true;verify.textContent='যাচাই হচ্ছে…';
+    verify.disabled=true;verify.textContent='যাচাই হচ্ছে…';busy=true;state.error='';
     call('verify',{otp:otp.trim()}).then(function(j){
-      applyStatus(j);
+      busy=false;applyStatus(j);
       if(state.trusted){hide();render();}
       else status('✅ হয়ে গেছে। এখন '+(state.count)+'/'+state.max+'টা device bound।',false);
-    },function(e){status(e.message,true);showOtp();});
+    },function(e){busy=false;status(e.message,true);showOtp();});
   };
   var retry=document.getElementById('adRetry');
   if(retry)retry.onclick=function(){state.error='';check();};
@@ -195,7 +189,7 @@ function showOtp(){
   if(box){box.style.display='block';var i=document.getElementById('adOtp');if(i)i.focus();}
 }
 function sendOtp(m,slot,status){
-  mode=m;removeSlot=slot;
+  mode=m;removeSlot=slot;busy=true;state.error='';
   var t0=Date.now(),done=false;
   status('⏳ OTP পাঠানো হচ্ছে… 0s',false);
   var tick=setInterval(function(){
@@ -203,14 +197,15 @@ function sendOtp(m,slot,status){
     var sec=Math.round((Date.now()-t0)/1000);
     var el=document.querySelector('#adminDeviceRoot [data-ad-status]');
     if(el)el.textContent='⏳ OTP পাঠানো হচ্ছে… '+sec+'s';
-    if(sec>=15){done=true;clearInterval(tick);
-      status('OTP পাঠাতে 15s-এর বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
+    if(sec>=50){done=true;busy=false;clearInterval(tick);
+      status('OTP পাঠাতে 50s-এর বেশি লাগছে — server সাড়া দিচ্ছে না। Internet দেখে আবার চাপুন।',true);}
   },1000);
   call('send',{mode:m,slot:slot}).then(function(j){
+    busy=false;
     if(done)return;done=true;clearInterval(tick);
     if(j.already){applyStatus(j);hide();render();return}
     status('✅ OTP মেইলে পাঠানো হয়েছে ('+Math.round((Date.now()-t0)/1000)+'s) — ১০ মিনিটের মধ্যে বসান।',false);showOtp();
-  },function(e){if(done)return;done=true;clearInterval(tick);
+  },function(e){busy=false;if(done)return;done=true;clearInterval(tick);
     status(e.message+' ('+Math.round((Date.now()-t0)/1000)+'s)',true);});
 }
 function hide(){var ov=document.getElementById('adminDeviceRoot');if(ov)ov.style.display='none';}

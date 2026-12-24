@@ -8,18 +8,29 @@
    Env: FIREBASE_SERVICE_ACCOUNT, FIREBASE_API_KEY, RESEND_API_KEY,
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
-export const config = { maxDuration: 20 };
+export const config = { maxDuration: 60 };
+const API_VER='admin-device-z235';
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const MAX_DEVICES = 2;
 let accessToken = '', accessExp = 0;
 function b64url(x){return Buffer.from(x).toString('base64url')}
 let STAGE='start';
+/* z235: body read-ও timeout-এর ভেতরে (আগে r.json()/r.text() timeout-এর
+   বাইরে ছিল — body আটকালে stage timeout কাজ করত না)। Stage 8s
+   delete-PIN-এর proven মান; client 45s অপেক্ষা করে। */
 async function fetchT(url,opts,stage,ms){
   STAGE=stage; const t0=Date.now();
   const ctl=new AbortController();
-  const t=setTimeout(()=>ctl.abort(),ms||4000);
-  try{ const r=await fetch(url,{...(opts||{}),signal:ctl.signal}); console.log('admin-device-stage',stage,r.status,(Date.now()-t0)+'ms'); return r; }
+  const t=setTimeout(()=>ctl.abort(),ms||8000);
+  try{
+    const r=await fetch(url,{...(opts||{}),signal:ctl.signal});
+    const text=await r.text();
+    console.log('admin-device-stage',stage,r.status,(Date.now()-t0)+'ms');
+    return {status:r.status,ok:r.ok,
+      text:async()=>text,
+      json:async()=>JSON.parse(text||'{}')};
+  }
   catch(e){ const er=new Error(stage+' ধাপে সাড়া নেই (timeout/network) — আবার চাপুন।'); er.stage=stage; throw er; }
   finally{ clearTimeout(t); }
 }
@@ -102,7 +113,7 @@ async function sendMail(otp,what){
       to:[ADMIN_EMAIL],
       subject:'Turing Admin device OTP: '+otp,
       text:'Admin Panel-এ device '+what+' করার OTP: '+otp+'\n১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। আপনি না চাইলে এই mail উপেক্ষা করুন — কেউ Admin Panel-এ ঢুকতে চেষ্টা করেছে কিনা খেয়াল করুন।'
-    })},'resend-mail',6000);
+    })},'resend-mail',8000);
   if(!r.ok){
     let detail='';
     try{ const t=await r.text(); try{ const j=JSON.parse(t); detail=String(j.message||j.name||t); }catch(_){ detail=t; } }catch(_){}
@@ -113,6 +124,7 @@ async function sendMail(otp,what){
 export default async function handler(req,res){
   const reqT0=Date.now();
   res.setHeader('Access-Control-Allow-Origin','*');
+  res.setHeader('X-Turing-Api',API_VER);
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
   if(req.method==='OPTIONS') return res.status(204).end();
@@ -120,14 +132,14 @@ export default async function handler(req,res){
   try{
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
-    if(!tok) return res.status(401).json({error:'login token নেই'});
+    if(!tok) return res.status(401).json({error:'login token নেই',api:API_VER});
     const deviceId=String(body.deviceId||'');
     if(deviceId.length<16||deviceId.length>128) return res.status(400).json({error:'device id ঠিক নেই'});
     const curHash=devHash(deviceId);
     const label=String(body.deviceLabel||'').replace(/[^\w\s\-\.\(\)\/]/g,'').slice(0,80)||'Device';
     const atP=serviceToken();
     const [admin,at,state]=await Promise.all([verifyAdmin(tok),atP,atP.then(readState)]);
-    if(!admin) return res.status(403).json({error:'শুধু admin-এর জন্য'});
+    if(!admin) return res.status(403).json({error:'শুধু admin-এর জন্য',api:API_VER,serverMs:Date.now()-reqT0});
     const now=Date.now();
     const list=devices(state,curHash);
     const trusted=list.some(d=>d.current);
@@ -165,7 +177,7 @@ export default async function handler(req,res){
         const e=new Error('OTP মেইলে গেছে কিন্তু server-এ বসেনি — ওই OTP কাজ করবে না, আবার OTP পাঠান।');
         e.stage='firestore-write'; throw e;
       }
-      return res.status(200).json({ok:true,sent:true,mode,expiresInSec:600});
+      return res.status(200).json({ok:true,sent:true,mode,expiresInSec:600,api:API_VER,serverMs:Date.now()-reqT0});
     }
     if(body.action==='verify'){
       const otp=String(body.otp||'').trim();
@@ -204,6 +216,6 @@ export default async function handler(req,res){
     return res.status(400).json({error:'ভুল action'});
   }catch(e){
     console.error('admin-device fail stage='+STAGE+' '+(e.message||e));
-    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup,stage:e.stage||STAGE,serverMs:Date.now()-reqT0});
+    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup,stage:e.stage||STAGE,api:API_VER,serverMs:Date.now()-reqT0});
   }
 }

@@ -1,4 +1,4 @@
-/* Admin data-load toggle (test z230) — Admin চাইলে প্রশ্নের data load বন্ধ
+/* Admin data-load toggle (test z231) — Admin চাইলে প্রশ্নের data load বন্ধ
    রেখে অন্য feature test করতে পারবেন (bandwidth/quota বাঁচে)।
    Device-local, admin-only, normal user-এর ওপর কোনো প্রভাব নেই।
    OFF থাকলে: chunk gate API + question loader বন্ধ; app code, login,
@@ -59,6 +59,28 @@ if(origFetch){
     });
   }catch(e){}
 });
+
+
+/* ---- পুরনো logo কখনো দেখা যাবে না (loading-সহ সব জায়গায়) ---- */
+function killOldLogo(root){
+  try{
+    (root||document).querySelectorAll('canvas.turing-anim').forEach(function(c){
+      c.style.setProperty('display','none','important');
+      if(c.dataset.newlogo)return;c.dataset.newlogo=1;
+      var i=document.createElement('img');
+      i.src=(c.closest&&c.closest('#tsp')||c.id==='agLogo')?'connect-logo-animated.svg?v=2026.12.24z231':'logo.svg?v=2026.12.24z231';
+      i.alt='Turing IT Job Solution';i.className=c.className;i.id=c.id;
+      if(!(c.closest&&c.closest('#tsp'))&&c.id!=='agLogo'){i.style.width='44px';i.style.height='44px'}
+      if(c.parentNode)c.replaceWith(i);
+    });
+    (root||document).querySelectorAll('img').forEach(function(im){
+      var src=im.getAttribute('src')||'';
+      if(/logo-anim|golden|brain/i.test(src))im.src='logo.svg?v=2026.12.24z231';
+    });
+  }catch(e){}
+}
+killOldLogo(document);
+try{new MutationObserver(function(){killOldLogo(document)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 
 /* ---- UI: Admin Panel section + OFF থাকলে ছোট badge ---- */
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}

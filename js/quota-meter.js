@@ -66,7 +66,10 @@
     exactErr='';
     try{localStorage.setItem(EKEY,JSON.stringify({t:Date.now(),read:j.read,write:j.write,del:j.del,asOf:j.asOf}))}catch(e){}
    }else{
-    exactErr=(j&&j.error)||'exact usage আনা যায়নি';
+    var rawErr=(j&&j.error)||'exact usage আনা যায়নি';
+    exactErr=/billing/i.test(rawErr)?'Google billing চালু নেই — exact সংখ্যা Firebase console-এ দেখা যাবে'
+      :/permission|403/i.test(rawErr)?'Monitoring permission বাকি'
+      :String(rawErr).slice(0,90);
    }
    render();
   }).catch(function(e){fetching=false;exactErr='exact usage আনা যায়নি (network)';render()});

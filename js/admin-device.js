@@ -7,7 +7,7 @@
 if(window.__adminDevice)return; window.__adminDevice=true;
 var URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/admin-device';
 var state={checked:false,known:false,trusted:false,count:0,max:2,devices:[],log:[],error:'',lockUntil:0};
-var checking=false,busy=false,suppressed=false,panelWasVisible=false,mode='add',removeSlot=0,lastPanelCheck=0;
+var checking=false,busy=false,checkStage='',checkT0=0,checkLog=[],suppressed=false,panelWasVisible=false,mode='add',removeSlot=0,lastPanelCheck=0;
 /* z251 quota: আগে admin session থাকলেই প্রতি ২০ সেকেন্ডে server check
    যেত, প্রতিটা ১টা Firestore read — এক tab-এই ঘণ্টায় ১৮০ read।
    এখন ফলাফল cache হয় (sessionStorage, ৫ মিনিট), panel খোলা থাকলে
@@ -161,9 +161,9 @@ function parseResp(status,t){
 }
 function netErr(err){var e=new Error('server-এ পৌঁছানো যায়নি ('+((err&&err.name)||'network')
   +((err&&err.message)?': '+err.message:'')+')');e.network=true;return e}
-function fetchOnce(body){
+function fetchOnce(body,tmo){
   var ctl=('AbortController' in window)?new AbortController():null;
-  var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},45000):null;
+  var timer=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},tmo||45000):null;
   var opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)};
   if(ctl)opts.signal=ctl.signal;
   return fetch(URL_,opts).then(function(r){
@@ -171,12 +171,12 @@ function fetchOnce(body){
     return r.text().then(function(t){return parseResp(r.status,t)});
   },function(err){if(timer)clearTimeout(timer);throw netErr(err)});
 }
-function xhrOnce(body){
+function xhrOnce(body,tmo){
   return new Promise(function(res,rej){
     var x=new XMLHttpRequest();
     x.open('POST',URL_,true);
     x.setRequestHeader('Content-Type','text/plain');
-    x.timeout=45000;
+    x.timeout=tmo||45000;
     x.onload=function(){try{res(parseResp(x.status,x.responseText||''))}catch(e){rej(e)}};
     x.onerror=function(){rej(netErr(new Error('XHR network error')))};
     x.ontimeout=function(){var e=netErr(new Error('XHR timeout'));e.name='AbortError';rej(e)};
@@ -202,10 +202,12 @@ function formOnce(body){
     setTimeout(finish,25000);
   });
 }
-function transport(body,allowForm){
-  return fetchOnce(body).catch(function(e){
+function transport(body,allowForm,tmo){
+  return fetchOnce(body,tmo).catch(function(e){
     if(!e.network)throw e;
-    return xhrOnce(body).catch(function(e2){
+    checkLog.push('fetch: '+e.message);
+    return xhrOnce(body,tmo).catch(function(e2){
+      checkLog.push('XHR: '+e2.message);
       if(!e2.network||!allowForm)throw e2;
       return formOnce(body);
     });
@@ -228,11 +230,11 @@ function warmup(){
       x.setRequestHeader('Content-Type','text/plain');x.timeout=15000;
       x.send(JSON.stringify(ping));}catch(e){}});}catch(e){}
 }
-function transportRetry(body,allowForm){
-  return transport(body,allowForm).catch(function(e){
+function transportRetry(body,allowForm,tmo){
+  return transport(body,allowForm,tmo).catch(function(e){
     if(!e.network)throw e;
     return new Promise(function(r){setTimeout(r,1500)}).then(function(){
-      return transport(body,allowForm);
+      return transport(body,allowForm,tmo);
     });
   });
 }
@@ -240,12 +242,14 @@ function transportRetry(body,allowForm){
 function call(action,extra){
   var C=window.ITQA_CLOUD;
   if(!C||!C.user||!C.user.getIdToken)return Promise.reject(new Error('login পাওয়া যায়নি — আবার login করুন।'));
+  if(action==='check'){checkStage='login token আনা হচ্ছে';}
   var tokP=Promise.race([C.user.getIdToken(),new Promise(function(_,rej){
     setTimeout(function(){rej(new Error('login token আনতে দেরি হচ্ছে (10s timeout) — internet দেখে আবার চাপুন।'))},10000);})]);
   return Promise.all([tokP,ensureDeviceId()]).then(function(pr){
     var tok=pr[0];
     var body={action:action,idToken:tok,deviceId:pr[1],deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
+    if(action==='check')checkStage='server-এ যাচাই পাঠানো হচ্ছে (fetch/XHR)';
     if(action==='send')return transportRetry(body,true);
     if(action==='verify')return transport(body,true);
     /* z263: check-এও send-এর মতো retry — Brave-এ fetch+XHR দুটোই
@@ -254,9 +258,12 @@ function call(action,extra){
        POST দিয়ে server warm করে আবার readable check (form-এর response
        পড়া যায় না, তাই form শুধু warm-এর জন্য; বাড়তি server read
        শুধু এই failure পথেই, সর্বোচ্চ ১টা)। */
-    return transportRetry(body,false).catch(function(e){
+    return transportRetry(body,false,20000).catch(function(e){
       if(!e.network)throw e;
-      return formOnce(body).then(function(){return transportRetry(body,false)});
+      checkStage='form পথে server warm করে আবার যাচাই';
+      return Promise.race([formOnce(body),
+        new Promise(function(r){setTimeout(r,8000)})])
+        .then(function(){return transportRetry(body,false,20000)});
     });
   });
 }
@@ -287,8 +294,22 @@ function forceLogout(){
     setTimeout(function(){location.reload()},600);
   },2500);
 }
+function checkStatusText(){
+  var sec=checkT0?Math.round((Date.now()-checkT0)/1000):0;
+  return '⏳ যাচাই হচ্ছে… ধাপ: '+(checkStage||'শুরু')+' · '+sec+'s'
+    +' · Data '+(window.QuotaOptionsGuard&&window.QuotaOptionsGuard.off()?'OFF':'ON')
+    +' · z264';
+}
 function check(force){
-  if(checking||busy||!isAdmin())return Promise.resolve();
+  if(checking||busy){
+    var ov0=document.getElementById('adminDeviceRoot');
+    if(ov0&&ov0.style.display!=='none')draw(checkStatusText(),false,false);
+    return Promise.resolve();
+  }
+  if(!isAdmin()){
+    state.checked=true;state.error='ধাপ: login যাচাই — admin login পাওয়া যায়নি (session শেষ হতে পারে)। আবার login করে চেষ্টা করুন। [z264]';
+    return Promise.resolve();
+  }
   /* z260 audit: Data OFF থাকলে idle binding check server-এ যাবে না
      (আগে panel খোলা থাকলে প্রতি ৬০s-এ ১ server Firestore read হতো)।
      Explicit OTP send/verify আগের মতোই চলবে। */
@@ -302,17 +323,28 @@ function check(force){
     var ttl=adminPanelVisible()?60000:300000;
     if(state.checked&&nowMs-lastCheckAt<ttl)return Promise.resolve();
   }
-  checking=true;
-  return call('check').then(function(j){applyStatus(j);checking=false;
+  checking=true;checkT0=Date.now();checkLog=[];checkStage='শুরু';
+  var ov1=document.getElementById('adminDeviceRoot');
+  if(ov1&&ov1.style.display!=='none'&&ov1.innerHTML)draw(checkStatusText(),false,false);
+  var tick=setInterval(function(){
+    var el=document.querySelector('#adminDeviceRoot [data-ad-status]');
+    if(el&&checking)el.textContent=checkStatusText();
+  },1000);
+  return call('check').then(function(j){clearInterval(tick);applyStatus(j);checking=false;
     if(!state.trusted&&state.count>=state.max){forceLogout();return}
     render();},
-    function(e){checking=false;state.checked=true;state.error=e.message||String(e);
+    function(e){clearInterval(tick);checking=false;state.checked=true;
+      state.error='ধাপ: '+(checkStage||'server যাচাই')+' — '+(e.message||String(e))
+        +' · সময় '+Math.round((Date.now()-checkT0)/1000)+'s'
+        +' · Data '+(window.QuotaOptionsGuard&&window.QuotaOptionsGuard.off()?'OFF':'ON')
+        +(checkLog.length?' · চেষ্টা: '+checkLog.slice(-3).join(' | '):'')
+        +' [z264]';
       if(e.quota){quotaBackoffUntil=Date.now()+1800000;quotaDead=true;
         if(window.QuotaOptionsGuard)window.QuotaOptionsGuard.markQuotaDead(quotaBackoffUntil);
         hide();render();return}
       /* z240: check fail হলে "bound নেই" বলা যাবে না — জানা নেই, সেটাই বলবে */
       var ov=document.getElementById('adminDeviceRoot');
-      if(ov&&ov.style.display!=='none'&&ov.innerHTML)draw('',true,false);
+      if((ov&&ov.style.display!=='none')||adminPanelVisible())draw('',true,false);
       render();});
 }
 /* Admin Panel খোলা আছে কিনা: module-registry-র findSearch-এর মতোই
@@ -411,7 +443,8 @@ function draw(msg,isErr,showPanel){
     +'style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #556;'
     +'background:#0b1020;color:#f3ead2;font-size:20px;letter-spacing:4px;text-align:center">'
     +btn('✅ OTP যাচাই করুন','adVerify',true)+'</div>'
-    +(msg?'<p data-ad-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>':'')
+    +(msg?'<p data-ad-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>'
+      :(checking?'<p data-ad-status="1" style="color:#fbbf24">'+esc(checkStatusText())+'</p>':''))
     +(!msg&&state.error?'<p style="color:#f87171">'+esc(state.error)+'</p>'
       +(state.known?btn('↻ আবার চেষ্টা','adRetry',false):''):'')
     +(showPanel||state.trusted?btn('✕ বন্ধ করুন','adClose',false)
@@ -463,7 +496,7 @@ function draw(msg,isErr,showPanel){
     },function(e){busy=false;status(e.message,true);showOtp();});
   };
   var retry=document.getElementById('adRetry');
-  if(retry)retry.onclick=function(){state.error='';check(true);};
+  if(retry)retry.onclick=function(){state.error='';draw('⏳ যাচাই শুরু হচ্ছে… [z264]',false,showPanel);check(true);};
   var close=document.getElementById('adClose');
   if(close)close.onclick=hide;
   var later=document.getElementById('adLater');

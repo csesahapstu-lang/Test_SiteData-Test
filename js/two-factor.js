@@ -171,6 +171,9 @@ function drawGate(msg,isErr){
 }
 function checkGate(){
   if(!loggedIn()||gateShown)return;
+  /* z260 audit: Data OFF থাকলে 2FA status call-ও নয় (server read বাঁচে);
+     Data ON হলে পরের tick-এই check হবে। */
+  if(window.QuotaOptionsGuard&&window.QuotaOptionsGuard.off())return;
   /* z252: status call ব্যর্থ হলে প্রতি 2s-এ অনন্ত retry নয় —
      backoff 2s -> 4s -> 8s -> 16s -> সর্বোচ্চ 30s, সফল হলে reset।
      (আগে server/quota সমস্যায় প্রতি user ঘণ্টায় ~1800 status call

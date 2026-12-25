@@ -275,6 +275,10 @@ function forceLogout(){
 }
 function check(force){
   if(checking||busy||!isAdmin())return Promise.resolve();
+  /* z260 audit: Data OFF থাকলে idle binding check server-এ যাবে না
+     (আগে panel খোলা থাকলে প্রতি ৬০s-এ ১ server Firestore read হতো)।
+     Explicit OTP send/verify আগের মতোই চলবে। */
+  if(!force&&window.QuotaOptionsGuard&&window.QuotaOptionsGuard.off())return Promise.resolve();
   if(quotaDead&&!force)return Promise.resolve();
   if(window.QuotaOptionsGuard&&window.QuotaOptionsGuard.quotaDead()&&!force){quotaDead=true;hide();return Promise.resolve()}
   var nowMs=Date.now();

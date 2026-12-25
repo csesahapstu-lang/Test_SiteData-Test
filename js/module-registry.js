@@ -560,6 +560,12 @@ function renderAdmin(){
   });
  }
  box.style.display=hits.length?'block':'none';
+ /* z280: 🎮 Game বাছলে panel-এর নিজের নিচের section (প্রিয়/সম্প্রতি +
+    সব category accordion) আর আসবে না — Game option-ই পুরো জায়গা।
+    অন্য chip/প্রিয়/সম্প্রতি বাছলে selectedCat বদলে section ফিরে আসে।
+    অন্য category-তে accordion-ই আসল option, তাই সেখানে ছোঁয়া হয়নি। */
+ var apMain=found.host.querySelector('.apmain');
+ if(apMain)apMain.style.display=(selectedCat==='🎮 Game')?'none':'';
  /* "কোনো option পাওয়া যায়নি" — registry hit থাকলে লুকানো */
  found.host.querySelectorAll('div,p,span').forEach(function(el){
   var t=(el.textContent||'').trim();

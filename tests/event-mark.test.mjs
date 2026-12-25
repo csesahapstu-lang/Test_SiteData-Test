@@ -30,3 +30,12 @@ test('দ্বিতীয় event live বদলালে mark আলাদ�
   assert.ok(E.has('q1',a)&&E.has('q1',b));
   E.setLive(a); assert.equal(E.live().id,a);
 });
+test('topic select: topicOk শুধু বাছা অধ্যায়, খালি হলে সব',()=>{
+  const {ctx,store}=load(); const E=ctx.TuringEvent;
+  const id=E.create('A','');
+  assert.ok(E.topicOk(id,3));
+  E.setTopics(id,[2,5]);
+  assert.ok(E.topicOk(id,2)); assert.ok(!E.topicOk(id,3));
+  assert.deepEqual(JSON.parse(store.itqa).ev.list[0].topics,[2,5]);
+  E.setTopics(id,[]); assert.ok(E.topicOk(id,3));
+});

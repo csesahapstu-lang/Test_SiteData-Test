@@ -13,6 +13,7 @@
   function norm(ev) {
     ev = (ev && typeof ev === 'object') ? ev : {};
     ev.list = Array.isArray(ev.list) ? ev.list.filter(function (e) { return e && e.id && e.name; }) : [];
+    ev.list.forEach(function (e) { e.topics = Array.isArray(e.topics) ? e.topics.map(Number).filter(function (n) { return n > 0; }) : []; });
     ev.marks = (ev.marks && typeof ev.marks === 'object') ? ev.marks : {};
     if (!ev.list.some(function (e) { return e.id === ev.live; })) ev.live = ev.list.length ? ev.list[0].id : '';
     return ev;
@@ -41,7 +42,7 @@
   function create(name, date) {
     name = String(name || '').trim().slice(0, 60); if (!name) return null;
     var ev = get(), id = 'ev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    ev.list.push({ id: id, name: name, date: String(date || '').slice(0, 10) });
+    ev.list.push({ id: id, name: name, date: String(date || '').slice(0, 10), topics: [] });
     ev.live = id; save(ev); return id;
   }
   function rename(id, name, date) {
@@ -54,6 +55,30 @@
     save(ev);
   }
   function setLive(id) { var ev = get(); ev.live = id; save(ev); }
+  /* topic = syllabus অধ্যায় (#ch তালিকা, বাড়তি load/quota শূন্য) */
+  function setTopics(id, topics) { var ev = get(); ev.list.forEach(function (e) { if (e.id === id) e.topics = (topics || []).map(Number).filter(function (n) { return n > 0; }); }); save(ev); }
+  function topicOk(evId, ch) { var e = get().list.filter(function (x) { return x.id === evId; })[0]; if (!e || !e.topics || !e.topics.length) return true; return e.topics.indexOf(+ch) >= 0; }
+  function syllabusTopics() {
+    var sel = document.getElementById('ch') || document.getElementById('mcqCh'), out = [];
+    if (sel) sel.querySelectorAll('option').forEach(function (o) { if (+o.value > 0) out.push({ ch: +o.value, name: o.textContent }); });
+    return out;
+  }
+  /* event চালু থাকলে অন্য status/sorting option বন্ধ; chapter/difficulty/
+     keyword search (#s)/voice অপরিবর্তিত চালু। 'all' শুধু বের হওয়ার জন্য। */
+  function applyEventMode() {
+    ['st', 'mcqSt'].forEach(function (id) {
+      var sel = document.getElementById(id); if (!sel) return;
+      var on = sel.value.indexOf('ev:') === 0;
+      sel.querySelectorAll('option').forEach(function (o) {
+        o.disabled = on && o.value !== 'all' && o.value.indexOf('ev:') !== 0;
+      });
+      sel.title = on ? 'Event চালু — অন্য sorting বন্ধ, chapter/difficulty/search চালু' : '';
+    });
+    ['ch', 'df', 'mcqCh', 'mcqDiff', 's'].forEach(function (id) { var el = document.getElementById(id); if (el) el.disabled = false; });
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target && (e.target.id === 'st' || e.target.id === 'mcqSt')) applyEventMode();
+  }, true);
 
   /* ---- card button label (payload card() বোতাম বসায়, এখানে রঙ/নাম) ---- */
   function paintButtons() {
@@ -77,7 +102,7 @@
     [['st'], ['mcqSt']].forEach(function (x) {
       var sel = document.getElementById(x[0]); if (!sel) return;
       var sig = get().list.map(function (e) { return e.id + ':' + count(e.id); }).join('|');
-      if (sel.getAttribute('data-ev-sig') === sig) return;
+      if (sel.getAttribute('data-ev-sig') === sig) { applyEventMode(); return; }
       sel.setAttribute('data-ev-sig', sig);
       var cur = sel.value;
       sel.querySelectorAll('option[data-ev]').forEach(function (o) { o.remove(); });
@@ -89,6 +114,7 @@
       });
       if (cur && sel.querySelector('option[value="' + cur + '"]')) sel.value = cur;
     });
+    applyEventMode();
   }
   var obsBusy = false;
   var obs = new MutationObserver(function () { if (obsBusy) return; obsBusy = true; obs.disconnect(); try { refreshFilters(); paintButtons(); } catch (e) {} startObs(); obsBusy = false; });
@@ -105,10 +131,11 @@
       var isLive = L && e.id === L.id;
       return '<div style="border:1px solid var(--border,#334);border-radius:14px;padding:14px;margin:10px 0">' +
         '<b>📅 ' + esc(e.name) + '</b>' + (isLive ? ' <span style="color:#34d399">● Live</span>' : '') +
-        '<div style="opacity:.8;margin:4px 0">' + (e.date ? 'পরীক্ষা: ' + esc(e.date) + ' · ' : '') + count(e.id) + 'টি প্রশ্ন mark করা</div>' +
+        '<div style="opacity:.8;margin:4px 0">' + (e.date ? 'পরীক্ষা: ' + esc(e.date) + ' · ' : '') + count(e.id) + 'টি প্রশ্ন mark করা' + (e.topics && e.topics.length ? ' · 🎯 ' + e.topics.length + 'টি টপিক' : '') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
         (isLive ? '' : '<button data-evact="live" data-id="' + e.id + '">Live করুন</button>') +
         '<button data-evact="read" data-id="' + e.id + '">▶ পড়ুন</button>' +
+        '<button data-evact="topics" data-id="' + e.id + '">🎯 টপিক বাছুন</button>' +
         '<button data-evact="rename" data-id="' + e.id + '">✏️ নাম/তারিখ</button>' +
         '<button data-evact="del" data-id="' + e.id + '">🗑 মুছুন</button></div></div>';
     }).join('');
@@ -133,6 +160,18 @@
           var n = window.prompt('Event-এর নাম', e2.name); if (n == null) return;
           var dt = window.prompt('পরীক্ষার তারিখ (YYYY-MM-DD, খালি রাখা যাবে)', e2.date || ''); if (dt == null) return;
           rename(id, n, dt); open();
+        } else if (act === 'topics') {
+          var tops = syllabusTopics(), cur2 = (e2.topics || []).slice();
+          var box = document.createElement('div');
+          box.style.cssText = 'border:1px solid var(--border,#334);border-radius:14px;padding:14px;margin:10px 0';
+          box.innerHTML = '<b>🎯 ' + esc(e2.name) + ' — সিলেবাসের টপিক (অধ্যায়) বাছুন</b><p style="opacity:.8">কিছু না বাছলে সব mark করা প্রশ্ন আসবে। বাছলে শুধু ওই টপিকের mark করা প্রশ্ন।</p>' +
+            (tops.length ? tops.map(function (t) { return '<label style="display:block;padding:4px 0"><input type="checkbox" data-evtopic="' + t.ch + '"' + (cur2.indexOf(t.ch) >= 0 ? ' checked' : '') + '> ' + esc(t.name) + '</label>'; }).join('') : '<p>টপিক তালিকা এখনো load হয়নি — আগে Written/MCQ পড়ার জায়গা খুলুন।</p>') +
+            '<button data-evtopic-done="1" style="margin-top:10px">✓ ঠিক আছে</button>';
+          b.parentNode.parentNode.appendChild(box);
+          box.querySelector('[data-evtopic-done]').onclick = function () {
+            var picked = []; box.querySelectorAll('[data-evtopic]:checked').forEach(function (c) { picked.push(+c.getAttribute('data-evtopic')); });
+            setTopics(id, picked); open();
+          };
         } else if (act === 'read') {
           setLive(id); close(); refreshFilters();
           var sel = document.getElementById('st') || document.getElementById('mcqSt');
@@ -144,7 +183,7 @@
   }
   function close() { var d = document.getElementById('evPage'); if (d) d.remove(); }
 
-  window.TuringEvent = { get: get, live: live, has: has, count: count, toggle: toggle, create: create, rename: rename, remove: remove, setLive: setLive, open: open, close: close, refreshFilters: refreshFilters };
+  window.TuringEvent = { get: get, live: live, has: has, count: count, toggle: toggle, create: create, rename: rename, remove: remove, setLive: setLive, setTopics: setTopics, topicOk: topicOk, syllabusTopics: syllabusTopics, applyEventMode: applyEventMode, open: open, close: close, refreshFilters: refreshFilters };
 
   /* ---- registry: search alias + Guide (NEW) + Admin per-user control ---- */
   function reg() {
@@ -160,8 +199,8 @@
         { type: 'reset', label: 'Progress reset', path: 'progress.event-mark' }
       ],
       guide: {
-        bn: '<h3>📅 Event (নতুন)</h3><ul><li><b>কোথায়:</b> search-এ “event” লিখুন, অথবা প্রশ্নের card-এর 📅 বাটন।</li><li><b>ধাপ:</b> Event বানান (নাম + পরীক্ষার তারিখ) → Live করুন → প্রশ্নের card-এ 📅 চেপে mark করুন → পড়ার filter-এ 📅 event বাছুন, শুধু ওই প্রশ্নগুলো আসবে।</li><li><b>সীমা:</b> mark star/revision-এর মতোই sync হয়, আলাদা খরচ নেই। Event মুছলে তার mark-ও যাবে।</li></ul>',
-        en: '<h3>📅 Event (new)</h3><ul><li><b>Where:</b> search “event”, or the 📅 button on a question card.</li><li><b>Steps:</b> create an event (name + exam date) → set it Live → tap 📅 on question cards to mark → pick the 📅 event in the reading filter to see only those questions.</li><li><b>Limits:</b> marks sync like star/revision at no extra cost. Deleting an event removes its marks.</li></ul>'
+        bn: '<h3>📅 Event (নতুন)</h3><ul><li><b>কোথায়:</b> search-এ “event” লিখুন, অথবা প্রশ্নের card-এর 📅 বাটন।</li><li><b>ধাপ:</b> Event বানান (নাম + পরীক্ষার তারিখ) → Live করুন → প্রশ্নের card-এ 📅 চেপে mark করুন → পড়ার filter-এ 📅 event বাছুন, শুধু ওই প্রশ্নগুলো আসবে।</li><li><b>টপিক:</b> Event-এর ভেতরে 🎯 টপিক বাছুন — সিলেবাসের অধ্যায় থেকে বাছলে শুধু ওই টপিকের mark করা প্রশ্ন আসবে।</li><li><b>Event চালু থাকলে</b> অন্য sorting বন্ধ থাকে; শুধু chapter, difficulty, voice আর keyword search চালু থাকে। বের হতে filter-এ “সব স্ট্যাটাস” বাছুন।</li><li><b>সীমা:</b> mark star/revision-এর মতোই sync হয়, আলাদা খরচ নেই। Event মুছলে তার mark-ও যাবে।</li></ul>',
+        en: '<h3>📅 Event (new)</h3><ul><li><b>Where:</b> search “event”, or the 📅 button on a question card.</li><li><b>Steps:</b> create an event (name + exam date) → set it Live → tap 📅 on question cards to mark → pick the 📅 event in the reading filter to see only those questions.</li><li><b>Topics:</b> inside an event tap 🎯 Topics — pick syllabus chapters to see only marked questions from those topics.</li><li><b>While an event is on</b> other sorting is off; only chapter, difficulty, voice and keyword search stay on. Pick “All status” in the filter to exit.</li><li><b>Limits:</b> marks sync like star/revision at no extra cost. Deleting an event removes its marks.</li></ul>'
       }
     });
     return true;

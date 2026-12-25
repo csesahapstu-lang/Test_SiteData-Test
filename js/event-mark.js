@@ -61,7 +61,7 @@
     document.querySelectorAll('[data-act="evmark"]').forEach(function (b) {
       var on = L && has(b.getAttribute('data-id'), L.id);
       b.classList.toggle('on', !!on); b.classList.toggle('o', !on);
-      b.textContent = L ? ((on ? '✓ 📅 ' : '📅 ') + L.name) : '📅 Event';
+      var nt = L ? ((on ? '✓ 📅 ' : '📅 ') + L.name) : '📅 Event'; if (b.textContent !== nt) b.textContent = nt;
       b.title = L ? ('Live event: ' + L.name + ' — চাপলে mark/খুলবে') : 'আগে Event বানান';
     });
   }
@@ -76,6 +76,9 @@
   function refreshFilters() {
     [['st'], ['mcqSt']].forEach(function (x) {
       var sel = document.getElementById(x[0]); if (!sel) return;
+      var sig = get().list.map(function (e) { return e.id + ':' + count(e.id); }).join('|');
+      if (sel.getAttribute('data-ev-sig') === sig) return;
+      sel.setAttribute('data-ev-sig', sig);
       var cur = sel.value;
       sel.querySelectorAll('option[data-ev]').forEach(function (o) { o.remove(); });
       get().list.forEach(function (ev) {
@@ -87,7 +90,8 @@
       if (cur && sel.querySelector('option[value="' + cur + '"]')) sel.value = cur;
     });
   }
-  var obs = new MutationObserver(function () { refreshFilters(); paintButtons(); });
+  var obsBusy = false;
+  var obs = new MutationObserver(function () { if (obsBusy) return; obsBusy = true; obs.disconnect(); try { refreshFilters(); paintButtons(); } catch (e) {} startObs(); obsBusy = false; });
   function startObs() { if (document.body) obs.observe(document.body, { childList: true, subtree: true }); }
   if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
 

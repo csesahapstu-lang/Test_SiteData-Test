@@ -8,6 +8,22 @@ if(window.__adminDevice)return; window.__adminDevice=true;
 var URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/admin-device';
 var state={checked:false,known:false,trusted:false,count:0,max:2,devices:[],log:[],error:'',lockUntil:0};
 var checking=false,busy=false,suppressed=false,panelWasVisible=false,mode='add',removeSlot=0;
+/* z251 quota: আগে admin session থাকলেই প্রতি ২০ সেকেন্ডে server check
+   যেত, প্রতিটা ১টা Firestore read — এক tab-এই ঘণ্টায় ১৮০ read।
+   এখন ফলাফল cache হয় (sessionStorage, ৫ মিনিট), panel খোলা থাকলে
+   সর্বোচ্চ ১ মিনিটে একবার, panel বন্ধ থাকলে ৫ মিনিটে একবার, tab
+   লুকানো থাকলে একদম নয়। Quota শেষ (429) হলে auto-check ৩০ মিনিট
+   থেমে থাকে, শুধু হাতে 'আবার চেষ্টা' চাপলে যায়। */
+var lastCheckAt=0,quotaBackoffUntil=0;
+try{
+  var cachedStatus=JSON.parse(sessionStorage.getItem('adminDeviceStatus')||'null');
+  if(cachedStatus&&Date.now()-cachedStatus.t<300000){
+    state.checked=true;state.known=true;state.trusted=!!cachedStatus.trusted;
+    state.count=cachedStatus.count||0;state.max=cachedStatus.max||2;
+    state.devices=cachedStatus.devices||[];state.log=cachedStatus.log||[];
+    state.lockUntil=cachedStatus.lockUntil||0;lastCheckAt=cachedStatus.t;
+  }
+}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function isAdmin(){
   var C=window.ITQA_CLOUD,adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
@@ -135,8 +151,12 @@ function dhakaTime(ts){
    Form-এ payload field-এ JSON যায় (simple request, preflight নেই)। */
 function parseResp(status,t){
   var j=null;try{j=JSON.parse(t)}catch(e){}
-  if(status<200||status>=300)throw new Error(((j&&j.error)||('server HTTP '+status))
-    +((j&&j.stage)?' [ধাপ: '+j.stage+']':'')+((j&&j.api)?' ['+j.api+']':''));
+  if(status<200||status>=300){
+    /* z251: quota শেষ হলে কাঁচা stage/api নয়, পরিষ্কার বাংলা বার্তাই যাবে */
+    if(j&&j.quota){var qe=new Error(j.error);qe.quota=true;qe.resetAt=j.resetAt||0;throw qe}
+    throw new Error(((j&&j.error)||('server HTTP '+status))
+      +((j&&j.stage)?' [ধাপ: '+j.stage+']':'')+((j&&j.api)?' ['+j.api+']':''));
+  }
   return j||{};
 }
 function netErr(err){var e=new Error('server-এ পৌঁছানো যায়নি ('+((err&&err.name)||'network')
@@ -232,6 +252,10 @@ function applyStatus(j){
   state.devices=j.devices||[];
   if(j.log)state.log=j.log;
   state.lockUntil=j.lockUntil||0;
+  lastCheckAt=Date.now();quotaBackoffUntil=0;
+  try{sessionStorage.setItem('adminDeviceStatus',JSON.stringify({t:lastCheckAt,
+    trusted:state.trusted,count:state.count,max:state.max,
+    devices:state.devices,log:state.log,lockUntil:state.lockUntil}));}catch(e){}
 }
 var loggingOut=false;
 function forceLogout(){
@@ -249,13 +273,21 @@ function forceLogout(){
     setTimeout(function(){location.reload()},600);
   },2500);
 }
-function check(){
+function check(force){
   if(checking||busy||!isAdmin())return Promise.resolve();
+  var nowMs=Date.now();
+  if(!force){
+    if(nowMs<quotaBackoffUntil)return Promise.resolve();
+    if(document.hidden)return Promise.resolve();
+    var ttl=adminPanelVisible()?60000:300000;
+    if(state.checked&&nowMs-lastCheckAt<ttl)return Promise.resolve();
+  }
   checking=true;
   return call('check').then(function(j){applyStatus(j);checking=false;
     if(!state.trusted&&state.count>=state.max){forceLogout();return}
     render();},
     function(e){checking=false;state.checked=true;state.error=e.message||String(e);
+      if(e.quota)quotaBackoffUntil=Date.now()+1800000;
       /* z240: check fail হলে "bound নেই" বলা যাবে না — জানা নেই, সেটাই বলবে */
       var ov=document.getElementById('adminDeviceRoot');
       if(ov&&ov.style.display!=='none'&&ov.innerHTML)draw('',true,false);
@@ -409,7 +441,7 @@ function draw(msg,isErr,showPanel){
     },function(e){busy=false;status(e.message,true);showOtp();});
   };
   var retry=document.getElementById('adRetry');
-  if(retry)retry.onclick=function(){state.error='';check();};
+  if(retry)retry.onclick=function(){state.error='';check(true);};
   var close=document.getElementById('adClose');
   if(close)close.onclick=hide;
   var later=document.getElementById('adLater');
@@ -460,7 +492,7 @@ function render(){
 }
 try{new MutationObserver(function(){render()}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
 setInterval(render,1500);
-setInterval(function(){if(isAdmin()&&!loggingOut)check()},20000);
+setInterval(function(){if(isAdmin()&&!loggingOut)check()},60000);
 /* Admin Panel-এ section: search/category/Guide (admin-only, user Guide-এ নয়) */
 function register(){
   if(!window.ITQA_MODULES||!window.ITQA_MODULES.register)return false;
@@ -469,11 +501,11 @@ function register(){
     adminOnly:true,
     aliases:'device binding otp admin security ডিভাইস বাইন্ডিং ওটিপি নিরাপত্তা লক',
     desc:'Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে; device যোগ/remove-এ মেইল OTP; নিচে binding history',
-    guide:{bn:'Admin device binding: Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে। নতুন device যোগ করতে ও binding remove করতে — দুটোতেই প্রাইমারি মেইলে OTP যাবে, ১০ মিনিটের মধ্যে বসাতে হবে। এই section-এর নিচে binding history-তে কখন কোন device bound/remove হয়েছে, OTP পাঠানো/ব্যর্থ, bound নয় এমন চেষ্টা — সব ঢাকার সময়সহ দেখা যাবে। একই device আবার যোগ করলে পুরনো slot-ই বদলে যায়। নতুন device bound হলে প্রাইমারি মেইলে alert যাবে। Bound device থেকে যেকোনো device-এর নাম বদলানো যায়। ৯০ দিন ব্যবহার না হলে binding নিজে থেকে উঠে যায় (শেষ/বর্তমান device নয়), history-তে ওঠে। সন্দেহজনক চেষ্টা বেশি হলে OTP পথ ৩০ মিনিট lock হয়, unlock সময় দেখায়, bound device আটকায় না। History-র নিচে export বাটনে JSON file download হয়।',
+    guide:{bn:'Admin device binding: Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে। নতুন device যোগ করতে ও binding remove করতে — দুটোতেই প্রাইমারি মেইলে OTP যাবে, ১০ মিনিটের মধ্যে বসাতে হবে। এই section-এর নিচে binding history-তে কখন কোন device bound/remove হয়েছে, OTP পাঠানো/ব্যর্থ, bound নয় এমন চেষ্টা — সব ঢাকার সময়সহ দেখা যাবে। একই device আবার যোগ করলে পুরনো slot-ই বদলে যায়। নতুন device bound হলে প্রাইমারি মেইলে alert যাবে। Bound device থেকে যেকোনো device-এর নাম বদলানো যায়। ৯০ দিন ব্যবহার না হলে binding নিজে থেকে উঠে যায় (শেষ/বর্তমান device নয়), history-তে ওঠে। সন্দেহজনক চেষ্টা বেশি হলে OTP পথ ৩০ মিনিট lock হয়, unlock সময় দেখায়, bound device আটকায় না। History-র নিচে export বাটনে JSON file download হয়। Firestore quota শেষ হলে যাচাই সাময়িক থামে, reset সময় (ঢাকায় প্রায় দুপুর ২টা) দেখায়; binding মুছে যায় না।',
            en:'Admin device binding: the Admin Panel opens only on up to 2 bound devices. Adding a device and removing a binding both need a mail OTP within 10 minutes. Binding history at the bottom shows bind/remove/OTP events with Dhaka time and can be exported as a JSON file. A mail alert is sent on every new bind. Device names can be renamed from a bound device. Bindings unused for 90 days are auto-removed (never the current or last device). Repeated suspicious attempts lock the OTP path for 30 minutes with the unlock time shown; bound devices are never blocked.'},
     open:function(){
       suppressed=false;
-      check().then(function(){draw('',false,true)});
+      check(true).then(function(){draw('',false,true)});
       draw('আনা হচ্ছে…',false,true);
     }
   });

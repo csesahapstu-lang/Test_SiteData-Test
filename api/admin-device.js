@@ -9,7 +9,7 @@
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
 export const config = { maxDuration: 60 };
-const API_VER='admin-device-z250';
+const API_VER='admin-device-z251';
 /* z241: label মানুষের পড়ার মতো ('Brave · Android')। পুরনো raw label
    ('Linux armv81 Android 10 K') normalize করে দেখানো/মেলানো হয়, যাতে
    rebind-এ একই device-এর পুরনো slot-ই বদলায়, duplicate slot না খায়। */
@@ -95,6 +95,7 @@ function fsBase(){return 'https://firestore.googleapis.com/v1/projects/'+PROJECT
 async function readState(at){
   const r=await fetchT(fsBase()+DOC,{headers:{Authorization:'Bearer '+at}},'firestore-read');
   if(r.status===404) return {};
+  if(r.status===429) throw quotaErr('firestore-read');
   if(!r.ok){ const e=new Error('firestore-read ধাপে ব্যর্থ (Firestore '+r.status+')'); e.stage='firestore-read'; throw e; }
   const doc=await r.json(), out={};
   for(const k in (doc.fields||{})){
@@ -112,6 +113,7 @@ async function writeState(at,state){
   const r=await fetchT(fsBase()+DOC,{method:'PATCH',
     headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},
     body:JSON.stringify({fields})},'firestore-write');
+  if(r.status===429) throw quotaErr('firestore-write');
   if(!r.ok){ const e=new Error('firestore-write ধাপে ব্যর্থ (Firestore '+r.status+')'); e.stage='firestore-write'; throw e; }
 }
 function hash(salt,val){ return crypto.createHash('sha256').update(salt+':'+val).digest('hex'); }
@@ -178,6 +180,28 @@ async function sendAlertMail(subject,text){
 const INACTIVE_MS=90*24*3600*1000;
 const LOCK_MS=30*60*1000, FAIL_WINDOW_MS=30*60*1000, FAIL_MAX=10;
 function dhaka(ts){try{return new Date(ts).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(_){return new Date(ts).toISOString()}}
+/* z251: Firestore 429 = আজকের free quota শেষ (RESOURCE_EXHAUSTED)।
+   Quota reset Pacific midnight-এ, ঢাকায় প্রায় দুপুর ২টা। কাঁচা
+   'firestore-read ধাপে ব্যর্থ (Firestore 429)' না দেখিয়ে পরিষ্কার
+   বাংলা বার্তা + reset সময় যায়, client তখন auto-check থামিয়ে দেয়। */
+function nextQuotaReset(){
+  try{
+    const now=new Date();
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',
+      hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(now);
+    const g=t=>Number((parts.find(p=>p.type===t)||{}).value||0);
+    let left=((24-g('hour')%24)*3600-g('minute')*60-g('second'))*1000;
+    if(left<=0)left+=86400000;
+    return now.getTime()+left;
+  }catch(_){return Date.now()+3600000}
+}
+function quotaErr(stage){
+  const resetAt=nextQuotaReset();
+  const e=new Error('Firestore-এর আজকের quota শেষ হয়ে গেছে, তাই device binding যাচাই এখন হচ্ছে না। '
+    +'Quota reset হবে প্রায় '+dhaka(resetAt)+' (ঢাকা)। ততক্ষণ বারবার চেষ্টা করলে quota আরো পুড়বে — '
+    +'reset-এর পর আবার চেষ্টা করুন। Bound device-এর binding মুছে যায়নি।');
+  e.stage=stage;e.quota=true;e.resetAt=resetAt;return e;
+}
 /* z250 সন্দেহজনক চেষ্টা: ৩০ মিনিটে ১০ বার OTP ভুল / bound-নয় চেষ্টা হলে
    ৩০ মিনিটের সাময়িক lock (শুধু bound-নয় device-এর OTP পথে)। Bound
    device আটকায় না, lock শেষে মেইল OTP পথ আবার খোলে — স্থায়ী lockout নয়। */
@@ -252,10 +276,10 @@ export default async function handler(req,res){
     if(body.action==='check'){
       /* z240: bound নয় এমন device Admin Panel খুলতে এলে history-তে
          ওঠে, কিন্তু ২০s পরপর check-এ spam/write নয় — একই device
-         থেকে ১০ মিনিটে একবার। ২টা bound থাকলে client auto-logout
+         থেকে ১ ঘণ্টায় একবার (z251 quota বাঁচাতে)। ২টা bound থাকলে client auto-logout
          করে, সেটা আলাদা event। */
       if(!trusted&&list.length>0
-        &&!(state.lastUnboundHash===curHash&&now-(state.lastUnboundAt||0)<600000)){
+        &&!(state.lastUnboundHash===curHash&&now-(state.lastUnboundAt||0)<3600000)){
         try{
           let base={...state,lastUnboundHash:curHash,lastUnboundAt:now};
           base=noteFail(base,now);
@@ -269,11 +293,11 @@ export default async function handler(req,res){
               'Bound নয় এমন device থেকে বারবার চেষ্টা হওয়ায় OTP পথ ৩০ মিনিটের জন্য lock করা হয়েছে। Unlock: '+dhaka(upd.lockUntil)+' (ঢাকা)। Bound device-এ কোনো বাধা নেই।');}catch(_){}}
         }catch(_){}
       }
-      /* last-seen: bound device check করলে হালনাগাদ, ৫ মিনিটে একবার
-         write (quota বাঁচাতে)। পুরনো binding-এ timestamp না থাকলে
+      /* last-seen: bound device check করলে হালনাগাদ, ১২ ঘণ্টায় একবার
+         write (z251 quota বাঁচাতে; ৯০ দিনের auto-remove-এ এটাই যথেষ্ট)। পুরনো binding-এ timestamp না থাকলে
          client 'সময় জানা নেই' দেখায় — বানানো সময় নয়। */
       const cur=list.find(d=>d.current);
-      if(cur&&now-(cur.lastSeen||0)>300000){
+      if(cur&&now-(cur.lastSeen||0)>43200000){
         try{
           const upd={...state}; upd['bound'+cur.slot+'LastSeen']=now;
           if(label&&label!=='Device')upd['bound'+cur.slot+'Label']=label;
@@ -402,6 +426,6 @@ export default async function handler(req,res){
     return res.status(400).json({error:'ভুল action'});
   }catch(e){
     console.error('admin-device fail stage='+STAGE+' '+(e.message||e));
-    return res.status(e.setup?503:500).json({error:String(e.message||e),setup:!!e.setup,stage:e.stage||STAGE,api:API_VER,serverMs:Date.now()-reqT0});
+    return res.status(e.quota?503:(e.setup?503:500)).json({error:String(e.message||e),setup:!!e.setup,quota:!!e.quota,resetAt:e.resetAt||0,stage:e.stage||STAGE,api:API_VER,serverMs:Date.now()-reqT0});
   }
 }

@@ -2,14 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../js/module-registry.js', import.meta.url), 'utf8');
-test('Game selected hides panel lower section (.apmain)', () => {
+test('z281: chosen category only once, other accordions hidden', () => {
   assert.match(src, /querySelector\('\.apmain'\)/);
-  assert.match(src, /selectedCat==='🎮 Game'\)\?'none':''/);
+  assert.match(src, /seg\.style\.display=mine\?'':'none'/);
+  assert.match(src, /quickEl\.style\.display=isQuick\?'':'none'/);
+  assert.match(src, /todayEl\.style\.display=isToday\?'':'none'/);
+  assert.match(src, /head\.style\.display='none'/);
 });
-test('other categories keep accordion (only Game hides)', () => {
-  const hides = src.match(/apMain\.style\.display/g) || [];
-  assert.equal(hides.length, 1);
+test('z281: Game and search hits hide duplicate lower section', () => {
+  assert.match(src, /selectedCat==='🎮 Game'\|\|searching\)\?'none':''/);
 });
-test('version z280', () => {
-  assert.match(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8'), /z280/);
+test('z281: chip match ignores emoji (norm vs chipName)', () => {
+  assert.match(src, /norm\(c\)===chipName\(b\)/);
+});
+test('version z281', () => {
+  assert.match(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8'), /z281/);
 });

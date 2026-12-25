@@ -498,10 +498,10 @@ function renderAdmin(){
   b.dataset.mrHook='1';
   b.addEventListener('click',function(){
    if(harvesting)return;
-   var t=(b.textContent||'').trim();
    activeChipText=chipName(b);
-   var _cats=['System','Access','User','Content','আর্থিক','যোগাযোগ'];
-   selectedCat='';_cats.forEach(function(c){if(new RegExp('^'+c+'\\s*\\d+$').test(t))selectedCat=c});
+   var _cats=['System','Access','User','Content','আর্থিক','যোগাযোগ','প্রিয়','সম্প্রতি'];
+   selectedCat='';_cats.forEach(function(c){if(norm(c)===chipName(b))selectedCat=c});
+   if(chipName(b).indexOf('আজকের কাজ')===0)selectedCat='আজকের কাজ';
    lastSig='';setTimeout(renderAdmin,30);
   });
  });
@@ -560,12 +560,50 @@ function renderAdmin(){
   });
  }
  box.style.display=hits.length?'block':'none';
- /* z280: 🎮 Game বাছলে panel-এর নিজের নিচের section (প্রিয়/সম্প্রতি +
-    সব category accordion) আর আসবে না — Game option-ই পুরো জায়গা।
-    অন্য chip/প্রিয়/সম্প্রতি বাছলে selectedCat বদলে section ফিরে আসে।
-    অন্য category-তে accordion-ই আসল option, তাই সেখানে ছোঁয়া হয়নি। */
+ /* z281: duplicate section বন্ধ — বাঁয়ের rail-এ সব category, center-এ
+    আবার প্রিয়/সম্প্রতি chip + সব category accordion আসত। এখন বাছা
+    category-র option শুধু এক জায়গায়: Game হলে registry card-ই
+    (z280), অন্য category হলে শুধু সেই category-র accordion body
+    (head-ও নয়, rail-এ নাম আছেই), প্রিয়/সম্প্রতি হলে শুধু quick
+    chip, আজকের কাজ হলে শুধু today strip। Search-এ hit থাকলে
+    registry ফলই একমাত্র তালিকা, filtered accordion duplicate নয়। */
  var apMain=found.host.querySelector('.apmain');
- if(apMain)apMain.style.display=(selectedCat==='🎮 Game')?'none':'';
+ if(apMain){
+  if(!selectedCat){
+   var onChip=cr.row.querySelector('button.on');
+   if(onChip){
+    var onName=chipName(onChip);
+    ['System','Access','User','Content','আর্থিক','যোগাযোগ','প্রিয়','সম্প্রতি']
+     .forEach(function(c){if(norm(c)===onName)selectedCat=c});
+    if(onName.indexOf('আজকের কাজ')===0)selectedCat='আজকের কাজ';
+   }
+  }
+  var searching=!!q.trim()&&hits.length>0;
+  apMain.style.display=(selectedCat==='🎮 Game'||searching)?'none':'';
+  if(q.trim()&&!hits.length){
+   /* registry-তে hit নেই — panel-এর নিজের search filter-ই চলুক */
+   apMain.querySelectorAll('.apseg,#apQuick,.aptoday').forEach(function(el){
+    el.style.display='';});
+   apMain.querySelectorAll('.apseghead').forEach(function(h){h.style.display='';});
+  }else if(apMain.style.display!=='none'&&selectedCat){
+   var quickEl=apMain.querySelector('#apQuick');
+   var todayEl=apMain.querySelector('.aptoday');
+   var isQuick=(selectedCat==='প্রিয়'||selectedCat==='সম্প্রতি');
+   var isToday=(selectedCat==='আজকের কাজ');
+   if(quickEl)quickEl.style.display=isQuick?'':'none';
+   if(todayEl)todayEl.style.display=isToday?'':'none';
+   apMain.querySelectorAll('.apseg').forEach(function(seg){
+    var head=seg.querySelector('.apseghead');
+    var headName=head?norm((head.textContent||'').replace(/\d+\s*টা option.*$/,'')):'';
+    var mine=!isQuick&&!isToday&&headName===norm(selectedCat);
+    seg.style.display=mine?'':'none';
+    if(mine){
+     seg.classList.add('open');
+     if(head)head.style.display='none';
+    }
+   });
+  }
+ }
  /* "কোনো option পাওয়া যায়নি" — registry hit থাকলে লুকানো */
  found.host.querySelectorAll('div,p,span').forEach(function(el){
   var t=(el.textContent||'').trim();

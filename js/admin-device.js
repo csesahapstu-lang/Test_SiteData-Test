@@ -7,7 +7,7 @@
 if(window.__adminDevice)return; window.__adminDevice=true;
 var URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/admin-device';
 var state={checked:false,known:false,trusted:false,count:0,max:2,devices:[],log:[],error:'',lockUntil:0};
-var checking=false,busy=false,suppressed=false,panelWasVisible=false,mode='add',removeSlot=0;
+var checking=false,busy=false,suppressed=false,panelWasVisible=false,mode='add',removeSlot=0,lastPanelCheck=0;
 /* z251 quota: আগে admin session থাকলেই প্রতি ২০ সেকেন্ডে server check
    যেত, প্রতিটা ১টা Firestore read — এক tab-এই ঘণ্টায় ১৮০ read।
    এখন ফলাফল cache হয় (sessionStorage, ৫ মিনিট), panel খোলা থাকলে
@@ -221,8 +221,12 @@ var lastWarm=0;
 function warmup(){
   var now=Date.now();
   if(now-lastWarm<60000)return; lastWarm=now;
+  var ping={action:'ping'};
   try{fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain'},
-    body:JSON.stringify({action:'ping'})}).catch(function(){});}catch(e){}
+    body:JSON.stringify(ping)}).then(function(r){if(!r.ok)throw new Error('ping')})
+    .catch(function(){try{var x=new XMLHttpRequest();x.open('POST',URL_,true);
+      x.setRequestHeader('Content-Type','text/plain');x.timeout=15000;
+      x.send(JSON.stringify(ping));}catch(e){}});}catch(e){}
 }
 function transportRetry(body,allowForm){
   return transport(body,allowForm).catch(function(e){
@@ -242,8 +246,18 @@ function call(action,extra){
     var tok=pr[0];
     var body={action:action,idToken:tok,deviceId:pr[1],deviceLabel:deviceLabel()};
     if(extra)for(var k in extra)body[k]=extra[k];
-    return action==='send'?transportRetry(body,true)
-      :transport(body,action==='verify');
+    if(action==='send')return transportRetry(body,true);
+    if(action==='verify')return transport(body,true);
+    /* z263: check-এও send-এর মতো retry — Brave-এ fetch+XHR দুটোই
+       network error দিলে (18:14 screenshot) আগে সরাসরি fail হতো, retry/
+       form fallback ছিল না। এখন: retry, তাতেও network fail হলে form
+       POST দিয়ে server warm করে আবার readable check (form-এর response
+       পড়া যায় না, তাই form শুধু warm-এর জন্য; বাড়তি server read
+       শুধু এই failure পথেই, সর্বোচ্চ ১টা)। */
+    return transportRetry(body,false).catch(function(e){
+      if(!e.network)throw e;
+      return formOnce(body).then(function(){return transportRetry(body,false)});
+    });
   });
 }
 function applyStatus(j){
@@ -489,10 +503,16 @@ function render(){
   if(!isAdmin()){hide();return}
   var vis=adminPanelVisible();
   if(vis)warmup();
-  if(vis&&!panelWasVisible)suppressed=false;
+  var opened=vis&&!panelWasVisible;
+  if(opened)suppressed=false;
   panelWasVisible=vis;
   if(quotaDead){hide();return}
-  if(!state.checked){if(vis)check();return}
+  if(!state.checked){
+    /* z263: panel খোলা explicit কাজ — Data OFF হলেও একবার check চলবে
+       (idle poll নয়; একই panel খোলায় সর্বোচ্চ ৬০s-এ একবার)। */
+    if(opened&&Date.now()-lastPanelCheck>60000){lastPanelCheck=Date.now();check(true)}
+    else if(vis)check();
+    return}
   if(vis&&!state.trusted&&!suppressed){
     var ov=document.getElementById('adminDeviceRoot');
     if(!ov||ov.style.display==='none'||!ov.innerHTML)draw('',false,false);

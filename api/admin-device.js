@@ -9,7 +9,7 @@
    DELETE_PIN_FROM (ঐচ্ছিক প্রেরক)। Key কোডে/চ্যাটে নয়। */
 import crypto from 'crypto';
 export const config = { maxDuration: 60 };
-const API_VER='admin-device-z241';
+const API_VER='admin-device-z250';
 /* z241: label মানুষের পড়ার মতো ('Brave · Android')। পুরনো raw label
    ('Linux armv81 Android 10 K') normalize করে দেখানো/মেলানো হয়, যাতে
    rebind-এ একই device-এর পুরনো slot-ই বদলায়, duplicate slot না খায়। */
@@ -126,7 +126,8 @@ function devices(state,curHash){
     const h=state['bound'+slot+'Hash'];
     if(h) out.push({slot,at:state['bound'+slot+'At']||0,
       lastSeen:state['bound'+slot+'LastSeen']||0,
-      label:prettyLabel(state['bound'+slot+'Label']||'Device '+slot),
+      label:state['bound'+slot+'Name']||prettyLabel(state['bound'+slot+'Label']||'Device '+slot),
+      browserLabel:prettyLabel(state['bound'+slot+'Label']||'Device '+slot),
       current:eq(h,curHash)});
   }
   return out;
@@ -164,6 +165,33 @@ async function sendMail(otp,what){
     e.stage='resend-mail'; throw e;
   }
 }
+/* z250: নতুন device bound হলে / সন্দেহজনক lock হলে প্রাইমারি মেইলে alert।
+   Alert fail হলেও bind আটকায় না — history-তে bind_alert_failed ওঠে। */
+async function sendAlertMail(subject,text){
+  if(!process.env.RESEND_API_KEY) throw new Error('RESEND_API_KEY নেই');
+  const r=await fetchT('https://api.resend.com/emails',{method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.RESEND_API_KEY},
+    body:JSON.stringify({from:process.env.DELETE_PIN_FROM||'Turing IT Job Solution <onboarding@resend.dev>',
+      to:[ADMIN_EMAIL],subject,text})},'resend-alert',8000);
+  if(!r.ok) throw new Error('Resend '+r.status);
+}
+const INACTIVE_MS=90*24*3600*1000;
+const LOCK_MS=30*60*1000, FAIL_WINDOW_MS=30*60*1000, FAIL_MAX=10;
+function dhaka(ts){try{return new Date(ts).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(_){return new Date(ts).toISOString()}}
+/* z250 সন্দেহজনক চেষ্টা: ৩০ মিনিটে ১০ বার OTP ভুল / bound-নয় চেষ্টা হলে
+   ৩০ মিনিটের সাময়িক lock (শুধু bound-নয় device-এর OTP পথে)। Bound
+   device আটকায় না, lock শেষে মেইল OTP পথ আবার খোলে — স্থায়ী lockout নয়। */
+function noteFail(state,now){
+  const start=Number(state.failWindowStart||0);
+  if(!start||now-start>FAIL_WINDOW_MS){state.failWindowStart=now;state.failCount=1;}
+  else state.failCount=Number(state.failCount||0)+1;
+  if(state.failCount>=FAIL_MAX&&!(Number(state.lockUntil||0)>now)){
+    state.lockUntil=now+LOCK_MS;state.failCount=0;state.failWindowStart=0;
+    Object.assign(state,withLog(state,'lock','সন্দেহজনক চেষ্টা',0));
+    state._lockAlert=true;
+  }
+  return state;
+}
 export default async function handler(req,res){
   const reqT0=Date.now();
   res.setHeader('Access-Control-Allow-Origin','*');
@@ -200,10 +228,27 @@ export default async function handler(req,res){
     const [admin,at,state]=await Promise.all([verifyAdmin(tok),atP,atP.then(readState)]);
     if(!admin) return res.status(403).json({error:'শুধু admin-এর জন্য',api:API_VER,serverMs:Date.now()-reqT0});
     const now=Date.now();
-    const list=devices(state,curHash);
-    const trusted=list.some(d=>d.current);
+    let list=devices(state,curHash);
+    let trusted=list.some(d=>d.current);
+    /* z250 auto-remove: ৯০ দিন ব্যবহার না হলে binding নিজে থেকে উঠে যায়।
+       বর্তমান device কখনো নয়, শেষ একটা device কখনো নয়। History-তে
+       auto_remove ওঠে (সতর্কবার্তাসহ)। */
+    if(list.length>1){
+      const stale=list.filter(d=>!d.current&&(d.lastSeen||d.at)&&now-(d.lastSeen||d.at)>INACTIVE_MS);
+      for(const d of stale){
+        if(list.length<=1)break;
+        state['bound'+d.slot+'Hash']=null;state['bound'+d.slot+'At']=0;
+        state['bound'+d.slot+'Label']=null;state['bound'+d.slot+'Name']=null;state['bound'+d.slot+'LastSeen']=0;
+        Object.assign(state,withLog(state,'auto_remove',d.label,d.slot));
+        list=devices(state,curHash);
+      }
+      if(stale.length){try{await writeState(at,state)}catch(_){}}
+    }
+    trusted=list.some(d=>d.current);
+    const lockUntil=Number(state.lockUntil||0);
+    const locked=!trusted&&lockUntil>now;
     const status={ok:true,trusted,count:list.length,max:MAX_DEVICES,devices:list,
-      log:parseLog(state)};
+      log:parseLog(state),lockUntil:locked?lockUntil:0};
     if(body.action==='check'){
       /* z240: bound নয় এমন device Admin Panel খুলতে এলে history-তে
          ওঠে, কিন্তু ২০s পরপর check-এ spam/write নয় — একই device
@@ -212,10 +257,16 @@ export default async function handler(req,res){
       if(!trusted&&list.length>0
         &&!(state.lastUnboundHash===curHash&&now-(state.lastUnboundAt||0)<600000)){
         try{
-          const upd=withLog({...state,lastUnboundHash:curHash,lastUnboundAt:now},
+          let base={...state,lastUnboundHash:curHash,lastUnboundAt:now};
+          base=noteFail(base,now);
+          const upd=withLog(base,
             list.length>=MAX_DEVICES?'auto_logout':'unbound',label,0);
+          const lockAlert=upd._lockAlert;delete upd._lockAlert;
           await writeState(at,upd);
           status.log=parseLog(upd);
+          if(lockAlert){status.lockUntil=Number(upd.lockUntil||0);
+            try{await sendAlertMail('Turing Admin: সন্দেহজনক চেষ্টায় সাময়িক lock',
+              'Bound নয় এমন device থেকে বারবার চেষ্টা হওয়ায় OTP পথ ৩০ মিনিটের জন্য lock করা হয়েছে। Unlock: '+dhaka(upd.lockUntil)+' (ঢাকা)। Bound device-এ কোনো বাধা নেই।');}catch(_){}}
         }catch(_){}
       }
       /* last-seen: bound device check করলে হালনাগাদ, ৫ মিনিটে একবার
@@ -232,7 +283,18 @@ export default async function handler(req,res){
       }
       return res.status(200).json({...status,devices:list,api:API_VER});
     }
+    if(body.action==='rename'){
+      if(!trusted) return res.status(403).json({error:'নাম বদলাতে bound device থেকেই করতে হবে।',...status});
+      const slot=Number(body.slot||0);
+      const name=String(body.name||'').replace(/[<>&"']/g,'').trim().slice(0,40);
+      if(!list.some(d=>d.slot===slot)) return res.status(400).json({error:'ওই slot-এ কোনো bound device নেই।',...status});
+      const upd=withLog({...state,['bound'+slot+'Name']:name||null},'rename',name||list.find(d=>d.slot===slot).browserLabel,slot);
+      await writeState(at,upd);
+      const list2=devices(upd,curHash);
+      return res.status(200).json({ok:true,trusted:true,count:list2.length,max:MAX_DEVICES,devices:list2,log:parseLog(upd),api:API_VER});
+    }
     if(body.action==='send'){
+      if(locked) return res.status(429).json({error:'সন্দেহজনক চেষ্টার জন্য OTP পথ সাময়িক lock। Unlock হবে '+dhaka(lockUntil)+' (ঢাকা)। Bound device থেকে ঢুকতে বাধা নেই।',lockUntil,...status});
       const mode=body.mode==='remove'?'remove':'add';
       const slot=Number(body.slot||0);
       if(mode==='add'){
@@ -280,6 +342,7 @@ export default async function handler(req,res){
       return res.status(200).json({ok:true,sent:true,mode,expiresInSec:600,api:API_VER,serverMs:Date.now()-reqT0});
     }
     if(body.action==='verify'){
+      if(locked) return res.status(429).json({error:'সন্দেহজনক চেষ্টার জন্য সাময়িক lock। Unlock হবে '+dhaka(lockUntil)+' (ঢাকা)।',lockUntil,...status});
       const otp=String(body.otp||'').trim();
       if(!state.otpHash||!state.otpExp||now>state.otpExp)
         return res.status(400).json({error:'OTP-এর মেয়াদ শেষ বা OTP পাঠানো হয়নি — নতুন OTP পাঠান।'});
@@ -291,11 +354,14 @@ export default async function handler(req,res){
       if(!eq(state.pendingHash||'',curHash))
         return res.status(400).json({error:'OTP অন্য device থেকে চাওয়া হয়েছিল — এই device থেকে নতুন OTP পাঠান।'});
       if(!eq(hash(state.otpSalt||'',otp),state.otpHash)){
-        await writeState(at,withLog({...state,otpAttempts:(state.otpAttempts||0)+1},
-          'otp_failed',label,Number(state.pendingSlot||0)));
-        return res.status(400).json({error:'OTP ভুল।'});
+        let base=noteFail({...state,otpAttempts:(state.otpAttempts||0)+1},now);
+        const lockAlert=base._lockAlert;delete base._lockAlert;
+        await writeState(at,withLog(base,'otp_failed',label,Number(state.pendingSlot||0)));
+        if(lockAlert){try{await sendAlertMail('Turing Admin: সন্দেহজনক চেষ্টায় সাময়িক lock',
+          'বারবার ভুল OTP/চেষ্টার জন্য OTP পথ ৩০ মিনিট lock। Unlock: '+dhaka(base.lockUntil)+' (ঢাকা)। Bound device-এ বাধা নেই।');}catch(_){}}
+        return res.status(400).json({error:lockAlert?'OTP ভুল। সন্দেহজনক চেষ্টার জন্য OTP পথ ৩০ মিনিট lock — unlock '+dhaka(base.lockUntil)+' (ঢাকা)।':'OTP ভুল।',lockUntil:lockAlert?base.lockUntil:0});
       }
-      let next={...state,otpHash:null,otpSalt:null,otpExp:0,otpAttempts:0,
+      let next={...state,otpHash:null,otpSalt:null,otpExp:0,otpAttempts:0,failCount:0,failWindowStart:0,lockUntil:0,
         pendingAction:null,pendingHash:null,pendingSlot:0,pendingLabel:null,
         pendingRequestHash:null};
       if(state.pendingAction==='remove'){
@@ -303,7 +369,7 @@ export default async function handler(req,res){
         if(![1,2].includes(slot)||!next['bound'+slot+'Hash'])
           return res.status(400).json({error:'ওই slot-এ কোনো bound device নেই।'});
         const removedLabel=String(next['bound'+slot+'Label']||label);
-        next['bound'+slot+'Hash']=null; next['bound'+slot+'At']=0; next['bound'+slot+'Label']=null; next['bound'+slot+'LastSeen']=0;
+        next['bound'+slot+'Hash']=null; next['bound'+slot+'At']=0; next['bound'+slot+'Label']=null; next['bound'+slot+'Name']=null; next['bound'+slot+'LastSeen']=0;
         next=withLog(next,'remove',removedLabel,slot);
       }else{
         if(trusted) return res.status(200).json({...status,already:true});
@@ -319,6 +385,16 @@ export default async function handler(req,res){
         next=withLog(next,same?'rebind':'bind',pendLabel,free);
       }
       await writeState(at,next);
+      /* z250: নতুন bind/rebind হলে মেইলে alert (fail হলেও bind থাকে) */
+      if(state.pendingAction!=='remove'){
+        const boundSlot=[1,2].find(s2=>next['bound'+s2+'Hash']&&eq(next['bound'+s2+'Hash'],curHash));
+        try{
+          await sendAlertMail('Turing Admin: নতুন device bound হয়েছে',
+            'Admin Panel-এ নতুন device bound হয়েছে: '+String(next['bound'+boundSlot+'Name']||next['bound'+boundSlot+'Label']||label)+' (Device '+boundSlot+'), '+dhaka(now)+' (ঢাকা)। আপনি না করে থাকলে bound device থেকে binding remove করুন।');
+          next=withLog(next,'bind_alert',label,boundSlot||0);
+        }catch(_){ next=withLog(next,'bind_alert_failed',label,boundSlot||0); }
+        try{await writeState(at,next)}catch(_){}
+      }
       const list2=devices(next,curHash);
       return res.status(200).json({ok:true,trusted:list2.some(d=>d.current),
         count:list2.length,max:MAX_DEVICES,devices:list2,log:parseLog(next)});

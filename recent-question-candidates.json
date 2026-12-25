@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-25T04:26:08.095Z",
+  "updatedAt": "2026-12-25T08:27:23.358Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "Jobs Test BD",
@@ -24,7 +24,7 @@
       "source": "IT Job QnS",
       "ok": true,
       "scanned": 20,
-      "newCandidates": 2
+      "newCandidates": 0
     },
     {
       "source": "ARBS Academy IT Jobs",
@@ -95,7 +95,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 19,
+      "scanned": 17,
       "newCandidates": 0
     },
     {

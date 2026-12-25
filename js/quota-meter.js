@@ -6,7 +6,7 @@
    Exact আনা না গেলে (permission/network) কারণ লিখে এই browser-এর
    request-count fallback দেখায় — সেটা আনুমানিক বলে স্পষ্ট লেখা থাকে। */
 (function(){try{
- var KEY='turingFsMeter3';try{localStorage.removeItem('turingFsMeter2');localStorage.removeItem('turingFsMeter1')}catch(e){} var EKEY='turingFsExact1';
+ var KEY='turingFsMeter4';try{localStorage.removeItem('turingFsMeter3');localStorage.removeItem('turingFsMeter2');localStorage.removeItem('turingFsMeter1')}catch(e){} var EKEY='turingFsExact1';
  var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/quota-usage';
  function quotaDay(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}}
  function load(){try{var o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o.d!==quotaDay())o={d:quotaDay(),r:0,w:0,x:0};return o}catch(e){return{d:quotaDay(),r:0,w:0,x:0}}}

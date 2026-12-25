@@ -167,4 +167,63 @@
     return true;
   }
   if (!reg()) { var t = setInterval(function () { if (reg()) clearInterval(t); }, 500); setTimeout(function () { clearInterval(t); }, 15000); }
+
+  /* ---- sidebar/rail বাটন (z290): আগে Event শুধু Admin search-এ ছিল,
+     user sidebar/search-এ ছিল না বলেই পাওয়া যাচ্ছিল না ---- */
+  function setIcon(el) {
+    var old = el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
+    var holder = document.createElement('span'); holder.textContent = '📅';
+    holder.style.cssText = 'display:inline-flex;flex:none;font-size:19px;line-height:1';
+    if (old && old.parentNode) old.parentNode.replaceChild(holder, old);
+    else el.insertBefore(holder, el.firstChild);
+  }
+  function injectNav() {
+    var nav = document.getElementById('glossyNav');
+    if (nav && !nav.querySelector('[data-go="event-mark"]')) {
+      var sample = nav.querySelector('.gn-item[data-go]');
+      if (sample) {
+        var item = sample.cloneNode(true);
+        item.setAttribute('data-go', 'event-mark');
+        item.removeAttribute('data-sb-hidden'); item.style.display = '';
+        item.classList.remove('active');
+        var walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT), nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(function (n, i) { n.textContent = i === nodes.length - 1 ? 'Event' : ''; });
+        if (!nodes.length) item.textContent = '📅 Event';
+        item.title = 'Event — নির্দিষ্ট পরীক্ষার প্রশ্ন mark'; setIcon(item);
+        var anchor = nav.querySelector('.gn-item[data-go="roadmap"]') || nav.querySelector('.gn-item[data-go="voicesearch"]');
+        if (anchor && anchor.parentNode === nav) nav.insertBefore(item, anchor.nextSibling);
+        else nav.appendChild(item);
+      }
+    }
+    var rail = document.getElementById('appRail');
+    if (rail && !rail.querySelector('[data-go="event-mark"]')) {
+      var rs = rail.querySelector('[data-go="roadmap"],[data-go="home"],[data-go]');
+      if (rs) {
+        var rb = rs.cloneNode(true);
+        rb.setAttribute('data-go', 'event-mark');
+        rb.removeAttribute('data-sb-hidden'); rb.style.display = '';
+        rb.classList.remove('active');
+        rb.title = 'Event'; rb.setAttribute('aria-label', 'Event');
+        var rw = document.createTreeWalker(rb, NodeFilter.SHOW_TEXT), rn = [];
+        while (rw.nextNode()) rn.push(rw.currentNode);
+        rn.forEach(function (n) { n.textContent = ''; });
+        setIcon(rb);
+        var spacer = rail.querySelector('.rail-spacer');
+        if (spacer) rail.insertBefore(rb, spacer); else rail.appendChild(rb);
+      }
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-go="event-mark"]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    open();
+  }, true);
+  injectNav();
+  var nt = setInterval(function () {
+    injectNav();
+    if (document.querySelector('#glossyNav [data-go="event-mark"]')) clearInterval(nt);
+  }, 800);
+  setTimeout(function () { clearInterval(nt); }, 30000);
 })();

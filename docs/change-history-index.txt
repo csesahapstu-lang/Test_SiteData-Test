@@ -1,0 +1,18 @@
+Change history (userHistory) composite index — ঐচ্ছিক, দক্ষতার জন্য
+================================================================
+z276 থেকে index ছাড়াই Change history চলবে (fallback)। Index বানালে
+query সরাসরি সর্বশেষ ১০০টা আনবে, read কমবে।
+
+ধাপ:
+1. Firebase console খুলুন: https://console.firebase.google.com/
+2. Project বাছুন: turing-83b2b
+3. বামে Firestore Database → উপরে Indexes ট্যাব
+4. Composite ট্যাবে "Add index" / "Create index"
+5. Collection ID: userHistory
+6. Field 1: uid — Ascending
+7. "Add field" → Field 2: t — Descending
+8. Query scope: Collection
+9. Create চাপুন। তৈরি হতে কয়েক মিনিট লাগতে পারে (Status: Building → Enabled)।
+10. Enabled হলে Admin Panel → User → Change history খুলে যাচাই করুন।
+
+Rollback: index মুছলেও site চলবে, fallback নিজে থেকে নেবে।

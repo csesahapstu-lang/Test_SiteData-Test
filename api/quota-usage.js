@@ -135,7 +135,7 @@ export default async function handler(req,res){
     if(body.action==='ping'){
       /* শুধু permission আছে কিনা — কোনো usage সংখ্যা নয় */
       try{ await usage(); res.status(200).json({ping:true,api:API_VER,monitoring:'ok'}); }
-      catch(e){ res.status(200).json({ping:true,api:API_VER,monitoring:'error',stage:e.stage||'',status:e.status||0}); }
+      catch(e){ res.status(200).json({ping:true,api:API_VER,monitoring:'error',stage:e.stage||'',status:e.status||0,detail:String(e.message||'').slice(0,300)}); }
       return;
     }
     const admin=await verifyAdmin(body.idToken||'');

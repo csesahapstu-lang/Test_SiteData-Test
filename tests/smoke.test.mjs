@@ -67,7 +67,7 @@ test('error tracking: throttle, caps, mail stripped', () => {
 });
 
 test('login history: quota-safe shouldLog', () => {
-  const sb = loadClient('js/login-history.js');
+  const sb = loadClient('src/login-history.js');
   const T = sb.window.__loginHistoryTest;
   const now = Date.now();
   assert.equal(T.shouldLog(now, { session: true, day: T.dayKey(now), count: 0 }), false);

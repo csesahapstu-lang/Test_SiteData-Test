@@ -147,7 +147,7 @@ function killOldLogo(root){
       c.style.setProperty('display','none','important');
       if(c.dataset.newlogo)return;c.dataset.newlogo=1;
       var i=document.createElement('img');
-      i.src=(c.closest&&c.closest('#tsp')||c.id==='agLogo')?'connect-logo-animated.svg?v=2026.12.24z233':'logo.svg?v=2026.12.24z233';
+      i.src=(c.closest&&c.closest('#tsp')||c.id==='agLogo')?'connect-logo-animated.svg?v=2026.12.25z270':'logo.svg?v=2026.12.24z233';
       i.alt='Turing IT Job Solution';i.className=c.className;i.id=c.id;
       if(!(c.closest&&c.closest('#tsp'))&&c.id!=='agLogo'){i.style.width='44px';i.style.height='44px'}
       if(c.parentNode)c.replaceWith(i);

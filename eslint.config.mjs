@@ -103,7 +103,7 @@ export default [
     ],
   },
   {
-    files: ['js/**/*.js', 'turing-splash.js'],
+    files: ['js/**/*.js', 'src/**/*.js', 'turing-splash.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'script',

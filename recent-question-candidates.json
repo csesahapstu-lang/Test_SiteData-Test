@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T08:27:23.358Z",
+  "updatedAt": "2026-12-25T14:15:35.198Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -17,14 +17,14 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 15,
+      "scanned": 13,
       "newCandidates": 0
     },
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 20,
-      "newCandidates": 0
+      "scanned": 22,
+      "newCandidates": 1
     },
     {
       "source": "ARBS Academy IT Jobs",
@@ -82,9 +82,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -102,7 +101,7 @@
       "source": "Telegram: Job Study with Rashed",
       "ok": true,
       "scanned": 18,
-      "newCandidates": 0
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Career Suggestion",
@@ -124,6 +123,40 @@
     }
   ],
   "candidates": [
+    {
+      "id": "b364251b798f0419",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "Theory of Computation MCQ",
+      "link": "https://it.jobqns.com/theory-of-computation-mcq/",
+      "examNameGuess": "Theory of Computation MCQ",
+      "publishedAt": "2026-12-25T19:40:53",
+      "foundAt": "2026-12-25T14:15:35.198Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "51913063e643f031",
+      "source": "Telegram: Job Study with Rashed",
+      "sourceId": "tg-jobwithrashed",
+      "title": "ব্যাংকের লিখিত টপ ১০ ফোকাস https://www.facebook.com/100064002885777/posts/1629859879157426/?app=fbl",
+      "link": "https://t.me/jobwithrashed/384",
+      "examNameGuess": "ব্যাংকের লিখিত টপ ১০ ফোকাস https://www.facebook.com/100064002885777/posts/1629859879157426",
+      "publishedAt": null,
+      "foundAt": "2026-12-25T14:15:35.198Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "ব্যাংকের লিখিত টপ ১০ ফোকাস https://www.facebook.com/100064002885777/posts/1629859879157426/?app=fbl",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "a3775d81019cec52",
       "source": "BD Govt Job Circular",

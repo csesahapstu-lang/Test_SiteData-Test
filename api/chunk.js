@@ -16,6 +16,53 @@ const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 let hits = {}; // uid -> [timestamps] loop guard only
 let qEvents = {}; // uid -> [{t,n}] delivered questions, best-effort + Firestore counter
 let accessToken = '', accessExp = 0;
+/* z252 quota cache (in-instance only, no visible change):
+   - content doc/part cached 5 min + in-flight dedupe: cursor paging and
+     repeat part loads no longer re-GET the whole part from Firestore.
+     Content is the same doc for every user; per-user lock + counter
+     checks below still run on EVERY request, cache never bypasses them.
+   - accessControl (locked list) cached per uid 45s: a burst of parts
+     costs 1 read instead of 1 per part. Admin lock/unlock takes effect
+     within 45s on a warm instance.
+   - deliveryCounter is deliberately NOT cached: it is read+written on
+     every delivery so the 180/10min + 2000/day limits stay exact
+     across instances (caching it could under-count and weaken them). */
+const CONTENT_TTL=300000, ACCESS_TTL=45000, CACHE_MAX=300;
+const contentCache=new Map(), contentInflight=new Map(), accessCache=new Map();
+function cacheSet(map,key,val){
+  if(map.size>=CACHE_MAX) map.delete(map.keys().next().value);
+  map.set(key,val);
+}
+async function getContent(base,at,pathKey,url,now){
+  const hit=contentCache.get(pathKey);
+  if(hit&&now-hit.t<(hit.data===null?30000:CONTENT_TTL)) return hit.data;
+  if(contentInflight.has(pathKey)) return contentInflight.get(pathKey);
+  const p=(async()=>{
+    const r=await fetch(url,{headers:{Authorization:'Bearer '+at}});
+    if(r.status===404){cacheSet(contentCache,pathKey,{t:Date.now(),data:null});return null}
+    if(!r.ok) throw Object.assign(new Error('Firestore '+r.status),{status:502});
+    const doc=await r.json(); const data={};
+    for(const k in (doc.fields||{})) data[k]=decode(doc.fields[k]);
+    cacheSet(contentCache,pathKey,{t:Date.now(),data});
+    return data;
+  })();
+  contentInflight.set(pathKey,p);
+  try{return await p}finally{contentInflight.delete(pathKey)}
+}
+async function getLocked(base,at,uid,now){
+  const hit=accessCache.get(uid);
+  if(hit&&now-hit.t<ACCESS_TTL) return hit.locked;
+  let locked=[];
+  const ar=await fetch(base+'accessControl/'+encodeURIComponent(uid),
+    {headers:{Authorization:'Bearer '+at}});
+  if(ar.ok){
+    const adoc=await ar.json();
+    const l=decode((adoc.fields||{}).locked)||[];
+    if(Array.isArray(l)) locked=l;
+  }
+  cacheSet(accessCache,uid,{t:now,locked});
+  return locked;
+}
 
 function b64url(x){return Buffer.from(x).toString('base64url')}
 async function serviceToken(){
@@ -119,26 +166,33 @@ export default async function handler(req,res){
     const at=at0||await serviceToken();
     const base='https://firestore.googleapis.com/v1/projects/'+PROJECT+'/databases/(default)/documents/';
     const url=base+parts.map(encodeURIComponent).join('/');
-    const r=await fetch(url,{headers:{Authorization:'Bearer '+at}});
-    if(r.status===404) return res.status(200).json({data:null});
-    if(!r.ok) return res.status(502).json({error:'Firestore '+r.status});
-    const doc=await r.json(); const data={};
-    for(const k in (doc.fields||{})) data[k]=decode(doc.fields[k]);
     // 🔐 level-2 lock: service account rules এড়িয়ে যায়, তাই gate
     // নিজেই lock যাচাই করে — lock করা chapter-এর part 403।
-    if(((parts[0]==='contentV2'&&parts.length===4)||
-        (parts[0]==='recentExamGroups'&&parts.length===2))&&user.email!==ADMIN_EMAIL){
-      const ar=await fetch(base+'accessControl/'+encodeURIComponent(uid),
-        {headers:{Authorization:'Bearer '+at}});
-      if(ar.ok){
-        const adoc=await ar.json();
-        const locked=decode((adoc.fields||{}).locked)||[];
-        if(Array.isArray(locked)&&data.chapter&&locked.includes(data.chapter))
-          return res.status(403).json({error:'এই chapter admin lock করে রেখেছেন'});
-        if(Array.isArray(locked)&&data.cat&&data.cat!=='it'&&
-           (locked.includes('non-it')||locked.includes('non-it-'+data.cat)))
+    // z252: locked list (cached 45s) is checked BEFORE the content GET
+    // wherever the path alone decides it (recentExamGroups cat is in the
+    // path); chapter lock needs data.chapter, so that check stays after
+    // the (now cached) content read. Lock is enforced on every request.
+    const needLock=((parts[0]==='contentV2'&&parts.length===4)||
+        (parts[0]==='recentExamGroups'&&parts.length===2))&&user.email!==ADMIN_EMAIL;
+    let locked=[];
+    if(needLock){
+      locked=await getLocked(base,at,uid,now);
+      if(parts[0]==='recentExamGroups'){
+        const cat=parts[1].replace(/-[0-9]{1,2}$/,'');
+        if(cat!=='it'&&(locked.includes('non-it')||locked.includes('non-it-'+cat)))
           return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
       }
+    }
+    let data;
+    try{ data=await getContent(base,at,parts.join('/'),url,now); }
+    catch(e){ if(e.status===502) return res.status(502).json({error:e.message}); throw e; }
+    if(data===null) return res.status(200).json({data:null});
+    if(needLock){
+      if(data.chapter&&locked.includes(data.chapter))
+        return res.status(403).json({error:'এই chapter admin lock করে রেখেছেন'});
+      if(data.cat&&data.cat!=='it'&&
+         (locked.includes('non-it')||locked.includes('non-it-'+data.cat)))
+        return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
     }
     /* z209: small chunk on demand — cursor page max 50 questions */
     let out=data, nextCursor=null;

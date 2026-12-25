@@ -10,6 +10,28 @@ const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 const CATS = ['it','bank','psc','govt','auto','teacher'];
 let hits = {}, qHits = {}, accessToken = '', accessExp = 0, groupCache = {};
+/* z252 quota cache (in-instance only, no visible change):
+   - group load in-flight dedupe: concurrent cold requests for one cat
+     share ONE meta+groups fetch instead of stampeding Firestore.
+   - userFlags/accessControl cached per uid 45s, recentExamMeta 60s,
+     all with in-flight dedupe: paging no longer re-reads state docs
+     every page. Admin disable/lock takes effect within 45s warm.
+   - deliveryCounter/examCounter/examPattern are deliberately NOT
+     cached: read+written every time so 180/10min, 2000/day and the
+     bot-pattern checks stay exact across instances. */
+const STATE_TTL=45000, META_TTL=60000;
+const stateCache=new Map(), stateInflight=new Map(), groupInflight={};
+async function getDocCached(base,at,path,ttl,now){
+  const hit=stateCache.get(path);
+  if(hit&&now-hit.t<ttl) return hit.data;
+  if(stateInflight.has(path)) return stateInflight.get(path);
+  const p=getDoc(base,at,path).then(data=>{
+    if(stateCache.size>=500) stateCache.delete(stateCache.keys().next().value);
+    stateCache.set(path,{t:Date.now(),data}); return data;
+  });
+  stateInflight.set(path,p);
+  try{return await p}finally{stateInflight.delete(path)}
+}
 const b64url = x => Buffer.from(x).toString('base64url');
 async function serviceToken(){
   if(accessToken && Date.now() < accessExp - 60000) return accessToken;
@@ -176,6 +198,7 @@ export default async function handler(req,res){
       await patchDoc(base,at,'userFlags/'+body.uid,{disabled:false,downloadBlock:null,updatedAt:now});
       await patchDoc(base,at,'deliveryCounter/'+body.uid,{events:[],dayCount:0,capAlertDay:null,updatedAt:now});
       await patchDoc(base,at,'examPattern/'+body.uid,{finishes:[],updatedAt:now});
+      stateCache.delete('userFlags/'+body.uid); /* z252: unblock effective at once */
       return res.status(200).json({ok:true,uid:body.uid});
     }
     if(body.mode==='exam-start'){
@@ -207,13 +230,13 @@ export default async function handler(req,res){
       return res.status(200).json({ok:true});
     }
     if(body.path === 'recentExamMeta/published'){
-      const meta = await getDoc(base, at, body.path);
+      const meta = await getDocCached(base, at, body.path, META_TTL, now);
       return res.status(200).json({data: strip(meta)});
     }
     if(body.mode !== 'recent-page' || !CATS.includes(body.cat))
       return res.status(400).json({error:'ভুল request'});
     if(!isAdmin){
-      const [flags, ac] = await Promise.all([getDoc(base, at, 'userFlags/'+uid), getDoc(base, at, 'accessControl/'+uid)]);
+      const [flags, ac] = await Promise.all([getDocCached(base, at, 'userFlags/'+uid, STATE_TTL, now), getDocCached(base, at, 'accessControl/'+uid, STATE_TTL, now)]);
       if(flags && flags.disabled) return res.status(403).json({error:'আপনার account সাময়িকভাবে বন্ধ আছে। Admin-এর সঙ্গে যোগাযোগ করুন।',blocked:true});
       const locked = (ac && Array.isArray(ac.locked)) ? ac.locked : [];
       if(body.cat !== 'it' && (locked.includes('non-it') || locked.includes('non-it-'+body.cat)))
@@ -225,17 +248,23 @@ export default async function handler(req,res){
        Firestore per page; client only ever receives `limit` questions. */
     const ck = body.cat;
     if(!groupCache[ck] || now - groupCache[ck].t > 300000){
-      const meta = await getDoc(base, at, 'recentExamMeta/published');
-      const groups = ((meta && meta.groups)||[]).filter(g => String(g.id||g).startsWith(body.cat+'-'));
-      const docs = await Promise.all(groups.map(g=>{
-        const gid = typeof g === 'string' ? g : g.id;
-        return getDoc(base, at, 'recentExamGroups/'+gid);
-      }));
-      let sets = [];
-      for(const doc of docs) if(doc && Array.isArray(doc.sets)) sets = sets.concat(doc.sets);
-      const flat = [];
-      for(const s of strip(sets)) for(const q of (s.questions||[])) flat.push({...q, exam:s.exam, category:s.category});
-      groupCache[ck] = {t:now, sets: strip(sets), flat};
+      /* z252: one shared cold load per cat; waiters reuse its result */
+      if(!groupInflight[ck]){
+        groupInflight[ck]=(async()=>{
+          const meta = await getDocCached(base, at, 'recentExamMeta/published', META_TTL, Date.now());
+          const groups = ((meta && meta.groups)||[]).filter(g => String(g.id||g).startsWith(body.cat+'-'));
+          const docs = await Promise.all(groups.map(g=>{
+            const gid = typeof g === 'string' ? g : g.id;
+            return getDoc(base, at, 'recentExamGroups/'+gid);
+          }));
+          let sets = [];
+          for(const doc of docs) if(doc && Array.isArray(doc.sets)) sets = sets.concat(doc.sets);
+          const flat = [];
+          for(const s of strip(sets)) for(const q of (s.questions||[])) flat.push({...q, exam:s.exam, category:s.category});
+          groupCache[ck] = {t:Date.now(), sets: strip(sets), flat};
+        })().finally(()=>{delete groupInflight[ck]});
+      }
+      await groupInflight[ck];
     }
     const all = groupCache[ck].flat || [];
     const page = all.slice(cursor, cursor+limit);

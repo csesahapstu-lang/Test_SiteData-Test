@@ -6,7 +6,7 @@
 'use strict';
 if(window.__twoFactor)return; window.__twoFactor=true;
 var URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/two-factor';
-var checkedFor='',gateShown=false;
+var checkedFor='',gateShown=false,gateFails=0,gateNextTry=0;
 function esc(s){return String(s==null?'':s).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function cloud(){return window.ITQA_CLOUD}
 function loggedIn(){var C=cloud();return !!(C&&C.ready&&C.email&&C.user&&C.user.getIdToken)}
@@ -171,12 +171,22 @@ function drawGate(msg,isErr){
 }
 function checkGate(){
   if(!loggedIn()||gateShown)return;
+  /* z252: status call ব্যর্থ হলে প্রতি 2s-এ অনন্ত retry নয় —
+     backoff 2s -> 4s -> 8s -> 16s -> সর্বোচ্চ 30s, সফল হলে reset।
+     (আগে server/quota সমস্যায় প্রতি user ঘণ্টায় ~1800 status call
+     যেত, প্রতিটায় server-side Firestore read।) */
+  if(Date.now()<gateNextTry)return;
   var email=String(cloud().email).toLowerCase();
   if(checkedFor===email||sessOk())return;
   checkedFor=email;
   call('status').then(function(j){
+    gateFails=0;gateNextTry=0;
     if(j.enabled&&!sessOk())drawGate('',false);
-  },function(){checkedFor='';});
+  },function(){
+    checkedFor='';
+    gateFails++;
+    gateNextTry=Date.now()+Math.min(30000,2000*Math.pow(2,gateFails-1));
+  });
 }
 setInterval(checkGate,2000);
 function drawPanel(msg,isErr,st){

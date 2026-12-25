@@ -7,7 +7,7 @@
 if(window.__adminDevice)return; window.__adminDevice=true;
 var URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/admin-device';
 var state={checked:false,known:false,trusted:false,count:0,max:2,devices:[],log:[],error:'',lockUntil:0};
-var checking=false,busy=false,checkStage='',checkT0=0,checkLog=[],suppressed=false,panelWasVisible=false,mode='add',removeSlot=0,lastPanelCheck=0;
+var checking=false,busy=false,checkStage='',checkT0=0,checkLog=[],suppressed=false,explicitOpen=false,panelWasVisible=false,mode='add',removeSlot=0,lastPanelCheck=0;
 /* z251 quota: আগে admin session থাকলেই প্রতি ২০ সেকেন্ডে server check
    যেত, প্রতিটা ১টা Firestore read — এক tab-এই ঘণ্টায় ১৮০ read।
    এখন ফলাফল cache হয় (sessionStorage, ৫ মিনিট), panel খোলা থাকলে
@@ -298,16 +298,16 @@ function checkStatusText(){
   var sec=checkT0?Math.round((Date.now()-checkT0)/1000):0;
   return '⏳ যাচাই হচ্ছে… ধাপ: '+(checkStage||'শুরু')+' · '+sec+'s'
     +' · Data '+(window.QuotaOptionsGuard&&window.QuotaOptionsGuard.off()?'OFF':'ON')
-    +' · z264';
+    +' · z265';
 }
 function check(force){
   if(checking||busy){
     var ov0=document.getElementById('adminDeviceRoot');
-    if(ov0&&ov0.style.display!=='none')draw(checkStatusText(),false,false);
+    if(ov0&&ov0.style.display!=='none')draw(checkStatusText(),false,explicitOpen);
     return Promise.resolve();
   }
   if(!isAdmin()){
-    state.checked=true;state.error='ধাপ: login যাচাই — admin login পাওয়া যায়নি (session শেষ হতে পারে)। আবার login করে চেষ্টা করুন। [z264]';
+    state.checked=true;state.error='ধাপ: login যাচাই — admin login পাওয়া যায়নি (session শেষ হতে পারে)। আবার login করে চেষ্টা করুন। [z265]';
     return Promise.resolve();
   }
   /* z260 audit: Data OFF থাকলে idle binding check server-এ যাবে না
@@ -325,7 +325,7 @@ function check(force){
   }
   checking=true;checkT0=Date.now();checkLog=[];checkStage='শুরু';
   var ov1=document.getElementById('adminDeviceRoot');
-  if(ov1&&ov1.style.display!=='none'&&ov1.innerHTML)draw(checkStatusText(),false,false);
+  if(ov1&&ov1.style.display!=='none'&&ov1.innerHTML)draw(checkStatusText(),false,explicitOpen);
   var tick=setInterval(function(){
     var el=document.querySelector('#adminDeviceRoot [data-ad-status]');
     if(el&&checking)el.textContent=checkStatusText();
@@ -338,13 +338,13 @@ function check(force){
         +' · সময় '+Math.round((Date.now()-checkT0)/1000)+'s'
         +' · Data '+(window.QuotaOptionsGuard&&window.QuotaOptionsGuard.off()?'OFF':'ON')
         +(checkLog.length?' · চেষ্টা: '+checkLog.slice(-3).join(' | '):'')
-        +' [z264]';
+        +' [z265]';
       if(e.quota){quotaBackoffUntil=Date.now()+1800000;quotaDead=true;
         if(window.QuotaOptionsGuard)window.QuotaOptionsGuard.markQuotaDead(quotaBackoffUntil);
         hide();render();return}
       /* z240: check fail হলে "bound নেই" বলা যাবে না — জানা নেই, সেটাই বলবে */
       var ov=document.getElementById('adminDeviceRoot');
-      if((ov&&ov.style.display!=='none')||adminPanelVisible())draw('',true,false);
+      if((ov&&ov.style.display!=='none')||adminPanelVisible())draw('',true,explicitOpen);
       render();});
 }
 /* Admin Panel খোলা আছে কিনা: module-registry-র findSearch-এর মতোই
@@ -496,9 +496,9 @@ function draw(msg,isErr,showPanel){
     },function(e){busy=false;status(e.message,true);showOtp();});
   };
   var retry=document.getElementById('adRetry');
-  if(retry)retry.onclick=function(){state.error='';draw('⏳ যাচাই শুরু হচ্ছে… [z264]',false,showPanel);check(true);};
+  if(retry)retry.onclick=function(){state.error='';draw('⏳ যাচাই শুরু হচ্ছে… [z265]',false,showPanel);check(true);};
   var close=document.getElementById('adClose');
-  if(close)close.onclick=hide;
+  if(close)close.onclick=function(){suppressed=true;hide();};
   var later=document.getElementById('adLater');
   if(later)later.onclick=function(){
     suppressed=true;hide();
@@ -531,7 +531,7 @@ function sendOtp(m,slot,status){
   },function(e){busy=false;if(done)return;done=true;clearInterval(tick);
     status(e.message+' ('+Math.round((Date.now()-t0)/1000)+'s)',true);});
 }
-function hide(){var ov=document.getElementById('adminDeviceRoot');if(ov)ov.style.display='none';}
+function hide(){explicitOpen=false;var ov=document.getElementById('adminDeviceRoot');if(ov)ov.style.display='none';}
 function render(){
   if(!isAdmin()){hide();return}
   var vis=adminPanelVisible();
@@ -539,18 +539,21 @@ function render(){
   var opened=vis&&!panelWasVisible;
   if(opened)suppressed=false;
   panelWasVisible=vis;
-  if(quotaDead){hide();return}
+  if(quotaDead&&!explicitOpen){hide();return}
   if(!state.checked){
     /* z263: panel খোলা explicit কাজ — Data OFF হলেও একবার check চলবে
        (idle poll নয়; একই panel খোলায় সর্বোচ্চ ৬০s-এ একবার)। */
     if(opened&&Date.now()-lastPanelCheck>60000){lastPanelCheck=Date.now();check(true)}
     else if(vis)check();
     return}
-  if(vis&&!state.trusted&&!suppressed){
+  /* z265: option tap করে explicit খুললে render() সেটা hide করবে না।
+     আগে trusted device-এ draw()-এর পরপরই MutationObserver->render()
+     state.trusted দেখে hide() করত, তাই option খুলেই বন্ধ হয়ে যেত। */
+  if(vis&&!state.trusted&&!suppressed&&!explicitOpen){
     var ov=document.getElementById('adminDeviceRoot');
     if(!ov||ov.style.display==='none'||!ov.innerHTML)draw('',false,false);
   }
-  else if(state.trusted)hide();
+  else if(state.trusted&&!explicitOpen)hide();
 }
 try{new MutationObserver(function(){render()}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
 setInterval(render,1500);
@@ -566,7 +569,7 @@ function register(){
     guide:{bn:'Admin device binding: Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে। নতুন device যোগ করতে ও binding remove করতে — দুটোতেই প্রাইমারি মেইলে OTP যাবে, ১০ মিনিটের মধ্যে বসাতে হবে। এই section-এর নিচে binding history-তে কখন কোন device bound/remove হয়েছে, OTP পাঠানো/ব্যর্থ, bound নয় এমন চেষ্টা — সব ঢাকার সময়সহ দেখা যাবে। একই device আবার যোগ করলে পুরনো slot-ই বদলে যায়। নতুন device bound হলে প্রাইমারি মেইলে alert যাবে। Bound device থেকে যেকোনো device-এর নাম বদলানো যায়। ৯০ দিন ব্যবহার না হলে binding নিজে থেকে উঠে যায় (শেষ/বর্তমান device নয়), history-তে ওঠে। সন্দেহজনক চেষ্টা বেশি হলে OTP পথ ৩০ মিনিট lock হয়, unlock সময় দেখায়, bound device আটকায় না। History-র নিচে export বাটনে JSON file download হয়। Firestore quota শেষ হলে যাচাই সাময়িক থামে, reset সময় (ঢাকায় প্রায় দুপুর ২টা) দেখায়; binding মুছে যায় না।',
            en:'Admin device binding: the Admin Panel opens only on up to 2 bound devices. Adding a device and removing a binding both need a mail OTP within 10 minutes. Binding history at the bottom shows bind/remove/OTP events with Dhaka time and can be exported as a JSON file. A mail alert is sent on every new bind. Device names can be renamed from a bound device. Bindings unused for 90 days are auto-removed (never the current or last device). Repeated suspicious attempts lock the OTP path for 30 minutes with the unlock time shown; bound devices are never blocked.'},
     open:function(){
-      suppressed=false;
+      suppressed=false;explicitOpen=true;
       check(true).then(function(){draw('',false,true)});
       draw('আনা হচ্ছে…',false,true);
     }
@@ -575,5 +578,5 @@ function register(){
 }
 if(!register()){var t=setInterval(function(){if(register())clearInterval(t)},1000);
   setTimeout(function(){clearInterval(t)},30000);}
-window.AdminDevice={check:check,open:function(){draw('',false,true)}};
+window.AdminDevice={check:check,open:function(){suppressed=false;explicitOpen=true;draw('',false,true)}};
 })();

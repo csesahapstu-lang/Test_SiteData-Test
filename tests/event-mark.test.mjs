@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert'; import fs from '
 function load(){
   const store={itqa:JSON.stringify({read:{a:1},star:{a:2}})};
   const listeners={};
-  const ctx={console,Event:class{},MutationObserver:class{observe(){}},setInterval:()=>0,clearInterval:()=>{},setTimeout:()=>0,
+  const ctx={console,btoa,atob,location:{hash:'',href:'https://example.test/'},Event:class{},MutationObserver:class{observe(){}},setInterval:()=>0,clearInterval:()=>{},setTimeout:()=>0,
     localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v)}},
     document:{body:null,addEventListener:(t,f)=>{listeners[t]=f},querySelectorAll:()=>[],getElementById:()=>null,createElement:()=>({style:{},querySelector:()=>null,querySelectorAll:()=>[]})}};
   ctx.window=ctx; vm.createContext(ctx);
@@ -38,4 +38,19 @@ test('topic select: topicOk শুধু বাছা অধ্যায়, খ
   assert.ok(E.topicOk(id,2)); assert.ok(!E.topicOk(id,3));
   assert.deepEqual(JSON.parse(store.itqa).ev.list[0].topics,[2,5]);
   E.setTopics(id,[]); assert.ok(E.topicOk(id,3));
+});
+test('z293 countdown/progress/share, weak auto-যোগ নেই',()=>{
+  const {ctx,store}=load(); const E=ctx.TuringEvent;
+  const all=JSON.parse(store.itqa); all.read={q1:1}; store.itqa=JSON.stringify(all);
+  const id=E.create('পরীক্ষা','2026-12-30'); E.toggle('q1'); E.toggle('q2'); E.toggle('q3');
+  assert.equal(E.daysLeft('2026-12-30', new Date(2026,11,26)),4);
+  assert.equal(E.daysLeft('', new Date()),null);
+  const pr=E.progress(id); assert.deepEqual([pr.total,pr.done,pr.left,pr.pct],[3,1,2,33]);
+  const link=E.shareLink(id,'https://example.test/');
+  assert.ok(link.startsWith('https://example.test/#event='));
+  const raw=link.split('#event=')[1];
+  const id2=E.importShare(raw); assert.ok(id2&&id2!==id);
+  assert.equal(E.count(id2),3); assert.ok(E.has('q2',id2));
+  assert.equal(E.importShare('not-valid!!'),null);
+  assert.equal(E.reminderDue(new Date(2026,11,26)).length,2);
 });

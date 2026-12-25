@@ -1,0 +1,66 @@
+GATE-MANDATORY RULES — প্রস্তুত, এখনো PUBLISH নয় (z271, 2026-12-25)
+====================================================================
+
+কী হবে: সাধারণ user Firestore থেকে সরাসরি question data পড়তে পারবে না।
+সব question data server gate (/api/chunk + /api/recent-chunk) দিয়ে যাবে।
+Server (service account) rules-এর বাইরে, তাই gate আগের মতোই পড়তে পারবে।
+Admin-এর direct read/write (JSON download/upload, proofreading publish,
+delete/hide) আগের মতোই থাকবে — admin exempt।
+
+Publish করার আগে অবশ্যই test-এ এই check গুলো pass করতে হবে:
+1. Test login করে Written/MCQ/Non-IT পড়া যায় (gate দিয়ে load হয়)।
+2. Test-এ পরীক্ষা দেওয়া যায়।
+3. Admin Panel → Content → JSON Download/Upload কাজ করে।
+4. Logout → login করলে site খোলে (payload key gate দিয়ে আসে, z271)।
+এগুলো pass না হলে publish নয় — publish করলে direct fallback বন্ধ হয়ে
+যাবে, gate-এ সমস্যা থাকলে data load আটকে যাবে। Rollback: rules-এর
+আগের version Firebase console-এ ফিরিয়ে publish করলেই আগের অবস্থা।
+
+বর্তমান rules-এ এই চারটি collection-এর match block-এ read শর্ত বদলাতে হবে।
+নিচের আকারে (existing admin-check function-এর নাম যেটা আছে সেটাই ব্যবহার
+করতে হবে — নাম মিলিয়ে নিন, নতুন function বানালে পুরনোটা মুছবেন না):
+
+  match /content/{doc} {
+    allow read: if isAdmin();
+    allow write: if isAdmin();
+    match /parts/{part} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+  }
+  match /contentV2/{doc} {
+    allow read: if isAdmin();
+    allow write: if isAdmin();
+    match /parts/{part} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+  }
+  match /recentExamGroups/{doc} {
+    allow read: if isAdmin();
+    allow write: if isAdmin();
+  }
+  match /recentExamMeta/{doc} {
+    allow read: if isAdmin();
+    allow write: if isAdmin();
+  }
+
+সতর্কতা:
+- অন্য কোনো collection (users, publicProfiles, accessControl, userFlags,
+  deliveryCounter ইত্যাদি) এই batch-এ ছোঁয়া যাবে না।
+- content-এর ভেতরে code-key_json-ও এই নিয়মে বন্ধ হবে — z271 থেকে
+  payload key gate দিয়ে আসে, তাই site খুলতে সমস্যা হবে না। কিন্তু
+  z271-এর আগের cached পুরনো code চালানো device-এ key আসবে না;
+  version guard নতুন code টেনে নেবে, একবার reload লাগতে পারে।
+- Viva data কোন collection-এ আছে নিশ্চিত না হয়ে content বন্ধ করা
+  যাবে না — viva যদি content-এর এমন doc-এ থাকে যা gate-এর FILES
+  তালিকায় নেই, viva পড়া বন্ধ হয়ে যাবে। Publish-এর আগে viva check
+  বাধ্যতামূলক (check তালিকায় যোগ করুন)।
+
+Publish-এর exact ধাপ (check pass হওয়ার পর, SUBRATA নিজে):
+1. Firebase console → project turing-83b2b → Firestore Database → Rules।
+2. বর্তমান rules পুরোটা copy করে নিরাপদ জায়গায় রাখুন (rollback কপি)।
+3. উপরের চারটি match block-এর read শর্ত বদলান, বাকি সব হুবহু রাখুন।
+4. Publish চাপুন।
+5. সঙ্গে সঙ্গে test site-এ login করে Written/MCQ/Non-IT/Viva পড়া ও
+   পরীক্ষা check করুন। সমস্যা হলে rollback কপি paste করে আবার Publish।

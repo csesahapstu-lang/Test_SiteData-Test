@@ -140,7 +140,7 @@ export default async function handler(req,res){
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
   if(req.method==='OPTIONS') return res.status(204).end();
-  if(req.method!=='POST') return res.status(405).json({error:'POST only'});
+  if(req.method!=='POST') return res.status(405).json({error:'POST only',gate:'z271'});
   try{
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
@@ -160,7 +160,11 @@ export default async function handler(req,res){
     const isRecent=(parts[0]==='recentExamGroups'&&parts.length===2&&
         /^(it|bank|psc|govt|auto|teacher)-[0-9]{1,2}$/.test(parts[1]))||
       (parts[0]==='recentExamMeta'&&parts.length===2&&parts[1]==='published');
-    if(!isRecent&&(!['content','contentV2'].includes(parts[0])||!FILES.includes(parts[1])||
+    /* z271 gate-mandatory: payload key-ও gate দিয়ে, যাতে rules-এ
+       content direct read বন্ধ হলেও login-এর পর site খোলে।
+       শুধু extra.key ফেরত যায়, question counter-এ গোনা হয় না। */
+    const isKey=(parts[0]==='content'&&parts.length===2&&parts[1]==='code-key_json');
+    if(!isKey&&!isRecent&&(!['content','contentV2'].includes(parts[0])||!FILES.includes(parts[1])||
        !(parts.length===2||(parts.length===4&&parts[2]==='parts'&&/^[A-Za-z0-9_-]{1,80}$/.test(parts[3])))))
       return res.status(400).json({error:'ভুল path'});
     const at=at0||await serviceToken();
@@ -187,6 +191,11 @@ export default async function handler(req,res){
     try{ data=await getContent(base,at,parts.join('/'),url,now); }
     catch(e){ if(e.status===502) return res.status(502).json({error:e.message}); throw e; }
     if(data===null) return res.status(200).json({data:null});
+    if(isKey){
+      const k=data.extra&&data.extra.key;
+      if(!k) return res.status(500).json({error:'key নেই'});
+      return res.status(200).json({data:{extra:{key:k}},nextCursor:null});
+    }
     if(needLock){
       if(data.chapter&&locked.includes(data.chapter))
         return res.status(403).json({error:'এই chapter admin lock করে রেখেছেন'});

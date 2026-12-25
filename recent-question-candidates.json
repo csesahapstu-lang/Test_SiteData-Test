@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-24T14:19:23.443Z",
+  "updatedAt": "2026-12-25T04:26:08.095Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 0
+      "newCandidates": 1
     },
     {
       "source": "Jobs Test BD",
@@ -17,14 +17,14 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 16,
+      "scanned": 15,
       "newCandidates": 0
     },
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 19,
-      "newCandidates": 0
+      "scanned": 20,
+      "newCandidates": 2
     },
     {
       "source": "ARBS Academy IT Jobs",
@@ -77,13 +77,14 @@
     {
       "source": "Satt Academy",
       "ok": true,
-      "scanned": 55,
+      "scanned": 54,
       "newCandidates": 0
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 33,
+      "newCandidates": 0
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -94,7 +95,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 14,
+      "scanned": 19,
       "newCandidates": 0
     },
     {
@@ -112,7 +113,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 390,
+      "scanned": 317,
       "newCandidates": 0
     },
     {
@@ -123,6 +124,57 @@
     }
   ],
   "candidates": [
+    {
+      "id": "a3775d81019cec52",
+      "source": "BD Govt Job Circular",
+      "sourceId": "bdgovjobcircular",
+      "title": "বাংলাদেশ ব্যাংক নীতি সুদহার ৯ শতাংশে নামাল: ঋণ, সঞ্চয় ও মূল্যস্ফীতিতে কী প্রভাব?",
+      "link": "https://bdgovjobcircular.com/bangladesh-bank-policy-rate-9-percent-2027/",
+      "examNameGuess": "বাংলাদেশ ব্যাংক নীতি সুদহার ৯ শতাংশে নামাল: ঋণ, সঞ্চয় ও মূল্যস্ফীতিতে কী প্রভাব?",
+      "publishedAt": "2026-12-25T06:53:35",
+      "foundAt": "2026-12-25T04:26:08.095Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "ব্যাংক থেকে ঋণ নেওয়ার খরচ কি এবার সত্যিই কমবে? আর যাঁরা ব্যাংকে টাকা রেখে সুদের ওপর চলেন, তাঁদের আয় কি কমে যাবে? এই দুই প্রশ্নই এখন সবার মুখে। কারণ বাংলাদেশ ব্যাংক আবার নীতি সুদহার কমিয়েছে। ২৩ ডিসেম্বর ২০২৬ মুদ্রানীতি কমিটির সভায় সিদ্ধান্ত হয়েছে, রেপো রেট সাড়ে ৯ শতাংশ থেকে কমে ৯ শতাংশ হবে। নতু",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "42b4784cf577e904",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "49 BCS, ICT, 2025 (MCQ)",
+      "link": "https://it.jobqns.com/49-bcs-ict-2025-mcq/",
+      "examNameGuess": "49 BCS, ICT, 2025 (MCQ)",
+      "publishedAt": "2026-12-24T21:50:41",
+      "foundAt": "2026-12-25T04:26:08.095Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "326a9fd787f6b0da",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "BPSC ,AP(Dept. of ICT), 20 (MCQ)",
+      "link": "https://it.jobqns.com/bpsc-apdept-of-ict-20/",
+      "examNameGuess": "BPSC ,AP(Dept. of ICT), 20 (MCQ)",
+      "publishedAt": "2026-12-06T00:52:17",
+      "foundAt": "2026-12-25T04:26:08.095Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "6f69b72f7061b1fb",
       "source": "Jobs Test BD",

@@ -85,7 +85,7 @@ function restorePref(){
     }).catch(function(){resolvePref()});
   }catch(e){resolvePref()}
 }
-setInterval(restorePref,250);
+var restoreTick=setInterval(function(){restorePref();if(prefResolved)clearInterval(restoreTick)},250);
 setTimeout(function(){if(!knownAdmin())resolvePref()},8000);
 
 /* ---- 1) chunk gate / question-data fetch বন্ধ ---- */

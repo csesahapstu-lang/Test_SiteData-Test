@@ -14,7 +14,7 @@ var checking=false,busy=false,suppressed=false,panelWasVisible=false,mode='add',
    সর্বোচ্চ ১ মিনিটে একবার, panel বন্ধ থাকলে ৫ মিনিটে একবার, tab
    লুকানো থাকলে একদম নয়। Quota শেষ (429) হলে auto-check ৩০ মিনিট
    থেমে থাকে, শুধু হাতে 'আবার চেষ্টা' চাপলে যায়। */
-var lastCheckAt=0,quotaBackoffUntil=0;
+var lastCheckAt=0,quotaBackoffUntil=0,quotaDead=false;
 try{
   var cachedStatus=JSON.parse(sessionStorage.getItem('adminDeviceStatus')||'null');
   if(cachedStatus&&Date.now()-cachedStatus.t<300000){
@@ -275,6 +275,8 @@ function forceLogout(){
 }
 function check(force){
   if(checking||busy||!isAdmin())return Promise.resolve();
+  if(quotaDead&&!force)return Promise.resolve();
+  if(window.QuotaOptionsGuard&&window.QuotaOptionsGuard.quotaDead()&&!force){quotaDead=true;hide();return Promise.resolve()}
   var nowMs=Date.now();
   if(!force){
     if(nowMs<quotaBackoffUntil)return Promise.resolve();
@@ -287,7 +289,9 @@ function check(force){
     if(!state.trusted&&state.count>=state.max){forceLogout();return}
     render();},
     function(e){checking=false;state.checked=true;state.error=e.message||String(e);
-      if(e.quota)quotaBackoffUntil=Date.now()+1800000;
+      if(e.quota){quotaBackoffUntil=Date.now()+1800000;quotaDead=true;
+        if(window.QuotaOptionsGuard)window.QuotaOptionsGuard.markQuotaDead(quotaBackoffUntil);
+        hide();render();return}
       /* z240: check fail হলে "bound নেই" বলা যাবে না — জানা নেই, সেটাই বলবে */
       var ov=document.getElementById('adminDeviceRoot');
       if(ov&&ov.style.display!=='none'&&ov.innerHTML)draw('',true,false);
@@ -483,6 +487,7 @@ function render(){
   if(vis)warmup();
   if(vis&&!panelWasVisible)suppressed=false;
   panelWasVisible=vis;
+  if(quotaDead){hide();return}
   if(!state.checked){if(vis)check();return}
   if(vis&&!state.trusted&&!suppressed){
     var ov=document.getElementById('adminDeviceRoot');

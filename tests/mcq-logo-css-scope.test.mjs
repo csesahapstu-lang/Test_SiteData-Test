@@ -24,8 +24,8 @@ test('logo SVG generic classes are scoped, never bare', () => {
 });
 
 test('logo animation itself unchanged (pop timing kept)', () => {
-  assert.ok(index.includes('animation:pop 2.4s .3s ease-in-out infinite alternate'));
-  assert.ok(index.includes('@keyframes pop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}'));
+  assert.ok(index.includes('animation:tspPop 2.4s .3s ease-in-out infinite alternate'));
+  assert.ok(index.includes('@keyframes tspPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}'));
 });
 
 test('version markers match', () => {

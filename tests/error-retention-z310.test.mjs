@@ -37,15 +37,18 @@ test('সব মোছা: password reauth + clearAll action', () => {
   assert.ok(client.includes('type="password"') || client.includes('type=\\"password\\"'));
   assert.ok(client.includes('reauthenticateWithCredential'));
   assert.ok(client.includes("action:'clearAll'"));
-  assert.ok(client.includes('Password ভুল — কিছুই মোছা হয়নি'));
+  assert.ok(client.includes('Password ভুল — কিছুই হয়নি'));
+  assert.ok(client.includes('recycle bin-এ যাবে'));
   assert.ok(api.includes("body.action==='clearAll'"));
 });
 
 test('critical কার্ডে delete button নেই, badge আছে', () => {
   assert.ok(client.includes('🔴 Critical — মোছা যাবে না'));
-  assert.ok(client.includes("d.critical?'':'<button data-errdel="));
+  assert.ok(client.includes('}else if(!d.critical){'));
+  assert.ok(client.includes('data-errdel'));
+  assert.ok(client.includes('Recycle bin-এ পাঠান'));
 });
 
-test('version z312', () => {
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z312');
+test('version z313', () => {
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z313');
 });

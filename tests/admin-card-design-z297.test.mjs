@@ -21,5 +21,5 @@ test('z297: real search cards same small design, no button', () => {
 });
 test('version z306 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z316/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z318/);
 });

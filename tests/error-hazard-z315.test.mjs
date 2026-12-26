@@ -120,5 +120,5 @@ test('আগের নিয়ম অক্ষত: server ছোঁয়া �
 });
 
 test('version z315', () => {
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z317');
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z318');
 });

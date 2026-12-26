@@ -15,5 +15,5 @@ test('z300: Game বাছলে শুধু Game chip .on (z295 fix অক্�
 });
 test('version z306 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z316/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z318/);
 });

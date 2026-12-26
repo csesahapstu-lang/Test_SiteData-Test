@@ -34,7 +34,7 @@ test('z317: error-tracking registers when registry loads, no 30s race',()=>{
  assert.match(et,/category:'পর্যবেক্ষণ'/);
 });
 test('version z317',()=>{
- assert.equal(ver,'2026.12.26z317');
- assert.match(idx,/js\/error-tracking\.js\?v=2026\.12\.26z317/);
+ assert.equal(ver,'2026.12.26z318');
+ assert.match(idx,/js\/error-tracking\.js\?v=2026\.12\.26z318/);
 });
 test('syntax',()=>{new Function(reg);new Function(et);});

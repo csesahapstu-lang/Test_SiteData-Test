@@ -9,9 +9,9 @@ import zlib from 'node:zlib';
 const root = new URL('../', import.meta.url);
 const s = readFileSync(new URL('js/s.js', root), 'utf8');
 const idx = readFileSync(new URL('index.html', root), 'utf8');
-assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z323');
-assert(idx.includes('2026.12.26z323'), 'index version');
-assert(s.includes("var VER = '2026.12.26z323'"), 's.js version');
+assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z324');
+assert(idx.includes('2026.12.26z324'), 'index version');
+assert(s.includes("var VER = '2026.12.26z324'"), 's.js version');
 
 /* placement: sign-in/pre-login file-এ Terms/FAQ লেখা নেই */
 for (const [name, txt] of [['index', idx], ['s.js', s]])
@@ -31,11 +31,11 @@ assert(b.includes('📜 শর্তাবলী ও গোপনীয়তা
 assert(b.includes("id:'terms-privacy-guide'"), 'guide entry');
 for (const a of ['শর্ত', 'terms', 'privacy', 'গোপনীয়তা', 'condition'])
   assert(b.includes(a), 'alias ' + a);
-assert(b.includes("GUIDE_LATEST={version:'2026.12.26z323'"), 'guide NEW version');
+assert(b.includes("GUIDE_LATEST={version:'2026.12.26z324'"), 'guide NEW version');
 assert(b.includes("'terms-privacy-guide','sidebar-minus-guide'"), 'guide NEW id');
 assert(!b.includes('faqItems'), 'no FAQ user section yet');
 /* consent inside app, সহজ ভাষা, secret guard */
-for (const h of ['সম্মতি দিয়ে এগিয়ে যান','পুরো শর্ত পড়ুন / Read full terms','সম্মতি দেব না / লগআউট','font-size:15.5px;line-height:1.75','"bnTitle":"সম্মতি"','প্রশ্ন ও অন্য content','Package আর টাকা (চালু হলে)','অ্যাকাউন্ট মোছা আর নিজের তথ্য','আপনার লেখা বা ছবি নিয়ে অভিযোগ','বয়স কম হলে','আপনার তথ্য — সহজ ভাষায়','Account / Sync থেকে মতামত পাঠান','"enTitle":"Agreeing"','Packages and payment (when launched)','Your data — in simple words'])
+for (const h of ['সম্মতি দিয়ে এগিয়ে যান','পুরো শর্ত পড়ুন / Read full terms','সম্মতি দেব না / লগআউট','font-size:15.5px;line-height:1.75','"bnTitle":"সম্মতি"','প্রশ্ন ও অন্য content','Package আর টাকা (চালু হলে)','অ্যাকাউন্ট মোছা আর নিজের তথ্য','আপনার লেখা বা ছবি নিয়ে অভিযোগ','বয়স কম হলে','আপনার তথ্য — সহজ ভাষায়','যোগাযোগ / সমস্যা জানান থেকে বার্তা পাঠান','"enTitle":"Agreeing"','Packages and payment (when launched)','Your data — in simple words'])
   assert(b.includes(h), 'bundle terms: ' + h);
 assert(b.includes("{terms:{v:T.v,at:at}}"), 'consent record shape');
 assert(b.includes("fs.doc(C.fdb,'users',C.uid)"), 'own profile doc');

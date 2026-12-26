@@ -9,9 +9,9 @@ import zlib from 'node:zlib';
 const root = new URL('../', import.meta.url);
 const s = readFileSync(new URL('js/s.js', root), 'utf8');
 const idx = readFileSync(new URL('index.html', root), 'utf8');
-assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z327');
-assert(idx.includes('2026.12.26z327'), 'index version');
-assert(s.includes("var VER = '2026.12.26z327'"), 's.js version');
+assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z328');
+assert(idx.includes('2026.12.26z328'), 'index version');
+assert(s.includes("var VER = '2026.12.26z328'"), 's.js version');
 
 /* placement: sign-in/pre-login file-এ Terms/FAQ লেখা নেই */
 for (const [name, txt] of [['index', idx], ['s.js', s]])

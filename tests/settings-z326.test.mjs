@@ -12,10 +12,10 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z327');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z328');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z327'),f+' version');
+  assert(t.includes('2026.12.26z328'),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -23,7 +23,7 @@ test('version z326, pre-login clean, admin untouched marker',()=>{
 });
 
 test('categories: Appearance renamed, no চেহারা/voice-search inside',()=>{
- for(const c of ['🎨 Appearance','📚 পড়াশোনা','🔔 Notification','👤 Account ও security','☁️ Data ও Sync','❓ সাহায্য'])
+ for(const c of ['🎨 Appearance','🔔 Notification','👤 Account ও security','☁️ Data ও Sync','❓ সাহায্য'])
   assert(seg.includes(c),c);
  assert(!seg.includes("'চেহারা'"),'no old category name');
  assert(seg.includes('Voice search Settings-এ নেই'),'voice outside stated');
@@ -34,15 +34,14 @@ test('inventory: every setting moved once, no duplicate controls',()=>{
  const inv=seg.match(/inventory:\[([\s\S]*?)\]/)[1];
  const items=[...inv.matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);
  assert.equal(new Set(items).size,items.length,'inventory unique');
- for(const k of ['theme','language','font','icon','custom-theme','sidebar','tag','usage','downloads',
+ for(const k of ['theme','language','font','icon','custom-theme','sidebar','tag','downloads',
   'notification','password','device','recycle','csv','backup','sync','guide','terms','faq','contact'])
   assert(items.includes(k),k);
  for(const sel of ["$('themeSel')","$('langSel')","$('fontSel')","$('iconSetBox')","$('thb')",
-  "$('tnCard')","$('selfTagCard')","$('dlOpenBtn')","$('binOpenBtn')","$('pkgEntry')",
-  "$('intStreakCard')","$('bdgGallery')"])
+  "$('tnCard')","$('selfTagCard')","$('dlOpenBtn')","$('binOpenBtn')","$('pkgEntry')"])
   assert(seg.includes(sel),sel+' moved');
  assert(seg.includes("closest('.stg-item')"),'wrap guard prevents duplicates');
- assert(bundle.includes("getElementById('stgStudyBody')"),'injectors re-homed, no Account duplicates');
+ assert(!bundle.includes('stgStudyBody'),'no study category body');
  assert(bundle.includes("getElementById('stgAccountBody')"),'package injector re-homed');
 });
 
@@ -86,4 +85,20 @@ test('z327 no duplicate Settings inside Settings (screenshot regression)',()=>{
  // inventory has no self/settings item
  const inv=seg.match(/inventory:\[([\s\S]*?)\]/)[1];
  assert(!inv.includes("'settings'"),'inventory no self item');
+});
+
+test('z328 no পড়াশোনা category, atomic outward navigation',()=>{
+ assert(!seg.includes("'study'"),'no study category');
+ assert(!seg.includes('stgUsage'),'no usage duplicate entry');
+ assert(seg.includes("wrap($('selfTagCard'),'account'"),'tag in Account/security');
+ assert(seg.includes("wrap($('dlOpenBtn'),'data'"),'downloads in Data/Sync');
+ assert(!seg.includes("wrap($('intStreakCard')"),'streak not moved');
+ assert(!seg.includes("wrap($('bdgGallery')"),'badge not moved');
+ assert(bundle.includes("getElementById('stgAccountBody')"),'tag/package injectors account cat');
+ assert(seg.includes('function hideSidebarNow()'),'hide helper');
+ assert(seg.includes("classList.remove('menu')"),'expanded sidebar closes');
+ assert(seg.includes("goOut('help')")&&seg.includes("goOut('account')"),'guide/profile atomic');
+ assert((seg.match(/hideSidebarNow\(\)/g)||[]).length>=4,'terms/contact/guide/profile hide first');
+ const cats=[...seg.matchAll(/\['([a-z]+)','/g)].map(m=>m[1]);
+ assert.deepEqual(cats.slice(0,5),['appearance','notify','account','data','help'],'final categories');
 });

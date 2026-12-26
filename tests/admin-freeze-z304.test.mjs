@@ -31,8 +31,8 @@ test('force paths: chip click, game toggle, search input, harvest', () => {
   assert.ok((reg.match(/mrForce=true/g) || []).length >= 5);
 });
 
-test('version z305 everywhere', () => {
-  assert.equal(ver, '2026.12.26z305');
-  assert.match(idx, /2026\.12\.26z305/);
+test('version z306 everywhere', () => {
+  assert.equal(ver, '2026.12.26z306');
+  assert.match(idx, /2026\.12\.26z306/);
   assert.doesNotMatch(idx, /2026\.12\.26z303/);
 });

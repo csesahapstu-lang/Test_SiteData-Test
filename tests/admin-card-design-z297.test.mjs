@@ -9,7 +9,7 @@ test('z297: registry cards are small grid cards, no khulun/User control button r
   assert.match(src, /class="apgrid"/);
   assert.match(src, /class="apitem apcard"/);
 });
-test('z297/z305: card tap opens; star side button like panel cards', () => {
+test('z297/z306: card tap opens; star side button like panel cards', () => {
   assert.match(src, /data-mr-card/);
   assert.match(src, /data-mr-fav/);
   assert.match(src, /class="apstar"/);
@@ -19,7 +19,7 @@ test('z297: real search cards same small design, no button', () => {
   assert.doesNotMatch(src, /data-mr-real="/);
   assert.match(src, /data-mr-real-card/);
 });
-test('version z305 everywhere', () => {
+test('version z306 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z305/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z306/);
 });

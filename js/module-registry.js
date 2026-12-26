@@ -649,11 +649,14 @@ function renderAdmin(){
      +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join('')
      +'</div>')
    :'';
-  /* z265/z297: পুরো card-এ tap-এই option খোলে, আলাদা খুলুন
-     button নেই। কোণার 🎛️-তে tap হলে card handler চলবে না। */
+  /* z306: z305-এ কার্ড নিজেই <button data-mr-card> হলো, কিন্তু পুরনো
+     guard "button-এ tap হলে ফিরে যাও" রয়ে গিয়েছিল — কার্ডের যেকোনো
+     জায়গায় tap মানেই button-এ tap, তাই handler সবসময় return করে
+     কোনো extra কার্ডই খুলত না। ☆ বাটন কার্ডের বাইরে আলাদা sibling,
+     তাই guard শুধু ☆-তেই আটকাবে, কার্ডে নয়। */
   box.querySelectorAll('[data-mr-card]').forEach(function(c){
    c.onclick=function(ev){
-    if(ev.target.closest&&ev.target.closest('button'))return;
+    if(ev.target.closest&&ev.target.closest('[data-mr-fav]'))return;
     var e=byId[c.getAttribute('data-mr-card')];
     if(e){pushRecent(e.id);
      /* z298: user feature-এর কার্ড Admin-এ শুধু User control —
@@ -663,7 +666,7 @@ function renderAdmin(){
   });
   box.querySelectorAll('[data-mr-real-card]').forEach(function(c){
    c.onclick=function(ev){
-    if(ev.target.closest&&ev.target.closest('button'))return;
+    if(ev.target.closest&&ev.target.closest('[data-mr-real-fav]'))return;
     var r=realIndex.filter(function(x){return x.id===c.getAttribute('data-mr-real-card')})[0];
     if(r)openReal(r,found,cr);
    };

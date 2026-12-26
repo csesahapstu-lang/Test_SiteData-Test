@@ -23,7 +23,7 @@ test('z298: user module entry register থাকে (Guide/voice catalog অক�
   assert.match(src, /list:function\(\)\{return entries\.slice\(\)\}/);
 });
 
-test('version z305 everywhere', () => {
+test('version z306 everywhere', () => {
   for (const f of ['../js/ver.txt', '../js/s.js', '../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z305/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z306/);
 });

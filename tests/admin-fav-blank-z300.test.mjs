@@ -4,9 +4,9 @@ import fs from 'node:fs';
 // z300: প্রিয় chip-এর ⭐ বাটন চওড়া খালি pill হতো; star fixed আকার,
 // খালি label-এর fav/recent chip আসে না। Decoded admin source repo-তে
 // নেই, তাই version marker + একই filter logic-এর mock যাচাই।
-test('version z305 markers match', () => {
+test('version z306 markers match', () => {
   const ver = fs.readFileSync('js/ver.txt', 'utf8').trim();
-  assert.equal(ver, '2026.12.26z305');
+  assert.equal(ver, '2026.12.26z306');
   assert.ok(fs.readFileSync('index.html', 'utf8').includes(ver));
   assert.ok(fs.readFileSync('js/s.js', 'utf8').includes(ver));
 });

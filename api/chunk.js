@@ -28,7 +28,7 @@ let accessToken = '', accessExp = 0;
      every delivery so the 180/10min + 2000/day limits stay exact
      across instances (caching it could under-count and weaken them). */
 const CONTENT_TTL=300000, ACCESS_TTL=45000, CACHE_MAX=300;
-const contentCache=new Map(), contentInflight=new Map(), accessCache=new Map();
+const contentCache=new Map(), contentInflight=new Map(), accessCache=new Map(), verifyCache=new Map(); /* z346 */
 function cacheSet(map,key,val){
   if(map.size>=CACHE_MAX) map.delete(map.keys().next().value);
   map.set(key,val);
@@ -84,12 +84,24 @@ async function serviceToken(){
 }
 async function verifyUser(idToken){
   if(!process.env.FIREBASE_API_KEY) throw new Error('FIREBASE_API_KEY বসানো হয়নি');
+  /* z346 speed: token verify cache সর্বোচ্চ 60s, শুধু positive result,
+     key=token-এর sha256 (token নিজে store নয়), token exp পেরোলে নয়।
+     Tradeoff: account disable/revoke সর্বোচ্চ 60s দেরিতে কার্যকর —
+     access/locked cache 45s-এর মতোই সীমিত window। */
+  const key=crypto.createHash('sha256').update(idToken).digest('hex');
+  const hit=verifyCache.get(key);
+  if(hit&&Date.now()-hit.t<60000)return hit.user;
   const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
     {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})});
   if(!r.ok) return null;
   const j=await r.json(); const u=(j.users||[])[0];
   if(!u||!u.emailVerified) return null;
-  return {uid:u.localId, email:String(u.email||'').toLowerCase()};
+  const user={uid:u.localId, email:String(u.email||'').toLowerCase()};
+  let expOk=true;
+  try{const pl=JSON.parse(Buffer.from(idToken.split('.')[1],'base64url').toString());
+    expOk=!pl.exp||pl.exp*1000>Date.now()+60000;}catch(e){}
+  if(expOk)cacheSet(verifyCache,key,{t:Date.now(),user});
+  return user;
 }
 function decode(v){
   if(!v||typeof v!=='object') return null;
@@ -178,17 +190,18 @@ export default async function handler(req,res){
     // the (now cached) content read. Lock is enforced on every request.
     const needLock=((parts[0]==='contentV2'&&parts.length===4)||
         (parts[0]==='recentExamGroups'&&parts.length===2))&&user.email!==ADMIN_EMAIL;
-    let locked=[];
-    if(needLock){
-      locked=await getLocked(base,at,uid,now);
-      if(parts[0]==='recentExamGroups'){
-        const cat=parts[1].replace(/-[0-9]{1,2}$/,'');
-        if(cat!=='it'&&(locked.includes('non-it')||locked.includes('non-it-'+cat)))
-          return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
-      }
+    /* z346 speed: locked list আর content fetch parallel — delivery
+       আগের মতোই lock check-এর পরেই, শুধু অপেক্ষা serial নয়। */
+    const lockedP=needLock?getLocked(base,at,uid,now):Promise.resolve([]);
+    const dataP=getContent(base,at,parts.join('/'),url,now);
+    let locked=await lockedP;
+    if(needLock&&parts[0]==='recentExamGroups'){
+      const cat=parts[1].replace(/-[0-9]{1,2}$/,'');
+      if(cat!=='it'&&(locked.includes('non-it')||locked.includes('non-it-'+cat)))
+        return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
     }
     let data;
-    try{ data=await getContent(base,at,parts.join('/'),url,now); }
+    try{ data=await dataP; }
     catch(e){ if(e.status===502) return res.status(502).json({error:e.message}); throw e; }
     if(data===null) return res.status(200).json({data:null});
     if(isKey){

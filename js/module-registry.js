@@ -512,6 +512,9 @@ var lastSig='',mrForce=false,mrLastInp=null,mrLastKey='';
 function renderAdmin(){
  if(document.hidden||!isAdmin())return;
  var found=findSearch();if(!found)return;
+ /* z316: panel নতুন করে খুললে (নতুন #apSearch) আগের session-এর
+    selectedCat ধরে রাখা যাবে না — saved/open segment-ই ঠিক category। */
+ if(mrLastInp&&mrLastInp!==found.inp){selectedCat='';activeChipText='';lastSig='';}
  /* z304: একই search box, একই লেখা/category/entry সংখ্যা, কার্ড আর
     Game chip জায়গায় থাকলে কিছুই বদলায়নি — DOM-এ হাতই দেব না।
     Panel re-render হলে নতুন #apSearch আসে, তখন পুরো render হয়। */
@@ -594,6 +597,51 @@ function renderAdmin(){
    ?parseInt(b.dataset.mrBase,10):cur;
   b.dataset.mrBase=base; b.dataset.mrTotal=base+regN;
   var _ct=m[1]+(base+regN);if(b.textContent!==_ct)b.textContent=_ct;
+ });
+ /* z316 exact cause: selectedCat আগে regHits হিসাবের পরে বের হতো,
+    আর সেই তালিকায় 'পর্যবেক্ষণ'/'Access ও নিরাপত্তা' ছিলই না। Saved
+    segment পর্যবেক্ষণ হলে selectedCat খালি থেকে registry কার্ড
+    (Error tracking) আসত না, panel-এর ৩টা কার্ডই দেখাত; অন্য
+    category-তেও প্রথম render-এ কার্ড বাদ পড়ে early-return-এ আটকে
+    থাকত। এখন hits হিসাবের আগেই পুরো তালিকা থেকে category বের হয়। */
+ if(!selectedCat){
+  var onChip0=cr.row.querySelector('button.on:not(#mrChip-Game)');
+  if(onChip0){
+   var onName0=chipName(onChip0);
+   ['System','Access ও নিরাপত্তা','User','Content','আর্থিক','যোগাযোগ','পর্যবেক্ষণ','প্রিয়','সম্প্রতি']
+    .forEach(function(c){if(norm(c)===onName0)selectedCat=c});
+   if(onName0.indexOf('আজকের কাজ')===0)selectedCat='আজকের কাজ';
+   if(selectedCat&&!activeChipText)activeChipText=onName0;
+  }
+ }
+ /* accordion head tap-ও registry category sync করবে — শুধু rail chip
+    tap-এ sync হলে head চেপে পর্যবেক্ষণ খুললেও Error কার্ড আসত না। */
+ found.host.querySelectorAll('.apseghead').forEach(function(h){
+  if(h.dataset.mrHeadHook)return; h.dataset.mrHeadHook='1';
+  h.addEventListener('click',function(){
+   var hn=norm((h.textContent||'').replace(/\d+\s*টা option.*$/,''));
+   ['System','Access ও নিরাপত্তা','User','Content','আর্থিক','যোগাযোগ','পর্যবেক্ষণ']
+    .forEach(function(c){if(norm(c)===hn){selectedCat=c;activeChipText=hn;}});
+   lastSig='';mrForce=true;setTimeout(renderAdmin,30);
+  });
+ });
+ /* segment head-এর সংখ্যাও মোট (panel + registry) — পর্যবেক্ষণে
+    ৩টা লিখে Error trackingসহ ৪টা কার্ড দেখালে বিভ্রান্তি হয়। */
+ found.host.querySelectorAll('.apseghead').forEach(function(h){
+  var cnt=h.querySelector('.cnt'); if(!cnt)return;
+  var hn2=norm((h.textContent||'').replace(/\d+\s*টা option.*$/,''));
+  var cat2=['System','Access ও নিরাপত্তা','User','Content','আর্থিক','যোগাযোগ','পর্যবেক্ষণ']
+   .filter(function(c){return norm(c)===hn2})[0];
+  if(!cat2)return;
+  var regN2=entries.filter(function(e){return adminVisible(e)&&e.category===cat2}).length;
+  var m2=(cnt.textContent||'').match(/^(\d+)টা option$/);
+  if(!m2)return;
+  var cur2=parseInt(m2[1],10);
+  var base2=(cnt.dataset.mrTotal&&cur2===parseInt(cnt.dataset.mrTotal,10))
+   ?parseInt(cnt.dataset.mrBase,10):cur2;
+  cnt.dataset.mrBase=base2; cnt.dataset.mrTotal=base2+regN2;
+  var _ht=(base2+regN2)+'টা option';
+  if(cnt.textContent!==_ht)cnt.textContent=_ht;
  });
  var q=found.inp.value;
  if(q.trim()&&!harvesting)ensureHarvest(found,cr);
@@ -695,15 +743,7 @@ function renderAdmin(){
     registry ফলই একমাত্র তালিকা, filtered accordion duplicate নয়। */
  var apMain=found.host.querySelector('.apmain');
  if(apMain){
-  if(!selectedCat){
-   var onChip=cr.row.querySelector('button.on');
-   if(onChip){
-    var onName=chipName(onChip);
-    ['System','Access','User','Content','আর্থিক','যোগাযোগ','প্রিয়','সম্প্রতি']
-     .forEach(function(c){if(norm(c)===onName)selectedCat=c});
-    if(onName.indexOf('আজকের কাজ')===0)selectedCat='আজকের কাজ';
-   }
-  }
+  /* selectedCat hits হিসাবের আগেই বের হয়েছে (z316) */
   var searching=!!q.trim()&&hits.length>0;
   /* z296: apMain কখনো পুরো লুকানো নয় — registry box এখন এর
      ভেতরেই। Game/search-এ panel-এর নিজের segment/quick/today
@@ -768,4 +808,9 @@ window.ITQA_MODULES={register:register,
     return !(d.disabled&&d.disabled[id]);
    }).catch(function(){return true});
  }};
+ /* z316: error-tracking.js defer-এ আগে load হয়, registry payload-এর
+    পরে dynamic load হয় — login ৩০ সেকেন্ডের বেশি নিলে তার retry
+    শেষ হয়ে Error কার্ড register-ই হতো না। Registry তৈরি হলেই
+    সরাসরি register ডাকা হয়, সময়ের ওপর নির্ভর নয়। */
+ try{if(window.__errorTrackingRegister)window.__errorTrackingRegister()}catch(x){}
 })();

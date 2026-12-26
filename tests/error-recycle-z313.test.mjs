@@ -173,5 +173,5 @@ test('guide bn+en recycle bin, version z315', () => {
   assert.ok(client.includes('auto-delete সরাসরি স্থায়ীভাবে'));
   assert.ok(client.includes('শুধু admin নিজে মুছলে recycle bin-এ যায়'));
   assert.ok(client.includes('auto-delete permanently without entering the recycle bin'));
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z315');
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z316');
 });

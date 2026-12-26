@@ -447,6 +447,7 @@ function register(){
 if(!register()){var t=setInterval(function(){if(register())clearInterval(t)},1000);
  setTimeout(function(){clearInterval(t)},30000);}
 window.ErrorTracking={open:draw,report:report};
+window.__errorTrackingRegister=register;
 window.__errorTrackingTest={shouldSend:shouldSend,clean:clean,dayStore:dayStore,hazardInfo:hazardInfo,critSummary:critSummary,errCard:errCard,toCsv:toCsv,
  setSession:function(n){sentSession=n},seen:seen};
 })();

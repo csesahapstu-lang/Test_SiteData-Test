@@ -32,7 +32,7 @@ test('force paths: chip click, game toggle, search input, harvest', () => {
 });
 
 test('version z306 everywhere', () => {
-  assert.equal(ver, '2026.12.26z310');
-  assert.match(idx, /2026\.12\.26z310/);
+  assert.equal(ver, '2026.12.26z311');
+  assert.match(idx, /2026\.12\.26z311/);
   assert.doesNotMatch(idx, /2026\.12\.26z303/);
 });

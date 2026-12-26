@@ -3,7 +3,9 @@
    Quota: শুধু error হলেই write; একই error ১০ মিনিটে ১ বার (device),
    session-এ সর্বোচ্চ ৫টা, দিনে device প্রতি সর্বোচ্চ ২০টা; server-এও
    একই error dedupe + ৫ মিনিট throttle। Data OFF হলে পাঠানো হয় না।
-   Retention সাধারণ error ৭ দিন, তালিকা সর্বোচ্চ ১০০টা (server)।
+   Retention সাধারণ error ৭ দিন, তালিকায় ১০০-এর limit নেই।
+   Overflow (১০০-এর বেশি) CSV auto-save এই device-এ, ১৫ দিন,
+   download optional।
    Critical error (server ঠিক করে) মোছা যায় না, auto-delete-ও নয়।
    সব মোছা (critical ছাড়া) login password reauth লাগে। */
 (function(){
@@ -78,6 +80,61 @@ function fmt(t){
  try{return new Date(t).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',
   day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return new Date(t).toLocaleString()}
 }
+var OVERFLOW_AT=100,ARCHIVE_DAYS=15;
+function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+function toCsv(items){
+ var head=['module','kind','critical','count','version','message','firstSeen','lastSeen','page'];
+ var lines=[head.join(',')];
+ items.forEach(function(d){
+  lines.push([d.module,d.kind,d.critical?1:0,d.count,d.version,d.message,
+   d.firstSeen?new Date(d.firstSeen).toISOString():'',
+   d.lastSeen?new Date(d.lastSeen).toISOString():'',d.page].map(csvCell).join(','));
+ });
+ return '\ufeff'+lines.join('\r\n');
+}
+function downloadCsv(csv,name){
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function archiveGet(){
+ try{
+  var s=JSON.parse(localStorage.getItem('turingErrOverflowCsv')||'null');
+  if(!s||!s.at||!s.csv)return null;
+  if(Date.now()-s.at>ARCHIVE_DAYS*86400000){
+   localStorage.removeItem('turingErrOverflowCsv');return null;
+  }
+  return s;
+ }catch(e){return null}
+}
+function drawOverflow(items){
+ var host=document.getElementById('errTrackOverflow'); if(!host)return;
+ var over=items.slice(OVERFLOW_AT);
+ var arch=archiveGet();
+ var autoDl=false;
+ try{autoDl=localStorage.getItem('turingErrOverflowAutoDl')==='1'}catch(e){}
+ if(over.length){
+  var csv=toCsv(over);
+  try{localStorage.setItem('turingErrOverflowCsv',
+   JSON.stringify({at:Date.now(),count:over.length,csv:csv}))}catch(e){}
+  arch=archiveGet();
+  if(autoDl)downloadCsv(csv,'error-overflow.csv');
+ }
+ var html='<p style="opacity:.85;font-size:13.5px">মোট '+items.length+'টা error'
+  +(over.length?' · overflow '+over.length+'টা CSV auto-save হয়েছে এই device-এ (১৫ দিন থাকবে)':'')
+  +(!over.length&&arch?' · আগের overflow CSV save আছে ('+arch.count+'টা, ১৫ দিনের মধ্যে)':'')
+  +'</p>';
+ if(arch)html+='<p><button id="errOverflowDl" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">⬇ Overflow CSV download ('+arch.count+'টা)</button> '
+  +'<label style="font-size:13.5px"><input type="checkbox" id="errOverflowAuto"'+(autoDl?' checked':'')+'> Overflow হলে auto download</label></p>';
+ host.innerHTML=html;
+ var dl=host.querySelector('#errOverflowDl');
+ if(dl)dl.onclick=function(){var a=archiveGet();if(a)downloadCsv(a.csv,'error-overflow.csv')};
+ var cb=host.querySelector('#errOverflowAuto');
+ if(cb)cb.onchange=function(){
+  try{localStorage.setItem('turingErrOverflowAutoDl',cb.checked?'1':'0')}catch(e){}
+ };
+}
 function drawDelAll(items){
  var host=document.getElementById('errTrackDelAll'); if(!host)return;
  var normal=items.filter(function(d){return !d.critical}).length;
@@ -129,6 +186,7 @@ function draw(){
  ov.style.display='block';
  ov.innerHTML='<h3 style="margin:0 0 6px">🐞 Error tracking — site-এর error তালিকা 🆕</h3>'
   +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">User-দের device-এ JS error হলে এখানে জমা হয়: কোন module, message, সময় (ঢাকা), version, কতবার। User কিছু দেখে না, Gmail জমা হয় না। একই error এক লাইনে count বাড়ে, সাধারণ error ৭ দিন পর নিজে মুছে যায়। 🔴 Critical error মোছা যায় না, ৭ দিনেও মুছে না। Data OFF থাকলে report আসে না।<br>Site JS errors from user devices collect here: module, message, Dhaka time, version, count. Users see nothing, no email stored, ordinary errors auto-delete after 7 days, critical errors are never deleted, nothing reported while Data OFF.</p>'
+  +'<div id="errTrackOverflow"></div>'
   +'<div id="errTrackDelAll"></div>'
   +'<div id="errTrackList"><p>লোড হচ্ছে…</p></div>'
   +'<p><button id="errTrackClose" style="padding:9px 16px;border-radius:10px;font:inherit">✕ বন্ধ করুন</button></p>';
@@ -136,6 +194,7 @@ function draw(){
  var box=ov.querySelector('#errTrackList');
  post({action:'list'}).then(function(j){
   if(!j||!j.ok){box.innerHTML='<p>তালিকা আনা যায়নি: '+esc((j&&j.error)||'network')+'</p>';return}
+  drawOverflow(j.items);
   drawDelAll(j.items);
   if(!j.items.length){box.innerHTML='<p>✅ কোনো error জমা নেই।</p>';return}
   box.innerHTML=j.items.map(function(d){
@@ -166,7 +225,7 @@ function register(){
   adminOnly:true,
   aliases:'error errors bug crash tracking log এরর ভুল ক্র্যাশ বাগ সমস্যা তালিকা',
   desc:'User device-এ JS error হলে module/message/সময়/version/count এখানে জমা হয়; user দেখে না, Gmail নয়, সাধারণ error ৭ দিন থাকে, critical মোছা যায় না',
-  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। সাধারণ error ৭ দিন পর auto-delete, critical কখনো মোছা যায় না, তালিকা সর্বোচ্চ ১০০টা। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Ordinary entries auto-delete after 7 days, critical entries are never deleted, list capped at 100.',
+  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। সাধারণ error ৭ দিন পর auto-delete, critical কখনো মোছা যায় না, তালিকায় ১০০-এর limit নেই; ১০০-এর বেশি (overflow) CSV auto-save এই device-এ ১৫ দিন থাকে, download optional (auto download toggle-ও আছে)। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Ordinary entries auto-delete after 7 days, critical entries are never deleted, no 100 cap on the list; overflow beyond 100 auto-saves as CSV on this device for 15 days, download optional.',
   guide:{bn:'Error tracking (শুধু admin): Admin Panel search-এ "error" লিখে খুলুন। Site-এ error হলে module, message, সময়, version ও count জমা হয়; user দেখে না, Gmail জমা হয় না, সাধারণ error ৭ দিন থাকে, critical মোছা যায় না।',
          en:'Error tracking (admin only): search "error" in Admin Panel. Site errors are stored with module, message, time, version and count; users see nothing, no email is stored, ordinary errors kept 7 days, critical never deleted.'},
   open:function(){draw()}

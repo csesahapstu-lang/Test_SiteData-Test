@@ -10,7 +10,9 @@
    pattern অথবা count >= ১০) কখনো auto-delete হয় না, একটা করে বা
    সব একসঙ্গে — কোনোভাবেই মোছা যায় না। সব মোছা (critical ছাড়া)
    admin-এর login password reauth-এর পর client থেকে আসে।
-   তালিকা সর্বোচ্চ ১০০টা, নতুন আগে।
+   তালিকায় ১০০-এর limit নেই (server safety ২০০০, নতুন আগে);
+   ১০০-এর বেশি (overflow) client device-এ CSV auto-save হয়,
+   ১৫ দিন থাকে, download optional।
    Storage: errorLogs/{fingerprint} — শুধু service account ছোঁয়,
    Firestore Rules বদল লাগে না।
    Env: FIREBASE_SERVICE_ACCOUNT, FIREBASE_API_KEY (omega-তেই আছে)। */
@@ -19,7 +21,7 @@ export const config = { maxDuration: 60 };
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
-const API_VER = 'error-log-z310';
+const API_VER = 'error-log-z311';
 const KEEP_MS = 7 * 86400000;
 const CRITICAL_COUNT = 10;
 const CRITICAL_RE = /SyntaxError|ReferenceError|ChunkLoadError|Loading chunk|Failed to fetch|NetworkError|permission-denied|resource-exhausted|quota|Cannot read propert|is not a function|is not defined|Unexpected token|auth\//i;
@@ -124,7 +126,7 @@ async function list(at){
     body:JSON.stringify({structuredQuery:{
       from:[{collectionId:'errorLogs'}],
       orderBy:[{field:{fieldPath:'lastSeen'},direction:'DESCENDING'}],
-      limit:100}})},'firestore-query');
+      limit:2000}})},'firestore-query');
   if(!r.ok) throw new Error('firestore-query ব্যর্থ (Firestore '+r.status+')');
   const rows=await r.json(),now=Date.now(),items=[];let pruned=0;
   for(const row of rows){

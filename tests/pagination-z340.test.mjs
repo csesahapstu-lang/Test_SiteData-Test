@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {readDat} from '/tmp/dec.mjs';
-const D='/home/hatch/workspace/write-reduce-z343/';
+const D='/home/hatch/workspace/write-max-z343/';
 const admin=readDat(D+'js/admin.dat'),bundle=readDat(D+'js/bundle.dat');
 const p=JSON.parse(readDat(D+'js/p.dat'));
 test('z340 admin home counts+page25, no whole users in loadAll',()=>{
@@ -16,4 +16,4 @@ test('z340 user limits + subset',()=>{
  assert(bundle.includes("name==='recentExamPublished'?50:100"));
  assert(bundle.includes('pagination-read-z340'));assert(bundle.includes('__ensureChapters'));
  assert(p.scripts[8].includes('window.__ensureChapters'));});
-test('z340 version',()=>{assert.equal(fs.readFileSync(D+'js/ver.txt','utf8').trim(),'2026.12.26z342')});
+test('z340 version',()=>{assert.equal(fs.readFileSync(D+'js/ver.txt','utf8').trim(),'2026.12.26z343')});

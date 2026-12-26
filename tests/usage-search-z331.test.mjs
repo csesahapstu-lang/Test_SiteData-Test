@@ -1,12 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import vm from 'node:vm';
 import {readDat} from '/tmp/dec.mjs';
-const DIR='/home/hatch/workspace/write-reduce-z343/';
+const DIR='/home/hatch/workspace/write-max-z343/';
 const bundle=readDat(DIR+'js/bundle.dat');
 
 test('version z331',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z342');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z342'"));
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z343');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z343'"));
  new vm.Script(bundle);
 });
 

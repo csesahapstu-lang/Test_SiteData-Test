@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const DIR='/home/hatch/workspace/write-reduce-z343/';
+const DIR='/home/hatch/workspace/write-max-z343/';
 import {readDat} from '/tmp/dec.mjs';
 const payload=JSON.parse(readDat(DIR+'js/p.dat'));
 const loader=payload.scripts[7], auth=payload.scripts[3], core=payload.scripts[8];
@@ -49,5 +49,5 @@ test('z339 binding observer scoped, idle 5min; guard chunk reject',()=>{
 });
 test('z339 guide lazy entry',()=>{
   assert(bundle.includes('lazy-question-load-z339'));
-  assert(bundle.includes('2026.12.26z342'));
+  assert(bundle.includes('2026.12.26z343'));
 });

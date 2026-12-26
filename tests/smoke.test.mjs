@@ -84,3 +84,27 @@ test('error-log api helpers: fingerprint dedupe + clean', async () => {
     api.__test.fingerprint('viva', 'Boom2', 'z1'));
   assert.equal(api.__test.clean('x@y.com boom', 50), '[mail] boom');
 });
+
+test('data JSON path rewrite: root -> data/, same-origin only', () => {
+  const sb = loadClient('js/quota-options-guard.js', {
+    document: { readyState: 'complete', body: null, getElementById: () => null, createElement: () => ({ style: {} }) },
+    location: { href: 'https://csesahapstu-lang.github.io/Test_SiteData-Test/', origin: 'https://csesahapstu-lang.github.io', pathname: '/Test_SiteData-Test/' },
+    URL,
+  });
+  const dp = sb.window.QuotaOptionsGuard.dataPath;
+  assert.equal(dp('circulars.json?v=1'), 'data/circulars.json?v=1');
+  assert.equal(dp('./tutorials.json'), './data/tutorials.json');
+  assert.equal(dp('/Test_SiteData-Test/circulars.json'), '/Test_SiteData-Test/data/circulars.json');
+  assert.equal(dp('data/circulars.json'), 'data/circulars.json');
+  assert.equal(dp('https://csesahapstu-lang.github.io/Test_SiteData-Test/tutorials.json'),
+    '/Test_SiteData-Test/data/tutorials.json');
+  assert.equal(dp('https://turing-83b2b.web.app/circulars.json'),
+    'https://turing-83b2b.web.app/circulars.json');
+});
+
+test('data JSON files live in data/ and parse', () => {
+  for (const f of ['circulars.json', 'tutorials.json', 'recent-question-candidates.json']) {
+    assert.ok(fs.existsSync(path.join(root, 'data', f)), 'missing data/' + f);
+    JSON.parse(read('data/' + f));
+  }
+});

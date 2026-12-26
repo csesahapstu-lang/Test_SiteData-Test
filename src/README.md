@@ -20,7 +20,7 @@ moving files without a separately tested migration could break loading.
 | Branding | `js/logo-anim.js`, `js/logo-guard.js`, root SVG/splash files | Splash, logo, favicon/PWA assets |
 | Server API | `api/` | Deployed separately; environment secrets stay outside Git |
 | Firebase | `firebase.json` | Configuration used by this staging copy |
-| Static data | root `*.json` files (data/ move prepared, waiting workflow upload) | Public/static metadata only; private content stays backend-side |
+| Static data | `data/*.json` files (moved z308; bundle fetch rewritten in `js/quota-options-guard.js`) | Public/static metadata only; private content stays backend-side |
 
 ## Safe migration order
 

@@ -31,7 +31,7 @@ function restore(dir, destFile) {
 }
 
 test('backup -> restore হুবহু মেলে, আসল file অপরিবর্তিত', () => {
-  const src = path.join(root, 'circulars.json');
+  const src = path.join(root, 'data', 'circulars.json');
   const before = sha(fs.readFileSync(src));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'turing-backup-'));
   try {
@@ -46,7 +46,7 @@ test('backup -> restore হুবহু মেলে, আসল file অপর�
 });
 
 test('নষ্ট backup restore আটকে যায়', () => {
-  const src = path.join(root, 'circulars.json');
+  const src = path.join(root, 'data', 'circulars.json');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'turing-backup-'));
   try {
     const manifest = makeBackup(src, dir);

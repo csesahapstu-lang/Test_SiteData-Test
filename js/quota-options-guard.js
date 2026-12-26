@@ -21,6 +21,24 @@ function markQuotaDead(until){
 }
 var DATA_RE=/(firestore\.googleapis\.com|google\.firestore|\/api\/chunk(\?|$)|\/api\/recent-chunk(\?|$)|contentV2|circulars\.json|tutorials\.json|recent-question)/i;
 function isData(url){return DATA_RE.test(String(url||''))}
+
+/* z308: data JSON root থেকে data/ folder-এ সরানো হয়েছে। Encoded bundle
+   পুরনো root path-এ fetch/XHR করলেও এখানে same-origin URL data/-তে
+   rewrite হয়; অন্য origin-এর URL ছোঁয়া হয় না। Quota খরচ শূন্য। */
+function dataPath(url){
+  try{
+    var u=String(url||'');
+    if(/^(https?:)?\/\//i.test(u)){
+      var abs=new URL(u,location.href);
+      if(abs.origin!==location.origin)return u;
+      u=abs.pathname+abs.search+abs.hash;
+    }
+    return u.replace(/(^|\/)(circulars|tutorials|recent-question-candidates)\.json(?=$|[?#])/i,function(m,p1,p2,off,str){
+      if(/(^|\/)data$/i.test(str.slice(0,off)))return m;
+      return p1+'data/'+p2+'.json';
+    });
+  }catch(e){return url}
+}
 var origFetch=window.fetch;
 if(origFetch){
   window.fetch=function(input,init){
@@ -35,12 +53,19 @@ if(origFetch){
         JSON.stringify({ok:true,items:[],questions:[],data:[],empty:true,adminDataOff:true}),
         {status:200,headers:{'Content-Type':'application/json'}}));
     }
+    var rw=dataPath(url);
+    if(rw!==url){
+      try{
+        if(typeof input==='string')return origFetch.call(this,rw,init);
+        return origFetch.call(this,new Request(new URL(rw,location.href).href,input),init);
+      }catch(e){}
+    }
     return origFetch.apply(this,arguments);
   };
 }
 try{
   var XO=XMLHttpRequest.prototype.open,XS=XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open=function(m,url){this.__qgUrl=String(url||'');return XO.apply(this,arguments)};
+  XMLHttpRequest.prototype.open=function(m,url){var rw=dataPath(url);this.__qgUrl=String(rw||'');arguments[1]=rw;return XO.apply(this,arguments)};
   XMLHttpRequest.prototype.send=function(){
     if(blocking()&&isData(this.__qgUrl)&&!(keyAllowed()&&/firestore/i.test(this.__qgUrl))){
       var self=this;
@@ -71,5 +96,5 @@ function banner(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',banner);else banner();
 setInterval(banner,5000);
-window.QuotaOptionsGuard={blocking:blocking,off:off,quotaDead:quotaDead,markQuotaDead:markQuotaDead,allowKeyFetch:allowKeyFetch};
+window.QuotaOptionsGuard={dataPath:dataPath,blocking:blocking,off:off,quotaDead:quotaDead,markQuotaDead:markQuotaDead,allowKeyFetch:allowKeyFetch};
 })();

@@ -1,7 +1,7 @@
 // সাম্প্রতিক পরীক্ষার প্রশ্ন — non-Facebook source discovery pipeline (test only)
 // Facebook page/group Muse নিজে manual check করে; এই tool শুধু website +
 // public Telegram channel থেকে candidate খুঁজে আনে। কখনো auto-publish নয়:
-// output recent-question-candidates.json, admin/Muse review করে pending-এ
+// output data/recent-question-candidates.json, admin/Muse review করে pending-এ
 // জমা দেবে (Firestore pending write admin-only, তাই সরাসরি submit করে না)।
 // Scope: IT-related exam + Bangladesh Bank/bank exam শুধু।
 // নিয়ম: robots.txt মেনে, ordinary rate (source প্রতি ১ request, মাঝে বিরতি),
@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'recent-question-candidates.json');
+const OUT = join(ROOT, 'data', 'recent-question-candidates.json');
 const STATE = join(ROOT, 'tools', 'recent-questions-state.json');
 const UA = 'TuringITJobSolution-RecentQuestionsFetcher/1.0 (+https://turing-83b2b.web.app)';
 const BREAK = process.env.RQ_BREAK || ''; // failure test-এর জন্য

@@ -23,7 +23,7 @@
 //   দেখায় না (প্রকাশের তারিখে নামিয়ে দেওয়া হয় বা বাদ যায়); কোনো
 //   source-এর সংখ্যা অর্ধেকের নিচে নেমে গেলে আগের ভালো item ফিরিয়ে
 //   আনা হয়। Verification ব্যর্থ হলেও আগের circulars.json অক্ষত থাকে।
-// Output: repo root-এ circulars.json (শুধু headline/তারিখ/link — পুরো লেখা নয়)
+// Output: repo data/ folder-এ circulars.json (শুধু headline/তারিখ/link — পুরো লেখা নয়)
 // Firestore read/write: শূন্য।
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 
@@ -33,7 +33,7 @@ const FEED = process.env.CIRCULARS_FEED_URL || 'https://board.akibh.dev/notices.
 const BPSC_NOTICES = process.env.CIRCULARS_BPSC_URL || 'https://bpsc.gov.bd/pages/notices';
 const OUT = process.env.CIRCULARS_OUT
   ? new URL('file://' + process.env.CIRCULARS_OUT)
-  : new URL('../circulars.json', import.meta.url);
+  : new URL('../data/circulars.json', import.meta.url);
 const MAX = 80;
 const KEEP_PAST_DAYS = 14; // মেয়াদ শেষের ১৪ দিন পর্যন্ত greyed দেখাবে
 const UA = 'TuringITJobSolution circulars fetch (2x/day; contact via app)';
@@ -630,7 +630,7 @@ if (existsSync(OUT)) {
   } catch {}
 }
 writeFileSync(OUT, text);
-console.log('wrote circulars.json:', out.items.length, 'items,',
+console.log('wrote data/circulars.json:', out.items.length, 'items,',
   out.items.filter(i => i.type === 'circular').length, 'circulars,',
   out.items.filter(i => i.type !== 'circular').length, 'exam/result,',
   out.items.filter(i => i.it).length, 'IT-related, mode:', mode);

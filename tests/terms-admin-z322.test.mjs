@@ -9,13 +9,13 @@ const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8'
 const bundle=readDat(DIR+'js/bundle.dat'), admin=readDat(DIR+'js/admin.dat');
 const idx=fs.readFileSync(DIR+'index.html','utf8'), s=fs.readFileSync(DIR+'js/s.js','utf8');
 test('version z322, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z322');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z323');
  for(const f of [idx,s]){assert.ok(!/terms|শর্তাবলী|faq/i.test(f))}
 });
 test('one admin card, searchable, route, admin-only',()=>{
  assert.ok(admin.split('termsfaq').length-1>=4);
  assert.equal(admin.split("['termsfaq',").length-1,1);
- assert.ok(admin.includes("termsfaq: 'terms faq শর্ত"));
+ assert.ok(admin.includes("termsfaq: 'terms faq guide গাইড শর্ত"));
  assert.ok(admin.includes("k === 'termsfaq') { if (isAdm()) termsFaqView()"));
  assert.ok(!bundle.includes('termsFaqView'));
 });

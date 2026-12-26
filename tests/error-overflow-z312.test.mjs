@@ -14,7 +14,7 @@ test('একটাই CSV file-এ overflow জমে, dedupe by id', () => {
   assert.ok(client.includes('archiveRows'));
   assert.ok(client.includes('byId[d.id]'));
   assert.ok(client.includes('added++'));
-  assert.ok(client.includes("downloadCsv(toCsv(archiveRows()),'error-overflow.csv')"));
+  assert.ok(client.includes("downloadCsv(toCsv(r),'error-overflow.csv')"));
 });
 
 test('১৫ দিনের log: পুরনো সারি বাদ', () => {
@@ -36,5 +36,5 @@ test('আগের নিয়ম অক্ষত: ৭ দিন, critical, pas
 });
 
 test('version z315', () => {
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z316');
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z317');
 });

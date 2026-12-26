@@ -175,13 +175,17 @@ function drawOverflow(items){
  try{autoDl=localStorage.getItem('turingErrOverflowAutoDl')==='1'}catch(e){}
  if(autoDl&&added)downloadCsv(toCsv(rows),'error-overflow.csv');
  var html='<p style="opacity:.85;font-size:13.5px">মোট '+items.length+'টা error'
-  +(rows.length?' · একটাই CSV file-এ overflow জমছে: ১৫ দিনের log '+rows.length+'টা'+(added?' (নতুন '+added+'টা যোগ হলো)':''):'')
+  +(rows.length?' · একটাই CSV file-এ overflow জমছে: ১৫ দিনের log '+rows.length+'টা'+(added?' (নতুন '+added+'টা যোগ হলো)':''):' · ১০০-এর বেশি হলে overflow একটাই CSV file-এ জমবে (১৫ দিন)')
   +'</p>';
- if(rows.length)html+='<p><button id="errOverflowDl" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">⬇ Overflow CSV download — ১৫ দিনের log ('+rows.length+'টা)</button> '
+ var csvLabel=rows.length?'⬇ CSV download — overflow ১৫ দিনের log ('+rows.length+'টা)'
+  :(items.length?'⬇ CSV download — এখনকার error তালিকা ('+items.length+'টা)':'⬇ CSV download (error নেই)');
+ html+='<p><button id="errOverflowDl"'+(rows.length||items.length?'':' disabled')+' style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">'+csvLabel+'</button> '
   +'<label style="font-size:13.5px"><input type="checkbox" id="errOverflowAuto"'+(autoDl?' checked':'')+'> নতুন overflow এলে auto download</label></p>';
  host.innerHTML=html;
  var dl=host.querySelector('#errOverflowDl');
- if(dl)dl.onclick=function(){downloadCsv(toCsv(archiveRows()),'error-overflow.csv')};
+ if(dl)dl.onclick=function(){var r=archiveRows();
+  if(r.length)downloadCsv(toCsv(r),'error-overflow.csv');
+  else downloadCsv(toCsv(items),'error-log.csv')};
  var cb=host.querySelector('#errOverflowAuto');
  if(cb)cb.onchange=function(){
   try{localStorage.setItem('turingErrOverflowAutoDl',cb.checked?'1':'0')}catch(e){}
@@ -229,22 +233,26 @@ function drawActiveBulk(items){
  var host=document.getElementById('errTrackDelAll'); if(!host)return;
  var normal=items.filter(function(d){return !d.critical}).length;
  var crit=items.length-normal;
- if(!normal){host.innerHTML=crit?'<p style="opacity:.85;font-size:13.5px">'+esc(critSummary(items))+' এগুলো মোছা যাবে না।</p>':'';return}
+ if(!normal){host.innerHTML=(crit?'<p style="opacity:.85;font-size:13.5px;margin:0 0 6px">'+esc(critSummary(items))+' এগুলো মোছা যাবে না।</p>':'')
+  +'<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+  +'<button disabled style="'+BTN+'">🗑 Delete — নির্বাচিত recycle bin-এ (০টা)</button>'
+  +'<button disabled style="'+BTN+'">🗑 সব Delete — recycle bin-এ (০টা)</button>'
+  +'<span style="opacity:.75;font-size:13px">মোছার মতো সাধারণ error নেই'+(crit?' — শুধু critical আছে':'')+'</span></p>';return}
  host.innerHTML=(crit?'<p style="opacity:.9;font-size:13.5px;margin:0 0 6px">'+esc(critSummary(items))+'</p>':'')
   +'<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<label style="font-size:13.5px"><input type="checkbox" id="errSelAll"> সব বাছাই</label>'
-  +'<button id="errSelRecycle" disabled style="'+BTN+'">🗑 নির্বাচিত recycle bin-এ পাঠান (০টা)</button>'
-  +'<button id="errDelAllBtn" style="'+BTN+'">🗑 সব error recycle bin-এ পাঠুন ('+normal+'টা'+(crit?', critical '+crit+'টা থাকবে':'')+')</button></p>'
+  +'<button id="errSelRecycle" disabled style="'+BTN+'">🗑 Delete — নির্বাচিত recycle bin-এ (০টা)</button>'
+  +'<button id="errDelAllBtn" style="'+BTN+'">🗑 সব Delete — recycle bin-এ ('+normal+'টা'+(crit?', critical '+crit+'টা থাকবে':'')+')</button></p>'
   +'<div id="errDelAllConfirm" style="display:none;border:1px solid rgba(255,90,90,.6);border-radius:12px;padding:11px 13px;margin:9px 0">'
   +'<p style="margin:0 0 8px">সব সাধারণ error ('+normal+'টা) recycle bin-এ যাবে, সেখানে ৭ দিন থাকবে — restore করা যাবে'+(crit?'; 🔴 critical '+crit+'টা থাকবে':'')+'। নিশ্চিত করতে login password দিন:</p>'
   +'<input id="errDelAllPw" type="password" autocomplete="current-password" placeholder="Login password" style="padding:9px 12px;border-radius:10px;font:inherit;width:min(280px,80%)"> '
-  +'<button id="errDelAllGo" style="'+BTN+'">Recycle bin-এ পাঠুন</button> '
+  +'<button id="errDelAllGo" style="'+BTN+'">Delete করে recycle bin-এ পাঠুন</button> '
   +'<button id="errDelAllCancel" style="'+BTN+'">বাতিল</button>'
   +'<p id="errDelAllMsg" style="margin:8px 0 0"></p></div>';
  var selBtn=host.querySelector('#errSelRecycle');
  bindBulk(host,'errSelAll','data-errsel',function(n){
   selBtn.disabled=!n;
-  selBtn.textContent='🗑 নির্বাচিত recycle bin-এ পাঠান ('+n+'টা)';
+  selBtn.textContent='🗑 Delete — নির্বাচিত recycle bin-এ ('+n+'টা)';
  });
  selBtn.onclick=function(){
   var ids=selectedIds('data-errsel'); if(!ids.length)return;
@@ -289,15 +297,17 @@ function errCard(d,mode){
    +' · স্থায়ীভাবে মুছবে: '+esc(fmt(d.recycleExpireAt))+'</div>'
    +'<p style="margin:7px 0 0;display:flex;gap:8px;flex-wrap:wrap">'
    +'<button data-errrestore="'+esc(d.id)+'" style="padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer">↩️ Restore</button>'
-   +(!d.critical?'<button data-errpurge="'+esc(d.id)+'" style="padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer">🗑 স্থায়ীভাবে মুছুন</button>':'')
+   +(!d.critical?'<button data-errpurge="'+esc(d.id)+'" style="padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer">🗑 Delete — স্থায়ীভাবে মুছুন</button>':'')
    +'</p>';
  }else if(!d.critical){
-  html+='<button data-errdel="'+esc(d.id)+'" style="margin-top:7px;padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer">🗑 Recycle bin-এ পাঠান</button>';
+  html+='<button data-errdel="'+esc(d.id)+'" style="margin-top:7px;padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer">🗑 Delete (recycle bin-এ যাবে)</button>';
  }
  return html+'</div>';
 }
 function drawRecycle(items){
  var host=document.getElementById('errTrackRecycle'); if(!host)return;
+ var jump=document.getElementById('errRecycleJump');
+ if(jump)jump.textContent='♻️ Recycle bin খুলুন ('+items.length+'টা)';
  var normal=items.filter(function(d){return !d.critical}).length;
  var html='<h4 style="margin:22px 0 6px">♻️ Recycle bin ('+items.length+'টা)</h4>'
   +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">মুছে ফেলা error এখানে ৭ দিন থাকে। Restore করলে active তালিকায় ফিরবে। এখান থেকে স্থায়ীভাবে মুছলে আর restore করা যাবে না; ৭ দিন পর নিজে স্থায়ীভাবে মুছে যায়।</p>';
@@ -305,8 +315,8 @@ function drawRecycle(items){
  html+='<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<label style="font-size:13.5px"><input type="checkbox" id="errRecSelAll"> সব বাছাই</label>'
   +'<button id="errRecRestoreSel" disabled style="'+BTN+'">↩️ নির্বাচিত restore (০টা)</button>'
-  +'<button id="errRecPurgeSel" disabled style="'+BTN+'">🗑 নির্বাচিত স্থায়ীভাবে মুছুন (০টা)</button>'
-  +'<button id="errRecPurgeAll" '+(normal?'':'disabled ')+'style="'+BTN+'">🗑 Recycle bin-এর সব স্থায়ীভাবে মুছুন ('+normal+'টা)</button></p>'
+  +'<button id="errRecPurgeSel" disabled style="'+BTN+'">🗑 Delete — নির্বাচিত স্থায়ীভাবে (০টা)</button>'
+  +'<button id="errRecPurgeAll" '+(normal?'':'disabled ')+'style="'+BTN+'">🗑 Delete — recycle bin-এর সব স্থায়ীভাবে ('+normal+'টা)</button></p>'
   +'<div id="errRecConfirm" style="display:none;border:1px solid rgba(255,90,90,.6);border-radius:12px;padding:11px 13px;margin:9px 0">'
   +'<p id="errRecConfirmText" style="margin:0 0 8px"></p>'
   +'<input id="errRecPw" type="password" autocomplete="current-password" placeholder="Login password" style="padding:9px 12px;border-radius:10px;font:inherit;width:min(280px,80%)"> '
@@ -320,7 +330,7 @@ function drawRecycle(items){
  bindBulk(host,'errRecSelAll','data-recsel',function(n){
   restoreBtn.disabled=!n;purgeSelBtn.disabled=!n;
   restoreBtn.textContent='↩️ নির্বাচিত restore ('+n+'টা)';
-  purgeSelBtn.textContent='🗑 নির্বাচিত স্থায়ীভাবে মুছুন ('+n+'টা)';
+  purgeSelBtn.textContent='🗑 Delete — নির্বাচিত স্থায়ীভাবে ('+n+'টা)';
  });
  restoreBtn.onclick=function(){
   var ids=selectedIds('data-recsel'); if(!ids.length)return;
@@ -397,13 +407,18 @@ function draw(){
  }
  ov.style.display='block';
  ov.innerHTML='<h3 style="margin:0 0 6px">🐞 Error tracking — site-এর error তালিকা 🆕</h3>'
-  +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">User-দের device-এ JS error হলে এখানে জমা হয়: কোন module, message, সময় (ঢাকা), version, কতবার। User কিছু দেখে না, Gmail জমা হয় না। একই error এক লাইনে count বাড়ে। সাধারণ error active তালিকায় ৭ দিন; মেয়াদ শেষে auto-delete সরাসরি স্থায়ীভাবে মুছে যায়, recycle bin-এ যায় না। শুধু admin নিজে মুছলে recycle bin-এ যায়, সেখানে ৭ দিন থাকে — restore করা যায়। 🔴 Critical error মোছা যায় না, recycle bin-এও যায় না; critical কার্ডে আলাদা mark (🚨 quota / 🔐 access / 💥 module ভাঙা / 🌐 load fail / 🔥 বারবার), P1/P2 priority আর সম্ভাব্য বিপদের note থাকে — P1 সবার আগে solve করুন, critical তালিকার সবার উপরে সাজানো। Data OFF থাকলে report আসে না।<br>Site JS errors from user devices collect here: module, message, Dhaka time, version, count. Users see nothing, no email stored. Ordinary errors stay 7 days active, then auto-delete permanently without entering the recycle bin. Only errors the admin deletes go to the recycle bin for 7 days, where they can be restored. Critical errors are never deleted; each critical card carries an identification mark (🚨 quota / 🔐 access / 💥 broken module / 🌐 load fail / 🔥 repeating), a P1/P2 priority and a possible-hazard note — solve P1 first, critical entries sort to the top. Nothing reported while Data OFF.</p>'
+  +'<p style="margin:6px 0"><button id="errRecycleJump" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">♻️ Recycle bin খুলুন</button></p>'
   +'<div id="errTrackOverflow"></div>'
   +'<div id="errTrackDelAll"></div>'
+  +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">User-দের device-এ JS error হলে এখানে জমা হয়: কোন module, message, সময় (ঢাকা), version, কতবার। User কিছু দেখে না, Gmail জমা হয় না। একই error এক লাইনে count বাড়ে। সাধারণ error active তালিকায় ৭ দিন; মেয়াদ শেষে auto-delete সরাসরি স্থায়ীভাবে মুছে যায়, recycle bin-এ যায় না। শুধু admin নিজে মুছলে recycle bin-এ যায়, সেখানে ৭ দিন থাকে — restore করা যায়। 🔴 Critical error মোছা যায় না, recycle bin-এও যায় না; critical কার্ডে আলাদা mark (🚨 quota / 🔐 access / 💥 module ভাঙা / 🌐 load fail / 🔥 বারবার), P1/P2 priority আর সম্ভাব্য বিপদের note থাকে — P1 সবার আগে solve করুন, critical তালিকার সবার উপরে সাজানো। Data OFF থাকলে report আসে না।<br>Site JS errors from user devices collect here: module, message, Dhaka time, version, count. Users see nothing, no email stored. Ordinary errors stay 7 days active, then auto-delete permanently without entering the recycle bin. Only errors the admin deletes go to the recycle bin for 7 days, where they can be restored. Critical errors are never deleted; each critical card carries an identification mark (🚨 quota / 🔐 access / 💥 broken module / 🌐 load fail / 🔥 repeating), a P1/P2 priority and a possible-hazard note — solve P1 first, critical entries sort to the top. Nothing reported while Data OFF.</p>'
   +'<div id="errTrackList"><p>লোড হচ্ছে…</p></div>'
   +'<div id="errTrackRecycle"></div>'
   +'<p><button id="errTrackClose" style="padding:9px 16px;border-radius:10px;font:inherit">✕ বন্ধ করুন</button></p>';
  ov.querySelector('#errTrackClose').onclick=function(){ov.style.display='none'};
+ ov.querySelector('#errRecycleJump').onclick=function(){
+  var r=document.getElementById('errTrackRecycle');
+  if(r)r.scrollIntoView({behavior:'smooth',block:'start'});};
+ drawOverflow([]);drawActiveBulk([]);drawRecycle([]);
  var box=ov.querySelector('#errTrackList');
  post({action:'list'}).then(function(j){
   if(!j||!j.ok){box.innerHTML='<p>তালিকা আনা যায়নি: '+esc((j&&j.error)||'network')+'</p>';return}

@@ -161,8 +161,8 @@ test('client: individual + bulk restore/delete, select-all, password bulk/all, �
     "action:'clearMany'", "action:'clearAll'",
     "action:'restore'", "action:'restoreMany'",
     "action:'purge'", "action:'purgeMany'", "action:'purgeAll'",
-    '♻️ Recycle bin', 'নির্বাচিত restore', 'নির্বাচিত স্থায়ীভাবে মুছুন',
-    'Recycle bin-এর সব স্থায়ীভাবে মুছুন', 'data-confirm',
+    '♻️ Recycle bin', 'নির্বাচিত restore', 'Delete — নির্বাচিত স্থায়ীভাবে',
+    'Delete — recycle bin-এর সব স্থায়ীভাবে', 'data-confirm',
     'আর restore করা যাবে না', 'reauthenticateWithCredential',
   ]) assert.ok(client.includes(x), x);
   assert.ok(api.includes("'restoreMany'"));
@@ -173,5 +173,5 @@ test('guide bn+en recycle bin, version z315', () => {
   assert.ok(client.includes('auto-delete সরাসরি স্থায়ীভাবে'));
   assert.ok(client.includes('শুধু admin নিজে মুছলে recycle bin-এ যায়'));
   assert.ok(client.includes('auto-delete permanently without entering the recycle bin'));
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z316');
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z317');
 });

@@ -406,17 +406,20 @@ function cardHtml(e){
 function visible(el){if(!el)return false;if(el.getClientRects&&el.getClientRects().length>0)return true;
  if(el.offsetParent!==null)return true;
  try{var cs=getComputedStyle(el);return cs.display!=='none'&&cs.visibility!=='hidden'}catch(x){return false}}
+/* z304 freeze fix: আগে প্রতি ১.২ সেকেন্ডে document-এর সব input scan
+   করে প্রতিটার ancestor-এর পুরো textContent পড়া হতো, আর render-এ
+   chip-এর textContent/style একই মান হলেও আবার লেখা হতো। সেই DOM
+   mutation-এ logo observer (সব img scan) আর event observer (সব
+   card scan) বারবার চলত — Admin-এ কিছু press করলেই re-render-এর
+   ঝাঁকে main thread আটকে freeze দেখাত। এখন সরাসরি #apSearch,
+   host শুধু .apov, আর কিছু না বদলালে render-ই হয় না (DOM লেখা
+   শূন্য), তাই observer-ও জাগে না। */
 function findSearch(){
- var inputs=document.querySelectorAll('input[type="search"],input[type="text"],input:not([type])');
- for(var i=0;i<inputs.length;i++){
-  var inp=inputs[i];if(!visible(inp)||inp.id==='mrcQ')continue;
-  var node=inp;
-  for(var d=0;d<7&&node;d++){node=node.parentElement;if(!node)break;
-   var txt=node.textContent||'';
-   if(txt.indexOf('Admin Panel')>=0&&(txt.indexOf('System')>=0||txt.indexOf('Content')>=0))
-    return {inp:inp,host:node};}
- }
- return null;
+ var inp=document.getElementById('apSearch');
+ if(!inp)return null;
+ var host=inp.closest?inp.closest('.apov'):null;
+ if(!host)return null;
+ return {inp:inp,host:host};
 }
 function findChipRow(host){
  var btns=host.querySelectorAll('button,[role="button"]');
@@ -480,7 +483,7 @@ function ensureHarvest(found,cr,done){
    if(orig)orig.click();
    if(savedQ){found.inp.value=savedQ;
     found.inp.dispatchEvent(new Event('input',{bubbles:true}));}
-   setTimeout(function(){renderAdmin();if(done)done()},60);
+   setTimeout(function(){mrForce=true;renderAdmin();if(done)done()},60);
    return;
   }
   var b=chips[i++];
@@ -501,7 +504,7 @@ function openReal(r,found,cr){
    if((el.textContent||'').replace(/\s+/g,' ').trim()===r.title)hit=el;
   });
   if(hit)hit.click();
-  else{inp.value=oldQ;renderAdmin();}
+  else{inp.value=oldQ;mrForce=true;renderAdmin();}
  },120);
 }
 function realCardHtml(r){
@@ -510,10 +513,20 @@ function realCardHtml(r){
  +'<span style="'+MR_DESC+'">'+esc(r.desc)+'</span>'
  +'</div>';
 }
-var lastSig='';
+var lastSig='',mrForce=false,mrLastInp=null,mrLastKey='';
 function renderAdmin(){
- if(!isAdmin())return;
+ if(document.hidden||!isAdmin())return;
  var found=findSearch();if(!found)return;
+ /* z304: একই search box, একই লেখা/category/entry সংখ্যা, কার্ড আর
+    Game chip জায়গায় থাকলে কিছুই বদলায়নি — DOM-এ হাতই দেব না।
+    Panel re-render হলে নতুন #apSearch আসে, তখন পুরো render হয়। */
+ var stateKey=found.inp.value+'|'+selectedCat+'|'+activeChipText+'|'
+  +entries.length+'|'+realIndex.length+'|'+harvesting;
+ var boxNow=document.getElementById('mrResults');
+ var chipNow=document.getElementById('mrChip-Game');
+ if(!mrForce&&mrLastInp===found.inp&&mrLastKey===stateKey
+  &&boxNow&&boxNow.isConnected&&chipNow&&chipNow.isConnected)return;
+ mrForce=false;mrLastInp=found.inp;mrLastKey=stateKey;
  var cr=findChipRow(found.host);if(!cr)return;
  /* বড় forgiving search (preview) — শুধু presentation */
  if(!found.inp.dataset.mrBig){found.inp.dataset.mrBig='1';
@@ -531,10 +544,10 @@ function renderAdmin(){
   chip=document.createElement('button');chip.id='mrChip-Game';chip.type='button';
   chip.className=(cr.chip.className||'').replace(/\bon\b/g,'').trim();
   chip.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
-   selectedCat=(selectedCat==='🎮 Game'?'':'🎮 Game');lastSig='';renderAdmin();};
+   selectedCat=(selectedCat==='🎮 Game'?'':'🎮 Game');lastSig='';mrForce=true;renderAdmin();};
   cr.row.appendChild(chip);
  }
- chip.textContent='🎮 Game '+gameCount;
+ var _gt='🎮 Game '+gameCount;if(chip.textContent!==_gt)chip.textContent=_gt;
  /* z295: একবারে একটাই বাছা — Game বাছলে শুধু Game-ই .on, অন্য chip নয়;
     Game ছাড়লে panel-এর বাছা chip-এ .on ফিরে আসে। আগে Game chip
     System chip-এর className ('on'সহ) copy করায় দুটোই বাছা দেখাত। */
@@ -567,7 +580,7 @@ function renderAdmin(){
    var _cats=['System','Access ও নিরাপত্তা','User','Content','আর্থিক','যোগাযোগ','পর্যবেক্ষণ','প্রিয়','সম্প্রতি'];
    selectedCat='';_cats.forEach(function(c){if(norm(c)===chipName(b))selectedCat=c});
    if(chipName(b).indexOf('আজকের কাজ')===0)selectedCat='আজকের কাজ';
-   lastSig='';setTimeout(renderAdmin,30);
+   lastSig='';mrForce=true;setTimeout(renderAdmin,30);
   });
  });
  /* z301: chip সংখ্যা = panel option + registry কার্ড মোট, যাতে
@@ -585,7 +598,7 @@ function renderAdmin(){
   var base=(b.dataset.mrTotal&&cur===parseInt(b.dataset.mrTotal,10))
    ?parseInt(b.dataset.mrBase,10):cur;
   b.dataset.mrBase=base; b.dataset.mrTotal=base+regN;
-  b.textContent=m[1]+(base+regN);
+  var _ct=m[1]+(base+regN);if(b.textContent!==_ct)b.textContent=_ct;
  });
  var q=found.inp.value;
  if(q.trim()&&!harvesting)ensureHarvest(found,cr);
@@ -715,17 +728,21 @@ function renderAdmin(){
   }
  }
  /* "কোনো option পাওয়া যায়নি" — registry hit থাকলে লুকানো */
- found.host.querySelectorAll('div,p,span').forEach(function(el){
+ var _grp=found.host.querySelector('#apGroups');
+ (_grp?_grp.querySelectorAll('#apNoHit'):[]).forEach(function(el){
   var t=(el.textContent||'').trim();
   if(t.indexOf('কোনো option পাওয়া যায়নি')===0&&t.length<160){
    if(hits.length){el.dataset.mrHidden='1';el.style.display='none';}
    else if(el.dataset.mrHidden){el.style.display='';delete el.dataset.mrHidden;}
   }
  });
+ /* render-এর ভেতরে selectedCat ঠিক হয়ে গেলে key-ও হালনাগাদ,
+    নইলে পরের interval-এ আরেকবার অকারণ render হতো */
+ mrLastKey=found.inp.value+'|'+selectedCat+'|'+activeChipText+'|'
+  +entries.length+'|'+realIndex.length+'|'+harvesting;
 }
 document.addEventListener('input',function(ev){
- var f=findSearch();
- if(f&&ev.target===f.inp)setTimeout(renderAdmin,30);
+ if(ev.target&&ev.target.id==='apSearch'){mrForce=true;setTimeout(renderAdmin,30);}
 },true);
 setInterval(renderAdmin,1200);
 

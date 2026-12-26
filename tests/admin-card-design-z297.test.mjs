@@ -19,7 +19,7 @@ test('z297: real search cards same small design, no button', () => {
   assert.doesNotMatch(src, /data-mr-real="/);
   assert.match(src, /data-mr-real-card/);
 });
-test('version z303 everywhere', () => {
+test('version z304 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z303/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z304/);
 });

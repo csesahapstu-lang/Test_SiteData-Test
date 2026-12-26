@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.26z358'; window.__ITQA_VER = VER;
+  var VER = '2026.12.26z359'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -22,6 +22,28 @@
   function setBusy(b, label) { var g = $('agGo'); if (!g) return; g.disabled = !!b; if (label) g.textContent = label; }
   function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]); }
   function yieldNow() { return new Promise(function (res) { setTimeout(res, 0); }); }
+  /* z359 speed: static .dat cache-first (Cache Storage, versioned URL)
+     + background refresh; Firestore read বাড়ে না। */
+  function datText(url) {
+    var net = function () {
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        try {
+          if (window.caches) { var cl = r.clone(); window.caches.open('turing-dat-v1').then(function (c) { c.put(url, cl); }).catch(function () {}); }
+        } catch (e) {}
+        return r.text();
+      });
+    };
+    if (!window.caches) return net();
+    return window.caches.open('turing-dat-v1').then(function (c) { return c.match(url); }).then(function (hit) {
+      if (hit) { net().catch(function () {}); return hit.text(); }
+      return net();
+    }).catch(function () { return net(); });
+  }
+  window.__datText = datText;
+  /* Firebase SDK/auth-এর অপেক্ষা না করে p+bundle parallel নামা শুরু */
+  window.__earlyP = datText('js/p.dat?v=' + VER); window.__earlyP.catch(function () {});
+  window.__earlyBundle = datText('js/bundle.dat?v=' + VER); window.__earlyBundle.catch(function () {});
   function authErr(e) {
     if (!navigator.onLine) return 'ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।';
     switch (String((e && e.code) || '')) {
@@ -173,13 +195,8 @@
     }
   }
   async function fetchBlob() {
-    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 20000) : null;
-    try {
-      var r = await withTimeout(fetch('js/p.dat?v=' + VER, { signal: ctl ? ctl.signal : undefined }), 25000);
-      if (!r.ok) throw new Error('http ' + r.status);
-      return await withTimeout(r.text(), 10000);
-    } finally { if (timer) clearTimeout(timer); }
+    try { return await withTimeout(window.__earlyP, 25000); }
+    catch (e) { window.__earlyP = datText('js/p.dat?v=' + VER); return withTimeout(window.__earlyP, 25000); }
   }
   async function openPayload(keyB64, blobText) {
     var raw = b64buf(blobText.trim());
@@ -196,9 +213,10 @@
     var wrap = document.createElement('div'); wrap.innerHTML = p.body;
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
     await yieldNow();
+    var _t0 = Date.now();
     for (var i = 0; i < p.scripts.length; i++) {
       var s = document.createElement('script'); s.textContent = p.scripts[i]; document.body.appendChild(s); s.remove();
-      await yieldNow();
+      if (Date.now() - _t0 >= 32) { await yieldNow(); _t0 = Date.now(); }
     }
   }
   async function loadInside(u) {

@@ -20,6 +20,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add recent-question-candidates.json tools/recent-questions-state.json
+          git add data/recent-question-candidates.json tools/recent-questions-state.json
           git diff --cached --quiet || git commit -m "Recent questions: candidates auto update"
           git push

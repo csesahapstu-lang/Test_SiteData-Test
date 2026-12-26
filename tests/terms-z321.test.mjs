@@ -26,7 +26,7 @@ const raw = Buffer.from(readFileSync(new URL('js/bundle.dat', root), 'utf8').tri
 const dec = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
 dec.setAuthTag(raw.subarray(raw.length - 16));
 const b = zlib.gunzipSync(Buffer.concat([dec.update(raw.subarray(12, raw.length - 16)), dec.final()])).toString('utf8');
-assert(b.includes("card.id='termsCard'"), 'account card');
+assert(!b.includes("card.id='termsCard'")||b.includes('old.remove()'), 'z354: terms card removed from account');
 assert(b.includes('📜 শর্তাবলী ও গোপনীয়তা'), 'card label');
 assert(b.includes("id:'terms-privacy-guide'"), 'guide entry');
 for (const a of ['শর্ত', 'terms', 'privacy', 'গোপনীয়তা', 'condition'])

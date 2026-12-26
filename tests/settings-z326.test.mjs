@@ -46,8 +46,8 @@ test('inventory: every setting moved once, no duplicate controls',()=>{
 });
 
 test('account clean + search aliases + exact targets',()=>{
- assert(seg.includes("card.id='settingsAccountCard'"),'account Settings card');
- assert(seg.includes('acct.insertBefore(card,terms)'),'Settings before Terms, Contact stays below Terms');
+ assert(!seg.includes("card.id='settingsAccountCard'"),'z354: no account Settings card');
+ assert(seg.includes('strayCard.remove()'),'z354: Settings card removed from Account');
  assert(bundle.includes("anchor = terms || title"),'z325 contact position preserved');
  for(const kw of ['Settings সেটিংস','থিম ভাষা ফন্ট','password পাসওয়ার্ড','যোগাযোগ contact'])
   assert(seg.includes(kw),kw);
@@ -77,11 +77,11 @@ test('z327 no duplicate Settings inside Settings (screenshot regression)',()=>{
  // cause: card sub-text contains "password", findBtn matched the card itself
  assert(seg.includes("bs[i].id==='settingsAccountCard'"),'findBtn excludes Settings card');
  assert(seg.includes("classList.contains('stg-entry')"),'findBtn excludes all stg entries');
- assert(seg.includes('stray.parentNode!==acct'),'stray card rescued back to Account');
+ assert(seg.includes('strayCard.remove()'),'z354: stray card removed, not rescued');
  // exactly one creation site for the Account Settings card, none as Settings entry
  assert.equal((seg.match(/settingsAccountCard/g)||[]).length>=3,true,'card refs');
  assert(!/entry\('stgSettings'/.test(seg),'no Settings entry inside Settings');
- assert.equal((seg.match(/card\.id='settingsAccountCard'/g)||[]).length,1,'one card creation');
+ assert.equal((seg.match(/card\.id='settingsAccountCard'/g)||[]).length,0,'z354: no card creation');
  // every entry id unique across all categories
  const ids=[...seg.matchAll(/entry\('([A-Za-z]+)'/g)].map(m=>m[1]);
  assert.equal(new Set(ids).size,ids.length,'entry ids unique: '+ids.join(','));

@@ -1,4 +1,4 @@
-// z329 Profile ও account + Additional Info / User Info.
+// z330 Profile (gender fully private) ও account + Additional Info / User Info.
 import fs from 'node:fs';import crypto from 'node:crypto';import zlib from 'node:zlib';import vm from 'node:vm';
 import assert from 'node:assert';import test from 'node:test';
 const DIR=new URL('../',import.meta.url).pathname;
@@ -10,11 +10,11 @@ const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8'
 const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
-test('version z329, pre-login clean, admin untouched',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z329');
+test('version z330, pre-login clean, admin untouched',()=>{
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z330');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z329'),f);
+  assert(t.includes('2026.12.26z330'),f);
   assert(!/Additional Info|Profile ও account|শিক্ষাগত যোগ্যতা/.test(t),f+' pre-login clean');
  }
  assert(!admin.includes('stgAdditionalPage'),'no Admin leak');
@@ -36,20 +36,20 @@ test('Additional Info fields, gender Male/Female only, no exam date',()=>{
  assert(seg.includes('data-ai-gender="Male"')&&seg.includes('data-ai-gender="Female"'),'male female');
  assert(!seg.includes('বলতে চাই না'),'no prefer-not option');
  assert.equal((seg.match(/data-ai-gender=/g)||[]).length,2,'exactly two gender buttons');
- assert(seg.includes('aiShow=d.showGender===true'),'show default no');
+ assert(!seg.includes('showGender')&&!seg.includes('data-ai-show')&&!seg.includes('অন্যদের দেখাবেন'),'no show-to-others toggle');
  assert(!/aiExam|পরীক্ষার তারিখ.*input/.test(seg),'no exam date field');
  const districts=seg.match(/AI_DISTRICTS=\[([^\]]+)\]/)[1].match(/'[^']+'/g);
  assert.equal(districts.length,64,'64 districts');
 });
 
-test('private save quota + public gender opt-in only',()=>{
+test('private save quota, gender private like everything else',()=>{
  assert(seg.includes("'users',C.uid,'data','additionalInfo'"),'private doc');
  assert.equal((seg.match(/getDoc\(/g)||[]).length,1,'max 1 read path');
  assert(seg.includes('aiCache.uid===C.uid'),'cache 0 read');
  assert(seg.includes('aiDataOff()'),'data off guard');
- assert(seg.includes('publicChanged'),'public write only on change');
- assert(seg.includes("payload={gender:aiGender}"),'opt-in gender only');
- assert(seg.includes('deleteField'),'opt-out removes gender');
+ const aiSeg=seg.slice(seg.indexOf('/* z330 Additional Info'),seg.indexOf('function organize(){'));
+ assert(!aiSeg.includes('publicProfiles'),'Additional Info never touches publicProfiles');
+ assert(seg.includes('gender:aiGender,updatedAt'),'gender saved in private doc only');
  assert(!/onSnapshot|setInterval|MutationObserver/.test(seg),'no watch poll observer');
  for(const f of ['degree','district','studyDuration'])
   assert(!new RegExp("publicProfiles[^;]*"+f).test(seg),f+' never public');
@@ -58,11 +58,11 @@ test('private save quota + public gender opt-in only',()=>{
 test('guide faq terms search aliases',()=>{
  assert(bundle.includes("id:'additional-info'"),'registry meta');
  assert(bundle.includes("ids:['additional-info-guide'"),'guide NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z329'"),'guide latest');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z330'"),'guide latest');
  for(const kw of ['যোগ্যতা','জেলা','gender','User Info','Additional Info'])
   assert(seg.includes(kw),kw);
- assert(bundle.includes('Additional Info default private'),'terms privacy');
- assert(bundle.includes('শুধু gender আপনি নিজে'),'terms gender opt-in');
+ assert(bundle.includes('Additional Info সম্পূর্ণ private'),'terms privacy');
+ assert(!bundle.includes('অন্যদের দেখাবেন')&&!bundle.includes('Show to others'),'no show wording anywhere');
  assert(!/users\/\{uid\}\/data\/additionalInfo/.test(seg.slice(seg.indexOf("id:'additional-info'"))),'no internal path in guide meta');
 });
 
@@ -80,7 +80,7 @@ test('Data ও Sync only universal: downloads, backup, restore, cache, sync', ()
   assert.ok(bundle.includes('itqaClearCache'));
   assert.ok(!bundle.includes("findBtn(acct,/csv/i)"));
 });
-test('Additional Info delete with confirm, private + public gender', () => {
+test('Additional Info delete with confirm, private doc only', () => {
   assert.ok(bundle.includes('id="aiDelete"'));
   assert.ok(bundle.includes('আমার Additional Info মুছে ফেলুন'));
   assert.ok(bundle.includes('fs.deleteDoc(aiRef(C))'));

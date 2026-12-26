@@ -12,10 +12,10 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z329');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z330');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z329'),f+' version');
+  assert(t.includes('2026.12.26z330'),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -59,7 +59,7 @@ test('account clean + search aliases + exact targets',()=>{
 test('quota: no watch/poll; Additional Info 1 read/1 write only',()=>{
  assert(!/fetch\(|onSnapshot|setInterval|MutationObserver/.test(seg),'no watch/poll/fetch');
  assert.equal((seg.match(/getDoc\(/g)||[]).length,1,'one Additional Info read path');
- assert.equal((seg.match(/setDoc\(/g)||[]).length,3,'private save + public gender show/hide + delete gender removal');
+ assert.equal((seg.match(/setDoc\(/g)||[]).length,1,'private Additional Info save only, no public gender write');
  assert.equal((seg.match(/deleteDoc\(/g)||[]).length,1,'Additional Info delete only');
  assert(seg.includes("addEventListener('itqa-auth'"),'organize on auth only');
 });
@@ -68,7 +68,7 @@ test('guide/faq registry + syntax',()=>{
  new vm.Script(bundle);new vm.Script(admin);
  assert(seg.includes("id:'settings'"),'registry meta');
  assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'guide entry NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z329'"),'guide latest');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z330'"),'guide latest');
  assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
 });

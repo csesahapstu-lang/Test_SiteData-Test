@@ -5,8 +5,12 @@
    Quota: শুধু error হলেই — একই error একই doc-এ dedupe (count বাড়ে),
    client throttle: একই error ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫,
    দিনে device প্রতি সর্বোচ্চ ২০। Data OFF হলে client পাঠায়ই না।
-   Retention: ৩০ দিন (expireAt); admin তালিকা খুললে মেয়াদোত্তীর্ণ
-   সর্বোচ্চ ২০টা মুছে যায়। তালিকা সর্বোচ্চ ১০০টা, নতুন আগে।
+   Retention: সাধারণ error ৭ দিন (lastSeen থেকে); admin তালিকা খুললে
+   মেয়াদোত্তীর্ণ সর্বোচ্চ ২০টা মুছে যায়। Critical error (fatal message
+   pattern অথবা count >= ১০) কখনো auto-delete হয় না, একটা করে বা
+   সব একসঙ্গে — কোনোভাবেই মোছা যায় না। সব মোছা (critical ছাড়া)
+   admin-এর login password reauth-এর পর client থেকে আসে।
+   তালিকা সর্বোচ্চ ১০০টা, নতুন আগে।
    Storage: errorLogs/{fingerprint} — শুধু service account ছোঁয়,
    Firestore Rules বদল লাগে না।
    Env: FIREBASE_SERVICE_ACCOUNT, FIREBASE_API_KEY (omega-তেই আছে)। */
@@ -15,8 +19,16 @@ export const config = { maxDuration: 60 };
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
-const API_VER = 'error-log-z268';
-const KEEP_MS = 30 * 86400000;
+const API_VER = 'error-log-z310';
+const KEEP_MS = 7 * 86400000;
+const CRITICAL_COUNT = 10;
+const CRITICAL_RE = /SyntaxError|ReferenceError|ChunkLoadError|Loading chunk|Failed to fetch|NetworkError|permission-denied|resource-exhausted|quota|Cannot read propert|is not a function|is not defined|Unexpected token|auth\//i;
+function isCritical(d){
+  if(!d) return false;
+  if(d.critical) return true;
+  if((d.count||0) >= CRITICAL_COUNT) return true;
+  return CRITICAL_RE.test(String(d.message||''));
+}
 let accessToken = '', accessExp = 0;
 
 function b64url(x){return Buffer.from(x).toString('base64url')}
@@ -93,10 +105,11 @@ async function report(at,user,body){
   else if(r.status!==404) throw new Error('firestore-read ব্যর্থ (Firestore '+r.status+')');
   /* server-side throttle: একই error ৫ মিনিটের মধ্যে আবার এলে write নয় */
   if(prev.lastSeen && now-prev.lastSeen<5*60000) return {ok:true,deduped:true};
+  const crit = isCritical({message:msg,count:(prev.count||0)+1,critical:prev.critical});
   const doc={
     module:mod,message:msg,version:ver,page:page,kind:kind,
-    count:(prev.count||0)+1,
-    firstSeen:prev.firstSeen||now,lastSeen:now,expireAt:now+KEEP_MS,
+    count:(prev.count||0)+1,critical:crit?1:0,
+    firstSeen:prev.firstSeen||now,lastSeen:now,expireAt:crit?0:now+KEEP_MS,
     uidHash:crypto.createHash('sha256').update(String(user.uid)).digest('hex').slice(0,10),
   };
   const w=await fetchT(url,{method:'PATCH',
@@ -118,7 +131,8 @@ async function list(at){
     if(!row.document) continue;
     const d=fromFields(row.document.fields);
     d.id=String(row.document.name||'').split('/').pop();
-    if(d.expireAt && d.expireAt<now && pruned<20){
+    d.critical = isCritical(d) ? 1 : 0;
+    if(!d.critical && ((d.lastSeen && d.lastSeen<now-KEEP_MS) || (d.expireAt && d.expireAt<now)) && pruned<20){
       pruned++;
       fetchT(fsBase()+'errorLogs/'+d.id,{method:'DELETE',
         headers:{Authorization:'Bearer '+at}},'firestore-prune').catch(()=>{});
@@ -131,10 +145,39 @@ async function list(at){
 async function clear(at,body){
   const id=clean(body.id,40);
   if(!/^[a-f0-9]{32}$/.test(id)) return {ok:false,error:'id ঠিক নয়'};
+  const g=await fetchT(fsBase()+'errorLogs/'+id,{headers:{Authorization:'Bearer '+at}},'firestore-read');
+  if(g.ok && isCritical(fromFields((await g.json()).fields)))
+    return {ok:false,error:'🔴 Critical error মোছা যাবে না'};
   const r=await fetchT(fsBase()+'errorLogs/'+id,{method:'DELETE',
     headers:{Authorization:'Bearer '+at}},'firestore-delete');
   if(!r.ok) throw new Error('firestore-delete ব্যর্থ (Firestore '+r.status+')');
   return {ok:true};
+}
+async function clearAll(at){
+  let deleted=0, keptCritical=0;
+  for(let round=0; round<4; round++){
+    const r=await fetchT(fsBase()+':runQuery',{method:'POST',
+      headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},
+      body:JSON.stringify({structuredQuery:{from:[{collectionId:'errorLogs'}],limit:500}})},
+      'firestore-query');
+    if(!r.ok) throw new Error('firestore-query ব্যর্থ (Firestore '+r.status+')');
+    const rows=await r.json(), writes=[];
+    for(const row of rows){
+      if(!row.document) continue;
+      const d=fromFields(row.document.fields);
+      if(isCritical(d)){ keptCritical++; continue; }
+      writes.push({delete:row.document.name});
+    }
+    if(!writes.length) break;
+    const base=fsBase().replace(/documents\/$/,'documents');
+    const c=await fetchT(base+':commit',{method:'POST',
+      headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},
+      body:JSON.stringify({writes:writes})},'firestore-commit');
+    if(!c.ok) throw new Error('firestore-commit ব্যর্থ (Firestore '+c.status+')');
+    deleted+=writes.length;
+    if(rows.length<500) break;
+  }
+  return {ok:true,deleted:deleted,keptCritical:keptCritical};
 }
 export default async function handler(req,res){
   res.setHeader('Access-Control-Allow-Origin','*');
@@ -150,13 +193,14 @@ export default async function handler(req,res){
     if(!user){res.status(403).json({ok:false,api:API_VER,error:'login যাচাই হয়নি'});return}
     let out;
     if(body.action==='report') out=await report(at,user,body);
-    else if(body.action==='list'||body.action==='clear'){
+    else if(body.action==='list'||body.action==='clear'||body.action==='clearAll'){
       if(!user.admin){res.status(403).json({ok:false,api:API_VER,error:'শুধু admin'});return}
-      out=body.action==='list'?await list(at):await clear(at,body);
+      out=body.action==='list'?await list(at)
+        :body.action==='clear'?await clear(at,body):await clearAll(at);
     }else{res.status(400).json({ok:false,api:API_VER,error:'action জানা নেই'});return}
     res.status(200).json(Object.assign({api:API_VER},out));
   }catch(e){
     res.status(500).json({ok:false,api:API_VER,error:String(e&&e.message||e).slice(0,160),stage:e&&e.stage});
   }
 }
-export const __test={clean,fingerprint};
+export const __test={clean,fingerprint,isCritical,KEEP_MS,CRITICAL_COUNT};

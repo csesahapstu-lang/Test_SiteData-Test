@@ -3,7 +3,9 @@
    Quota: শুধু error হলেই write; একই error ১০ মিনিটে ১ বার (device),
    session-এ সর্বোচ্চ ৫টা, দিনে device প্রতি সর্বোচ্চ ২০টা; server-এও
    একই error dedupe + ৫ মিনিট throttle। Data OFF হলে পাঠানো হয় না।
-   Retention ৩০ দিন, তালিকা সর্বোচ্চ ১০০টা (server)। */
+   Retention সাধারণ error ৭ দিন, তালিকা সর্বোচ্চ ১০০টা (server)।
+   Critical error (server ঠিক করে) মোছা যায় না, auto-delete-ও নয়।
+   সব মোছা (critical ছাড়া) login password reauth লাগে। */
 (function(){
 'use strict';
 if(window.__errorTracking)return; window.__errorTracking=true;
@@ -76,6 +78,45 @@ function fmt(t){
  try{return new Date(t).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',
   day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return new Date(t).toLocaleString()}
 }
+function drawDelAll(items){
+ var host=document.getElementById('errTrackDelAll'); if(!host)return;
+ var normal=items.filter(function(d){return !d.critical}).length;
+ var crit=items.length-normal;
+ if(!normal){host.innerHTML=crit?'<p style="opacity:.85;font-size:13.5px">🔴 '+crit+'টা critical error আছে — এগুলো মোছা যাবে না।</p>':'';return}
+ host.innerHTML='<p><button id="errDelAllBtn" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">🗑 সব error মুছুন ('+normal+'টা'+(crit?', critical '+crit+'টা থাকবে':'')+')</button></p>'
+  +'<div id="errDelAllConfirm" style="display:none;border:1px solid rgba(255,90,90,.6);border-radius:12px;padding:11px 13px;margin:9px 0">'
+  +'<p style="margin:0 0 8px">সব সাধারণ error ('+normal+'টা) স্থায়ীভাবে মুছে যাবে'+(crit?'; 🔴 critical '+crit+'টা থাকবে':'')+'। নিশ্চিত করতে login password দিন:</p>'
+  +'<input id="errDelAllPw" type="password" autocomplete="current-password" placeholder="Login password" style="padding:9px 12px;border-radius:10px;font:inherit;width:min(280px,80%)"> '
+  +'<button id="errDelAllGo" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">মুছুন</button> '
+  +'<button id="errDelAllCancel" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">বাতিল</button>'
+  +'<p id="errDelAllMsg" style="margin:8px 0 0"></p></div>';
+ var btn=host.querySelector('#errDelAllBtn'),cf=host.querySelector('#errDelAllConfirm');
+ btn.onclick=function(){cf.style.display='block';btn.style.display='none';
+  var pw=host.querySelector('#errDelAllPw'); if(pw)pw.focus()};
+ host.querySelector('#errDelAllCancel').onclick=function(){cf.style.display='none';btn.style.display=''};
+ host.querySelector('#errDelAllGo').onclick=function(){
+  var go=this,msg=host.querySelector('#errDelAllMsg');
+  var pw=host.querySelector('#errDelAllPw').value;
+  if(!pw){msg.textContent='Password দিন।';return}
+  go.disabled=true;msg.textContent='⏳ Password যাচাই হচ্ছে…';
+  var C=window.ITQA_CLOUD;
+  if(!C||!C.user||!C.M||!C.M.auth||!C.M.auth.EmailAuthProvider){
+   go.disabled=false;msg.textContent='Login অবস্থা তৈরি নয় — আবার login করে চেষ্টা করুন। কিছুই মোছা হয়নি।';return}
+  var cred=C.M.auth.EmailAuthProvider.credential(C.email,String(pw));
+  C.M.auth.reauthenticateWithCredential(C.user,cred).then(function(){
+   msg.textContent='⏳ মোছা হচ্ছে…';
+   return post({action:'clearAll'});
+  }).then(function(r){
+   if(r&&r.ok){draw()}
+   else{go.disabled=false;msg.textContent='মোছা যায়নি: '+((r&&r.error)||'network')}
+  }).catch(function(e){
+   go.disabled=false;
+   var code=String((e&&e.code)||'');
+   msg.textContent=(code==='auth/wrong-password'||code==='auth/invalid-credential'||code==='auth/invalid-login-credentials')
+    ?'Password ভুল — কিছুই মোছা হয়নি।':'যাচাই হয়নি — কিছুই মোছা হয়নি।';
+  });
+ };
+}
 function draw(){
  var ov=document.getElementById('errTrackRoot');
  if(!ov){
@@ -87,29 +128,33 @@ function draw(){
  }
  ov.style.display='block';
  ov.innerHTML='<h3 style="margin:0 0 6px">🐞 Error tracking — site-এর error তালিকা 🆕</h3>'
-  +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">User-দের device-এ JS error হলে এখানে জমা হয়: কোন module, message, সময় (ঢাকা), version, কতবার। User কিছু দেখে না, Gmail জমা হয় না। একই error এক লাইনে count বাড়ে, ৩০ দিন পর মুছে যায়। Data OFF থাকলে report আসে না।<br>Site JS errors from user devices collect here: module, message, Dhaka time, version, count. Users see nothing, no email stored, auto-deleted after 30 days, nothing reported while Data OFF.</p>'
+  +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">User-দের device-এ JS error হলে এখানে জমা হয়: কোন module, message, সময় (ঢাকা), version, কতবার। User কিছু দেখে না, Gmail জমা হয় না। একই error এক লাইনে count বাড়ে, সাধারণ error ৭ দিন পর নিজে মুছে যায়। 🔴 Critical error মোছা যায় না, ৭ দিনেও মুছে না। Data OFF থাকলে report আসে না।<br>Site JS errors from user devices collect here: module, message, Dhaka time, version, count. Users see nothing, no email stored, ordinary errors auto-delete after 7 days, critical errors are never deleted, nothing reported while Data OFF.</p>'
+  +'<div id="errTrackDelAll"></div>'
   +'<div id="errTrackList"><p>লোড হচ্ছে…</p></div>'
   +'<p><button id="errTrackClose" style="padding:9px 16px;border-radius:10px;font:inherit">✕ বন্ধ করুন</button></p>';
  ov.querySelector('#errTrackClose').onclick=function(){ov.style.display='none'};
  var box=ov.querySelector('#errTrackList');
  post({action:'list'}).then(function(j){
   if(!j||!j.ok){box.innerHTML='<p>তালিকা আনা যায়নি: '+esc((j&&j.error)||'network')+'</p>';return}
+  drawDelAll(j.items);
   if(!j.items.length){box.innerHTML='<p>✅ কোনো error জমা নেই।</p>';return}
   box.innerHTML=j.items.map(function(d){
-   return '<div style="border:1px solid rgba(232,196,118,.45);border-radius:12px;padding:11px 13px;margin:9px 0">'
+   return '<div style="border:1px solid '+(d.critical?'rgba(255,90,90,.7)':'rgba(232,196,118,.45)')+';border-radius:12px;padding:11px 13px;margin:9px 0">'
+    +(d.critical?'<b style="color:#ff7b7b">🔴 Critical — মোছা যাবে না</b><br>':'')
     +'<b>'+esc(d.module||'অজানা')+'</b> · '+esc(d.kind||'error')
     +' · <b>'+esc(d.count||1)+' বার</b> · version '+esc(d.version||'—')
     +'<div style="margin:5px 0;word-break:break-word">'+esc(d.message||'')+'</div>'
     +'<div style="opacity:.75;font-size:12.5px">শেষ: '+esc(fmt(d.lastSeen))
     +(d.firstSeen&&d.firstSeen!==d.lastSeen?' · প্রথম: '+esc(fmt(d.firstSeen)):'')
     +(d.page?' · '+esc(d.page):'')+'</div>'
-    +'<button data-errdel="'+esc(d.id)+'" style="margin-top:7px;padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer">🗑 মুছুন</button></div>';
+    +(d.critical?'':'<button data-errdel="'+esc(d.id)+'" style="margin-top:7px;padding:6px 12px;border-radius:8px;font:inherit;cursor:pointer">🗑 মুছুন</button>')+'</div>';
   }).join('');
   box.querySelectorAll('[data-errdel]').forEach(function(b){
    b.onclick=function(){
     b.disabled=true;
     post({action:'clear',id:b.getAttribute('data-errdel')})
-     .then(function(){draw()}).catch(function(){b.disabled=false});
+     .then(function(r){if(r&&r.ok)draw();else{b.disabled=false;alert((r&&r.error)||'মোছা যায়নি')}})
+     .catch(function(){b.disabled=false});
    };
   });
  }).catch(function(){box.innerHTML='<p>তালিকা আনা যায়নি (network)।</p>'});
@@ -120,10 +165,10 @@ function register(){
   id:'error-tracking',title:'Error tracking — site error তালিকা 🆕',icon:'🐞',category:'পর্যবেক্ষণ',
   adminOnly:true,
   aliases:'error errors bug crash tracking log এরর ভুল ক্র্যাশ বাগ সমস্যা তালিকা',
-  desc:'User device-এ JS error হলে module/message/সময়/version/count এখানে জমা হয়; user দেখে না, Gmail নয়, ৩০ দিন থাকে',
-  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। ৩০ দিন পর auto-delete, তালিকা সর্বোচ্চ ১০০টা। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Entries auto-delete after 30 days, list capped at 100.',
-  guide:{bn:'Error tracking (শুধু admin): Admin Panel search-এ "error" লিখে খুলুন। Site-এ error হলে module, message, সময়, version ও count জমা হয়; user দেখে না, Gmail জমা হয় না, ৩০ দিন থাকে।',
-         en:'Error tracking (admin only): search "error" in Admin Panel. Site errors are stored with module, message, time, version and count; users see nothing, no email is stored, kept 30 days.'},
+  desc:'User device-এ JS error হলে module/message/সময়/version/count এখানে জমা হয়; user দেখে না, Gmail নয়, সাধারণ error ৭ দিন থাকে, critical মোছা যায় না',
+  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। সাধারণ error ৭ দিন পর auto-delete, critical কখনো মোছা যায় না, তালিকা সর্বোচ্চ ১০০টা। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Ordinary entries auto-delete after 7 days, critical entries are never deleted, list capped at 100.',
+  guide:{bn:'Error tracking (শুধু admin): Admin Panel search-এ "error" লিখে খুলুন। Site-এ error হলে module, message, সময়, version ও count জমা হয়; user দেখে না, Gmail জমা হয় না, সাধারণ error ৭ দিন থাকে, critical মোছা যায় না।',
+         en:'Error tracking (admin only): search "error" in Admin Panel. Site errors are stored with module, message, time, version and count; users see nothing, no email is stored, ordinary errors kept 7 days, critical never deleted.'},
   open:function(){draw()}
  });
  return true;

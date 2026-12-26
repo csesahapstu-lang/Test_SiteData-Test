@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const DIR='/home/hatch/workspace/data-load-z339/';
+const DIR='/home/hatch/workspace/admin-user-pagination-z340/';
 import {readDat} from '/tmp/dec.mjs';
 const payload=JSON.parse(readDat(DIR+'js/p.dat'));
 const loader=payload.scripts[7], auth=payload.scripts[3], core=payload.scripts[8];
@@ -39,8 +39,8 @@ test('z339 auth pull timeout, admin live current-only no whole listener',()=>{
   assert(auth.includes('pull timeout'));
   assert(admin.includes('apLiveDetach();\n    var key'));
   assert(!admin.includes("return names.map(function (n) { return fs.collection(c.fdb, n); });"));
-  assert(admin.includes('__apSnapCache.locks'));
-  assert(admin.includes('__apSnapCache.flags'));
+  assert(admin.includes('apCachedCount'));
+  assert(admin.includes('AP_PAGE=25'));
 });
 test('z339 binding observer scoped, idle 5min; guard chunk reject',()=>{
   assert(binding.includes('_adRenderT'));
@@ -49,5 +49,5 @@ test('z339 binding observer scoped, idle 5min; guard chunk reject',()=>{
 });
 test('z339 guide lazy entry',()=>{
   assert(bundle.includes('lazy-question-load-z339'));
-  assert(bundle.includes('2026.12.26z339'));
+  assert(bundle.includes('2026.12.26z340'));
 });

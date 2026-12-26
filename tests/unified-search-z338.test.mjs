@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const DIR='/home/hatch/workspace/data-load-z339/';
+const DIR='/home/hatch/workspace/admin-user-pagination-z340/';
 import {readDat} from '/tmp/dec.mjs';
 const bundle=readDat(DIR+'js/bundle.dat');
 const seg=bundle.slice(bundle.indexOf('/* ===== z333: একটাই Search'));

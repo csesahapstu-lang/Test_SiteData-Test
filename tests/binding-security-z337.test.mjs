@@ -52,8 +52,8 @@ function seed(n){
 const otpFromMail=()=>{const m=mails[mails.length-1];return /OTP: (\d{6})/.exec(m.text)[1]};
 
 test('version z337 + client pin',()=>{
-  assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z339');
-  assert(idx.includes('admin-device.js?v=2026.12.26z339'));
+  assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z340');
+  assert(idx.includes('admin-device.js?v=2026.12.26z340'));
   assert(api.includes("admin-device-z337"));
 });
 

@@ -1,13 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import vm from 'node:vm';
 import {readDat} from '/tmp/dec.mjs';
-const DIR='/home/hatch/workspace/unified-search-z338/';
+const DIR='/home/hatch/workspace/data-load-z339/';
 const bundle=readDat(DIR+'js/bundle.dat');
 const seg=bundle.slice(bundle.indexOf('/* ===== z333: একটাই Search'));
 
 test('version z335 + syntax',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z338');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z338'"));
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z339');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z339'"));
  new vm.Script(bundle);
 });
 

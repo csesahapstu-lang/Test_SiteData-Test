@@ -44,7 +44,9 @@ if(origFetch){
   window.fetch=function(input,init){
     var url=String((input&&input.url)||input||'');
     if(blocking()&&isData(url)&&!(keyAllowed()&&/firestore/i.test(url))){
-      if(/firestore/i.test(url)){
+      if(/firestore/i.test(url)||/\/api\/(chunk|recent-chunk)/i.test(url)){
+        /* z339: chunk-এ fake empty 200 নয় — loader empty dataset
+           assemble করে checked বসিয়ে দিত। Reject = cache-only। */
         var e=new Error('Firestore quota শেষ / data OFF — fetch বন্ধ রাখা হয়েছে');
         e.code='resource-exhausted';e.quota=true;
         return Promise.reject(e);

@@ -323,7 +323,7 @@ function check(force){
   if(!force){
     if(nowMs<quotaBackoffUntil)return Promise.resolve();
     if(document.hidden)return Promise.resolve();
-    var ttl=adminPanelVisible()?60000:300000;
+    var ttl=300000; /* z339 idle/panel check সর্বোচ্চ ৫ মিনিটে একবার; explicit open force */
     if(state.checked&&nowMs-lastCheckAt<ttl)return Promise.resolve();
   }
   checking=true;checkT0=Date.now();checkLog=[];checkStage='শুরু';
@@ -558,9 +558,17 @@ function render(){
   }
   else if(state.trusted&&!explicitOpen)hide();
 }
-try{new MutationObserver(function(){render()}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
-setInterval(render,1500);
-setInterval(function(){if(isAdmin()&&!loggingOut)check()},60000);
+/* z339: observer debounce + নিজের root-এর mutation ignore;
+   render interval ৫s, idle check ৫ মিনিটে একবার। */
+var _adRenderT=null;
+try{new MutationObserver(function(muts){
+  var root=document.getElementById('adminDeviceRoot');
+  var outside=muts.some(function(m){return !root||!root.contains(m.target)});
+  if(!outside||_adRenderT)return;
+  _adRenderT=setTimeout(function(){_adRenderT=null;render()},250);
+}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+setInterval(render,5000);
+setInterval(function(){if(isAdmin()&&!loggingOut&&!document.hidden)check()},300000);
 /* Admin Panel-এ section: search/category/Guide (admin-only, user Guide-এ নয়) */
 function register(){
   if(!window.ITQA_MODULES||!window.ITQA_MODULES.register)return false;

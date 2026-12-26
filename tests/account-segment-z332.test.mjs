@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert';import fs from 'node:fs';
 import {readDat} from '/tmp/dec.mjs';
-const DIR='/home/hatch/workspace/unified-search-z338/';
+const DIR='/home/hatch/workspace/data-load-z339/';
 const b=readDat(DIR+'js/bundle.dat');
-test('version z332',()=>{assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z338');
- assert(b.includes("GUIDE_LATEST={version:'2026.12.26z338'"));});
+test('version z332',()=>{assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z339');
+ assert(b.includes("GUIDE_LATEST={version:'2026.12.26z339'"));});
 test('badge gallery in Day to day, not Account',()=>{
  assert(b.includes("document.getElementById('dtd')"));
  assert(b.includes('Reminisce → 📅 Day to day progress'));

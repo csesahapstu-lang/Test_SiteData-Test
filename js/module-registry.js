@@ -42,6 +42,14 @@ function register(e){
  }
  renderAdmin();
 }
+/* z298: Admin Panel-এ user module-এর কার্ড নয় — শুধু user control
+   আর admin option। যেই entry adminOnly নয় আর controls-ও declare
+   করেনি (Game Section/ভয়েস সার্চ/রোডম্যাপ), সেটা user-এর module,
+   Admin-এ তার কার্ড/search/count আসবে না। Entry register থাকেই,
+   তাই user Guide আর voice/module search catalog আগের মতোই থাকে।
+   controls declare করা user feature (Event) Admin-এ শুধু তার
+   User control হিসেবেই থাকে — কার্ড tap-এ user module খুলবে না। */
+function adminVisible(e){return !!(e.adminOnly||e.controls)}
 function openEntry(e){
  if(typeof e.open==='function'){e.open();return}
  if(e.api&&window[e.api]&&window[e.api].open){window[e.api].open();return}
@@ -307,8 +315,9 @@ function openAdminGuide(){
  +'bn+en alias, Guide, আর <b>controls</b> তালিকা (state/progress দেখা, সংখ্যা '
  +'বাড়ানো, চালু/বন্ধ, reset, 🔒 locked)। তাহলেই Admin Panel search, category '
  +'chip, voice search, Guide আর per-user control panel — সব তৈরি।</p>'
- +'<p style="line-height:1.7;font-size:14px">controls declare না করলেও default '
- +'control আসে: user ধরে চালু/বন্ধ, progress reset, state দেখা। Game Control এই '
+ +'<p style="line-height:1.7;font-size:14px">controls declare না করলে সেই '
+ +'user module Admin Panel-এ আসে না — Admin-এ শুধু User control আর admin option থাকে, '
+ +'user module-এর কার্ড নয় (z298)। Game Control এই '
  +'generic system দিয়েই চলে — energy শুধু বাড়ানো, life 🔒।</p>'
  +'<p><button id="mrcGuideClose" style="padding:9px 16px;border-radius:10px;'
  +'font:inherit">✕ বন্ধ করুন</button></p>';
@@ -359,7 +368,8 @@ var MR_DESC='display:block;margin-top:2px;font-size:11.5px;line-height:1.45;'
  +'color:var(--mut,#64748b)';
 function cardHtml(e){
  return '<div data-mr-card="'+esc(e.id)+'" role="button" style="'+MR_CARD+'">'
- +'<span style="'+MR_TITLE+'">'+esc(e.icon)+' '+esc(e.title)+'</span>'
+ +'<span style="'+MR_TITLE+'">'+esc(e.icon)+' '+esc(e.title)
+ +(e.adminOnly?'':' — User control')+'</span>'
  +'<span style="'+MR_DESC+'">'+esc(e.desc||'')+'</span>'
  +'<button data-mr-ctl="'+esc(e.id)+'" title="User control" '
  +'aria-label="User control" style="position:absolute;top:5px;right:5px;'
@@ -485,7 +495,8 @@ function renderAdmin(){
   if(!found.inp.placeholder)found.inp.placeholder='কোন control খুঁজছেন? বাংলা/English যেকোনো নামে লিখুন';}
  /* সহজ category: panel-এর নিজের chip + শুধু 🎮 Game chip যোগ।
     System-এর registry option (Voice/Roadmap/Admin guide) System chip tap-এই আসে। */
- var gameCount=entries.filter(function(e){return e.category==='🎮 Game'}).length;
+ var gameCount=entries.filter(function(e){
+  return e.category==='🎮 Game'&&adminVisible(e)}).length;
  cr.row.querySelectorAll('button[id^="mrChip-"]').forEach(function(b){
   if(b.id!=='mrChip-Game')b.remove();
  });
@@ -524,8 +535,10 @@ function renderAdmin(){
  });
  var q=found.inp.value;
  if(q.trim()&&!harvesting)ensureHarvest(found,cr);
- var regHits=q.trim()?entries.filter(function(e){return match(e,q)})
-  :(selectedCat?entries.filter(function(e){return e.category===selectedCat}):[]);
+ var regHits=q.trim()?entries.filter(function(e){
+   return adminVisible(e)&&match(e,q)})
+  :(selectedCat?entries.filter(function(e){
+   return adminVisible(e)&&e.category===selectedCat}):[]);
  var realHits=q.trim()?realIndex.filter(function(r){
    return match(r,q)&&!regHits.some(function(e){return norm(e.title)===norm(r.title)});
   }):[];
@@ -569,7 +582,11 @@ function renderAdmin(){
    c.onclick=function(ev){
     if(ev.target.closest&&ev.target.closest('button'))return;
     var e=byId[c.getAttribute('data-mr-card')];
-    if(e){pushRecent(e.id);openEntry(e)}};
+    if(e){pushRecent(e.id);
+     /* z298: user feature-এর কার্ড Admin-এ শুধু User control —
+        tap-এ user module নয়, per-user control panel খুলবে।
+        adminOnly option আগের মতোই নিজের admin পাতা খোলে। */
+     if(e.adminOnly)openEntry(e);else openControls(e.id)}};
   });
   box.querySelectorAll('[data-mr-real-card]').forEach(function(c){
    c.onclick=function(ev){

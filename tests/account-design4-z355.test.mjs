@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert';
 import {readDat} from '/tmp/dec.mjs';
 const D=new URL('../',import.meta.url).pathname;
 const b=readDat(D+'js/bundle.dat');
-const seg=b.slice(b.indexOf('/* z355 Design 4'));
+const seg=b.slice(b.indexOf('/* z356 Design 8'));
 assert.ok(seg.length>1000,'segment present');
 
 class El{
@@ -54,18 +54,18 @@ function setup(admin){
  const window={addEventListener(){}};
  const vm=awaitImportVm();
  vm.runInNewContext(seg,{window,document,setTimeout:()=>0,console});
- window.__D4_BUILD();
+ window.__D8_BUILD();
  return {byId,acct,save,photo,sync,csv,out,adminBtn,bodyA,bodyD,nameInp,window};
 }
 import vm from 'node:vm';
 function awaitImportVm(){return vm}
 
-test('general user: design4 panel, no Admin button created',async()=>{
+test('general user: design8 panel, no Admin button created',async()=>{
  const s=await setup(false);
- assert.ok(s.byId['d4Panel'],'panel built');
+ assert.ok(s.byId['d8Panel'],'panel built');
  assert.equal(s.acct.querySelectorAll('button').some(b=>/Admin Panel/.test(b.textContent)),false);
- assert.ok(s.byId['d4Head'].innerHTML.includes('রাহিম হাসান'),'name in header');
- assert.ok(s.byId['d4Head'].innerHTML.includes('d4-dot'),'green dot');
+ assert.ok(s.byId['d8Head'].innerHTML.includes('রাহিম হাসান'),'name in header');
+ assert.ok(s.byId['d8Head'].innerHTML.includes('d8-dot'),'green dot');
 });
 test('name/photo move to Profile, CSV/sync move to Data, logout in panel',async()=>{
  const s=await setup(false);
@@ -74,15 +74,15 @@ test('name/photo move to Profile, CSV/sync move to Data, logout in panel',async(
  assert.ok(prof.children.includes(s.nameInp)&&prof.children.includes(s.save)&&prof.children.includes(s.photo));
  assert.ok(data&&data.parentNode===s.bodyD);
  assert.ok(data.children.includes(s.csv)&&data.children.includes(s.sync));
- assert.ok(s.out.parentNode===s.byId['d4LogoutSlot']&&s.out.className==='d4-logout');
+ assert.ok(s.out.parentNode===s.byId['d8LogoutSlot']&&s.out.className==='d8-logout');
 });
 test('admin account: existing Admin button moves into panel',async()=>{
  const s=await setup(true);
- assert.ok(s.adminBtn.parentNode===s.byId['d4AdminSlot']);
- assert.equal(s.adminBtn.className,'d4-admin');
+ assert.ok(s.adminBtn.parentNode===s.byId['d8AdminSlot']);
+ assert.equal(s.adminBtn.className,'d8-admin');
 });
-test('design4 green glass css, no quota calls in segment',()=>{
- assert.ok(seg.includes('linear-gradient(160deg,#064e3b'));
- assert.ok(seg.includes('backdrop-filter:blur(6px)'));
+test('design8 bottom sheet css, no quota calls in segment',()=>{
+ assert.ok(seg.includes('.d8-sheet'));
+ assert.ok(seg.includes('.d8-grid'));
  assert.ok(!/getDoc|setDoc|onSnapshot|fetch\(/.test(seg));
 });

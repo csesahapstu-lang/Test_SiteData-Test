@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.26z362'; window.__ITQA_VER = VER;
+  var VER = '2026.12.26z363'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -36,7 +36,7 @@
     };
     if (!window.caches) return net();
     return window.caches.open('turing-dat-v1').then(function (c) { return c.match(url); }).then(function (hit) {
-      if (hit) { net().catch(function () {}); return hit.text(); }
+      if (hit) return hit.text(); /* z363: versioned URL immutable, re-download নয় */
       return net();
     }).catch(function () { return net(); });
   }

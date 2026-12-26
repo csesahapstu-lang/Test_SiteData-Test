@@ -4,8 +4,8 @@ import assert from 'node:assert';
 // আপডেটেড = শুধু publish হওয়া + back/undo, প্রসেসিং bulk নেই,
 // পড়ুন-এর নিচে জমা নেই। পেন্ডিং/ফাইনালাইজড ও publish অপরিবর্তিত
 // (build-এ segment hash যাচাই হয়েছে; এখানে partition logic mirror)।
-assert.equal(readFileSync(new URL('../js/ver.txt',import.meta.url),'utf8').trim(),'2026.12.26z325');
-assert(readFileSync(new URL('../index.html',import.meta.url),'utf8').includes('2026.12.26z325'),'index version');
+assert.equal(readFileSync(new URL('../js/ver.txt',import.meta.url),'utf8').trim(),'2026.12.26z326');
+assert(readFileSync(new URL('../index.html',import.meta.url),'utf8').includes('2026.12.26z326'),'index version');
 assert(readFileSync(new URL('../js/bundle.dat',import.meta.url),'utf8').length>100000,'bundle present');
 assert(readFileSync(new URL('../js/admin.dat',import.meta.url),'utf8').length>10000,'admin present');
 

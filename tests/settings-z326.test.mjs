@@ -1,0 +1,72 @@
+// z326 User Settings module: inventory, Appearance, voice outside, quota.
+// Quota-zero: local file only, no network.
+import fs from 'node:fs';import crypto from 'node:crypto';import zlib from 'node:zlib';import vm from 'node:vm';
+import assert from 'node:assert';import test from 'node:test';
+const DIR=new URL('../',import.meta.url).pathname;
+const z133=fs.readFileSync('/home/hatch/workspace/github-push/z133-build.mjs','utf8');
+const kp=z133.match(/readFileSync\('([^']+)','utf8'\)\)\.key/)[1];
+const key=Buffer.from(JSON.parse(fs.readFileSync(kp,'utf8')).key,'base64');
+const dec=s=>{const r=Buffer.from(s.trim(),'base64');const d=crypto.createDecipheriv('aes-256-gcm',key,r.subarray(0,12));d.setAuthTag(r.subarray(r.length-16));return Buffer.concat([d.update(r.subarray(12,r.length-16)),d.final()])};
+const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8');
+const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
+const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
+
+test('version z326, pre-login clean, admin untouched marker',()=>{
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z326');
+ for(const f of ['index.html','js/s.js']){
+  const t=fs.readFileSync(DIR+f,'utf8');
+  assert(t.includes('2026.12.26z326'),f+' version');
+  assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
+ }
+ assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
+ assert(!seg.includes('AdminPanel'),'settings module does not touch Admin Panel');
+});
+
+test('categories: Appearance renamed, no চেহারা/voice-search inside',()=>{
+ for(const c of ['🎨 Appearance','📚 পড়াশোনা','🔔 Notification','👤 Account ও security','☁️ Data ও Sync','❓ সাহায্য'])
+  assert(seg.includes(c),c);
+ assert(!seg.includes("'চেহারা'"),'no old category name');
+ assert(seg.includes('Voice search Settings-এ নেই'),'voice outside stated');
+ assert(!/entry\('stgVoice|ITQA_VOICE|voice-search\.js/.test(seg),'no voice entry/duplicate');
+});
+
+test('inventory: every setting moved once, no duplicate controls',()=>{
+ const inv=seg.match(/inventory:\[([\s\S]*?)\]/)[1];
+ const items=[...inv.matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);
+ assert.equal(new Set(items).size,items.length,'inventory unique');
+ for(const k of ['theme','language','font','icon','custom-theme','sidebar','tag','usage','downloads',
+  'notification','password','device','recycle','csv','backup','sync','guide','terms','faq','contact'])
+  assert(items.includes(k),k);
+ for(const sel of ["$('themeSel')","$('langSel')","$('fontSel')","$('iconSetBox')","$('thb')",
+  "$('tnCard')","$('selfTagCard')","$('dlOpenBtn')","$('binOpenBtn')","$('pkgEntry')",
+  "$('intStreakCard')","$('bdgGallery')"])
+  assert(seg.includes(sel),sel+' moved');
+ assert(seg.includes("closest('.stg-item')"),'wrap guard prevents duplicates');
+ assert(bundle.includes("getElementById('stgStudyBody')"),'injectors re-homed, no Account duplicates');
+ assert(bundle.includes("getElementById('stgAccountBody')"),'package injector re-homed');
+});
+
+test('account clean + search aliases + exact targets',()=>{
+ assert(seg.includes("card.id='settingsAccountCard'"),'account Settings card');
+ assert(seg.includes('acct.insertBefore(card,terms)'),'Settings before Terms, Contact stays below Terms');
+ assert(bundle.includes("anchor = terms || title"),'z325 contact position preserved');
+ for(const kw of ['Settings সেটিংস','থিম ভাষা ফন্ট','password পাসওয়ার্ড','যোগাযোগ contact'])
+  assert(seg.includes(kw),kw);
+ assert(seg.includes('window.ITQA_SETTINGS={open:openSettings'),'deep-link api');
+ assert(seg.includes('data-stg'),'target highlight');
+ assert(bundle.includes("ensureTitle('sp-settings','⚙️ Settings')"),'panel title');
+});
+
+test('quota zero: no fetch/read/write/watch/poll in module',()=>{
+ assert(!/fetch\(|getDoc|setDoc|updateDoc|onSnapshot|setInterval|MutationObserver/.test(seg),'no quota paths');
+ assert(seg.includes("addEventListener('itqa-auth'"),'organize on auth only');
+});
+
+test('guide/faq registry + syntax',()=>{
+ new vm.Script(bundle);new vm.Script(admin);
+ assert(seg.includes("id:'settings'"),'registry meta');
+ assert(bundle.includes("ids:['settings-guide'"),'guide entry NEW');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z326'"),'guide latest');
+ assert(bundle.includes("ids:['settings-guide'"),'NEW glow');
+ assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
+});

@@ -14,10 +14,10 @@ const adminSeg=bundle.slice(bundle.indexOf('/* ---------- ২) ✉️ যোগ�
 const guideSeg=bundle.slice(bundle.indexOf('/* z324 Contact:'));
 
 test('version z324, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z325');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z326');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z325'),f);
+  assert(t.includes('2026.12.26z326'),f);
   assert(!/যোগাযোগ \/ সমস্যা|contactModal|ITQA_CONTACT/.test(t),f+' pre-login contact text');
  }
 });
@@ -77,7 +77,7 @@ test('task link/fingerprint, complete auto-reply, no duplicate, reopen',()=>{
 });
 test('guide entry + auto-FAQ registry + secret scan',()=>{
  assert(guideSeg.includes("id:'contact'"),'registry meta');
- assert(bundle.includes("ids:['contact-guide'"),'NEW glow');
+ assert(bundle.includes("ids:['settings-guide','contact-guide'"),'NEW glow');
  assert(guideSeg.includes('{contactPerDay}')&&guideSeg.includes('{contactMsgMax}'),'limit placeholders');
  const banned=['adminconfig','firestore','endpoint','api key','bot pattern','device binding','2fa','otp','github','vercel','proofreading','chunk','gate','collection','quota','gmail.com','@gmail'];
  const text=guideSeg.toLowerCase();
@@ -93,11 +93,12 @@ test('syntax + registry mock: contact adds 9 FAQ',()=>{
   window:{},HELP:{bn:{html:''},en:{html:''}},MutationObserver:class{observe(){}},setTimeout,clearTimeout};
  sandbox.window=sandbox;vm.createContext(sandbox);
  vm.runInContext(seg.replace(/if\(document\.readyState[\s\S]*?else watch\(\);/g,''),sandbox);
- assert.equal(sandbox.ITQA_FAQ.count(),927);
+ assert.equal(sandbox.ITQA_FAQ.count(),936);
  assert.equal(sandbox.ITQA_LIMITS.contactPerDay,5);
  const units=sandbox.ITQA_FAQ.units;
- const contact=units[units.length-1];
- assert(contact[1].includes('যোগাযোগ'),'contact unit last');
+ const contact=units[units.length-2];
+ assert(contact[1].includes('যোগাযোগ'),'contact unit before settings');
+ assert(units[units.length-1][1].includes('Settings'),'settings unit last');
  assert.equal(contact[2].length,9);
 });
 

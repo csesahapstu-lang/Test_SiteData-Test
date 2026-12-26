@@ -49,7 +49,7 @@ const base = (n, extra = {}) => ({
   n,
   data: {
     module: 'm', message: 'ছোট ভুল ' + n, kind: 'error', count: 1,
-    version: 'z314', page: '/', firstSeen: Date.now(), lastSeen: Date.now(),
+    version: 'z315', page: '/', firstSeen: Date.now(), lastSeen: Date.now(),
     expireAt: Date.now() + 7 * DAY, critical: 0, ...extra,
   },
 });
@@ -169,9 +169,9 @@ test('client: individual + bulk restore/delete, select-all, password bulk/all, �
   assert.ok(api.includes("'purgeAll'"));
 });
 
-test('guide bn+en recycle bin, version z314', () => {
+test('guide bn+en recycle bin, version z315', () => {
   assert.ok(client.includes('auto-delete সরাসরি স্থায়ীভাবে'));
   assert.ok(client.includes('শুধু admin নিজে মুছলে recycle bin-এ যায়'));
   assert.ok(client.includes('auto-delete permanently without entering the recycle bin'));
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z314');
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z315');
 });

@@ -35,6 +35,6 @@ test('আগের নিয়ম অক্ষত: ৭ দিন, critical, pas
   assert.ok(client.includes('reauthenticateWithCredential'));
 });
 
-test('version z314', () => {
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z314');
+test('version z315', () => {
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z315');
 });

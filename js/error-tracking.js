@@ -11,7 +11,12 @@
    delete আর সব active recycle-এ পাঠাতে login password লাগে।
    তালিকায় ১০০-এর limit নেই। Overflow (১০০-এর বেশি) একটাই CSV
    file-এ জমে এই device-এ, ১৫ দিনের log download, auto optional।
-   Critical error (server ঠিক করে) মোছা যায় না, auto-delete-ও নয়। */
+   Critical error (server ঠিক করে) মোছা যায় না, auto-delete-ও নয়।
+   Critical কার্ডে আলাদা identification mark (🚨/🔐/💥/🌐/🔥/⚠️),
+   P1/P2 priority আর সম্ভাব্য বিপদের note থাকে, যাতে admin এক
+   নজরে বোঝে কোনটা সবার আগে solve করা দরকার। Critical তালিকার
+   সবার উপরে, বিপদের মাত্রা অনুযায়ী সাজানো। Client-এই হিসাব,
+   server/quota-তে কোনো বদল নেই। */
 (function(){
 'use strict';
 if(window.__errorTracking)return; window.__errorTracking=true;
@@ -84,13 +89,45 @@ function fmt(t){
  try{return new Date(t).toLocaleString('bn-BD',{timeZone:'Asia/Dhaka',
   day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return new Date(t).toLocaleString()}
 }
+/* Critical identification mark + সম্ভাব্য বিপদ (hazard possibility)।
+   শুধু critical কার্ডে; message/count দেখে client-এই ঠিক হয়। */
+function hazardInfo(d){
+ if(!d||!d.critical)return null;
+ var m=String(d.message||''),n=Number(d.count||1);
+ if(/resource-exhausted|quota/i.test(m))return{rank:5,priority:'P1',mark:'🚨',
+  title:'Quota শেষের ঝুঁকি',
+  hazard:'সম্ভাব্য বিপদ: Firestore/API quota শেষ হলে user-দের data load ও site-এর কাজ বন্ধ হয়ে যেতে পারে — সবার আগে solve করুন।'};
+ if(/permission-denied|auth\//i.test(m))return{rank:5,priority:'P1',mark:'🔐',
+  title:'Access বন্ধের ঝুঁকি',
+  hazard:'সম্ভাব্য বিপদ: login বা data access আটকে যেতে পারে; rules/permission ভুল হলে user ঢুকতে বা প্রশ্ন পেতে পারবে না — দ্রুত solve করুন।'};
+ if(/SyntaxError|ReferenceError|Unexpected token|is not defined|is not a function|Cannot read propert/i.test(m))
+  return{rank:4,priority:'P1',mark:'💥',title:'Module ভেঙে পড়ার ঝুঁকি',
+  hazard:'সম্ভাব্য বিপদ: এই module-এর page/button কাজ বন্ধ হয়ে যেতে পারে, user মাঝপথে আটকে যেতে পারে — দ্রুত solve করুন।'};
+ if(n>=25)return{rank:4,priority:'P1',mark:'🔥',title:'অনেক user আক্রান্ত',
+  hazard:'সম্ভাব্য বিপদ: একই error '+n+' বার হয়েছে — অনেক user-এর কাছে এই সমস্যা পৌঁছেছে, module-টা কার্যত ভাঙা থাকতে পারে — দ্রুত solve করুন।'};
+ if(/ChunkLoadError|Loading chunk|Failed to fetch|NetworkError/i.test(m))
+  return{rank:3,priority:'P2',mark:'🌐',title:'Load fail-এর ঝুঁকি',
+  hazard:'সম্ভাব্য বিপদ: file/data load না হলে page খালি বা আটকে থাকতে পারে, user প্রশ্ন দেখতে পারবে না।'};
+ if(n>=10)return{rank:3,priority:'P2',mark:'🔥',title:'বারবার হচ্ছে',
+  hazard:'সম্ভাব্য বিপদ: একই error '+n+' বার হয়েছে — বাড়তে থাকলে এই module-এর কাজ অনেক user-এর জন্য বন্ধ হতে পারে।'};
+ return{rank:2,priority:'P2',mark:'⚠️',title:'Critical — নজর রাখুন',
+  hazard:'সম্ভাব্য বিপদ: system-এর গুরুতর error; বারবার হলে সংশ্লিষ্ট module-এর কাজ বন্ধ হয়ে যেতে পারে।'};
+}
+function critSummary(items){
+ var crit=items.filter(function(d){return d.critical});
+ if(!crit.length)return '';
+ var p1=crit.filter(function(d){var h=hazardInfo(d);return h&&h.priority==='P1'}).length;
+ return '🔴 '+crit.length+'টা critical'+(p1?' (তার মধ্যে 🚨 P1 '+p1+'টা — সবার আগে solve করুন)':'')
+  +' — তালিকার সবার উপরে, বিপদের মাত্রা অনুযায়ী সাজানো।';
+}
 var OVERFLOW_AT=100,ARCHIVE_DAYS=15;
 function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
 function toCsv(items){
- var head=['module','kind','critical','count','version','message','firstSeen','lastSeen','page'];
+ var head=['module','kind','critical','hazard','count','version','message','firstSeen','lastSeen','page'];
  var lines=[head.join(',')];
  items.forEach(function(d){
-  lines.push([d.module,d.kind,d.critical?1:0,d.count,d.version,d.message,
+  var hz=hazardInfo(d);
+  lines.push([d.module,d.kind,d.critical?1:0,hz?hz.mark+' '+hz.priority+' '+hz.title:'',d.count,d.version,d.message,
    d.firstSeen?new Date(d.firstSeen).toISOString():'',
    d.lastSeen?new Date(d.lastSeen).toISOString():'',d.page].map(csvCell).join(','));
  });
@@ -192,8 +229,9 @@ function drawActiveBulk(items){
  var host=document.getElementById('errTrackDelAll'); if(!host)return;
  var normal=items.filter(function(d){return !d.critical}).length;
  var crit=items.length-normal;
- if(!normal){host.innerHTML=crit?'<p style="opacity:.85;font-size:13.5px">🔴 '+crit+'টা critical error আছে — এগুলো মোছা যাবে না।</p>':'';return}
- host.innerHTML='<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+ if(!normal){host.innerHTML=crit?'<p style="opacity:.85;font-size:13.5px">'+esc(critSummary(items))+' এগুলো মোছা যাবে না।</p>':'';return}
+ host.innerHTML=(crit?'<p style="opacity:.9;font-size:13.5px;margin:0 0 6px">'+esc(critSummary(items))+'</p>':'')
+  +'<p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<label style="font-size:13.5px"><input type="checkbox" id="errSelAll"> সব বাছাই</label>'
   +'<button id="errSelRecycle" disabled style="'+BTN+'">🗑 নির্বাচিত recycle bin-এ পাঠান (০টা)</button>'
   +'<button id="errDelAllBtn" style="'+BTN+'">🗑 সব error recycle bin-এ পাঠুন ('+normal+'টা'+(crit?', critical '+crit+'টা থাকবে':'')+')</button></p>'
@@ -235,8 +273,10 @@ function drawActiveBulk(items){
 }
 function errCard(d,mode){
  var recycle=mode==='recycle';
- var html='<div style="border:1px solid '+(d.critical?'rgba(255,90,90,.7)':'rgba(232,196,118,.45)')+';border-radius:12px;padding:11px 13px;margin:9px 0">'
-  +(d.critical?'<b style="color:#ff7b7b">🔴 Critical — মোছা যাবে না</b><br>':'')
+ var hz=hazardInfo(d);
+ var html='<div style="border:'+(hz&&hz.priority==='P1'?'2px':'1px')+' solid '+(d.critical?'rgba(255,90,90,.7)':'rgba(232,196,118,.45)')+';border-radius:12px;padding:11px 13px;margin:9px 0">'
+  +(hz?'<b style="color:#ff7b7b">'+hz.mark+' CRITICAL · '+hz.priority+' — '+esc(hz.title)+' · মোছা যাবে না</b>'
+    +'<div style="margin:5px 0;padding:7px 10px;border-left:3px solid #ff5a5a;background:rgba(255,90,90,.12);border-radius:0 8px 8px 0;font-size:13px;line-height:1.55">'+esc(hz.hazard)+'</div>':'')
   +((recycle||!d.critical)?'<label style="font-size:13.5px"><input type="checkbox" '+(recycle?'data-recsel':'data-errsel')+'="'+esc(d.id)+'"'+(d.critical?' data-critical="1"':'')+'> বাছাই</label> ':'')
   +'<b>'+esc(d.module||'অজানা')+'</b> · '+esc(d.kind||'error')
   +' · <b>'+esc(d.count||1)+' বার</b> · version '+esc(d.version||'—')
@@ -357,7 +397,7 @@ function draw(){
  }
  ov.style.display='block';
  ov.innerHTML='<h3 style="margin:0 0 6px">🐞 Error tracking — site-এর error তালিকা 🆕</h3>'
-  +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">User-দের device-এ JS error হলে এখানে জমা হয়: কোন module, message, সময় (ঢাকা), version, কতবার। User কিছু দেখে না, Gmail জমা হয় না। একই error এক লাইনে count বাড়ে। সাধারণ error active তালিকায় ৭ দিন; মেয়াদ শেষে auto-delete সরাসরি স্থায়ীভাবে মুছে যায়, recycle bin-এ যায় না। শুধু admin নিজে মুছলে recycle bin-এ যায়, সেখানে ৭ দিন থাকে — restore করা যায়। 🔴 Critical error মোছা যায় না, recycle bin-এও যায় না। Data OFF থাকলে report আসে না।<br>Site JS errors from user devices collect here: module, message, Dhaka time, version, count. Users see nothing, no email stored. Ordinary errors stay 7 days active, then auto-delete permanently without entering the recycle bin. Only errors the admin deletes go to the recycle bin for 7 days, where they can be restored. Critical errors are never deleted. Nothing reported while Data OFF.</p>'
+  +'<p style="opacity:.85;font-size:13.5px;line-height:1.6">User-দের device-এ JS error হলে এখানে জমা হয়: কোন module, message, সময় (ঢাকা), version, কতবার। User কিছু দেখে না, Gmail জমা হয় না। একই error এক লাইনে count বাড়ে। সাধারণ error active তালিকায় ৭ দিন; মেয়াদ শেষে auto-delete সরাসরি স্থায়ীভাবে মুছে যায়, recycle bin-এ যায় না। শুধু admin নিজে মুছলে recycle bin-এ যায়, সেখানে ৭ দিন থাকে — restore করা যায়। 🔴 Critical error মোছা যায় না, recycle bin-এও যায় না; critical কার্ডে আলাদা mark (🚨 quota / 🔐 access / 💥 module ভাঙা / 🌐 load fail / 🔥 বারবার), P1/P2 priority আর সম্ভাব্য বিপদের note থাকে — P1 সবার আগে solve করুন, critical তালিকার সবার উপরে সাজানো। Data OFF থাকলে report আসে না।<br>Site JS errors from user devices collect here: module, message, Dhaka time, version, count. Users see nothing, no email stored. Ordinary errors stay 7 days active, then auto-delete permanently without entering the recycle bin. Only errors the admin deletes go to the recycle bin for 7 days, where they can be restored. Critical errors are never deleted; each critical card carries an identification mark (🚨 quota / 🔐 access / 💥 broken module / 🌐 load fail / 🔥 repeating), a P1/P2 priority and a possible-hazard note — solve P1 first, critical entries sort to the top. Nothing reported while Data OFF.</p>'
   +'<div id="errTrackOverflow"></div>'
   +'<div id="errTrackDelAll"></div>'
   +'<div id="errTrackList"><p>লোড হচ্ছে…</p></div>'
@@ -369,7 +409,14 @@ function draw(){
   if(!j||!j.ok){box.innerHTML='<p>তালিকা আনা যায়নি: '+esc((j&&j.error)||'network')+'</p>';return}
   var items=j.items||[],recycle=j.recycleItems||[];
   drawOverflow(items);
-  box.innerHTML=items.length?items.map(function(d){return errCard(d,'active')}).join('')
+  var shown=items.slice().sort(function(a,b){
+   var ha=hazardInfo(a),hb=hazardInfo(b);
+   if(!!ha!==!!hb)return ha?-1:1;
+   if(ha&&hb&&ha.rank!==hb.rank)return hb.rank-ha.rank;
+   if((b.count||1)!==(a.count||1))return (b.count||1)-(a.count||1);
+   return (b.lastSeen||0)-(a.lastSeen||0);
+  });
+  box.innerHTML=items.length?shown.map(function(d){return errCard(d,'active')}).join('')
    :'<p>✅ Active তালিকায় কোনো error জমা নেই।</p>';
   drawActiveBulk(items);
   box.querySelectorAll('[data-errdel]').forEach(function(b){
@@ -389,10 +436,10 @@ function register(){
   id:'error-tracking',title:'Error tracking — site error তালিকা 🆕',icon:'🐞',category:'পর্যবেক্ষণ',
   adminOnly:true,
   aliases:'error errors bug crash tracking log recycle bin restore এরর ভুল ক্র্যাশ বাগ সমস্যা তালিকা রিসাইকেল বিন ফেরত',
-  desc:'User device-এ JS error হলে module/message/সময়/version/count এখানে জমা হয়; user দেখে না, Gmail নয়, সাধারণ error ৭ দিন পর auto-delete, admin মুছলে ৭ দিন recycle bin, critical মোছা যায় না',
-  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। সাধারণ error ৭ দিন active, মেয়াদ শেষে auto-delete সরাসরি স্থায়ীভাবে মুছে যায় (recycle bin-এ নয়); শুধু admin মুছলে (একটা/নির্বাচিত/সব) recycle bin-এ ৭ দিন থাকে (restore করা যায়), recycle bin থেকে একটা/নির্বাচিত/সব স্থায়ীভাবে মোছা যায় (bulk/all-এ password), critical কখনো মোছা যায় না, তালিকায় ১০০-এর limit নেই; ১০০-এর বেশি (overflow) একটাই CSV file-এ জমতে থাকে এই device-এ, download-এ ১৫ দিনের log পাওয়া যায়, auto-download optional toggle আছে। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Ordinary entries stay 7 days active, then auto-delete permanently (not via the recycle bin); only admin deletion (single/selected/all) sends them to the recycle bin for 7 days (restorable), and single/selected/all permanent deletion is available there (password for bulk/all); critical entries are never deleted, no 100 cap on the list; overflow beyond 100 accumulates in one CSV file on this device, download gives the last 15-day log, auto-download optional.',
-  guide:{bn:'Error tracking (শুধু admin): Admin Panel search-এ "error" লিখে খুলুন। Site-এ error হলে module, message, সময়, version ও count জমা হয়; user দেখে না, Gmail জমা হয় না, সাধারণ error ৭ দিন পর auto-delete হয়; admin মুছলে ৭ দিন recycle bin-এ থাকে (restore করা যায়), critical মোছা যায় না।',
-         en:'Error tracking (admin only): search "error" in Admin Panel. Site errors are stored with module, message, time, version and count; users see nothing, no email is stored, ordinary errors auto-delete after 7 days; admin-deleted errors stay 7 days in the recycle bin (restorable), critical never deleted.'},
+  desc:'User device-এ JS error হলে module/message/সময়/version/count এখানে জমা হয়; user দেখে না, Gmail নয়, সাধারণ error ৭ দিন পর auto-delete, admin মুছলে ৭ দিন recycle bin, critical মোছা যায় না, critical কার্ডে mark+P1/P2+সম্ভাব্য বিপদের note',
+  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। সাধারণ error ৭ দিন active, মেয়াদ শেষে auto-delete সরাসরি স্থায়ীভাবে মুছে যায় (recycle bin-এ নয়); শুধু admin মুছলে (একটা/নির্বাচিত/সব) recycle bin-এ ৭ দিন থাকে (restore করা যায়), recycle bin থেকে একটা/নির্বাচিত/সব স্থায়ীভাবে মোছা যায় (bulk/all-এ password), critical কখনো মোছা যায় না, critical কার্ডে আলাদা identification mark (🚨 quota শেষ / 🔐 access বন্ধ / 💥 module ভাঙা / 🌐 load fail / 🔥 বারবার হচ্ছে), P1/P2 priority ও সম্ভাব্য বিপদের note থাকে এবং critical তালিকার সবার উপরে বিপদের মাত্রা অনুযায়ী সাজানো থাকে (P1 সবার আগে solve করুন), তালিকায় ১০০-এর limit নেই; ১০০-এর বেশি (overflow) একটাই CSV file-এ জমতে থাকে এই device-এ, download-এ ১৫ দিনের log পাওয়া যায়, auto-download optional toggle আছে। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Ordinary entries stay 7 days active, then auto-delete permanently (not via the recycle bin); only admin deletion (single/selected/all) sends them to the recycle bin for 7 days (restorable), and single/selected/all permanent deletion is available there (password for bulk/all); critical entries are never deleted and carry an identification mark (🚨 quota / 🔐 access / 💥 broken module / 🌐 load fail / 🔥 repeating) with a P1/P2 priority and a possible-hazard note, sorted to the top by hazard (solve P1 first), no 100 cap on the list; overflow beyond 100 accumulates in one CSV file on this device, download gives the last 15-day log, auto-download optional.',
+  guide:{bn:'Error tracking (শুধু admin): Admin Panel search-এ "error" লিখে খুলুন। Site-এ error হলে module, message, সময়, version ও count জমা হয়; user দেখে না, Gmail জমা হয় না, সাধারণ error ৭ দিন পর auto-delete হয়; admin মুছলে ৭ দিন recycle bin-এ থাকে (restore করা যায়), critical মোছা যায় না — critical কার্ডে mark, P1/P2 priority ও সম্ভাব্য বিপদের note থাকে।',
+         en:'Error tracking (admin only): search "error" in Admin Panel. Site errors are stored with module, message, time, version and count; users see nothing, no email is stored, ordinary errors auto-delete after 7 days; admin-deleted errors stay 7 days in the recycle bin (restorable), critical never deleted — critical cards show a mark, P1/P2 priority and a possible-hazard note.'},
   open:function(){draw()}
  });
  return true;
@@ -400,6 +447,6 @@ function register(){
 if(!register()){var t=setInterval(function(){if(register())clearInterval(t)},1000);
  setTimeout(function(){clearInterval(t)},30000);}
 window.ErrorTracking={open:draw,report:report};
-window.__errorTrackingTest={shouldSend:shouldSend,clean:clean,dayStore:dayStore,
+window.__errorTrackingTest={shouldSend:shouldSend,clean:clean,dayStore:dayStore,hazardInfo:hazardInfo,critSummary:critSummary,errCard:errCard,toCsv:toCsv,
  setSession:function(n){sentSession=n},seen:seen};
 })();

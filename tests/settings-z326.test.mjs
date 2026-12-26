@@ -12,10 +12,10 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z326');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z327');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z326'),f+' version');
+  assert(t.includes('2026.12.26z327'),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -69,4 +69,21 @@ test('guide/faq registry + syntax',()=>{
  assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z326'"),'guide latest');
  assert(bundle.includes("ids:['settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
+});
+
+test('z327 no duplicate Settings inside Settings (screenshot regression)',()=>{
+ // cause: card sub-text contains "password", findBtn matched the card itself
+ assert(seg.includes("bs[i].id==='settingsAccountCard'"),'findBtn excludes Settings card');
+ assert(seg.includes("classList.contains('stg-entry')"),'findBtn excludes all stg entries');
+ assert(seg.includes('stray.parentNode!==acct'),'stray card rescued back to Account');
+ // exactly one creation site for the Account Settings card, none as Settings entry
+ assert.equal((seg.match(/settingsAccountCard/g)||[]).length>=3,true,'card refs');
+ assert(!/entry\('stgSettings'/.test(seg),'no Settings entry inside Settings');
+ assert.equal((seg.match(/card\.id='settingsAccountCard'/g)||[]).length,1,'one card creation');
+ // every entry id unique across all categories
+ const ids=[...seg.matchAll(/entry\('([A-Za-z]+)'/g)].map(m=>m[1]);
+ assert.equal(new Set(ids).size,ids.length,'entry ids unique: '+ids.join(','));
+ // inventory has no self/settings item
+ const inv=seg.match(/inventory:\[([\s\S]*?)\]/)[1];
+ assert(!inv.includes("'settings'"),'inventory no self item');
 });

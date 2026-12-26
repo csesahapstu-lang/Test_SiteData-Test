@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T14:15:35.198Z",
+  "updatedAt": "2026-12-26T08:15:32.505Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -94,14 +94,14 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 17,
+      "scanned": 14,
       "newCandidates": 0
     },
     {
       "source": "Telegram: Job Study with Rashed",
       "ok": true,
       "scanned": 18,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "Telegram: Career Suggestion",
@@ -112,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 317,
+      "scanned": 309,
       "newCandidates": 0
     },
     {
@@ -123,6 +123,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "b5ff6b4d4d95d98e",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "Compiler Design MCQ",
+      "link": "https://it.jobqns.com/compiler-design-mcq/",
+      "examNameGuess": "Compiler Design MCQ",
+      "publishedAt": "2026-12-26T00:45:09",
+      "foundAt": "2026-12-26T08:15:32.505Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "b364251b798f0419",
       "source": "IT Job QnS",

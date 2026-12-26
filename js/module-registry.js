@@ -345,16 +345,27 @@ function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(x){
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v.slice(0,12)))}catch(x){}}
 function favs(){return lsGet('mrFav')} function recents(){return lsGet('mrRecent')}
 function pushRecent(id){var r=recents().filter(function(x){return x!==id});r.unshift(id);lsSet('mrRecent',r)}
+/* z297: registry কার্ড panel-এর নিজের option কার্ডের মতোই ছোট কার্ড
+   grid-এ — আলাদা খুলুন/User control বাটনের সারি নয় (user-এর
+   screenshot: বাকি কার্ড ছোট grid, এগুলো বড় আলাদা design ছিল)।
+   কার্ডে tap-ই খোলে; User control panel কার্ডের ☆-এর মতো কোণে
+   ছোট 🎛️ চিহ্নে থাকে, যাতে per-user control হারিয়ে না যায়। */
+var MR_CARD='position:relative;cursor:pointer;box-sizing:border-box;'
+ +'padding:10px 26px 10px 10px;border-radius:12px;'
+ +'border:1px solid var(--border,#dde6ef);background:var(--card,#fff);'
+ +'color:var(--fg,inherit);overflow-wrap:anywhere';
+var MR_TITLE='display:block;font-size:13.5px;font-weight:700;line-height:1.35';
+var MR_DESC='display:block;margin-top:2px;font-size:11.5px;line-height:1.45;'
+ +'color:var(--mut,#64748b)';
 function cardHtml(e){
- return '<div data-mr-card="'+esc(e.id)+'" role="button" style="cursor:pointer;width:100%;max-width:100%;box-sizing:border-box;padding:13px;margin:0 0 8px;'
- +'border-radius:14px;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.08)">'
- +'<b style="font-size:16px">'+esc(e.icon)+' '+esc(e.title)+'</b>'
- +'<br><span style="opacity:.88;font-size:13.5px;line-height:1.55">'
- +esc(e.desc||'')+'</span>'
- +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'
- +'<button data-mr-open="'+esc(e.id)+'" style="padding:8px 14px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer">খুলুন</button>'
- +'<button data-mr-ctl="'+esc(e.id)+'" style="padding:8px 12px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer">🎛️ User control</button>'
- +'</div></div>';
+ return '<div data-mr-card="'+esc(e.id)+'" role="button" style="'+MR_CARD+'">'
+ +'<span style="'+MR_TITLE+'">'+esc(e.icon)+' '+esc(e.title)+'</span>'
+ +'<span style="'+MR_DESC+'">'+esc(e.desc||'')+'</span>'
+ +'<button data-mr-ctl="'+esc(e.id)+'" title="User control" '
+ +'aria-label="User control" style="position:absolute;top:5px;right:5px;'
+ +'width:22px;height:22px;padding:0;border:none;background:transparent;'
+ +'font-size:13px;line-height:1;cursor:pointer;opacity:.75">🎛️</button>'
+ +'</div>';
 }
 function visible(el){if(!el)return false;if(el.getClientRects&&el.getClientRects().length>0)return true;
  if(el.offsetParent!==null)return true;
@@ -458,13 +469,10 @@ function openReal(r,found,cr){
  },120);
 }
 function realCardHtml(r){
- return '<div data-mr-real-card="'+esc(r.id)+'" role="button" style="cursor:pointer;width:100%;max-width:100%;box-sizing:border-box;padding:13px;margin:0 0 8px;'
- +'border-radius:14px;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.08)">'
- +'<b style="font-size:16px">'+esc(r.title)+'</b>'
- +'<br><span style="opacity:.88;font-size:13.5px">'+esc(r.desc)+'</span>'
- +'<div style="margin-top:9px"><button data-mr-real="'+esc(r.id)+'" '
- +'style="padding:8px 14px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer">খুলুন</button>'
- +'</div></div>';
+ return '<div data-mr-real-card="'+esc(r.id)+'" role="button" style="'+MR_CARD+'">'
+ +'<span style="'+MR_TITLE+'">'+esc(r.title)+'</span>'
+ +'<span style="'+MR_DESC+'">'+esc(r.desc)+'</span>'
+ +'</div>';
 }
 var lastSig='';
 function renderAdmin(){
@@ -550,15 +558,13 @@ function renderAdmin(){
   box.innerHTML=hits.length
    ?((q.trim()?'<div style="font-weight:700;margin:2px 0 8px">খুঁজে পাওয়া option'
      +' ('+bn(hits.length)+'টা)</div>':'')
-     +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join(''))
+     +'<div style="display:grid;gap:8px;'
+     +'grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">'
+     +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join('')
+     +'</div>')
    :'';
-  box.querySelectorAll('[data-mr-open]').forEach(function(b){
-   b.onclick=function(){var e=byId[b.getAttribute('data-mr-open')];
-    if(e){pushRecent(e.id);openEntry(e)}};
-  });
-  /* z265: পুরো card-এ tap-এই option খুলবে — শুধু ছোট খুলুন button নয়,
-     যেটা Data OFF badge-এর নিচে ঢাকা পড়তে পারে। Button-এ tap হলে
-     card handler চলবে না (User control আলাদা থাকবে)। */
+  /* z265/z297: পুরো card-এ tap-এই option খোলে, আলাদা খুলুন
+     button নেই। কোণার 🎛️-তে tap হলে card handler চলবে না। */
   box.querySelectorAll('[data-mr-card]').forEach(function(c){
    c.onclick=function(ev){
     if(ev.target.closest&&ev.target.closest('button'))return;
@@ -575,12 +581,6 @@ function renderAdmin(){
   box.querySelectorAll('[data-mr-ctl]').forEach(function(b){
    b.onclick=function(){pushRecent(b.getAttribute('data-mr-ctl'));
     openControls(b.getAttribute('data-mr-ctl'))};
-  });
-  box.querySelectorAll('[data-mr-real]').forEach(function(b){
-   b.onclick=function(){
-    var r=realIndex.filter(function(x){return x.id===b.getAttribute('data-mr-real')})[0];
-    if(r)openReal(r,found,cr);
-   };
   });
  }
  box.style.display=hits.length?'block':'none';

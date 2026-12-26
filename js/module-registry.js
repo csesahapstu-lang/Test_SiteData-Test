@@ -368,40 +368,31 @@ function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(x){
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v.slice(0,12)))}catch(x){}}
 function favs(){return lsGet('mrFav')} function recents(){return lsGet('mrRecent')}
 function pushRecent(id){var r=recents().filter(function(x){return x!==id});r.unshift(id);lsSet('mrRecent',r)}
-/* z297: registry কার্ড panel-এর নিজের option কার্ডের মতোই ছোট কার্ড
-   grid-এ — আলাদা খুলুন/User control বাটনের সারি নয় (user-এর
-   screenshot: বাকি কার্ড ছোট grid, এগুলো বড় আলাদা design ছিল)।
-   কার্ডে tap-ই খোলে; User control panel কার্ডের ☆-এর মতো কোণে
-   ছোট 🎛️ চিহ্নে থাকে, যাতে per-user control হারিয়ে না যায়। */
-/* z302: preview design — ৩ column, বর্ণনা সর্বোচ্চ ২ লাইন,
-   সব কার্ড সমান উচ্চতা (grid-auto-rows:1fr + height:100%)।
-   আগে auto-fill minmax(120px) phone-এ ৫ column সরু-লম্বা
-   কার্ড বানাত, panel কার্ডের (৩ column) মাপের সঙ্গে মিলত না। */
-var MR_CARD='position:relative;cursor:pointer;box-sizing:border-box;'
- +'height:100%;min-width:0;'
- +'padding:10px 26px 10px 10px;border-radius:12px;'
- +'border:1px solid var(--border,#dde6ef);background:var(--card,#fff);'
- +'color:var(--fg,inherit);overflow-wrap:anywhere';
+/* z305: প্রতিটা module/category-র extra (registry) কার্ড panel-এর
+   নিজের option কার্ডের হুবহু একই design — একই apitem/apcard markup,
+   একই apgrid, পাশে একই apstar ☆ বাটন। আলাদা inline card design,
+   extra border বা 🎛️ কোণার চিহ্ন নয় (user preview ok করেছেন,
+   teal দাগ শুধু preview-তে ছিল)। কার্ড tap-এ option/User control
+   খোলে, ☆ tap-এ প্রিয়তে থাকে — panel কার্ডের মতোই। Search-এর
+   real option কার্ডও একই markup। */
 var MR_TITLE='display:-webkit-box;-webkit-box-orient:vertical;'
- +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden;'
- +'font-size:13.5px;font-weight:700;line-height:1.35';
-var MR_DESC='display:-webkit-box;-webkit-box-orient:vertical;'
- +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden;'
- +'margin-top:2px;font-size:11.5px;line-height:1.45;'
- +'color:var(--mut,#64748b)';
+ +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden';
+var MR_HINT='display:-webkit-box;-webkit-box-orient:vertical;'
+ +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden';
+function favBtn(attr,id,on){
+ return '<button type="button" class="apstar" '+attr+'="'+esc(id)+'" '
+ +'title="প্রিয়তে রাখুন/সরান" aria-label="প্রিয়">'+(on?'⭐':'☆')+'</button>';
+}
 function cardHtml(e){
  var mt=MERGE_TITLE[e.id];
- return '<div data-mr-card="'+esc(e.id)+'" role="button" style="'+MR_CARD+'">'
+ return '<span class="apitem apcard">'
+ +'<button type="button" data-mr-card="'+esc(e.id)+'">'
  +'<span style="'+MR_TITLE+'">'+esc(mt?mt[0]:(e.icon+' '+e.title))
  +(e.adminOnly?'':' — User control')+'</span>'
- +'<span style="'+MR_DESC+'">'+esc(mt?mt[1]:(e.desc||''))+'</span>'
- /* z301: 🎛️ শুধু যেখানে আসল per-user control declare করা আছে;
-    adminOnly কার্ডে অর্থহীন generic control duplicate ছিল */
- +(e.controls?'<button data-mr-ctl="'+esc(e.id)+'" title="User control" '
- +'aria-label="User control" style="position:absolute;top:5px;right:5px;'
- +'width:22px;height:22px;padding:0;border:none;background:transparent;'
- +'font-size:13px;line-height:1;cursor:pointer;opacity:.75">🎛️</button>':'')
- +'</div>';
+ +'<span class="aphint" style="'+MR_HINT+'">'
+ +esc(mt?mt[1]:(e.desc||''))+'</span></button>'
+ +favBtn('data-mr-fav',e.id,favs().indexOf(e.id)>=0)
+ +'</span>';
 }
 function visible(el){if(!el)return false;if(el.getClientRects&&el.getClientRects().length>0)return true;
  if(el.offsetParent!==null)return true;
@@ -457,6 +448,7 @@ function harvestCurrent(host,cr,cat){
   var key=norm(t);
   if(realIndex.some(function(r){return norm(r.title)===key}))return;
   realIndex.push({id:'real:'+key,title:t,icon:'',category:cat,
+   key:el.getAttribute?el.getAttribute('data-ap')||'':'',
    aliases:t+' '+cat,desc:'Admin Panel › '+cat,real:true});
  });
 }
@@ -508,10 +500,13 @@ function openReal(r,found,cr){
  },120);
 }
 function realCardHtml(r){
- return '<div data-mr-real-card="'+esc(r.id)+'" role="button" style="'+MR_CARD+'">'
+ var fav=r.key&&lsGet('itqa_ap_favs').indexOf(r.key)>=0;
+ return '<span class="apitem apcard">'
+ +'<button type="button" data-mr-real-card="'+esc(r.id)+'">'
  +'<span style="'+MR_TITLE+'">'+esc(r.title)+'</span>'
- +'<span style="'+MR_DESC+'">'+esc(r.desc)+'</span>'
- +'</div>';
+ +'<span class="aphint" style="'+MR_HINT+'">'+esc(r.desc)+'</span></button>'
+ +(r.key?favBtn('data-mr-real-fav',r.key,fav):'')
+ +'</span>';
 }
 var lastSig='',mrForce=false,mrLastInp=null,mrLastKey='';
 function renderAdmin(){
@@ -604,7 +599,11 @@ function renderAdmin(){
  if(q.trim()&&!harvesting)ensureHarvest(found,cr);
  var regHits=q.trim()?entries.filter(function(e){
    return adminVisible(e)&&match(e,q)})
-  :(selectedCat?entries.filter(function(e){
+  :(selectedCat==='প্রিয়'?favs().map(function(id){return byId[id]})
+     .filter(function(e){return e&&adminVisible(e)})
+   :selectedCat==='সম্প্রতি'?recents().map(function(id){return byId[id]})
+     .filter(function(e){return e&&adminVisible(e)})
+   :selectedCat?entries.filter(function(e){
    return adminVisible(e)&&e.category===selectedCat}):[]);
  /* z301: একই নামের registry কার্ড একবারই; category-তে panel কার্ড
     থাকলে (realIndex-এ মিললে) registry duplicate বাদ */
@@ -646,9 +645,7 @@ function renderAdmin(){
   box.innerHTML=hits.length
    ?((q.trim()?'<div style="font-weight:700;margin:2px 0 8px">খুঁজে পাওয়া option'
      +' ('+bn(hits.length)+'টা)</div>':'')
-     +'<div style="display:grid;gap:8px;align-items:stretch;'
-     +'grid-auto-rows:1fr;'
-     +'grid-template-columns:repeat(3,minmax(0,1fr))">'
+     +'<div class="apgrid">'
      +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join('')
      +'</div>')
    :'';
@@ -671,9 +668,18 @@ function renderAdmin(){
     if(r)openReal(r,found,cr);
    };
   });
-  box.querySelectorAll('[data-mr-ctl]').forEach(function(b){
-   b.onclick=function(){pushRecent(b.getAttribute('data-mr-ctl'));
-    openControls(b.getAttribute('data-mr-ctl'))};
+  box.querySelectorAll('[data-mr-fav]').forEach(function(b){
+   b.onclick=function(){
+    var id=b.getAttribute('data-mr-fav'),f=favs(),i=f.indexOf(id);
+    if(i>=0)f.splice(i,1);else f.unshift(id);
+    lsSet('mrFav',f);lastSig='';mrForce=true;renderAdmin();};
+  });
+  box.querySelectorAll('[data-mr-real-fav]').forEach(function(b){
+   b.onclick=function(){
+    var k=b.getAttribute('data-mr-real-fav'),f=lsGet('itqa_ap_favs'),i=f.indexOf(k);
+    if(i>=0)f.splice(i,1);else f.unshift(k);
+    try{localStorage.setItem('itqa_ap_favs',JSON.stringify(f))}catch(x){}
+    lastSig='';mrForce=true;renderAdmin();};
   });
  }
  box.style.display=hits.length?'block':'none';

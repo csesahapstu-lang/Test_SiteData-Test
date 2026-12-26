@@ -6,20 +6,20 @@ test('z297: registry cards are small grid cards, no khulun/User control button r
   assert.doesNotMatch(src, /data-mr-open/);
   assert.doesNotMatch(src, />খুলুন<\/button>/);
   assert.doesNotMatch(src, /🎛️ User control<\/button>/);
-  assert.match(src, /display:grid;gap:8px;/);
-  assert.match(src, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(src, /class="apgrid"/);
+  assert.match(src, /class="apitem apcard"/);
 });
-test('z297: card tap opens; User control is small corner mark only', () => {
+test('z297/z305: card tap opens; star side button like panel cards', () => {
   assert.match(src, /data-mr-card/);
-  assert.match(src, /data-mr-ctl/);
-  assert.match(src, /position:absolute;top:5px;right:5px;/);
-  assert.match(src, /background:var\(--card,#fff\)/);
+  assert.match(src, /data-mr-fav/);
+  assert.match(src, /class="apstar"/);
+  assert.doesNotMatch(src, /MR_CARD/);
 });
 test('z297: real search cards same small design, no button', () => {
   assert.doesNotMatch(src, /data-mr-real="/);
   assert.match(src, /data-mr-real-card/);
 });
-test('version z304 everywhere', () => {
+test('version z305 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z304/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z305/);
 });

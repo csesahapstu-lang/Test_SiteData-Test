@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {readDat} from '/tmp/dec.mjs';
-const DIR='/home/hatch/workspace/speed-z346/';
+const DIR=new URL('../',import.meta.url).pathname;
 const loader=JSON.parse(readDat(DIR+'js/p.dat')).scripts[7];
 const bundle=readDat(DIR+'js/bundle.dat');
 const admin=readDat(DIR+'js/admin.dat');

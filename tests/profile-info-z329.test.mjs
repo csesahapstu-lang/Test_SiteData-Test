@@ -8,13 +8,13 @@ const key=Buffer.from(JSON.parse(fs.readFileSync(kp,'utf8')).key,'base64');
 const dec=s=>{const r=Buffer.from(s.trim(),'base64');const d=crypto.createDecipheriv('aes-256-gcm',key,r.subarray(0,12));d.setAuthTag(r.subarray(r.length-16));return Buffer.concat([d.update(r.subarray(12,r.length-16)),d.final()])};
 const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8');
 const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
-const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'),bundle.indexOf('/* ===== z333: একটাই Search'));
+const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'),bundle.indexOf('/*__TURING_MODULE_BREAK__*/',bundle.indexOf('/* z326 User Settings module')));
 
 test('version z330, pre-login clean, admin untouched',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z346');
+ assert.match(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),/^2026\.12\.26z\d+$/,'version format');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z346'),f);
+  assert(/2026\.12\.26z\d+/.test(t),f);
   assert(!/Additional Info|Profile ও account|শিক্ষাগত যোগ্যতা/.test(t),f+' pre-login clean');
  }
  assert(!admin.includes('stgAdditionalPage'),'no Admin leak');
@@ -60,7 +60,7 @@ test('private save quota, gender private like everything else',()=>{
 test('guide faq terms search aliases',()=>{
  assert(bundle.includes("id:'additional-info'"),'registry meta');
  assert(bundle.includes("ids:['unified-search-guide','additional-info-guide'"),'guide NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z346'"),'guide latest');
+ assert(/GUIDE_LATEST=\{version:'2026\.12\.26z\d+'/.test(bundle),'guide latest');
  for(const kw of ['যোগ্যতা','জেলা','gender','User Info','Additional Info'])
   assert(seg.includes(kw),kw);
  assert(bundle.includes('Additional Info সম্পূর্ণ private'),'terms privacy');

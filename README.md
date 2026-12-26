@@ -90,3 +90,19 @@ do not weaken the test.
 5. Admin action log stays one write per action (audit/undo) and sync
    meta stays one write per flush (manifest/delete/cross-device) —
    these are deliberate, not regressions to "optimise" away.
+
+## LOCKED: unit testing rule (owner order, 2026-12-26)
+
+Do not change without the owner's explicit order.
+
+1. Every unit/feature launch ships with a behaviour/DOM unit test in
+   `tests/` in the same batch — marker-only assertions are not enough
+   for visible behaviour; test the real DOM path or state transition.
+2. `npm test` is the gate before every push: the full suite must pass.
+   A failing test blocks the push; fix the change, do not weaken,
+   skip or delete the test to make it pass.
+3. Tests must not pin the current version string or a local snapshot
+   path — assert version format and read files relative to the repo,
+   so a version bump never breaks the suite by itself.
+4. A regression found on the owner's screen gets a test that would
+   have caught it, in the same fix batch.

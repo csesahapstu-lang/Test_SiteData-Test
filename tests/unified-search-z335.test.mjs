@@ -1,13 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import vm from 'node:vm';
 import {readDat} from '/tmp/dec.mjs';
-const DIR='/home/hatch/workspace/speed-z346/';
+const DIR=new URL('../',import.meta.url).pathname;
 const bundle=readDat(DIR+'js/bundle.dat');
-const seg=bundle.slice(bundle.indexOf('/* ===== z333: একটাই Search'));
+const seg=bundle.split('/*__TURING_MODULE_BREAK__*/').find(c=>c.includes('z333: একটাই Search'));
 
 test('version z335 + syntax',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z346');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z346'"));
+ assert.match(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),/^2026\.12\.26z\d+$/,'version format');
+ assert(/GUIDE_LATEST=\{version:'2026\.12\.26z\d+'/.test(bundle));
  new vm.Script(bundle);
 });
 

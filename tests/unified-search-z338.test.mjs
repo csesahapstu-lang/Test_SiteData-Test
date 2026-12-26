@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const DIR='/home/hatch/workspace/speed-z346/';
+const DIR=new URL('../',import.meta.url).pathname;
 import {readDat} from '/tmp/dec.mjs';
 const bundle=readDat(DIR+'js/bundle.dat');
-const seg=bundle.slice(bundle.indexOf('/* ===== z333: একটাই Search'));
+const seg=bundle.split('/*__TURING_MODULE_BREAK__*/').find(c=>c.includes('z333: একটাই Search'));
 test('z338 redesign: centered title, reset, close, equal chips',()=>{
  for(const x of ['us333-title','মডিউল / সেটিংস খুঁজুন','us333-reset','↺','us333-close','✕',
   'grid-template-columns:repeat(4,1fr)','text-align:center'])assert(seg.includes(x),x);

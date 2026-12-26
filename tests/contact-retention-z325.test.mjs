@@ -12,7 +12,7 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const DAY=86400000, NOW=Date.UTC(2026,11,26,12);
 
 test('version z325, config 15 single source, no hard-coded 90 contact retention',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z331');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z332');
  assert.equal(bundle.split('contactKeepDays=15').length-1,1,'one definition');
  assert(!bundle.includes('contactKeepDays=90'),'no 90 config');
  assert(!bundle.includes('contactKeepDays || 90'),'no 90 fallback');

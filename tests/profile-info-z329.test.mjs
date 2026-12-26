@@ -11,10 +11,10 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
 test('version z330, pre-login clean, admin untouched',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z331');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z332');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z331'),f);
+  assert(t.includes('2026.12.26z332'),f);
   assert(!/Additional Info|Profile ও account|শিক্ষাগত যোগ্যতা/.test(t),f+' pre-login clean');
  }
  assert(!admin.includes('stgAdditionalPage'),'no Admin leak');
@@ -60,7 +60,7 @@ test('private save quota, gender private like everything else',()=>{
 test('guide faq terms search aliases',()=>{
  assert(bundle.includes("id:'additional-info'"),'registry meta');
  assert(bundle.includes("ids:['additional-info-guide'"),'guide NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z331'"),'guide latest');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z332'"),'guide latest');
  for(const kw of ['যোগ্যতা','জেলা','gender','User Info','Additional Info'])
   assert(seg.includes(kw),kw);
  assert(bundle.includes('Additional Info সম্পূর্ণ private'),'terms privacy');

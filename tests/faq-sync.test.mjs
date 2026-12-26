@@ -13,10 +13,10 @@ const seg=bundle.slice(bundle.indexOf('/* z323 Guide tabs'));
 const units=JSON.parse(seg.match(/var UNITS=(\[[\s\S]*?\]);\nfunction en/)[1]);
 
 test('version z323, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z331');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z332');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z331'),f+' version');
+  assert(t.includes('2026.12.26z332'),f+' version');
   assert(!/FAQ|শর্তাবলী|সাধারণ প্রশ্ন/.test(t),f+' pre-login FAQ/Terms text');
  }
 });

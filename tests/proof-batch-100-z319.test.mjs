@@ -5,8 +5,8 @@ import assert from 'node:assert';
 // algorithm যাচাই হয়; আসল ১০০-mark mock (loader ১বার, meta read
 // ২টা, write batch ১টা, ৪টা changed group+meta) build-এর সময়
 // extracted code দিয়ে চালানো হয়েছে।
-assert.equal(readFileSync(new URL('../js/ver.txt',import.meta.url),'utf8').trim(),'2026.12.26z331');
-assert(readFileSync(new URL('../index.html',import.meta.url),'utf8').includes('2026.12.26z331'),'index version');
+assert.equal(readFileSync(new URL('../js/ver.txt',import.meta.url),'utf8').trim(),'2026.12.26z332');
+assert(readFileSync(new URL('../index.html',import.meta.url),'utf8').includes('2026.12.26z332'),'index version');
 assert(readFileSync(new URL('../js/bundle.dat',import.meta.url),'utf8').length>100000,'bundle present');
 
 function groupByFile(marks){

@@ -9,7 +9,7 @@ const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8'
 const bundle=readDat(DIR+'js/bundle.dat'), admin=readDat(DIR+'js/admin.dat');
 const idx=fs.readFileSync(DIR+'index.html','utf8'), s=fs.readFileSync(DIR+'js/s.js','utf8');
 test('version z322, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z331');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z332');
  for(const f of [idx,s]){assert.ok(!/terms|শর্তাবলী|faq/i.test(f))}
 });
 test('one admin card, searchable, route, admin-only',()=>{

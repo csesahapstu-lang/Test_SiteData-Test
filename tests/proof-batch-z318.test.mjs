@@ -4,8 +4,8 @@ import assert from 'node:assert';
 // Bundle encoded, তাই এখানে version marker + sequential publish
 // algorithm-এর আচরণ যাচাই হয় (সবগুলো হয়, মাঝখানে fail হলে থামে,
 // বাকিগুলো বাছাই করা অবস্থায় ফেরত যায়)।
-assert.equal(readFileSync(new URL('../js/ver.txt',import.meta.url),'utf8').trim(),'2026.12.26z335');
-assert(readFileSync(new URL('../index.html',import.meta.url),'utf8').includes('2026.12.26z335'),'index version');
+assert.equal(readFileSync(new URL('../js/ver.txt',import.meta.url),'utf8').trim(),'2026.12.26z336');
+assert(readFileSync(new URL('../index.html',import.meta.url),'utf8').includes('2026.12.26z336'),'index version');
 assert(readFileSync(new URL('../js/bundle.dat',import.meta.url),'utf8').length>100000,'bundle present');
 
 async function runBatch(plans,write){

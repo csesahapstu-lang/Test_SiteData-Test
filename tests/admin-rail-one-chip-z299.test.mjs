@@ -13,7 +13,7 @@ test('z300: প্রথম load-এ panel-এর প্রথম .on chip-ই �
 test('z300: Game বাছলে শুধু Game chip .on (z295 fix অক্ষত)', () => {
   assert.match(src, /chip\.classList\.toggle\('on',selectedCat==='🎮 Game'\)/);
 });
-test('version z300 everywhere', () => {
+test('version z301 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z300/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z301/);
 });

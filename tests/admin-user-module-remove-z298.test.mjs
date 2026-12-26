@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../js/module-registry.js', import.meta.url), 'utf8');
 
 test('z298: Admin-এ শুধু adminOnly/control entry, user module কার্ড নয়', () => {
-  assert.match(src, /function adminVisible\(e\)\{return !!\(e\.adminOnly\|\|e\.controls\)\}/);
+  assert.match(src, /function adminVisible\(e\)\{return !PANEL_DUP\[e\.id\]&&!!\(e\.adminOnly\|\|e\.controls\)\}/);
   // category list + search দুটোতেই filter
   assert.match(src, /adminVisible\(e\)&&match\(e,q\)/);
   assert.match(src, /adminVisible\(e\)&&e\.category===selectedCat/);
@@ -23,7 +23,7 @@ test('z298: user module entry register থাকে (Guide/voice catalog অক�
   assert.match(src, /list:function\(\)\{return entries\.slice\(\)\}/);
 });
 
-test('version z300 everywhere', () => {
+test('version z301 everywhere', () => {
   for (const f of ['../js/ver.txt', '../js/s.js', '../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z300/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z301/);
 });

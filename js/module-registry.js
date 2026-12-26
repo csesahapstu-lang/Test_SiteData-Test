@@ -49,7 +49,17 @@ function register(e){
    তাই user Guide আর voice/module search catalog আগের মতোই থাকে।
    controls declare করা user feature (Event) Admin-এ শুধু তার
    User control হিসেবেই থাকে — কার্ড tap-এ user module খুলবে না। */
-function adminVisible(e){return !!(e.adminOnly||e.controls)}
+/* z301 duplicate audit: panel-এর নিজের option-এর সঙ্গে একই নাম+একই
+   কাজের registry কার্ড Admin-এ আসবে না (Voice search শেখা alias panel-এ
+   'valias' হিসেবেই আছে, একই openAdminAlias খোলে)। Entry register
+   থাকে, search-এ panel কার্ডটাই ফল আসে। নাম কাছাকাছি কিন্তু কাজ
+   আলাদা হলে merge/আলাদা নাম — কাজ হারাবে না (নিচে MERGE_TITLE)। */
+var PANEL_DUP={'voice-alias-admin':1};
+var MERGE_TITLE={
+ 'two-factor-admin':['🔐 দুই ধাপ যাচাই (2FA)','নিজের 2FA চালু/বন্ধ + per-user force on/off/reset — এক পাতায় দুই কাজ'],
+ 'admin-auto-controls-guide':['🛠️ নতুন feature যোগের নিয়ম','নতুন feature যোগ হলেই user control automatic — কীভাবে declare করতে হয়']
+};
+function adminVisible(e){return !PANEL_DUP[e.id]&&!!(e.adminOnly||e.controls)}
 function openEntry(e){
  if(typeof e.open==='function'){e.open();return}
  if(e.api&&window[e.api]&&window[e.api].open){window[e.api].open();return}
@@ -367,14 +377,17 @@ var MR_TITLE='display:block;font-size:13.5px;font-weight:700;line-height:1.35';
 var MR_DESC='display:block;margin-top:2px;font-size:11.5px;line-height:1.45;'
  +'color:var(--mut,#64748b)';
 function cardHtml(e){
+ var mt=MERGE_TITLE[e.id];
  return '<div data-mr-card="'+esc(e.id)+'" role="button" style="'+MR_CARD+'">'
- +'<span style="'+MR_TITLE+'">'+esc(e.icon)+' '+esc(e.title)
+ +'<span style="'+MR_TITLE+'">'+esc(mt?mt[0]:(e.icon+' '+e.title))
  +(e.adminOnly?'':' — User control')+'</span>'
- +'<span style="'+MR_DESC+'">'+esc(e.desc||'')+'</span>'
- +'<button data-mr-ctl="'+esc(e.id)+'" title="User control" '
+ +'<span style="'+MR_DESC+'">'+esc(mt?mt[1]:(e.desc||''))+'</span>'
+ /* z301: 🎛️ শুধু যেখানে আসল per-user control declare করা আছে;
+    adminOnly কার্ডে অর্থহীন generic control duplicate ছিল */
+ +(e.controls?'<button data-mr-ctl="'+esc(e.id)+'" title="User control" '
  +'aria-label="User control" style="position:absolute;top:5px;right:5px;'
  +'width:22px;height:22px;padding:0;border:none;background:transparent;'
- +'font-size:13px;line-height:1;cursor:pointer;opacity:.75">🎛️</button>'
+ +'font-size:13px;line-height:1;cursor:pointer;opacity:.75">🎛️</button>':'')
  +'</div>';
 }
 function visible(el){if(!el)return false;if(el.getClientRects&&el.getClientRects().length>0)return true;
@@ -544,12 +557,37 @@ function renderAdmin(){
    lastSig='';setTimeout(renderAdmin,30);
   });
  });
+ /* z301: chip সংখ্যা = panel option + registry কার্ড মোট, যাতে
+    System 10 লিখে 15টা কার্ড না দেখায় */
+ cr.row.querySelectorAll('button').forEach(function(b){
+  if(b.id==='mrChip-Game')return;
+  var cn=chipName(b);
+  var cat=['System','Access','User','Content','আর্থিক','যোগাযোগ'].filter(function(c){return norm(c)===cn})[0];
+  if(!cat)return;
+  var regN=entries.filter(function(e){return adminVisible(e)&&e.category===cat}).length;
+  if(!regN)return;
+  var m=(b.textContent||'').match(/^(.*?)(\d+)\s*$/);
+  if(!m)return;
+  var cur=parseInt(m[2],10);
+  var base=(b.dataset.mrTotal&&cur===parseInt(b.dataset.mrTotal,10))
+   ?parseInt(b.dataset.mrBase,10):cur;
+  b.dataset.mrBase=base; b.dataset.mrTotal=base+regN;
+  b.textContent=m[1]+(base+regN);
+ });
  var q=found.inp.value;
  if(q.trim()&&!harvesting)ensureHarvest(found,cr);
  var regHits=q.trim()?entries.filter(function(e){
    return adminVisible(e)&&match(e,q)})
   :(selectedCat?entries.filter(function(e){
    return adminVisible(e)&&e.category===selectedCat}):[]);
+ /* z301: একই নামের registry কার্ড একবারই; category-তে panel কার্ড
+    থাকলে (realIndex-এ মিললে) registry duplicate বাদ */
+ var _seenT={};
+ regHits=regHits.filter(function(e){
+  var k=norm((MERGE_TITLE[e.id]?MERGE_TITLE[e.id][0]:e.title).replace(/🆕/g,''));
+  if(_seenT[k])return false; _seenT[k]=1;
+  if(!q.trim()&&realIndex.some(function(r){return norm(r.title)===k}))return false;
+  return true;});
  var realHits=q.trim()?realIndex.filter(function(r){
    return match(r,q)&&!regHits.some(function(e){return norm(e.title)===norm(r.title)});
   }):[];

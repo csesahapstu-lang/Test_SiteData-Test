@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.26z351'; window.__ITQA_VER = VER;
+  var VER = '2026.12.26z352'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -21,7 +21,7 @@
   function msg(t, ok) { var m = $('agMsg'); if (!m) return; m.className = 'agmsg' + (t ? (ok ? ' ok' : ' bad') : ''); m.textContent = t || ''; }
   function setBusy(b, label) { var g = $('agGo'); if (!g) return; g.disabled = !!b; if (label) g.textContent = label; }
   function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]); }
-  function yieldNow() { return new Promise(function (res) { if (window.requestIdleCallback) { var d = false; requestIdleCallback(function () { if (!d) { d = true; res(); } }, { timeout: 120 }); setTimeout(function () { if (!d) { d = true; res(); } }, 160); } else setTimeout(res, 0); }); }
+  function yieldNow() { return new Promise(function (res) { setTimeout(res, 0); }); }
   function authErr(e) {
     if (!navigator.onLine) return 'ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।';
     switch (String((e && e.code) || '')) {
@@ -127,12 +127,12 @@
   function cachedKey() { try { return localStorage.getItem('turingPayloadKeyCache') || ''; } catch (e) { return ''; } }
   function storeKey(k) {
     try {
-      if (localStorage.getItem('turingAdminDataLoadOffAdmin') === '1' || localStorage.getItem('turingAdminDataLoadOff') === '1') localStorage.setItem('turingPayloadKeyCache', k);
+      localStorage.setItem('turingPayloadKeyCache', k);
     } catch (e) {}
   }
   async function fetchKey() {
     var guard = window.QuotaOptionsGuard;
-    if (guard && guard.blocking() && cachedKey()) return cachedKey();
+    if (cachedKey()) return cachedKey(); /* z352: cached key আগে, gate round-trip নয়; key বদলালে decrypt fail-এ cache মুছে retry (loadInside) */
     /* z261/z216: Data OFF কিন্তু cached key নেই (logout-এ মুছেছে) —
        শুধু payload key-র ১টা read-এর জন্য guard সাময়িক ছাড় দেবে,
        যাতে options খোলে; বাকি সব fetch বন্ধই থাকে। */
@@ -208,7 +208,9 @@
     try {
       var res = await Promise.all([fetchKey(), fetchBlob()]);
       window.__ck = res[0];
-      var p = await openPayload(res[0], res[1]);
+      var p;
+      try { p = await openPayload(res[0], res[1]); }
+      catch (ke) { try { localStorage.removeItem('turingPayloadKeyCache'); } catch (x) {} var k2 = await fetchKey(); window.__ck = k2; p = await openPayload(k2, res[1]); }
       await applyPayload(p);
       try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
       try{var ev=document.createElement('script');ev.src='js/event-mark.js?v='+VER;document.body.appendChild(ev);}catch(e){}

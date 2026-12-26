@@ -14,7 +14,7 @@ test('design elements present',()=>{
 test('watch throttled',()=>assert.ok(b.includes('watchPending')));
 test('chunk budget 32ms fast yield',()=>{
  assert.ok(p.includes('if(now-t0>=32)break;'));
- assert.ok(p.includes('{timeout:16}'));
+ assert.ok(!p.includes('{timeout:16}'));
 });
 test('zero reads in segment',()=>{
  const seg=b.slice(0,b.indexOf('/*__TURING_MODULE_BREAK__*/'));

@@ -526,24 +526,30 @@ function renderAdmin(){
   hits.map(function(e){return e.id})]);
  var box=document.getElementById('mrResults');
  if(!box){box=document.createElement('div');box.id='mrResults';}
- box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:10px 0';
- /* z295: box .aplayout grid-এর ভেতরে rail-এর পরে বসালে grid item হয়
-    rail|box, তারপর apmain পরের সারির 215px column-এ পড়ে option কার্ড
-    সঙ্কুচিত হয়ে যেত (dashboard-ও অনেক নিচে)। box এখন layout-এর আগে,
-    full width; grid-এ শুধু rail|apmain থাকে। */
- var layoutEl=cr.row.closest?cr.row.closest('.aplayout'):null;
- if(layoutEl&&layoutEl.parentElement){
-  if(box.parentElement!==layoutEl.parentElement||box.nextSibling!==layoutEl)
-   layoutEl.parentElement.insertBefore(box,layoutEl);
+ box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:0 0 8px';
+ /* z296: registry কার্ড আলাদা section নয় — .apmain-এর ভেতরে সবার
+    উপরে, panel-এর নিজের category কার্ডের সঙ্গে একই column-এ।
+    z295-এ box .aplayout-এর আগে full width বসায় উপরে registry
+    block, নিচে rail+option — দুটো আলাদা জিনিস দেখাত (user-এর
+    screenshot-এ লাল দাগ)। তার আগে box grid-এর ভেতরে rail-এর
+    পরে থাকায় apmain 215px column-এ সঙ্কুচিত হতো। apmain-এর
+    ভেতরে বসালে grid item শুধু rail|apmain-ই থাকে, কার্ড এক
+    column-এ পরপর আসে। */
+ var apMainEl=found.host.querySelector('.apmain');
+ if(apMainEl){
+  if(box.parentElement!==apMainEl||apMainEl.firstChild!==box)
+   apMainEl.insertBefore(box,apMainEl.firstChild);
  }else if(box.parentElement!==cr.row.parentElement){
   cr.row.parentElement.insertBefore(box,cr.row.nextSibling);
  }
  if(sig!==lastSig||box.dataset.mrSig!==sig){
   lastSig=sig;box.dataset.mrSig=sig;
+  /* z296: category বাছা থাকলে আলাদা heading নয় (rail-এ নাম
+     আছেই) — কার্ডগুলো category-র বাকি কার্ডের সঙ্গে মিশে থাকে।
+     Search-এই শুধু heading, ফলাফল বোঝাতে। */
   box.innerHTML=hits.length
-   ?('<div style="font-weight:700;margin:2px 0 8px">'
-     +(q.trim()?'খুঁজে পাওয়া option':esc(selectedCat)+' option')
-     +' ('+bn(hits.length)+'টা)</div>'
+   ?((q.trim()?'<div style="font-weight:700;margin:2px 0 8px">খুঁজে পাওয়া option'
+     +' ('+bn(hits.length)+'টা)</div>':'')
      +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join(''))
    :'';
   box.querySelectorAll('[data-mr-open]').forEach(function(b){
@@ -597,13 +603,19 @@ function renderAdmin(){
    }
   }
   var searching=!!q.trim()&&hits.length>0;
-  apMain.style.display=(selectedCat==='🎮 Game'||searching)?'none':'';
-  if(q.trim()&&!hits.length){
+  /* z296: apMain কখনো পুরো লুকানো নয় — registry box এখন এর
+     ভেতরেই। Game/search-এ panel-এর নিজের segment/quick/today
+     লুকিয়ে শুধু registry কার্ড একই column-এ থাকে। */
+  apMain.style.display='';
+  if(selectedCat==='🎮 Game'||searching){
+   apMain.querySelectorAll('.apseg,#apQuick,.aptoday').forEach(function(el){
+    el.style.display='none';});
+  }else if(q.trim()&&!hits.length){
    /* registry-তে hit নেই — panel-এর নিজের search filter-ই চলুক */
    apMain.querySelectorAll('.apseg,#apQuick,.aptoday').forEach(function(el){
     el.style.display='';});
    apMain.querySelectorAll('.apseghead').forEach(function(h){h.style.display='';});
-  }else if(apMain.style.display!=='none'&&selectedCat){
+  }else if(selectedCat){
    var quickEl=apMain.querySelector('#apQuick');
    var todayEl=apMain.querySelector('.aptoday');
    var isQuick=(selectedCat==='প্রিয়'||selectedCat==='সম্প্রতি');

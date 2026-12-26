@@ -59,7 +59,7 @@ test('private save quota, gender private like everything else',()=>{
 
 test('guide faq terms search aliases',()=>{
  assert(bundle.includes("id:'additional-info'"),'registry meta');
- assert(bundle.includes("ids:['unified-search-guide','additional-info-guide'"),'guide NEW');
+ assert(bundle.includes("ids:['additional-info-guide'"),'guide NEW');
  assert(/GUIDE_LATEST=\{version:'2026\.12\.26z\d+'/.test(bundle),'guide latest');
  for(const kw of ['যোগ্যতা','জেলা','gender','User Info','Additional Info'])
   assert(seg.includes(kw),kw);

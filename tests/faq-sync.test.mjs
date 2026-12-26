@@ -35,7 +35,7 @@ test('tabs + Terms same source + lazy FAQ render',()=>{
  assert(seg.includes('shown=40')&&seg.includes('faqMore'),'chunked render');
  assert(seg.includes('faq-cat'),'category chips');
  assert(seg.includes("id:'faq-guide'"),'guide entry');
- assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide','contact-guide','faq-guide'"),'NEW glow id');
+ assert(bundle.includes("ids:['additional-info-guide','settings-guide','contact-guide','faq-guide'"),'NEW glow id');
 });
 test('limits config placeholders, no hard-coded limit in FAQ templates',()=>{
  const lim=seg.match(/ITQA_LIMITS=window\.ITQA_LIMITS\|\|\{([^}]+)\}/)[1];

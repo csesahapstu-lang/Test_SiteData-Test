@@ -77,7 +77,7 @@ test('task link/fingerprint, complete auto-reply, no duplicate, reopen',()=>{
 });
 test('guide entry + auto-FAQ registry + secret scan',()=>{
  assert(guideSeg.includes("id:'contact'"),'registry meta');
- assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide','contact-guide'"),'NEW glow');
+ assert(bundle.includes("ids:['additional-info-guide','settings-guide','contact-guide'"),'NEW glow');
  assert(guideSeg.includes('{contactPerDay}')&&guideSeg.includes('{contactMsgMax}'),'limit placeholders');
  const banned=['adminconfig','firestore','endpoint','api key','bot pattern','device binding','2fa','otp','github','vercel','proofreading','chunk','gate','collection','quota','gmail.com','@gmail'];
  const text=guideSeg.toLowerCase();
@@ -100,7 +100,7 @@ test('syntax + registry mock: contact adds 9 FAQ',()=>{
  assert(contact,'contact unit');
  assert(units.some(u=>u[1].includes('Settings')),'settings unit');
  assert(units.some(u=>u[1].includes('Additional Info')),'additional info unit');
- assert(bundle.includes("id:'unified-search'"),'unified search registered (আলাদা chunk)');
+ assert(!bundle.includes("id:'unified-search'"),'unified removed');
  assert.equal(contact[2].length,9);
 });
 

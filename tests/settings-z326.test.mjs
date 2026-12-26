@@ -67,9 +67,9 @@ test('quota: no watch/poll; Additional Info 1 read/1 write only',()=>{
 test('guide/faq registry + syntax',()=>{
  new vm.Script(bundle);new vm.Script(admin);
  assert(seg.includes("id:'settings'"),'registry meta');
- assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'guide entry NEW');
+ assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'guide entry NEW');
  assert(/GUIDE_LATEST=\{version:'2026\.12\.26z\d+'/.test(bundle),'guide latest');
- assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'NEW glow');
+ assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
 });
 

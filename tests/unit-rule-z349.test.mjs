@@ -19,8 +19,8 @@ test('no test pins current version or snapshot path',()=>{
   assert.ok(!/ver\.txt[^;]*'2026\.12\.26z\d+'/.test(s),f+' version pin');
  }
 });
-test('unified search registration deferred until registry ready',()=>{
+test('unified removed z353',()=>{
  const b=readDat(DIR+'js/bundle.dat');
- assert.ok(b.includes('function regUS(tries)'));
- assert.ok(b.split('/*__TURING_MODULE_BREAK__*/')[0].includes('z333: একটাই Search'));
+ assert.ok(!b.includes('function regUS(tries)'));
+ assert.ok(!b.includes('z333: একটাই Search'));
 });

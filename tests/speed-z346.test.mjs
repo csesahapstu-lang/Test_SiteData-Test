@@ -29,10 +29,7 @@ test('z346 gate: token verify cache max 60s, locked/content parallel, lock still
   assert(chunk.includes("locked.includes(data.chapter)"));
   assert(chunk.includes('recordQuestions'));
 });
-test('z346 unified search design present + robust detection, zero reads in segment',()=>{
-  assert(bundle.includes('🔎 মডিউল / সেটিংস খুঁজুন'));
-  assert(bundle.includes('us333-chips')&&bundle.includes('us333-reset')&&bundle.includes('us333-close'));
-  assert(bundle.includes('z346: observer ছাড়াও click/keydown'));
-  const seg=bundle.slice(bundle.indexOf('z333: একটাই Search'),bundle.indexOf('z339 lazy question load'));
-  assert(!/fetch\(|getDoc|onSnapshot|setDoc/.test(seg));
+test('z353 unified removed, old search restored',()=>{
+  assert(!bundle.includes('us333'));
+  assert(!bundle.includes("id:'unified-search'"));
 });

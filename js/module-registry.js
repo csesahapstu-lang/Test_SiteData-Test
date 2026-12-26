@@ -514,10 +514,21 @@ function renderAdmin(){
     System chip-এর className ('on'সহ) copy করায় দুটোই বাছা দেখাত। */
  chip.classList.toggle('on',selectedCat==='🎮 Game');
  chip.style.outline='';
+ /* z299: rail-এ একবারে একটাই chip বাছা (teal)। আগে শুধু বাছা
+    chip-এ .on যোগ হতো, বাকিগুলো থেকে সরত না — panel প্রিয়/
+    সম্প্রতি quick chip আর আগের category (User)-এ .on রেখে
+    দিলে তিনটাই একসঙ্গে teal দেখাত (user-এর screenshot)।
+    এখন বাছা নামটাই একমাত্র .on পায়, বাকি সব chip থেকে .on
+    সরে। প্রথম load-এ activeChipText না থাকলে panel-এর প্রথম
+    .on chip-টাই বাছা ধরা হয়। */
+ var wantOn=(selectedCat==='🎮 Game')?'':activeChipText;
+ if(!wantOn&&selectedCat!=='🎮 Game'){
+  var firstOn=cr.row.querySelector('button.on:not(#mrChip-Game)');
+  if(firstOn)wantOn=chipName(firstOn);
+ }
  cr.row.querySelectorAll('button').forEach(function(b){
   if(b.id==='mrChip-Game')return;
-  if(selectedCat==='🎮 Game')b.classList.remove('on');
-  else if(activeChipText&&chipName(b)===activeChipText)b.classList.add('on');
+  b.classList.toggle('on',!!wantOn&&chipName(b)===wantOn);
  });
  /* panel-এর System chip tap করলে System-এর registry option-ও দেখাও;
     অন্য category tap করলে registry list বন্ধ */

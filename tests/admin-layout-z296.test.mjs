@@ -20,7 +20,7 @@ test('z295 Game chip fix kept: only one chip selected', () => {
   assert.match(src, /replace\(\/\\bon\\b\/g,''\)/);
   assert.match(src, /chip\.classList\.toggle\('on',selectedCat==='🎮 Game'\)/);
 });
-test('version z298 everywhere', () => {
+test('version z299 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z298/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z299/);
 });

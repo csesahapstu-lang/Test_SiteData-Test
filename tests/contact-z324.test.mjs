@@ -14,10 +14,10 @@ const adminSeg=bundle.slice(bundle.indexOf('/* ---------- ২) ✉️ যোগ�
 const guideSeg=bundle.slice(bundle.indexOf('/* z324 Contact:'),bundle.indexOf('/* z326 User Settings module'));
 
 test('version z324, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z332');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z333');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z332'),f);
+  assert(t.includes('2026.12.26z333'),f);
   assert(!/যোগাযোগ \/ সমস্যা|contactModal|ITQA_CONTACT/.test(t),f+' pre-login contact text');
  }
 });
@@ -77,7 +77,7 @@ test('task link/fingerprint, complete auto-reply, no duplicate, reopen',()=>{
 });
 test('guide entry + auto-FAQ registry + secret scan',()=>{
  assert(guideSeg.includes("id:'contact'"),'registry meta');
- assert(bundle.includes("ids:['additional-info-guide','settings-guide','contact-guide'"),'NEW glow');
+ assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide','contact-guide'"),'NEW glow');
  assert(guideSeg.includes('{contactPerDay}')&&guideSeg.includes('{contactMsgMax}'),'limit placeholders');
  const banned=['adminconfig','firestore','endpoint','api key','bot pattern','device binding','2fa','otp','github','vercel','proofreading','chunk','gate','collection','quota','gmail.com','@gmail'];
  const text=guideSeg.toLowerCase();
@@ -93,13 +93,14 @@ test('syntax + registry mock: contact adds 9 FAQ',()=>{
   window:{},HELP:{bn:{html:''},en:{html:''}},MutationObserver:class{observe(){}},setTimeout,clearTimeout};
  sandbox.window=sandbox;vm.createContext(sandbox);
  vm.runInContext(seg.replace(/if\(document\.readyState[\s\S]*?else watch\(\);/g,''),sandbox);
- assert.equal(sandbox.ITQA_FAQ.count(),945);
+ assert.equal(sandbox.ITQA_FAQ.count(),954);
  assert.equal(sandbox.ITQA_LIMITS.contactPerDay,5);
  const units=sandbox.ITQA_FAQ.units;
- const contact=units[units.length-3];
+ const contact=units[units.length-4];
  assert(contact[1].includes('যোগাযোগ'),'contact unit');
- assert(units[units.length-2][1].includes('Settings'),'settings unit');
- assert(units[units.length-1][1].includes('Additional Info'),'additional info unit last');
+ assert(units[units.length-3][1].includes('Settings'),'settings unit');
+ assert(units[units.length-2][1].includes('Additional Info'),'additional info unit');
+ assert(units[units.length-1][1].includes('Search'),'unified search unit last');
  assert.equal(contact[2].length,9);
 });
 

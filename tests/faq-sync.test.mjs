@@ -13,10 +13,10 @@ const seg=bundle.slice(bundle.indexOf('/* z323 Guide tabs'));
 const units=JSON.parse(seg.match(/var UNITS=(\[[\s\S]*?\]);\nfunction en/)[1]);
 
 test('version z323, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z332');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z333');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z332'),f+' version');
+  assert(t.includes('2026.12.26z333'),f+' version');
   assert(!/FAQ|শর্তাবলী|সাধারণ প্রশ্ন/.test(t),f+' pre-login FAQ/Terms text');
  }
 });
@@ -35,7 +35,7 @@ test('tabs + Terms same source + lazy FAQ render',()=>{
  assert(seg.includes('shown=40')&&seg.includes('faqMore'),'chunked render');
  assert(seg.includes('faq-cat'),'category chips');
  assert(seg.includes("id:'faq-guide'"),'guide entry');
- assert(bundle.includes("ids:['additional-info-guide','settings-guide','contact-guide','faq-guide'"),'NEW glow id');
+ assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide','contact-guide','faq-guide'"),'NEW glow id');
 });
 test('limits config placeholders, no hard-coded limit in FAQ templates',()=>{
  const lim=seg.match(/ITQA_LIMITS=window\.ITQA_LIMITS\|\|\{([^}]+)\}/)[1];
@@ -71,7 +71,7 @@ test('syntax + mock answer generation',()=>{
  sandbox.window=sandbox;vm.createContext(sandbox);
  vm.runInContext(seg.replace(/if\(document\.readyState[\s\S]*?else watch\(\);/,'')+
   ';window.__t={count:window.ITQA_FAQ.count(),ans:window.ITQA_FAQ.answer(window.ITQA_FAQ.units[0],0),priv:window.ITQA_FAQ.answer(window.ITQA_FAQ.units[0],7)};',sandbox);
- assert.equal(sandbox.__t.count,945); // 918 + contact 9 + settings 9 + additional-info 9
+ assert.equal(sandbox.__t.count,954); // 918 + contact 9 + settings 9 + additional-info 9
  assert(sandbox.__t.ans.length>10,'answer generated');
  assert(sandbox.__t.priv.includes('username'),'privacy answer');
 });
@@ -94,5 +94,5 @@ test('new feature registry auto-FAQ, incomplete blocked',()=>{
   problemBn:'reload করুন',problemEn:'Reload',limitKeys:['energyCap']};
  const good=sandbox.ITQA_REGISTER_FEATURE(meta);
  assert.equal(good.ok,true);assert.equal(good.questions,9);
- assert.equal(sandbox.ITQA_FAQ.count(),954); // 945 + demo 9
+ assert.equal(sandbox.ITQA_FAQ.count(),963); // 954 + demo 9
 });

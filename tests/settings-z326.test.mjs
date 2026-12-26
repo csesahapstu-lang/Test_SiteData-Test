@@ -9,13 +9,13 @@ const key=Buffer.from(JSON.parse(fs.readFileSync(kp,'utf8')).key,'base64');
 const dec=s=>{const r=Buffer.from(s.trim(),'base64');const d=crypto.createDecipheriv('aes-256-gcm',key,r.subarray(0,12));d.setAuthTag(r.subarray(r.length-16));return Buffer.concat([d.update(r.subarray(12,r.length-16)),d.final()])};
 const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8');
 const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
-const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
+const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'),bundle.indexOf('/* ===== z333: একটাই Search'));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z332');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z333');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z332'),f+' version');
+  assert(t.includes('2026.12.26z333'),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -67,9 +67,9 @@ test('quota: no watch/poll; Additional Info 1 read/1 write only',()=>{
 test('guide/faq registry + syntax',()=>{
  new vm.Script(bundle);new vm.Script(admin);
  assert(seg.includes("id:'settings'"),'registry meta');
- assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'guide entry NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z332'"),'guide latest');
- assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'NEW glow');
+ assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'guide entry NEW');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z333'"),'guide latest');
+ assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
 });
 

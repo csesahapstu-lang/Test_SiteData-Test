@@ -7,7 +7,7 @@ const bundle=readDat(DIR+'js/bundle.dat');
 const seg=bundle.split('/*__TURING_MODULE_BREAK__*/').find(c=>c.includes('z333: একটাই Search'));
 test('z338 redesign: centered title, reset, close, equal chips',()=>{
  for(const x of ['us333-title','মডিউল / সেটিংস খুঁজুন','us333-reset','↺','us333-close','✕',
-  'grid-template-columns:repeat(4,1fr)','text-align:center'])assert(seg.includes(x),x);
+  'grid-template-columns:repeat(4,minmax(0,1fr))','text-align:center'])assert(seg.includes(x),x);
 });
 test('z338 প্রশ্ন: no handoff buttons, keyword results grouped direct',()=>{
  assert(!seg.includes('data-us-go'));

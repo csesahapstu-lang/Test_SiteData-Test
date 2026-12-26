@@ -14,10 +14,10 @@ test('version z335 + syntax',()=>{
 test('responsive design fix: row, compact mic, breakpoints',()=>{
  for(const x of ['.us333-row{display:flex;align-items:center',
   '.us333-row input{flex:1 1 auto;min-width:0',
-  '.us333-mic{flex:0 0 clamp(44px,12vw,54px)',
+  '.us333-mic{display:flex;align-items:center;justify-content:center;flex:0 0 clamp(44px,12vw,54px)',
   '@media(max-width:900px){.us333-hint{display:none}}',
   '.us333-label{display:none}',
-  '.us333-chips{display:grid;grid-template-columns:repeat(4,1fr)',
+  '.us333-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))',
   'max-width:min(680px,calc(100vw - 20px))',
   'overflow-wrap:anywhere',
   "parent.classList.add('us333-row')",

@@ -8,7 +8,7 @@ test('search design chunk first',()=>{
  assert.strictEqual(chunks.filter(c=>c.includes('z333: একটাই Search')).length,1);
 });
 test('design elements present',()=>{
- for(const x of ['us333-title{display:block;text-align:center','us333-back','us333-close','us333-mic','us333-reset','us333-chips',"el.style.display='none'"])
+ for(const x of ['us333-title{display:flex;align-items:center;justify-content:center;text-align:center','us333-back','us333-close','us333-mic','us333-reset','us333-chips',"el.style.display='none'"])
   assert.ok(b.includes(x),x);
 });
 test('watch throttled',()=>assert.ok(b.includes('watchPending')));

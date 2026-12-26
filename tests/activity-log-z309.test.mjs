@@ -8,9 +8,9 @@ const admin=zlib.gunzipSync(dec(fs.readFileSync(new URL('../js/admin.dat',import
 const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const ver=fs.readFileSync(new URL('../js/ver.txt',import.meta.url),'utf8');
 
-test('version z313',()=>{
- assert.match(ver,/2026\.12\.26z313/);
- assert.match(index,/src\/login-history\.js\?v=2026\.12\.26z313/);
+test('version z314',()=>{
+ assert.match(ver,/2026\.12\.26z314/);
+ assert.match(index,/src\/login-history\.js\?v=2026\.12\.26z314/);
 });
 test('activity button on user card, same design row',()=>{
  assert.match(admin,/data-u="activity" data-uid="' \+ esc\(u\.uid\) \+ '">🧾 অ্যাক্টিভিটি লগ<\/button>/);

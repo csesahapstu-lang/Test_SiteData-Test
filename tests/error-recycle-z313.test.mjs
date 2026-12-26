@@ -49,7 +49,7 @@ const base = (n, extra = {}) => ({
   n,
   data: {
     module: 'm', message: 'ছোট ভুল ' + n, kind: 'error', count: 1,
-    version: 'z313', page: '/', firstSeen: Date.now(), lastSeen: Date.now(),
+    version: 'z314', page: '/', firstSeen: Date.now(), lastSeen: Date.now(),
     expireAt: Date.now() + 7 * DAY, critical: 0, ...extra,
   },
 });
@@ -59,7 +59,7 @@ test('recycle মেয়াদ ৭ দিন, validIds dedupe + invalid বা
   assert.deepEqual(__test.validIds({ ids: [id(1), id(1), 'x', id(2)] }), [id(1), id(2)]);
 });
 
-test('list: active/recycle আলাদা, মেয়াদোত্তীর্ণ active recycle-এ, পুরনো recycle purge, critical থাকে', async () => {
+test('list: active/recycle আলাদা, মেয়াদোত্তীর্ণ active auto-delete সরাসরি (recycle নয়), পুরনো recycle purge, critical থাকে', async () => {
   const now = Date.now();
   setup([
     base(1),
@@ -70,14 +70,13 @@ test('list: active/recycle আলাদা, মেয়াদোত্তীর
   ]);
   const r = await __test.list('at');
   assert.deepEqual(r.items.map((d) => d.id).sort(), [id(1), id(5)].sort());
-  assert.deepEqual(r.recycleItems.map((d) => d.id).sort(), [id(2), id(3)].sort());
-  assert.equal(r.movedToRecycle, 1);
-  assert.equal(r.purged, 1);
+  assert.deepEqual(r.recycleItems.map((d) => d.id), [id(2)]);
+  assert.equal(r.movedToRecycle, 0);
+  assert.equal(r.purged, 2);
   const writes = commits.flat();
   assert.equal(writes.length, 2);
-  const upd = writes.find((w) => w.update);
-  assert.ok(upd.updateMask.fieldPaths.includes('deletedAt'));
-  assert.ok(upd.updateMask.fieldPaths.includes('recycleExpireAt'));
+  assert.ok(!writes.some((w) => w.update));
+  assert.ok(writes.some((w) => w.delete === name(3)));
   assert.ok(writes.some((w) => w.delete === name(4)));
 });
 
@@ -170,8 +169,9 @@ test('client: individual + bulk restore/delete, select-all, password bulk/all, �
   assert.ok(api.includes("'purgeAll'"));
 });
 
-test('guide bn+en recycle bin, version z313', () => {
-  assert.ok(client.includes('recycle bin-এ আরও ৭ দিন'));
-  assert.ok(client.includes('7 days in the recycle bin'));
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z313');
+test('guide bn+en recycle bin, version z314', () => {
+  assert.ok(client.includes('auto-delete সরাসরি স্থায়ীভাবে'));
+  assert.ok(client.includes('শুধু admin নিজে মুছলে recycle bin-এ যায়'));
+  assert.ok(client.includes('auto-delete permanently without entering the recycle bin'));
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z314');
 });

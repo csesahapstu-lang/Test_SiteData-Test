@@ -6,8 +6,9 @@
    client throttle: একই error ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫,
    দিনে device প্রতি সর্বোচ্চ ২০। Data OFF হলে client পাঠায়ই না।
    Retention: সাধারণ error active তালিকায় ৭ দিন; মেয়াদ শেষ হলে
-   বা admin মুছলে (একটা/নির্বাচিত/সব) recycle bin-এ যায়, সেখানে
-   আরও ৭ দিন থাকে — restore করা যায়, তারপর স্থায়ীভাবে মুছে যায়।
+   auto-delete সরাসরি স্থায়ীভাবে মুছে যায়, recycle bin-এ যায় না।
+   শুধু admin নিজে মুছলে (একটা/নির্বাচিত/সব) recycle bin-এ যায়,
+   সেখানে ৭ দিন থাকে — restore করা যায়, তারপর স্থায়ীভাবে মুছে যায়।
    Recycle bin থেকেও একটা/নির্বাচিত/সব স্থায়ীভাবে মোছা যায়
    (bulk/all-এ login password reauth)। Admin তালিকা খুললে
    মেয়াদোত্তীর্ণ transition সর্বোচ্চ ২০টা হয় (quota cap)।
@@ -24,7 +25,7 @@ export const config = { maxDuration: 60 };
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
-const API_VER = 'error-log-z313';
+const API_VER = 'error-log-z314';
 const KEEP_MS = 7 * 86400000;
 const RECYCLE_MS = 7 * 86400000;
 const CRITICAL_COUNT = 10;
@@ -211,9 +212,8 @@ async function list(at){
     }
     const expireAt=d.expireAt||(d.lastSeen?d.lastSeen+KEEP_MS:0);
     if(!d.critical && expireAt && expireAt<=now && writes.length<20){
-      d.deletedAt=now;d.recycleExpireAt=now+RECYCLE_MS;d.expireAt=0;
-      writes.push(updateWrite(name,{deletedAt:now,recycleExpireAt:d.recycleExpireAt,expireAt:0}));
-      movedToRecycle++;recycleItems.push(d);continue;
+      /* auto-delete: recycle bin নয়, সরাসরি স্থায়ীভাবে মুছে যায় */
+      writes.push({delete:name});purged++;continue;
     }
     items.push(d);
   }

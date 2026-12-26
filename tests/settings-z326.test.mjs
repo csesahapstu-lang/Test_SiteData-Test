@@ -12,10 +12,10 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z330');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z331');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z330'),f+' version');
+  assert(t.includes('2026.12.26z331'),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -35,7 +35,7 @@ test('inventory: every setting moved once, no duplicate controls',()=>{
  const items=[...inv.matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);
  assert.equal(new Set(items).size,items.length,'inventory unique');
  for(const k of ['theme','language','font','icon','custom-theme','sidebar','tag','downloads',
-  'notification','password','device','backup','restore','cache','sync','guide','terms','faq','contact'])
+  'notification','password','backup','restore','cache','sync','guide','terms','faq','contact'])
   assert(items.includes(k),k);
  for(const sel of ["$('themeSel')","$('langSel')","$('fontSel')","$('iconSetBox')","$('thb')",
   "$('tnCard')","$('selfTagCard')","$('dlOpenBtn')","$('binOpenBtn')","$('pkgEntry')"])
@@ -68,7 +68,7 @@ test('guide/faq registry + syntax',()=>{
  new vm.Script(bundle);new vm.Script(admin);
  assert(seg.includes("id:'settings'"),'registry meta');
  assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'guide entry NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z330'"),'guide latest');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z331'"),'guide latest');
  assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
 });

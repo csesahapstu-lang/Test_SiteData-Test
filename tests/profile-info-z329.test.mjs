@@ -11,23 +11,25 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
 test('version z330, pre-login clean, admin untouched',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z330');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z331');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z330'),f);
+  assert(t.includes('2026.12.26z331'),f);
   assert(!/Additional Info|Profile ও account|শিক্ষাগত যোগ্যতা/.test(t),f+' pre-login clean');
  }
  assert(!admin.includes('stgAdditionalPage'),'no Admin leak');
  new vm.Script(bundle);new vm.Script(admin);
 });
 
-test('Profile ও account order + Security subsection',()=>{
+test('Profile ও account order, no Security heading/device card',()=>{
  assert(seg.includes("['account','👤 Profile ও account'"),'category renamed');
  assert(!seg.includes("'👤 Account ও security'"),'old category gone');
- for(const id of ['stgProfile','stgAdditionalInfo','stgSecurityHead'])
+ for(const id of ['stgProfile','stgAdditionalInfo'])
   assert(seg.includes(id),id);
- assert(seg.includes("['profile','tag','package','additional-info','security','password','device']"),'preview order');
- assert(seg.includes('Security (আলাদা অংশ)'),'security subsection');
+ assert(seg.includes("['profile','tag','package','additional-info','password']"),'order');
+ assert(!seg.includes('Security (আলাদা অংশ)'),'no security heading');
+ assert(!seg.includes("d.id='stgDeviceInfo'"),'no device card');
+ 
 });
 
 test('Additional Info fields, gender Male/Female only, no exam date',()=>{
@@ -58,7 +60,7 @@ test('private save quota, gender private like everything else',()=>{
 test('guide faq terms search aliases',()=>{
  assert(bundle.includes("id:'additional-info'"),'registry meta');
  assert(bundle.includes("ids:['additional-info-guide'"),'guide NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z330'"),'guide latest');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z331'"),'guide latest');
  for(const kw of ['যোগ্যতা','জেলা','gender','User Info','Additional Info'])
   assert(seg.includes(kw),kw);
  assert(bundle.includes('Additional Info সম্পূর্ণ private'),'terms privacy');

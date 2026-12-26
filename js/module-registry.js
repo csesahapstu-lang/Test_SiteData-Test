@@ -369,12 +369,21 @@ function pushRecent(id){var r=recents().filter(function(x){return x!==id});r.uns
    screenshot: বাকি কার্ড ছোট grid, এগুলো বড় আলাদা design ছিল)।
    কার্ডে tap-ই খোলে; User control panel কার্ডের ☆-এর মতো কোণে
    ছোট 🎛️ চিহ্নে থাকে, যাতে per-user control হারিয়ে না যায়। */
+/* z302: preview design — ৩ column, বর্ণনা সর্বোচ্চ ২ লাইন,
+   সব কার্ড সমান উচ্চতা (grid-auto-rows:1fr + height:100%)।
+   আগে auto-fill minmax(120px) phone-এ ৫ column সরু-লম্বা
+   কার্ড বানাত, panel কার্ডের (৩ column) মাপের সঙ্গে মিলত না। */
 var MR_CARD='position:relative;cursor:pointer;box-sizing:border-box;'
+ +'height:100%;min-width:0;'
  +'padding:10px 26px 10px 10px;border-radius:12px;'
  +'border:1px solid var(--border,#dde6ef);background:var(--card,#fff);'
  +'color:var(--fg,inherit);overflow-wrap:anywhere';
-var MR_TITLE='display:block;font-size:13.5px;font-weight:700;line-height:1.35';
-var MR_DESC='display:block;margin-top:2px;font-size:11.5px;line-height:1.45;'
+var MR_TITLE='display:-webkit-box;-webkit-box-orient:vertical;'
+ +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden;'
+ +'font-size:13.5px;font-weight:700;line-height:1.35';
+var MR_DESC='display:-webkit-box;-webkit-box-orient:vertical;'
+ +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden;'
+ +'margin-top:2px;font-size:11.5px;line-height:1.45;'
  +'color:var(--mut,#64748b)';
 function cardHtml(e){
  var mt=MERGE_TITLE[e.id];
@@ -620,8 +629,9 @@ function renderAdmin(){
   box.innerHTML=hits.length
    ?((q.trim()?'<div style="font-weight:700;margin:2px 0 8px">খুঁজে পাওয়া option'
      +' ('+bn(hits.length)+'টা)</div>':'')
-     +'<div style="display:grid;gap:8px;'
-     +'grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">'
+     +'<div style="display:grid;gap:8px;align-items:stretch;'
+     +'grid-auto-rows:1fr;'
+     +'grid-template-columns:repeat(3,minmax(0,1fr))">'
      +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join('')
      +'</div>')
    :'';

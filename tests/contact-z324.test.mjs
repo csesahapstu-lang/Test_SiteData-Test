@@ -14,10 +14,10 @@ const adminSeg=bundle.slice(bundle.indexOf('/* ---------- ২) ✉️ যোগ�
 const guideSeg=bundle.slice(bundle.indexOf('/* z324 Contact:'),bundle.indexOf('/* z326 User Settings module'));
 
 test('version z324, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z333');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z334');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z333'),f);
+  assert(t.includes('2026.12.26z334'),f);
   assert(!/যোগাযোগ \/ সমস্যা|contactModal|ITQA_CONTACT/.test(t),f+' pre-login contact text');
  }
 });

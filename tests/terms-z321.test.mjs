@@ -9,9 +9,9 @@ import zlib from 'node:zlib';
 const root = new URL('../', import.meta.url);
 const s = readFileSync(new URL('js/s.js', root), 'utf8');
 const idx = readFileSync(new URL('index.html', root), 'utf8');
-assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z321');
-assert(idx.includes('2026.12.26z321'), 'index version');
-assert(s.includes("var VER = '2026.12.26z321'"), 's.js version');
+assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z322');
+assert(idx.includes('2026.12.26z322'), 'index version');
+assert(s.includes("var VER = '2026.12.26z322'"), 's.js version');
 
 /* placement: sign-in/pre-login file-এ Terms/FAQ লেখা নেই */
 for (const [name, txt] of [['index', idx], ['s.js', s]])
@@ -31,18 +31,18 @@ assert(b.includes('📜 শর্তাবলী ও গোপনীয়তা
 assert(b.includes("id:'terms-privacy-guide'"), 'guide entry');
 for (const a of ['শর্ত', 'terms', 'privacy', 'গোপনীয়তা', 'condition'])
   assert(b.includes(a), 'alias ' + a);
-assert(b.includes("GUIDE_LATEST={version:'2026.12.26z321'"), 'guide NEW version');
+assert(b.includes("GUIDE_LATEST={version:'2026.12.26z322'"), 'guide NEW version');
 assert(b.includes("'terms-privacy-guide','sidebar-minus-guide'"), 'guide NEW id');
-assert(!b.includes('FAQ'), 'no FAQ in this batch');
+assert(!b.includes('faqItems'), 'no FAQ user section yet');
 /* consent inside app, সহজ ভাষা, secret guard */
-for (const h of ['সম্মতি দিয়ে এগিয়ে যান','পুরো শর্ত পড়ুন / Read full terms','সম্মতি দেব না / লগআউট','font-size:15.5px;line-height:1.75','১. সম্মতি','৫. প্রশ্ন ও অন্য content','১৩. Package আর টাকা (চালু হলে)','১৭. অ্যাকাউন্ট মোছা আর নিজের তথ্য','১৮. আপনার লেখা বা ছবি নিয়ে অভিযোগ','৪. বয়স কম হলে','আপনার তথ্য — সহজ ভাষায়','Account / Sync থেকে মতামত পাঠান','1. Agreeing','13. Packages and payment (when launched)','Your data — in simple words'])
+for (const h of ['সম্মতি দিয়ে এগিয়ে যান','পুরো শর্ত পড়ুন / Read full terms','সম্মতি দেব না / লগআউট','font-size:15.5px;line-height:1.75','"bnTitle":"সম্মতি"','প্রশ্ন ও অন্য content','Package আর টাকা (চালু হলে)','অ্যাকাউন্ট মোছা আর নিজের তথ্য','আপনার লেখা বা ছবি নিয়ে অভিযোগ','বয়স কম হলে','আপনার তথ্য — সহজ ভাষায়','Account / Sync থেকে মতামত পাঠান','"enTitle":"Agreeing"','Packages and payment (when launched)','Your data — in simple words'])
   assert(b.includes(h), 'bundle terms: ' + h);
 assert(b.includes("{terms:{v:T.v,at:at}}"), 'consent record shape');
 assert(b.includes("fs.doc(C.fdb,'users',C.uid)"), 'own profile doc');
-const seg = b.slice(b.indexOf('z321 Terms'));
+const seg = b.slice(b.indexOf('z322 Terms'));
 assert(!seg.includes('publicProfiles'), 'never publicProfiles');
 assert(!/onSnapshot/.test(seg), 'no watch');
-const userText = seg.slice(seg.indexOf('summary:'), seg.indexOf('function terms()'));
+const userText = seg.slice(seg.indexOf('var SEED='), seg.indexOf('var DOC'));
 for (const bad of ['180','2,000','bot pattern','chunk','server gate','collection','endpoint','recentExam','contentV2','device binding','proofreading','প্রুফরিডিং','locked feature','raw key','source link','Firestore','quota'])
   assert(!userText.toLowerCase().includes(bad.toLowerCase()), 'secret leak: ' + bad);
 
@@ -73,15 +73,15 @@ async function run({ cache = null, dataOff = false, docData = null, readError = 
   return calls;
 }
 let r = await run({ cache: { uid: 'u1', v: 1, at: 1 } });
-assert.deepEqual([r.reads], [0], 'warm cache: 0 reads');
+assert.deepEqual([r.reads], [1], 'warm cache: 1 read (published terms check)');
 r = await run({ dataOff: true });
 assert.deepEqual([r.reads], [0], 'Data OFF: defer, no fetch');
 r = await run({ readError: true });
-assert.equal(r.reads, 1, 'read error: 1 read, fail-open (no modal)');
+assert.equal(r.reads, 2, 'read error: fail-open (no modal)');
 r = await run({ docData: { terms: { v: 1, at: 5 } } });
-assert.equal(r.reads, 1, 'consented: 1 read');
+assert.equal(r.reads, 2, 'consented: terms doc + profile');
 r = await run({ docData: {} });
-assert.equal(r.reads, 1, 'no consent: 1 read, modal path');
+assert.equal(r.reads, 2, 'no consent: terms doc + profile, modal path');
 
 new vm.Script(b, { filename: 'bundle.js' });
 new vm.Script(s, { filename: 's.js' });

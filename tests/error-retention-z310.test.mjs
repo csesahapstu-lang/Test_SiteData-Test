@@ -46,6 +46,6 @@ test('critical কার্ডে delete button নেই, badge আছে', () 
   assert.ok(client.includes("d.critical?'':'<button data-errdel="));
 });
 
-test('version z311', () => {
-  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z311');
+test('version z312', () => {
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z312');
 });

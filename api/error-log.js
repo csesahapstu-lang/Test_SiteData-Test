@@ -11,8 +11,8 @@
    সব একসঙ্গে — কোনোভাবেই মোছা যায় না। সব মোছা (critical ছাড়া)
    admin-এর login password reauth-এর পর client থেকে আসে।
    তালিকায় ১০০-এর limit নেই (server safety ২০০০, নতুন আগে);
-   ১০০-এর বেশি (overflow) client device-এ CSV auto-save হয়,
-   ১৫ দিন থাকে, download optional।
+   ১০০-এর বেশি (overflow) client device-এ একটাই CSV file-এ জমে,
+   download-এ ১৫ দিনের log, auto-download optional।
    Storage: errorLogs/{fingerprint} — শুধু service account ছোঁয়,
    Firestore Rules বদল লাগে না।
    Env: FIREBASE_SERVICE_ACCOUNT, FIREBASE_API_KEY (omega-তেই আছে)। */
@@ -21,7 +21,7 @@ export const config = { maxDuration: 60 };
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
-const API_VER = 'error-log-z311';
+const API_VER = 'error-log-z312';
 const KEEP_MS = 7 * 86400000;
 const CRITICAL_COUNT = 10;
 const CRITICAL_RE = /SyntaxError|ReferenceError|ChunkLoadError|Loading chunk|Failed to fetch|NetworkError|permission-denied|resource-exhausted|quota|Cannot read propert|is not a function|is not defined|Unexpected token|auth\//i;

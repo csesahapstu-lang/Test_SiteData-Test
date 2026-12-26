@@ -4,8 +4,8 @@
    session-এ সর্বোচ্চ ৫টা, দিনে device প্রতি সর্বোচ্চ ২০টা; server-এও
    একই error dedupe + ৫ মিনিট throttle। Data OFF হলে পাঠানো হয় না।
    Retention সাধারণ error ৭ দিন, তালিকায় ১০০-এর limit নেই।
-   Overflow (১০০-এর বেশি) CSV auto-save এই device-এ, ১৫ দিন,
-   download optional।
+   Overflow (১০০-এর বেশি) একটাই CSV file-এ জমে এই device-এ,
+   ১৫ দিনের log download, auto-download optional।
    Critical error (server ঠিক করে) মোছা যায় না, auto-delete-ও নয়।
    সব মোছা (critical ছাড়া) login password reauth লাগে। */
 (function(){
@@ -98,38 +98,49 @@ function downloadCsv(csv,name){
  a.download=name;document.body.appendChild(a);a.click();
  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
 }
-function archiveGet(){
+function archiveRows(){
  try{
   var s=JSON.parse(localStorage.getItem('turingErrOverflowCsv')||'null');
-  if(!s||!s.at||!s.csv)return null;
-  if(Date.now()-s.at>ARCHIVE_DAYS*86400000){
-   localStorage.removeItem('turingErrOverflowCsv');return null;
-  }
-  return s;
- }catch(e){return null}
+  if(!s||!Array.isArray(s.rows))return [];
+  var cut=Date.now()-ARCHIVE_DAYS*86400000;
+  return s.rows.filter(function(r){return r&&r.archivedAt&&r.archivedAt>=cut});
+ }catch(e){return []}
+}
+function archiveSave(rows){
+ try{localStorage.setItem('turingErrOverflowCsv',JSON.stringify({rows:rows}))}catch(e){}
 }
 function drawOverflow(items){
  var host=document.getElementById('errTrackOverflow'); if(!host)return;
  var over=items.slice(OVERFLOW_AT);
- var arch=archiveGet();
+ var rows=archiveRows(), byId={}, added=0;
+ rows.forEach(function(r){byId[r.id]=r});
+ over.forEach(function(d){
+  var old=byId[d.id];
+  if(old){
+   if((d.lastSeen||0)>(old.lastSeen||0)){
+    var at=old.archivedAt;
+    Object.keys(d).forEach(function(k){old[k]=d[k]});
+    old.archivedAt=at;
+   }
+  }else{
+   var row={archivedAt:Date.now()};
+   Object.keys(d).forEach(function(k){row[k]=d[k]});
+   rows.push(row);byId[d.id]=row;added++;
+  }
+ });
+ rows.sort(function(a,b){return (b.lastSeen||0)-(a.lastSeen||0)});
+ archiveSave(rows);
  var autoDl=false;
  try{autoDl=localStorage.getItem('turingErrOverflowAutoDl')==='1'}catch(e){}
- if(over.length){
-  var csv=toCsv(over);
-  try{localStorage.setItem('turingErrOverflowCsv',
-   JSON.stringify({at:Date.now(),count:over.length,csv:csv}))}catch(e){}
-  arch=archiveGet();
-  if(autoDl)downloadCsv(csv,'error-overflow.csv');
- }
+ if(autoDl&&added)downloadCsv(toCsv(rows),'error-overflow.csv');
  var html='<p style="opacity:.85;font-size:13.5px">মোট '+items.length+'টা error'
-  +(over.length?' · overflow '+over.length+'টা CSV auto-save হয়েছে এই device-এ (১৫ দিন থাকবে)':'')
-  +(!over.length&&arch?' · আগের overflow CSV save আছে ('+arch.count+'টা, ১৫ দিনের মধ্যে)':'')
+  +(rows.length?' · একটাই CSV file-এ overflow জমছে: ১৫ দিনের log '+rows.length+'টা'+(added?' (নতুন '+added+'টা যোগ হলো)':''):'')
   +'</p>';
- if(arch)html+='<p><button id="errOverflowDl" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">⬇ Overflow CSV download ('+arch.count+'টা)</button> '
-  +'<label style="font-size:13.5px"><input type="checkbox" id="errOverflowAuto"'+(autoDl?' checked':'')+'> Overflow হলে auto download</label></p>';
+ if(rows.length)html+='<p><button id="errOverflowDl" style="padding:9px 16px;border-radius:10px;font:inherit;cursor:pointer">⬇ Overflow CSV download — ১৫ দিনের log ('+rows.length+'টা)</button> '
+  +'<label style="font-size:13.5px"><input type="checkbox" id="errOverflowAuto"'+(autoDl?' checked':'')+'> নতুন overflow এলে auto download</label></p>';
  host.innerHTML=html;
  var dl=host.querySelector('#errOverflowDl');
- if(dl)dl.onclick=function(){var a=archiveGet();if(a)downloadCsv(a.csv,'error-overflow.csv')};
+ if(dl)dl.onclick=function(){downloadCsv(toCsv(archiveRows()),'error-overflow.csv')};
  var cb=host.querySelector('#errOverflowAuto');
  if(cb)cb.onchange=function(){
   try{localStorage.setItem('turingErrOverflowAutoDl',cb.checked?'1':'0')}catch(e){}
@@ -225,7 +236,7 @@ function register(){
   adminOnly:true,
   aliases:'error errors bug crash tracking log এরর ভুল ক্র্যাশ বাগ সমস্যা তালিকা',
   desc:'User device-এ JS error হলে module/message/সময়/version/count এখানে জমা হয়; user দেখে না, Gmail নয়, সাধারণ error ৭ দিন থাকে, critical মোছা যায় না',
-  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। সাধারণ error ৭ দিন পর auto-delete, critical কখনো মোছা যায় না, তালিকায় ১০০-এর limit নেই; ১০০-এর বেশি (overflow) CSV auto-save এই device-এ ১৫ দিন থাকে, download optional (auto download toggle-ও আছে)। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Ordinary entries auto-delete after 7 days, critical entries are never deleted, no 100 cap on the list; overflow beyond 100 auto-saves as CSV on this device for 15 days, download optional.',
+  adminGuide:'Error tracking: Admin Panel search-এ "error" লিখলেই পাবেন। কোন module-এ, কী message, কখন (ঢাকা সময়), কোন version-এ, কতবার — একই error এক লাইনে count বাড়ে। User কিছু দেখে না, Gmail/পরিচয় জমা হয় না। Quota: শুধু error হলেই write, একই error device থেকে ১০ মিনিটে ১ বার, session-এ সর্বোচ্চ ৫, দিনে device প্রতি সর্বোচ্চ ২০; Data OFF থাকলে report যায় না। সাধারণ error ৭ দিন পর auto-delete, critical কখনো মোছা যায় না, তালিকায় ১০০-এর limit নেই; ১০০-এর বেশি (overflow) একটাই CSV file-এ জমতে থাকে এই device-এ, download-এ ১৫ দিনের log পাওয়া যায়, auto-download optional toggle আছে। / Error tracking: search "error" in Admin Panel. Module, message, Dhaka time, version and count per error; users see nothing and no email/identity is stored. Writes happen only on error, throttled per device, nothing while Data OFF. Ordinary entries auto-delete after 7 days, critical entries are never deleted, no 100 cap on the list; overflow beyond 100 accumulates in one CSV file on this device, download gives the last 15-day log, auto-download optional.',
   guide:{bn:'Error tracking (শুধু admin): Admin Panel search-এ "error" লিখে খুলুন। Site-এ error হলে module, message, সময়, version ও count জমা হয়; user দেখে না, Gmail জমা হয় না, সাধারণ error ৭ দিন থাকে, critical মোছা যায় না।',
          en:'Error tracking (admin only): search "error" in Admin Panel. Site errors are stored with module, message, time, version and count; users see nothing, no email is stored, ordinary errors kept 7 days, critical never deleted.'},
   open:function(){draw()}

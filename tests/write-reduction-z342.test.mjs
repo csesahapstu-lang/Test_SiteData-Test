@@ -26,4 +26,4 @@ test('AI counter 5min debounce (z343), badge expiry gate, publishPublic dedupe',
  assert(bundle.includes('sig === pubSig'));});
 
 test('version z343',()=>{
- assert.equal(fs.readFileSync(D+'js/ver.txt','utf8').trim(),'2026.12.26z343');});
+ assert.equal(fs.readFileSync(D+'js/ver.txt','utf8').trim(),'2026.12.26z344');});

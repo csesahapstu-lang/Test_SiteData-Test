@@ -32,4 +32,4 @@ test('AI counter: local pending, 5min or hide/pagehide flush',()=>{
  assert(bundle.includes('itqa_pub_sig'),'publishPublic sig persisted across reload');});
 
 test('version z343',()=>{
- assert.equal(fs.readFileSync(D+'js/ver.txt','utf8').trim(),'2026.12.26z343');});
+ assert.equal(fs.readFileSync(D+'js/ver.txt','utf8').trim(),'2026.12.26z344');});

@@ -484,13 +484,22 @@ function renderAdmin(){
  var chip=document.getElementById('mrChip-Game');
  if(!chip){
   chip=document.createElement('button');chip.id='mrChip-Game';chip.type='button';
-  chip.className=cr.chip.className;
+  chip.className=(cr.chip.className||'').replace(/\bon\b/g,'').trim();
   chip.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
    selectedCat=(selectedCat==='🎮 Game'?'':'🎮 Game');lastSig='';renderAdmin();};
   cr.row.appendChild(chip);
  }
  chip.textContent='🎮 Game '+gameCount;
- chip.style.outline=(selectedCat==='🎮 Game')?'2px solid #e8c476':'';
+ /* z295: একবারে একটাই বাছা — Game বাছলে শুধু Game-ই .on, অন্য chip নয়;
+    Game ছাড়লে panel-এর বাছা chip-এ .on ফিরে আসে। আগে Game chip
+    System chip-এর className ('on'সহ) copy করায় দুটোই বাছা দেখাত। */
+ chip.classList.toggle('on',selectedCat==='🎮 Game');
+ chip.style.outline='';
+ cr.row.querySelectorAll('button').forEach(function(b){
+  if(b.id==='mrChip-Game')return;
+  if(selectedCat==='🎮 Game')b.classList.remove('on');
+  else if(activeChipText&&chipName(b)===activeChipText)b.classList.add('on');
+ });
  /* panel-এর System chip tap করলে System-এর registry option-ও দেখাও;
     অন্য category tap করলে registry list বন্ধ */
  cr.row.querySelectorAll('button').forEach(function(b){
@@ -516,10 +525,19 @@ function renderAdmin(){
  var sig=JSON.stringify([q,selectedCat,entries.length,realIndex.length,
   hits.map(function(e){return e.id})]);
  var box=document.getElementById('mrResults');
- if(!box){box=document.createElement('div');box.id='mrResults';
-  box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:10px 0;padding-bottom:150px';}
- if(box.parentElement!==cr.row.parentElement)
+ if(!box){box=document.createElement('div');box.id='mrResults';}
+ box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:10px 0';
+ /* z295: box .aplayout grid-এর ভেতরে rail-এর পরে বসালে grid item হয়
+    rail|box, তারপর apmain পরের সারির 215px column-এ পড়ে option কার্ড
+    সঙ্কুচিত হয়ে যেত (dashboard-ও অনেক নিচে)। box এখন layout-এর আগে,
+    full width; grid-এ শুধু rail|apmain থাকে। */
+ var layoutEl=cr.row.closest?cr.row.closest('.aplayout'):null;
+ if(layoutEl&&layoutEl.parentElement){
+  if(box.parentElement!==layoutEl.parentElement||box.nextSibling!==layoutEl)
+   layoutEl.parentElement.insertBefore(box,layoutEl);
+ }else if(box.parentElement!==cr.row.parentElement){
   cr.row.parentElement.insertBefore(box,cr.row.nextSibling);
+ }
  if(sig!==lastSig||box.dataset.mrSig!==sig){
   lastSig=sig;box.dataset.mrSig=sig;
   box.innerHTML=hits.length

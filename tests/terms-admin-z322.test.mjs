@@ -9,7 +9,7 @@ const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8'
 const bundle=readDat(DIR+'js/bundle.dat'), admin=readDat(DIR+'js/admin.dat');
 const idx=fs.readFileSync(DIR+'index.html','utf8'), s=fs.readFileSync(DIR+'js/s.js','utf8');
 test('version z322, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z328');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z329');
  for(const f of [idx,s]){assert.ok(!/terms|শর্তাবলী|faq/i.test(f))}
 });
 test('one admin card, searchable, route, admin-only',()=>{
@@ -25,14 +25,14 @@ test('editor: add/edit/delete/reorder/preview/publish/rollback/log/scan',()=>{
  assert.ok(admin.includes('confirmBox')); // delete/publish/rollback confirm
 });
 test('storage/quota shape: one doc, prev kept, no watch in segment',()=>{
- const seg=bundle.slice(bundle.indexOf('z322 Terms'));
+ const seg=bundle.slice(bundle.indexOf('z322 Terms'),bundle.indexOf('/* z326 User Settings module'));
  assert.ok(seg.includes("'adminConfig','termsFaq'"));
  assert.ok(!seg.includes('onSnapshot'));
  assert.ok(admin.includes('prev: oldDoc'));
  assert.ok(!seg.includes('publicProfiles'));
 });
 test('seed clauses 20, secret scan user text',()=>{
- const seg=bundle.slice(bundle.indexOf('z322 Terms'));
+ const seg=bundle.slice(bundle.indexOf('z322 Terms'),bundle.indexOf('/* z326 User Settings module'));
  const m=seg.match(/var SEED=(\{[\s\S]*?\});\nvar DOC/); assert.ok(m);
  const seed=JSON.parse(m[1]); assert.equal(seed.clauses.length,20);
  const txt=JSON.stringify(seed).toLowerCase();

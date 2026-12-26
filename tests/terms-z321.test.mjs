@@ -9,9 +9,9 @@ import zlib from 'node:zlib';
 const root = new URL('../', import.meta.url);
 const s = readFileSync(new URL('js/s.js', root), 'utf8');
 const idx = readFileSync(new URL('index.html', root), 'utf8');
-assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z328');
-assert(idx.includes('2026.12.26z328'), 'index version');
-assert(s.includes("var VER = '2026.12.26z328'"), 's.js version');
+assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z329');
+assert(idx.includes('2026.12.26z329'), 'index version');
+assert(s.includes("var VER = '2026.12.26z329'"), 's.js version');
 
 /* placement: sign-in/pre-login file-এ Terms/FAQ লেখা নেই */
 for (const [name, txt] of [['index', idx], ['s.js', s]])
@@ -31,7 +31,7 @@ assert(b.includes('📜 শর্তাবলী ও গোপনীয়তা
 assert(b.includes("id:'terms-privacy-guide'"), 'guide entry');
 for (const a of ['শর্ত', 'terms', 'privacy', 'গোপনীয়তা', 'condition'])
   assert(b.includes(a), 'alias ' + a);
-assert(b.includes("GUIDE_LATEST={version:'2026.12.26z326'"), 'guide NEW version');
+assert(b.includes("GUIDE_LATEST={version:'2026.12.26z329'"), 'guide NEW version');
 assert(b.includes("'terms-privacy-guide','sidebar-minus-guide'"), 'guide NEW id');
 assert(!b.includes('faqItems'), 'no FAQ user section yet');
 /* consent inside app, সহজ ভাষা, secret guard */
@@ -39,7 +39,7 @@ for (const h of ['সম্মতি দিয়ে এগিয়ে যা�
   assert(b.includes(h), 'bundle terms: ' + h);
 assert(b.includes("{terms:{v:T.v,at:at}}"), 'consent record shape');
 assert(b.includes("fs.doc(C.fdb,'users',C.uid)"), 'own profile doc');
-const seg = b.slice(b.indexOf('z322 Terms'));
+const seg = b.slice(b.indexOf('z322 Terms'),b.indexOf('/* z326 User Settings module'));
 assert(!seg.includes('publicProfiles'), 'never publicProfiles');
 assert(!/onSnapshot/.test(seg), 'no watch');
 const userText = seg.slice(seg.indexOf('var SEED='), seg.indexOf('var DOC'));

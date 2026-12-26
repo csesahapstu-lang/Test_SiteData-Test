@@ -12,10 +12,10 @@ const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
 const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'),bundle.indexOf('/* ===== z333: একটাই Search'));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z341');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z342');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z341'),f+' version');
+  assert(t.includes('2026.12.26z342'),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -68,7 +68,7 @@ test('guide/faq registry + syntax',()=>{
  new vm.Script(bundle);new vm.Script(admin);
  assert(seg.includes("id:'settings'"),'registry meta');
  assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'guide entry NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z341'"),'guide latest');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z342'"),'guide latest');
  assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
 });

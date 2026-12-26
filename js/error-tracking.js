@@ -117,7 +117,7 @@ function draw(){
 function register(){
  if(!window.ITQA_MODULES||!window.ITQA_MODULES.register)return false;
  window.ITQA_MODULES.register({
-  id:'error-tracking',title:'Error tracking — site error তালিকা 🆕',icon:'🐞',category:'System',
+  id:'error-tracking',title:'Error tracking — site error তালিকা 🆕',icon:'🐞',category:'পর্যবেক্ষণ',
   adminOnly:true,
   aliases:'error errors bug crash tracking log এরর ভুল ক্র্যাশ বাগ সমস্যা তালিকা',
   desc:'User device-এ JS error হলে module/message/সময়/version/count এখানে জমা হয়; user দেখে না, Gmail নয়, ৩০ দিন থাকে',

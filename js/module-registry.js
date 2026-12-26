@@ -1,5 +1,5 @@
 /* Central Module Registry + Auto Admin Controls (z189, test) — Admin search fix: আসল option সব category থেকে index, panel re-render-এ results হারায় না। (z188) — Admin Panel সহজ সাজানো:
-   শুধু সহজ category (User/Access/আর্থিক/Content/যোগাযোগ/Game/System) + search।
+   শুধু সহজ category (User/Access ও নিরাপত্তা/Content/যোগাযোগ/আর্থিক/পর্যবেক্ষণ/System/Game) + search।
    Voice/Roadmap/Admin guide System-এর ভেতরে। Duplicate map/breadcrumb নেই।
    (z184) — SUBRATA-এর standing rule:
    নতুন যত module open হয়েছে/হবে, সব Admin Panel-এর সকল জায়গায় থাকবে,
@@ -29,11 +29,15 @@ function isAdmin(){
  var C=window.ITQA_CLOUD,adm=(window.ITQA_ADMINS||[]).map(function(x){return String(x).toLowerCase()});
  return !!(C&&C.ready&&C.email&&adm.indexOf(String(C.email).toLowerCase())>=0);
 }
-var ALLOWED_CATS=['প্রিয়','সম্প্রতি','User','Access','আর্থিক','Content','যোগাযোগ','🎮 Game','System'];
+var ALLOWED_CATS=['প্রিয়','সম্প্রতি','User','Access ও নিরাপত্তা','আর্থিক','Content','যোগাযোগ','পর্যবেক্ষণ','🎮 Game','System'];
+/* z303: পুরনো 'Access' category declare করা entry (device binding/2FA)
+   নতুন নামের segment-এই আসবে — আলাদা chip/duplicate হবে না */
+var CAT_REMAP={'Access':'Access ও নিরাপত্তা'};
 function register(e){
  if(!e||!e.id||byId[e.id])return;
  e.icon=e.icon||'🛠️';
  /* শুধু আসল admin category — user module-এর নামে category হবে না (z187) */
+ if(CAT_REMAP[e.category])e.category=CAT_REMAP[e.category];
  if(ALLOWED_CATS.indexOf(e.category)<0)e.category='System';
  e.aliases=(e.title+' '+(e.aliases||'')).toLowerCase();
  entries.push(e);byId[e.id]=e;
@@ -321,7 +325,7 @@ function openAdminGuide(){
  +'<b>সাথে সাথেই</b> তার সব user control Admin Panel-এ automatic তৈরি হয়ে যাবে। '
  +'পরে আলাদা করে control panel বানাতে হবে না, ধর্ণা দিতে হবে না।</p>'
  +'<p style="line-height:1.7;font-size:14px">Feature-এর code-এ শুধু এক জায়গায় '
- +'declare করতে হয়: নাম, সহজ category-র একটা (User/Access/আর্থিক/Content/যোগাযোগ/Game/System), '
+ +'declare করতে হয়: নাম, সহজ category-র একটা (User/Access ও নিরাপত্তা/Content/যোগাযোগ/আর্থিক/পর্যবেক্ষণ/System/Game), '
  +'bn+en alias, Guide, আর <b>controls</b> তালিকা (state/progress দেখা, সংখ্যা '
  +'বাড়ানো, চালু/বন্ধ, reset, 🔒 locked)। তাহলেই Admin Panel search, category '
  +'chip, voice search, Guide আর per-user control panel — সব তৈরি।</p>'
@@ -560,7 +564,7 @@ function renderAdmin(){
   b.addEventListener('click',function(){
    if(harvesting)return;
    activeChipText=chipName(b);
-   var _cats=['System','Access','User','Content','আর্থিক','যোগাযোগ','প্রিয়','সম্প্রতি'];
+   var _cats=['System','Access ও নিরাপত্তা','User','Content','আর্থিক','যোগাযোগ','পর্যবেক্ষণ','প্রিয়','সম্প্রতি'];
    selectedCat='';_cats.forEach(function(c){if(norm(c)===chipName(b))selectedCat=c});
    if(chipName(b).indexOf('আজকের কাজ')===0)selectedCat='আজকের কাজ';
    lastSig='';setTimeout(renderAdmin,30);
@@ -571,7 +575,7 @@ function renderAdmin(){
  cr.row.querySelectorAll('button').forEach(function(b){
   if(b.id==='mrChip-Game')return;
   var cn=chipName(b);
-  var cat=['System','Access','User','Content','আর্থিক','যোগাযোগ'].filter(function(c){return norm(c)===cn})[0];
+  var cat=['System','Access ও নিরাপত্তা','User','Content','আর্থিক','যোগাযোগ','পর্যবেক্ষণ'].filter(function(c){return norm(c)===cn})[0];
   if(!cat)return;
   var regN=entries.filter(function(e){return adminVisible(e)&&e.category===cat}).length;
   if(!regN)return;

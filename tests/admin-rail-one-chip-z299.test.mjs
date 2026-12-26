@@ -2,18 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const src = fs.readFileSync(new URL('../js/module-registry.js', import.meta.url), 'utf8');
-test('z299: rail-এ একবারে একটাই chip .on, বাকিগুলো থেকে সরে', () => {
+test('z300: rail-এ একবারে একটাই chip .on, বাকিগুলো থেকে সরে', () => {
   assert.match(src, /var wantOn=\(selectedCat==='🎮 Game'\)\?'':activeChipText;/);
   assert.match(src, /b\.classList\.toggle\('on',!!wantOn&&chipName\(b\)===wantOn\);/);
   assert.doesNotMatch(src, /else if\(activeChipText&&chipName\(b\)===activeChipText\)b\.classList\.add\('on'\);/);
 });
-test('z299: প্রথম load-এ panel-এর প্রথম .on chip-ই বাছা', () => {
+test('z300: প্রথম load-এ panel-এর প্রথম .on chip-ই বাছা', () => {
   assert.match(src, /querySelector\('button\.on:not\(#mrChip-Game\)'\)/);
 });
-test('z299: Game বাছলে শুধু Game chip .on (z295 fix অক্ষত)', () => {
+test('z300: Game বাছলে শুধু Game chip .on (z295 fix অক্ষত)', () => {
   assert.match(src, /chip\.classList\.toggle\('on',selectedCat==='🎮 Game'\)/);
 });
-test('version z299 everywhere', () => {
+test('version z300 everywhere', () => {
   for (const f of ['../js/ver.txt','../js/s.js','../index.html'])
-    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z299/);
+    assert.match(fs.readFileSync(new URL(f, import.meta.url), 'utf8'), /2026\.12\.26z300/);
 });

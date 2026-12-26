@@ -7,7 +7,7 @@ const src = fs.readFileSync(new URL('../js/module-registry.js', import.meta.url)
 test('Game chip does not inherit .on; only one chip selected', () => {
   assert.match(src, /replace\(\/\\bon\\b\/g,''\)/);
   assert.match(src, /chip\.classList\.toggle\('on',selectedCat==='🎮 Game'\)/);
-  assert.match(src, /var wantOn=\(selectedCat==='🎮 Game'\)\?'':activeChipText;/); // z299: একটাই .on
+  assert.match(src, /var wantOn=\(selectedCat==='🎮 Game'\)\?'':activeChipText;/); // z300: একটাই .on
 });
 test('dedup behaviour kept (chosen category only)', () => {
   assert.match(src, /seg\.style\.display=mine\?'':'none'/);

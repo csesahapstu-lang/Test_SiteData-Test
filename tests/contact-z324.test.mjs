@@ -14,10 +14,10 @@ const adminSeg=bundle.slice(bundle.indexOf('/* ---------- ২) ✉️ যোগ�
 const guideSeg=bundle.slice(bundle.indexOf('/* z324 Contact:'));
 
 test('version z324, pre-login clean',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z324');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z325');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z324'),f);
+  assert(t.includes('2026.12.26z325'),f);
   assert(!/যোগাযোগ \/ সমস্যা|contactModal|ITQA_CONTACT/.test(t),f+' pre-login contact text');
  }
 });
@@ -32,7 +32,7 @@ test('both entries, same single form',()=>{
 test('form categories, caps, honest screenshot, Data OFF',()=>{
  for(const c of ['লগইন সমস্যা','প্রশ্নে ভুল','পেমেন্ট / প্যাকেজ','অন্যান্য'])assert(userSeg.includes(c),c);
  assert(userSeg.includes('contactPerDay=5')||guideSeg.includes('contactPerDay=5'),'per day limit');
- assert(guideSeg.includes('contactMsgMax=950')&&guideSeg.includes('contactKeepDays=90'),'limits config');
+ assert(guideSeg.includes('contactMsgMax=950')&&guideSeg.includes('contactKeepDays=15'),'limits config');
  assert(userSeg.includes('sentToday >= lim.perDay'),'spam cap enforced');
  assert(userSeg.includes('text.length < 5'),'min length');
  assert(userSeg.includes('Screenshot যোগের ব্যবস্থা এখনো নেই'),'honest screenshot note');

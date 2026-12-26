@@ -70,3 +70,23 @@ the change broke a locked rule; fix the change, do not weaken the test.
    with 0 access/meta/part reads.
 7. No question loading percent/bar UI — only a small non-blocking
    "লোড হচ্ছে…" indicator.
+
+## LOCKED: write-reduction architecture (owner order, 2026-12-26)
+
+Do not change without the owner's explicit order. Regression guard:
+`tests/write-reduction-lock.test.mjs` — if it fails, fix the change,
+do not weaken the test.
+
+1. Sync debounce 60s idle / 5min max; tab hide/pagehide flushes at once;
+   dirty state persists locally, so no data loss. Fast flush only on a
+   big shrink (clear/delete), never on a single mark toggle.
+2. Same-value `setItem` is not dirty; unchanged values are never
+   re-pushed (dedupe). Idle use creates no writes except heartbeat.
+3. Heartbeat 30min, visible tab only, persisted lastBeat (reload does
+   not re-beat); active window 45min.
+4. AI usage counter batches locally, one write per 5min or on
+   hide/pagehide — never per question. Badge publish only on badge
+   change/expiry gate; streak/room publish deduped by signature.
+5. Admin action log stays one write per action (audit/undo) and sync
+   meta stays one write per flush (manifest/delete/cross-device) —
+   these are deliberate, not regressions to "optimise" away.

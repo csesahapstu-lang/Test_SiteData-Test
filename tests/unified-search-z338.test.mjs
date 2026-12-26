@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const DIR='/home/hatch/workspace/written-empty-z344/';
+const DIR='/home/hatch/workspace/mcq-empty-z345/';
 import {readDat} from '/tmp/dec.mjs';
 const bundle=readDat(DIR+'js/bundle.dat');
 const seg=bundle.slice(bundle.indexOf('/* ===== z333: একটাই Search'));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readDat} from '/tmp/dec.mjs';
-const DIR='/home/hatch/workspace/written-empty-z344/';
+const DIR='/home/hatch/workspace/mcq-empty-z345/';
 const core=JSON.parse(readDat(DIR+'js/p.dat')).scripts[8];
 test('z344 default chapter subset, not full preload',()=>{
   assert(core.includes("z344: default সব-অধ্যায় full preload নয়"));

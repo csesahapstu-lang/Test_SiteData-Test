@@ -36,6 +36,15 @@ function cacheSet(map,key,val){
 async function getContent(base,at,pathKey,url,now){
   const hit=contentCache.get(pathKey);
   if(hit&&now-hit.t<(hit.data===null?30000:CONTENT_TTL)) return hit.data;
+  /* z367 SWR: 5-10min stale হলেও সঙ্গে সঙ্গে serve, refresh পেছনে।
+     Lock check প্রতি request-এই হয়, cache lock bypass করে না। */
+  if(hit&&hit.data!==null&&now-hit.t<600000){
+    if(!contentInflight.has(pathKey)) getContentFresh(base,at,pathKey,url).catch(()=>{});
+    return hit.data;
+  }
+  return getContentFresh(base,at,pathKey,url);
+}
+async function getContentFresh(base,at,pathKey,url){
   if(contentInflight.has(pathKey)) return contentInflight.get(pathKey);
   const p=(async()=>{
     const r=await fetch(url,{headers:{Authorization:'Bearer '+at}});
@@ -82,7 +91,46 @@ async function serviceToken(){
   const j=await r.json(); accessToken=j.access_token; accessExp=Date.now()+(j.expires_in||3600)*1000;
   return accessToken;
 }
+/* z367: local JWT verify — identitytoolkit RTT (মাপা 0.3-0.8s+) বাদ।
+   Google cert cache (max-age), RS256+iss+aud+exp+email_verified যাচাই।
+   Cert আনা fail হলে আগের lookup পথে fallback। */
+let certCache=null,certExp=0;
+async function googleCerts(){
+  if(certCache&&Date.now()<certExp) return certCache;
+  const r=await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+  if(!r.ok) throw new Error('certs '+r.status);
+  const cc=r.headers.get('cache-control')||'';
+  const m=/max-age=(\d+)/.exec(cc);
+  certCache=await r.json();
+  certExp=Date.now()+Math.min(m?+m[1]*1000:3600000,21600000);
+  return certCache;
+}
+async function verifyLocal(idToken){
+  const parts=idToken.split('.');
+  if(parts.length!==3) return null;
+  const head=JSON.parse(Buffer.from(parts[0],'base64url').toString());
+  const pl=JSON.parse(Buffer.from(parts[1],'base64url').toString());
+  if(head.alg!=='RS256'||!head.kid) return null;
+  if(pl.iss!=='https://securetoken.google.com/'+PROJECT) return null;
+  if(pl.aud!==PROJECT||!pl.sub) return null;
+  if(!pl.exp||pl.exp*1000<=Date.now()) return null;
+  if(pl.email_verified!==true) return null;
+  let certs=await googleCerts();
+  let pem=certs[head.kid];
+  if(!pem){certCache=null;certExp=0;certs=await googleCerts();pem=certs[head.kid];}
+  if(!pem) return null;
+  const ok=crypto.createVerify('RSA-SHA256').update(parts[0]+'.'+parts[1])
+    .verify(pem,parts[2],'base64url');
+  if(!ok) return null;
+  return {uid:pl.sub,email:String(pl.email||'').toLowerCase()};
+}
 async function verifyUser(idToken){
+  try{
+    const local=await verifyLocal(idToken);
+    if(local) return local;
+    /* z367: valid token local-এই pass (RTT 0); local null হলে পুরনো
+       lookup fallback — আচরণ আগের মতোই, শুধু valid পথ fast */
+  }catch(e){ /* cert fetch fail -> lookup fallback */ }
   if(!process.env.FIREBASE_API_KEY) throw new Error('FIREBASE_API_KEY বসানো হয়নি');
   /* z346 speed: token verify cache সর্বোচ্চ 60s, শুধু positive result,
      key=token-এর sha256 (token নিজে store নয়), token exp পেরোলে নয়।

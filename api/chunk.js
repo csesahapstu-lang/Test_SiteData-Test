@@ -10,6 +10,7 @@
 import crypto from 'crypto';
 export const config={maxDuration:60}; /* z208: 10s default valid path কাটত */
 
+function fetchT(url,opt,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);return fetch(url,{...(opt||{}),signal:c.signal}).finally(()=>clearTimeout(t));}
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json','syllabus-explorer_json'];
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
@@ -47,7 +48,7 @@ async function getContent(base,at,pathKey,url,now){
 async function getContentFresh(base,at,pathKey,url){
   if(contentInflight.has(pathKey)) return contentInflight.get(pathKey);
   const p=(async()=>{
-    const r=await fetch(url,{headers:{Authorization:'Bearer '+at}});
+    const r=await fetchT(url,{headers:{Authorization:'Bearer '+at}},8000);
     if(r.status===404){cacheSet(contentCache,pathKey,{t:Date.now(),data:null});return null}
     if(!r.ok) throw Object.assign(new Error('Firestore '+r.status),{status:502});
     const doc=await r.json(); const data={};
@@ -62,8 +63,8 @@ async function getLocked(base,at,uid,now){
   const hit=accessCache.get(uid);
   if(hit&&now-hit.t<ACCESS_TTL) return hit.locked;
   let locked=[];
-  const ar=await fetch(base+'accessControl/'+encodeURIComponent(uid),
-    {headers:{Authorization:'Bearer '+at}});
+  const ar=await fetchT(base+'accessControl/'+encodeURIComponent(uid),
+    {headers:{Authorization:'Bearer '+at}},5000);
   if(ar.ok){
     const adoc=await ar.json();
     const l=decode((adoc.fields||{}).locked)||[];
@@ -84,9 +85,9 @@ async function serviceToken(){
     aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600,
     scope:'https://www.googleapis.com/auth/datastore'}));
   const sig=crypto.createSign('RSA-SHA256').update(head+'.'+body).sign(sa.private_key,'base64url');
-  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',
+  const r=await fetchT('https://oauth2.googleapis.com/token',{method:'POST',
     headers:{'Content-Type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})});
+    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})},5000);
   if(!r.ok) throw new Error('service token '+r.status);
   const j=await r.json(); accessToken=j.access_token; accessExp=Date.now()+(j.expires_in||3600)*1000;
   return accessToken;
@@ -97,7 +98,7 @@ async function serviceToken(){
 let certCache=null,certExp=0;
 async function googleCerts(){
   if(certCache&&Date.now()<certExp) return certCache;
-  const r=await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+  const r=await fetchT('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',{},2500);
   if(!r.ok) throw new Error('certs '+r.status);
   const cc=r.headers.get('cache-control')||'';
   const m=/max-age=(\d+)/.exec(cc);
@@ -139,8 +140,8 @@ async function verifyUser(idToken){
   const key=crypto.createHash('sha256').update(idToken).digest('hex');
   const hit=verifyCache.get(key);
   if(hit&&Date.now()-hit.t<60000)return hit.user;
-  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
-    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})});
+  const r=await fetchT('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})},4000);
   if(!r.ok) return null;
   const j=await r.json(); const u=(j.users||[])[0];
   if(!u||!u.emailVerified) return null;
@@ -181,7 +182,7 @@ function encode(v){ if(v===null||v===undefined)return{nullValue:null};
 async function recordQuestions(base,at,uid,n,now){
   const day=new Date(now+6*3600000).toISOString().slice(0,10);
   let c={};
-  try{const r=await fetch(base+'deliveryCounter/'+encodeURIComponent(uid),{headers:{Authorization:'Bearer '+at}});
+  try{const r=await fetchT(base+'deliveryCounter/'+encodeURIComponent(uid),{headers:{Authorization:'Bearer '+at}},5000);
     if(r.ok){const d=await r.json();for(const k in (d.fields||{}))c[k]=decode(d.fields[k]);}}catch(e){}
   const dayCount=(c.day===day?Number(c.dayCount)||0:0);
   if(dayCount+n>2000) return false;
@@ -190,8 +191,8 @@ async function recordQuestions(base,at,uid,n,now){
   events.push({t:now,n});
   const fields={events:encode(events),day:encode(day),dayCount:encode(dayCount+n),updatedAt:encode(now)};
   const mask=Object.keys(fields).map(k=>'updateMask.fieldPaths='+k).join('&');
-  await fetch(base+'deliveryCounter/'+encodeURIComponent(uid)+'?'+mask,
-    {method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify({fields})}).catch(()=>{});
+  await fetchT(base+'deliveryCounter/'+encodeURIComponent(uid)+'?'+mask,
+    {method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify({fields})},5000).catch(()=>{});
   return true;
 }
 
@@ -200,7 +201,7 @@ export default async function handler(req,res){
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
   if(req.method==='OPTIONS') return res.status(204).end();
-  if(req.method!=='POST') return res.status(405).json({error:'POST only',gate:'z271'});
+  if(req.method!=='POST') return res.status(405).json({error:'POST only',gate:'z372'});
   try{
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');

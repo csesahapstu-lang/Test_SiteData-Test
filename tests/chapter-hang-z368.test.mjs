@@ -11,7 +11,7 @@ test('z368 markers: flight expiry, bounded writes, sem timeout, full watchdog',(
  assert.ok(s8.includes('full load watchdog'),'ensureFull watchdog');
  assert.ok(s8.includes('সর্বোচ্চ ৩ attempt'),'chapter bounded retry');
  assert.ok(s8.includes('data-q-retry'),'error retry button');
- assert.ok(fs.readFileSync(D+'js/ver.txt','utf8').includes('z371'));
+ assert.ok(fs.readFileSync(D+'js/ver.txt','utf8').includes('z372'));
 });
 
 test('z368 behaviour: hanging chapter loader ends in error, not minutes',async()=>{

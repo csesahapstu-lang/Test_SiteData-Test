@@ -11,7 +11,7 @@ test('z367 client: cache-first chapter without checked, access parallel',()=>{
  assert.ok(!s7.includes('chk && accessOk'),'full cache not gated on access RTT');
  assert.ok(s7.includes('partial-এও checked'),'partial sets checked');
  assert.ok(s8.includes('_optP=ensureChapter(WPART,_optCh)'),'saved chapter parallel with meta');
- assert.ok(fs.readFileSync(D+'js/ver.txt','utf8').includes('z371'));
+ assert.ok(fs.readFileSync(D+'js/ver.txt','utf8').includes('z372'));
 });
 
 test('z367 behaviour: cached chapter returns before auth/access (timing)',async()=>{
@@ -35,7 +35,7 @@ test('z367 server: local JWT verify accepts valid, rejects tampered/expired',asy
  const expired=mk({iss:'https://securetoken.google.com/turing-83b2b',aud:'turing-83b2b',sub:'u1',email_verified:true,exp:now-10});
  const seg=api.slice(api.indexOf('let certCache'),api.indexOf('async function verifyUser'));
  const ctx={crypto,Buffer,PROJECT:'turing-83b2b',console,
-   fetch:async()=>({ok:true,headers:{get:()=>'max-age=3600'},json:async()=>({k1:pem})})};
+   fetchT:async()=>({ok:true,headers:{get:()=>'max-age=3600'},json:async()=>({k1:pem})})};
  vm.createContext(ctx);
  vm.runInContext(seg+';this.__v=verifyLocal;',ctx);
  const u=await ctx.__v(good);

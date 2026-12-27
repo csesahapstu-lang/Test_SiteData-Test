@@ -1,14 +1,14 @@
 (function () {
   'use strict';
   var CFG = {
-  apiKey: "AIzaSyBARgdotD27hrFV20Iru79fq0YOoQPWN28",
-  authDomain: "turing-83b2b.firebaseapp.com",
-  projectId: "turing-83b2b",
-  storageBucket: "turing-83b2b.firebasestorage.app",
-  messagingSenderId: "618423845316",
-  appId: "1:618423845316:web:b547fd0756500b35ef6491"
+  apiKey: "AIzaSyAcHlX1loFkNfaPmOL35vsZpKHXrxs7Dy8",
+  authDomain: "turing-a2660.firebaseapp.com",
+  projectId: "turing-a2660",
+  storageBucket: "turing-a2660.firebasestorage.app",
+  messagingSenderId: "182770466112",
+  appId: "1:182770466112:web:96855744ac93d5967fcea5"
 };
-  var VER = '2026.12.28z397'; window.__ITQA_VER = VER;
+  var VER = '2026.12.28z398'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };

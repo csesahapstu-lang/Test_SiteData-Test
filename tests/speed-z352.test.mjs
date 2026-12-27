@@ -8,7 +8,7 @@ test('ver.txt fetched once, s.js no wait',()=>{
  assert.ok(/go\('2026\.12\.\d+z\d+'\)/.test(idx));
 });
 test('yield fast, no idle wait',()=>{
- assert.ok(!s.includes('requestIdleCallback'));
+ assert.ok(s.includes('setTimeout(res, 0)'),'fast yield; idle only for non-critical defer z366');
  assert.ok(!all.includes('{timeout:16}'));
 });
 test('key cached first + stale retry',()=>{

@@ -10,7 +10,7 @@ test('no artificial waits: splash, idle, bg re-download',()=>{
  assert.ok(idx.includes('modulepreload'),'firebase preload');
  assert.ok(!sjs.includes('net().catch'),'no bg re-download on cache hit');
  assert.ok(!p.scripts[9].includes('requestIdleCallback(kick'),'no idle wait before bundle');
- assert.ok(p.scripts[9].includes('ensureSecurity();loadAll();'),'security parallel, bundle immediate');
+ assert.ok(p.scripts[9].includes('itqa-data-ready'),'z366 bundle deferred until data ready');
  assert.ok(p.scripts[9].includes('Promise.all(els.map'),'fillNames parallel');
  assert.ok(p.scripts[7].includes('<1800000'),'meta cache 30min');
 });

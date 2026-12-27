@@ -31,7 +31,7 @@ test('voice search separate as before',()=>{
  assert.ok(!b.includes('VoiceSearch.open'),'unified mic nav gone');
 });
 test('speed fixes unrelated kept',()=>{
- assert.ok(idx.includes('window.__verP=fetch'),'single ver fetch z352');
+ assert.ok(idx.includes('window.__verP=new Promise'),'z366 ver fetch deferred, still single');
  const s=fs.readFileSync(D+'js/s.js','utf8');
  assert.ok(s.includes('setTimeout(res, 0)'),'fast yield');
  assert.ok(b.includes('z339 lazy question load'),'lazy guide/wiring kept');

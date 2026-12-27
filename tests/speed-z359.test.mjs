@@ -5,8 +5,7 @@ const sjs=fs.readFileSync(D+'js/s.js','utf8');
 const p=JSON.parse(readDat(D+'js/p.dat'));
 test('early parallel prefetch before auth, cache-first dat',()=>{
  assert.ok(sjs.includes("window.__earlyP = datText('js/p.dat?v=' + VER)"));
- assert.ok(sjs.includes("window.__earlyBundle = datText('js/bundle.dat?v=' + VER)"));
- assert.ok(sjs.indexOf('__earlyBundle')<sjs.indexOf('onAuthStateChanged'),'prefetch before auth callback');
+ assert.ok(!sjs.includes('__earlyBundle = datText'),'z366: bundle deferred, not competing with data');
  assert.ok(sjs.includes("caches.open('turing-dat-v1')"));
  assert.ok(p.scripts[9].includes('window.__earlyBundle'),'bundle loader uses early');
  assert.ok(p.scripts[7].includes('partial?fromCache(name,opts)'),'chapter cache parallel');

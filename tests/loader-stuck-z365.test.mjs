@@ -8,7 +8,7 @@ test('z365 gate cooldown, no session poison, no direct content fallback',()=>{
  assert.ok(s7.includes("ge.code='gate-unavailable'"),'no direct fallback');
 });
 test('z365 timeouts bounded, cache-first meta+chapter',()=>{
- assert.ok(s7.includes("withTimeout(pr,5000,'gate timeout')"));
+ assert.ok(s7.includes("withTimeout(pr,10000,'gate timeout')")); /* z366 slow-net gate */
  assert.ok(s7.includes("'part timeout')")&&s7.includes('8000'));
  assert.ok(!s7.includes('waitReady(30000)')&&!s7.includes('waitReady(10000)'));
  assert.ok(s7.includes('z365 cache-first: cached meta'));
@@ -17,7 +17,7 @@ test('z365 timeouts bounded, cache-first meta+chapter',()=>{
 test('z365 empty chapter not marked loaded, watchdog',()=>{
  assert.ok(s8.includes("throw new Error('empty chapter')"));
  assert.ok(s8.includes('chapter timeout'));
- assert.ok(s8.includes('meta ৬s'));
+ assert.ok(s8.includes('z366: meta fail'));
 });
 test('z365 timing mock: cache-first instant, cold parallel <2s',async()=>{
  const t0=Date.now();

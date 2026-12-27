@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.26z365'; window.__ITQA_VER = VER;
+  var VER = '2026.12.26z366'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -43,7 +43,7 @@
   window.__datText = datText;
   /* Firebase SDK/auth-এর অপেক্ষা না করে p+bundle parallel নামা শুরু */
   window.__earlyP = datText('js/p.dat?v=' + VER); window.__earlyP.catch(function () {});
-  window.__earlyBundle = datText('js/bundle.dat?v=' + VER); window.__earlyBundle.catch(function () {});
+  window.__ITQA_DAT_VER = '2026.12.26z365'; /* z366: unchanged bundle/viva/admin/lab cache থাকে, re-download নয় */
   function authErr(e) {
     if (!navigator.onLine) return 'ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।';
     switch (String((e && e.code) || '')) {
@@ -232,10 +232,11 @@
       await applyPayload(p);
       try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
       try{var ev=document.createElement('script');ev.src='js/event-mark.js?v='+VER;document.body.appendChild(ev);}catch(e){}
-      try{var rs=document.createElement('script');rs.src='js/roadmap.js?v='+VER;document.body.appendChild(rs);}catch(e){}
-      try{var vs=document.createElement('script');vs.src='js/voice-search.js?v='+VER;document.body.appendChild(vs);}catch(e){}
-      try{var gs=document.createElement('script');gs.src='js/game-section.js?v='+VER;document.body.appendChild(gs);}catch(e){}
-      try{var ag=document.createElement('script');ag.src='js/admin-game-control.js?v='+VER;document.body.appendChild(ag);}catch(e){}
+      /* z366: non-critical script idle-তে, data load-এর bandwidth/CPU নয় */
+      var _defer=function(src,delay){var run=function(){try{var el=document.createElement('script');el.src=src;document.body.appendChild(el);}catch(e){}};
+        if(window.requestIdleCallback)requestIdleCallback(run,{timeout:delay});else setTimeout(run,delay);};
+      _defer('js/roadmap.js?v='+VER,4000);_defer('js/voice-search.js?v='+VER,6000);
+      _defer('js/game-section.js?v='+VER,8000);_defer('js/admin-game-control.js?v='+VER,9000);
       loaded = true; loading = false;
     } catch (e) {
       loading = false; window.__ck = null;

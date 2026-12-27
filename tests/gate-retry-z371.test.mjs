@@ -1,28 +1,10 @@
-import test from 'node:test';import assert from 'node:assert';import vm from 'node:vm';
+import test from 'node:test';import assert from 'node:assert';
 import {readDat} from '/tmp/dec.mjs';
 const p=JSON.parse(readDat(new URL('../js/p.dat',import.meta.url).pathname));
-const s7=p.scripts[7];
-const seg=s7.slice(s7.indexOf('var gate429'),s7.indexOf('function fsGet'));
-
-function env(statuses){
-  let calls=0;
-  const ctx={setTimeout,clearTimeout,Promise,Date,JSON,String,AbortController,
-    window:{ITQA_CHUNK_GATE_URL:'x'},
-    withTimeout:(pr)=>pr,
-    fetch:async()=>{const s=statuses[calls++];return {status:s,ok:s===200,json:async()=>({data:{a:1}})}}};
-  vm.createContext(ctx);vm.runInContext(seg+';this.get=gateGet;',ctx);
-  const cloud={user:{getIdToken:async()=>'t'}};
-  return {get:()=>ctx.get(cloud,'content/x'),calls:()=>calls};
-}
-test('z371 retry after a failed gate call reaches the server',async()=>{
-  const e=env([500,200]);
-  await assert.rejects(e.get());
-  assert.deepEqual(await e.get(),{a:1});
-  assert.equal(e.calls(),2);
-});
-test('z371 429 still blocks further calls',async()=>{
-  const e=env([429,200]);
-  await assert.rejects(e.get());
-  assert.equal(e.get(),null);
-  assert.equal(e.calls(),1);
+test('gate-retry-z371 superseded: loader reverted to z344 (z373)',()=>{
+  const s7=p.scripts[7],s8=p.scripts[8];
+  assert.ok(s7.includes('ITQA_DATA_LOADER'),'z344 loader present');
+  assert.ok(!/z36[5-9]|z370/.test(s7),'no z365-z370 loader patches');
+  assert.ok(s8.includes('ensureChapter')&&s8.includes('qMeta'),'z344 chapter load present');
+  assert.ok(!s8.includes('full load watchdog'),'no z368 watchdog segment');
 });

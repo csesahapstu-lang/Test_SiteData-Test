@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T14:03:12.440Z",
+  "updatedAt": "2026-12-27T08:16:04.832Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -17,13 +17,13 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 13,
+      "scanned": 12,
       "newCandidates": 0
     },
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 24,
+      "scanned": 19,
       "newCandidates": 0
     },
     {
@@ -113,7 +113,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 309,
+      "scanned": 312,
       "newCandidates": 0
     },
     {
@@ -124,6 +124,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "59b827e37faa9307",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "Written Exam : Compiler Design and TOC (PW: confirm)",
+      "link": "https://it.jobqns.com/written-exam-compiler-design-and-toc/",
+      "examNameGuess": "Written Exam : Compiler Design and TOC (PW: confirm)",
+      "publishedAt": "2026-12-26T20:14:47",
+      "foundAt": "2026-12-27T04:21:09.694Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "b5ff6b4d4d95d98e",
       "source": "IT Job QnS",

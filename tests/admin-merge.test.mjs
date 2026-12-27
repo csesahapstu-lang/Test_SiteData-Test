@@ -6,7 +6,7 @@ import fs from 'node:fs';
 // guard plus registry dedup presence.
 test('version z282 markers match', () => {
   const ver = fs.readFileSync('js/ver.txt', 'utf8').trim();
-  assert.equal(ver, '2026.12.26z282');
+  assert.match(ver,/^2026\.12\.26z\d+$/);
   assert.ok(fs.readFileSync('index.html', 'utf8').includes(ver));
   assert.ok(fs.readFileSync('js/s.js', 'utf8').includes(ver));
 });

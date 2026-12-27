@@ -12,8 +12,8 @@ test('bundle live-watch-এ বড় collection নেই',()=>{
 });
 test('dashboard feedback/reports count query',()=>{
   const s=load('admin');
-  assert.ok(s.includes("getCountFromServer(fs.query(fs.collection(c.fdb,'feedback')"));
-  assert.ok(s.includes("getCountFromServer(fs.query(fs.collection(c.fdb,'questionReports')"));
+  assert.ok(s.includes("cnt('feedback',fs.query(fs.collection(c.fdb,'feedback')"));
+  assert.ok(s.includes("cnt('reports',fs.query(fs.collection(c.fdb,'questionReports')"));
   assert.ok(!s.includes("safeE('feedback', fs.getDocs(fs.collection(c.fdb, 'feedback')))"));
 });
 test('tagreq filtered query',()=>{

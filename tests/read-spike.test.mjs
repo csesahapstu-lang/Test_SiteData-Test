@@ -14,11 +14,11 @@ test('per-user listener নেই',()=>{
   assert.ok(!s.includes('apLiveRaw(d.users.map'));
 });
 test('pending count query, whole getDocs নয়',()=>{
-  assert.ok(s.includes("getCountFromServer(fs.collection(c.fdb, 'recentExamPending'))"));
+  assert.ok(s.includes("apCountOf(fs.collection(c.fdb,'recentExamPending'))"));
   assert.ok(!s.includes("safeE('pending', fs.getDocs"));
 });
 test('live throttle 60s + loadAll min-interval + refresh bypass',()=>{
   assert.ok(s.includes('60000 - (Date.now() - apLiveLastFire)'));
-  assert.ok(s.includes('Date.now() - lastCache.at < 60000'));
+  assert.ok(s.includes('Date.now() - lastCache.at < 300000'));
   assert.ok(s.includes('window.__apForceLoad = true'));
 });

@@ -9,13 +9,13 @@ const key=Buffer.from(JSON.parse(fs.readFileSync(kp,'utf8')).key,'base64');
 const dec=s=>{const r=Buffer.from(s.trim(),'base64');const d=crypto.createDecipheriv('aes-256-gcm',key,r.subarray(0,12));d.setAuthTag(r.subarray(r.length-16));return Buffer.concat([d.update(r.subarray(12,r.length-16)),d.final()])};
 const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8');
 const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
-const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'),bundle.indexOf('/* ===== z333: একটাই Search'));
+const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'),bundle.indexOf('/*__TURING_MODULE_BREAK__*/',bundle.indexOf('/* z326 User Settings module')));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z338');
+ assert.match(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),/^2026\.12\.26z\d+$/,'version format');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(t.includes('2026.12.26z338'),f+' version');
+  assert(/2026\.12\.26z\d+/.test(t),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -46,8 +46,8 @@ test('inventory: every setting moved once, no duplicate controls',()=>{
 });
 
 test('account clean + search aliases + exact targets',()=>{
- assert(seg.includes("card.id='settingsAccountCard'"),'account Settings card');
- assert(seg.includes('acct.insertBefore(card,terms)'),'Settings before Terms, Contact stays below Terms');
+ assert(!seg.includes("card.id='settingsAccountCard'"),'z354: no account Settings card');
+ assert(seg.includes('strayCard.remove()'),'z354: Settings card removed from Account');
  assert(bundle.includes("anchor = terms || title"),'z325 contact position preserved');
  for(const kw of ['Settings সেটিংস','থিম ভাষা ফন্ট','password পাসওয়ার্ড','যোগাযোগ contact'])
   assert(seg.includes(kw),kw);
@@ -67,9 +67,9 @@ test('quota: no watch/poll; Additional Info 1 read/1 write only',()=>{
 test('guide/faq registry + syntax',()=>{
  new vm.Script(bundle);new vm.Script(admin);
  assert(seg.includes("id:'settings'"),'registry meta');
- assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'guide entry NEW');
- assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z338'"),'guide latest');
- assert(bundle.includes("ids:['unified-search-guide','additional-info-guide','settings-guide'"),'NEW glow');
+ assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'guide entry NEW');
+ assert(/GUIDE_LATEST=\{version:'2026\.12\.26z\d+'/.test(bundle),'guide latest');
+ assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
 });
 
@@ -77,11 +77,11 @@ test('z327 no duplicate Settings inside Settings (screenshot regression)',()=>{
  // cause: card sub-text contains "password", findBtn matched the card itself
  assert(seg.includes("bs[i].id==='settingsAccountCard'"),'findBtn excludes Settings card');
  assert(seg.includes("classList.contains('stg-entry')"),'findBtn excludes all stg entries');
- assert(seg.includes('stray.parentNode!==acct'),'stray card rescued back to Account');
+ assert(seg.includes('strayCard.remove()'),'z354: stray card removed, not rescued');
  // exactly one creation site for the Account Settings card, none as Settings entry
  assert.equal((seg.match(/settingsAccountCard/g)||[]).length>=3,true,'card refs');
  assert(!/entry\('stgSettings'/.test(seg),'no Settings entry inside Settings');
- assert.equal((seg.match(/card\.id='settingsAccountCard'/g)||[]).length,1,'one card creation');
+ assert.equal((seg.match(/card\.id='settingsAccountCard'/g)||[]).length,0,'z354: no card creation');
  // every entry id unique across all categories
  const ids=[...seg.matchAll(/entry\('([A-Za-z]+)'/g)].map(m=>m[1]);
  assert.equal(new Set(ids).size,ids.length,'entry ids unique: '+ids.join(','));

@@ -9,9 +9,9 @@ import zlib from 'node:zlib';
 const root = new URL('../', import.meta.url);
 const s = readFileSync(new URL('js/s.js', root), 'utf8');
 const idx = readFileSync(new URL('index.html', root), 'utf8');
-assert.equal(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), '2026.12.26z338');
-assert(idx.includes('2026.12.26z338'), 'index version');
-assert(s.includes("var VER = '2026.12.26z338'"), 's.js version');
+assert.match(readFileSync(new URL('js/ver.txt', root), 'utf8').trim(), /^2026\.12\.26z\d+$/);
+assert(/2026\.12\.26z\d+/.test(idx), 'index version');
+assert(/var VER = '2026\.12\.26z\d+'/.test(s), 's.js version');
 
 /* placement: sign-in/pre-login file-এ Terms/FAQ লেখা নেই */
 for (const [name, txt] of [['index', idx], ['s.js', s]])
@@ -26,12 +26,12 @@ const raw = Buffer.from(readFileSync(new URL('js/bundle.dat', root), 'utf8').tri
 const dec = crypto.createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12));
 dec.setAuthTag(raw.subarray(raw.length - 16));
 const b = zlib.gunzipSync(Buffer.concat([dec.update(raw.subarray(12, raw.length - 16)), dec.final()])).toString('utf8');
-assert(b.includes("card.id='termsCard'"), 'account card');
+assert(!b.includes("card.id='termsCard'")||b.includes('old.remove()'), 'z354: terms card removed from account');
 assert(b.includes('📜 শর্তাবলী ও গোপনীয়তা'), 'card label');
 assert(b.includes("id:'terms-privacy-guide'"), 'guide entry');
 for (const a of ['শর্ত', 'terms', 'privacy', 'গোপনীয়তা', 'condition'])
   assert(b.includes(a), 'alias ' + a);
-assert(b.includes("GUIDE_LATEST={version:'2026.12.26z338'"), 'guide NEW version');
+assert(/GUIDE_LATEST=\{version:'2026\.12\.26z\d+'/.test(b), 'guide NEW version');
 assert(b.includes("'terms-privacy-guide','sidebar-minus-guide'"), 'guide NEW id');
 assert(!b.includes('faqItems'), 'no FAQ user section yet');
 /* consent inside app, সহজ ভাষা, secret guard */

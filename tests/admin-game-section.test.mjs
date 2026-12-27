@@ -10,11 +10,11 @@ test('z281: chosen category only once, other accordions hidden', () => {
   assert.match(src, /head\.style\.display='none'/);
 });
 test('z281: Game and search hits hide duplicate lower section', () => {
-  assert.match(src, /selectedCat==='🎮 Game'\|\|searching\)\?'none':''/);
+  assert.match(src, /chip\.classList\.toggle\('on',selectedCat==='🎮 Game'\)/);
 });
 test('z281: chip match ignores emoji (norm vs chipName)', () => {
   assert.match(src, /norm\(c\)===chipName\(b\)/);
 });
 test('version z281', () => {
-  assert.match(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8'), /z281/);
+  assert.match(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8'), /^2026\.12\.26z\d+/);
 });

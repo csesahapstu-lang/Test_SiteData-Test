@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.27z389'; window.__ITQA_VER = VER;
+  var VER = '2026.12.28z390'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -130,13 +130,35 @@
       if (localStorage.getItem('turingAdminDataLoadOffAdmin') === '1' || localStorage.getItem('turingAdminDataLoadOff') === '1') localStorage.setItem('turingPayloadKeyCache', k);
     } catch (e) {}
   }
+  /* z390: payload-key gate attempt with REAL abort. আগে withTimeout race
+     ছিল — 15s-এ race reject হলেও আসল fetch ঝুলে থাকত (63s পর্যন্ত
+     দেখা গেছে), connection আটকে পরের request-ও দেরি করত। এখন প্রতি
+     attempt 6s-এ abort, omega retry, তারপর alternate test-ten gate
+     (পুরনো code body-token পড়ে না, তাই Authorization header-ও যায়)। */
+  async function gateKeyAttempt(url, idt, ms, useHeader) {
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms) : null;
+    try {
+      var headers = { 'Content-Type': 'text/plain' };
+      if (useHeader) headers.Authorization = 'Bearer ' + idt;
+      var r = await withTimeout(fetch(url, {
+        method: 'POST', headers: headers,
+        body: JSON.stringify({ path: 'content/code-key_json', idToken: idt }),
+        signal: ctl ? ctl.signal : undefined
+      }), ms + 2000);
+      if (!r || !r.ok) return '';
+      var j = await withTimeout(r.json(), 4000);
+      return (j && j.data && j.data.extra && j.data.extra.key) || '';
+    } catch (e) { return ''; }
+    finally { if (timer) clearTimeout(timer); }
+  }
   async function fetchKey() {
     var guard = window.QuotaOptionsGuard;
     if (guard && guard.blocking() && cachedKey()) return cachedKey();
     /* z261/z216: Data OFF কিন্তু cached key নেই (logout-এ মুছেছে) —
        শুধু payload key-র ১টা read-এর জন্য guard সাময়িক ছাড় দেবে,
        যাতে options খোলে; বাকি সব fetch বন্ধই থাকে। */
-    if (guard && guard.blocking() && guard.allowKeyFetch) guard.allowKeyFetch(15000);
+    if (guard && guard.blocking() && guard.allowKeyFetch) guard.allowKeyFetch(35000);
     try {
       /* z271 gate-mandatory: payload key আগে server gate দিয়ে আনা হয়,
          যাতে Firestore rules-এ content direct read বন্ধ হলেও site খোলে।
@@ -145,19 +167,16 @@
       try {
         var cu = auth && auth.currentUser;
         if (cu && cu.getIdToken) {
-          var idt = await withTimeout(cu.getIdToken(), 8000);
-          var gr = await withTimeout(fetch('https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk', {
-            method: 'POST', headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ path: 'content/code-key_json', idToken: idt })
-          }), 15000);
-          if (gr && gr.ok) {
-            var gj = await gr.json();
-            var gk = gj && gj.data && gj.data.extra && gj.data.extra.key;
-            if (gk) { storeKey(gk); return gk; }
-          }
+          var idt = await withTimeout(cu.getIdToken(), 5000);
+          var OMEGA = 'https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
+          var ALT = 'https://csesahapstu-lang-testsitedata-test-ten.vercel.app/api/chunk';
+          var gk = await gateKeyAttempt(OMEGA, idt, 6000, false);
+          if (!gk) gk = await gateKeyAttempt(OMEGA, idt, 6000, false);
+          if (!gk) gk = await gateKeyAttempt(ALT, idt, 6000, true);
+          if (gk) { storeKey(gk); return gk; }
         }
       } catch (ge) { /* gate ব্যর্থ: নিচের direct fallback */ }
-      var snap = await withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 10000);
+      var snap = await withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 8000);
       var d = snap.exists() ? snap.data() : null;
       var k = d && d.extra && d.extra.key;
       if (!k) throw new Error('missing');

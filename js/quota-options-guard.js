@@ -6,6 +6,9 @@
 'use strict';
 if(window.__quotaOptionsGuard)return;window.__quotaOptionsGuard=true;
 var KEY='turingAdminDataLoadOff';
+/* z383: আগের false-positive-এ বসা quotaDead flag একবার মুছে দাও,
+   নইলে reload-এর পরও session জুড়ে data বন্ধ থাকবে। */
+try{if(localStorage.getItem('turingQuotaGuardFix')!=='z383'){sessionStorage.removeItem('turingQuotaDeadUntil');localStorage.setItem('turingQuotaGuardFix','z383')}}catch(e){}
 function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function off(){return ls(KEY)==='1'&&ls(KEY+'Admin')==='1'}
 function quotaDead(){

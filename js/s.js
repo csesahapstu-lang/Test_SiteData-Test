@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.27z382'; window.__ITQA_VER = VER;
+  var VER = '2026.12.27z383'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -165,8 +165,12 @@
       return k;
     } catch (e) {
       var msg = String((e && (e.code || e.message)) || e || '');
+      /* z383: permission-denied (gate-mandatory rules-এ direct read বন্ধ)
+         বা unavailable/timeout quota শেষ নয় — cached key দিয়ে এগোবে,
+         কিন্তু quotaDead বসিয়ে সব data fetch বন্ধ করবে না।
+         শুধু আসল resource-exhausted/quota/429-এই quota guard। */
       if (cachedKey() && ((guard && guard.blocking()) || /resource-exhausted|quota|429|permission|unavailable|timeout/i.test(msg))) {
-        if (guard) guard.markQuotaDead(Date.now() + 1800000);
+        if (guard && /resource-exhausted|quota|429/i.test(msg)) guard.markQuotaDead(Date.now() + 1800000);
         return cachedKey();
       }
       throw e;

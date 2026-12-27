@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.26z375'; window.__ITQA_VER = VER;
+  var VER = '2026.12.26z376'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -168,10 +168,12 @@
         var cu = auth && auth.currentUser;
         if (cu && cu.getIdToken) {
           var idt = await withTimeout(cu.getIdToken(), 8000);
-          var gr = await withTimeout(fetch('https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk', {
-            method: 'POST', headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ path: 'content/code-key_json', idToken: idt })
-          }), 15000);
+          var gateUrls=['https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk','https://csesahapstu-lang-testsitedata-test-ten.vercel.app/api/chunk'],gr=null;
+          for(var gi=0;gi<gateUrls.length;gi++){try{gr=await withTimeout(fetch(gateUrls[gi],{
+            method:'POST',headers:{'Content-Type':'text/plain'},
+            body:JSON.stringify({path:'content/code-key_json',idToken:idt})}),gi?45000:20000);
+            window.ITQA_GATE_DIAG=(gi?'test-ten':'omega')+' key HTTP '+gr.status;
+            if(gr.ok||gr.status===403||gr.status===429)break;}catch(ge){window.ITQA_GATE_DIAG=(gi?'test-ten':'omega')+' key fail: '+String((ge&&ge.message)||ge);gr=null;}}
           if (gr && gr.ok) {
             var gj = await gr.json();
             var gk = gj && gj.data && gj.data.extra && gj.data.extra.key;

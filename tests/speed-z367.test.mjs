@@ -11,7 +11,7 @@ test('z367 client: cache-first chapter without checked, access parallel',()=>{
  assert.ok(!s7.includes('chk && accessOk'),'full cache not gated on access RTT');
  assert.ok(s7.includes('partial-এও checked'),'partial sets checked');
  assert.ok(s8.includes('_optP=ensureChapter(WPART,_optCh)'),'saved chapter parallel with meta');
- assert.ok(fs.readFileSync(D+'js/ver.txt','utf8').includes('z368'));
+ assert.ok(fs.readFileSync(D+'js/ver.txt','utf8').includes('z369'));
 });
 
 test('z367 behaviour: cached chapter returns before auth/access (timing)',async()=>{

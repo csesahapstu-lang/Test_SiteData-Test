@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T14:03:12.440Z",
+  "updatedAt": "2026-12-27T14:06:39.329Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -17,14 +17,14 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 13,
+      "scanned": 12,
       "newCandidates": 0
     },
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 24,
-      "newCandidates": 0
+      "scanned": 19,
+      "newCandidates": 1
     },
     {
       "source": "ARBS Academy IT Jobs",
@@ -82,9 +82,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -95,7 +94,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 14,
+      "scanned": 12,
       "newCandidates": 0
     },
     {
@@ -113,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 309,
+      "scanned": 319,
       "newCandidates": 0
     },
     {
@@ -124,6 +123,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "59b827e37faa9307",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "Written Exam : Compiler Design and TOC (PW: confirm)",
+      "link": "https://it.jobqns.com/written-exam-compiler-design-and-toc/",
+      "examNameGuess": "Written Exam : Compiler Design and TOC (PW: confirm)",
+      "publishedAt": "2026-12-26T20:14:47",
+      "foundAt": "2026-12-27T14:06:39.329Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "b5ff6b4d4d95d98e",
       "source": "IT Job QnS",

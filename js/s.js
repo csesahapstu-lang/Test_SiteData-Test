@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.28z392'; window.__ITQA_VER = VER;
+  var VER = '2026.12.28z393'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -155,7 +155,10 @@
   }
   async function fetchKey() {
     var guard = window.QuotaOptionsGuard;
-    if (guard && guard.blocking() && cachedKey()) return cachedKey();
+    /* z393: cached key থাকলে gate-এর 25s abort পর্যন্ত অপেক্ষা নয় —
+       payload সঙ্গে সঙ্গে খুলবে, data তবু gate/rules দিয়েই আসবে।
+       Key বদলে গেলে openPayload fail-এ cache মুছে একবার fresh আনা হবে। */
+    if (cachedKey()) return cachedKey();
     /* z261/z216: Data OFF কিন্তু cached key নেই (logout-এ মুছেছে) —
        শুধু payload key-র ১টা read-এর জন্য guard সাময়িক ছাড় দেবে,
        যাতে options খোলে; বাকি সব fetch বন্ধই থাকে। */
@@ -183,7 +186,7 @@
         var cu = auth && auth.currentUser;
         if (cu && cu.getIdToken) {
           gateP = withTimeout(cu.getIdToken(), 5000)
-            .then(function (idt) { return gateKeyAttempt(OMEGA, idt, 25000, false, gateCtl); })
+            .then(function (idt) { return gateKeyAttempt(OMEGA, idt, 15000, false, gateCtl); })
             .catch(function () { return ''; });
         }
       } catch (ge) { /* gate শুরুই হয়নি: direct ফলাফলই ভরসা */ }
@@ -252,7 +255,14 @@
     try {
       var res = await Promise.all([fetchKey(), fetchBlob()]);
       window.__ck = res[0];
-      var p = await openPayload(res[0], res[1]);
+      var p;
+      try { p = await openPayload(res[0], res[1]); }
+      catch (ke) { /* z393 cached key পুরনো হলে মুছে fresh key একবার */
+        try { localStorage.removeItem('turingPayloadKeyCache'); } catch (x) {}
+        res = await Promise.all([fetchKey(), fetchBlob()]);
+        window.__ck = res[0];
+        p = await openPayload(res[0], res[1]);
+      }
       await applyPayload(p);
       try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
       try{var ev=document.createElement('script');ev.src='js/event-mark.js?v='+VER;document.body.appendChild(ev);}catch(e){}

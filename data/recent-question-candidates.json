@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T08:15:32.505Z",
+  "updatedAt": "2026-12-26T14:03:12.440Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -23,8 +23,8 @@
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 22,
-      "newCandidates": 1
+      "scanned": 24,
+      "newCandidates": 0
     },
     {
       "source": "ARBS Academy IT Jobs",
@@ -82,8 +82,9 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 33,
+      "newCandidates": 0
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",

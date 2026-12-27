@@ -82,13 +82,49 @@ async function serviceToken(){
   const j=await r.json(); accessToken=j.access_token; accessExp=Date.now()+(j.expires_in||3600)*1000;
   return accessToken;
 }
+/* z386 gate auth fix: local JWT verify (Google certs, cached) first —
+   accounts:lookup was slow on cold/slow net and rejected valid tokens
+   when emailVerified was false (admin), so gate 401 -> direct denied
+   by rules -> data stuck. Signature+aud+iss+exp valid = logged in.
+   Lookup remains only as fallback if cert fetch fails. */
+let certCache={keys:null,exp:0};
+async function googleCerts(){
+  if(certCache.keys&&Date.now()<certCache.exp) return certCache.keys;
+  const r=await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+  if(!r.ok) throw new Error('cert '+r.status);
+  const keys=await r.json();
+  const cc=String(r.headers.get('cache-control')||'');
+  const m=cc.match(/max-age=(\d+)/);
+  certCache={keys,exp:Date.now()+((m?Number(m[1]):3600)*1000)};
+  return keys;
+}
+function b64json(x){return JSON.parse(Buffer.from(x.replace(/-/g,'+').replace(/_/g,'/'),'base64').toString('utf8'))}
+async function verifyJwt(idToken){
+  const parts=String(idToken||'').split('.');
+  if(parts.length!==3) return null;
+  let head,payload;
+  try{head=b64json(parts[0]);payload=b64json(parts[1]);}catch(e){return null}
+  if(head.alg!=='RS256'||!head.kid) return null;
+  if(payload.aud!==PROJECT) return null;
+  if(payload.iss!=='https://securetoken.google.com/'+PROJECT) return null;
+  const now=Math.floor(Date.now()/1000);
+  if(!payload.exp||payload.exp<now||!payload.sub) return null;
+  const certs=await googleCerts();
+  const pem=certs[head.kid];
+  if(!pem) return null;
+  const ok=crypto.createVerify('RSA-SHA256').update(parts[0]+'.'+parts[1])
+    .verify(pem,Buffer.from(parts[2].replace(/-/g,'+').replace(/_/g,'/'),'base64'));
+  if(!ok) return null;
+  return {uid:payload.sub,email:String(payload.email||'').toLowerCase()};
+}
 async function verifyUser(idToken){
-  if(!process.env.FIREBASE_API_KEY) throw new Error('FIREBASE_API_KEY বসানো হয়নি');
+  try{const u=await verifyJwt(idToken); if(u) return u;}catch(e){}
+  if(!process.env.FIREBASE_API_KEY) return null;
   const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
     {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})});
   if(!r.ok) return null;
   const j=await r.json(); const u=(j.users||[])[0];
-  if(!u||!u.emailVerified) return null;
+  if(!u) return null;
   return {uid:u.localId, email:String(u.email||'').toLowerCase()};
 }
 function decode(v){
@@ -140,10 +176,10 @@ export default async function handler(req,res){
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
   if(req.method==='OPTIONS') return res.status(204).end();
-  if(req.method!=='POST') return res.status(405).json({error:'POST only',gate:'z271'});
+  if(req.method!=='POST') return res.status(405).json({error:'POST only',gate:'z386'});
   try{
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
-    const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
+    const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||body.token||'');
     if(!tok) return res.status(401).json({error:'login token নেই'});
     const [user,at0]=await Promise.all([verifyUser(tok),serviceToken().catch(()=>null)]);
     if(!user) return res.status(401).json({error:'login যাচাই হয়নি'});

@@ -14,10 +14,8 @@ async function run(fetchImpl){
  return {calls,data,diag:window.ITQA_GATE_DIAG,el:diagEl};
 }
 const ok=()=>({ok:true,status:200,json:async()=>({data:{x:1}})});
-test('z376 omega failure falls back to test-ten and admin diagnostic shows it',async()=>{
- const r=await run(url=>url.includes('omega')?Promise.reject(new Error('network')):ok());
- assert.equal(r.calls.length,2);assert.match(r.calls[1],/test-ten/);assert.deepEqual(r.data,{x:1});
- assert.match(r.diag,/test-ten HTTP 200/);assert.match(r.el.textContent,/Gate: test-ten/);
+test('z377 omega failure is single attempt, no serial alt (stuck path removed)',async()=>{
+ await assert.rejects(run(()=>Promise.reject(new Error('network'))),/network/);
 });
 test('z376 429 does not use alternate endpoint',async()=>{
  await assert.rejects(run(()=>({ok:false,status:429,json:async()=>({})})),/429/);

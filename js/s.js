@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.28z390'; window.__ITQA_VER = VER;
+  var VER = '2026.12.28z391'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -135,8 +135,9 @@
      দেখা গেছে), connection আটকে পরের request-ও দেরি করত। এখন প্রতি
      attempt 6s-এ abort, omega retry, তারপর alternate test-ten gate
      (পুরনো code body-token পড়ে না, তাই Authorization header-ও যায়)। */
-  async function gateKeyAttempt(url, idt, ms, useHeader) {
+  async function gateKeyAttempt(url, idt, ms, useHeader, ctlOut) {
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    if (ctlOut) ctlOut.ctl = ctl;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms) : null;
     try {
       var headers = { 'Content-Type': 'text/plain' };
@@ -164,24 +165,44 @@
          যাতে Firestore rules-এ content direct read বন্ধ হলেও site খোলে।
          Gate ব্যর্থ হলে (rules publish-এর আগে) পুরনো direct পথ fallback।
          Quota: gate-এ ১ read (cache warm হলে ০), direct-এও ১ read — বাড়ে না। */
+      /* z391: omega key attempt 6s-এ abort হয়ে retry-তে আবার cold
+         server কাজ শুরু করত, alternate test-ten code-key path 400
+         (ভুল path) দেয় — দুটোই বাদ। এখন একটাই omega attempt 25s
+         (ধীর net/cold start-এ শেষ হওয়ার সুযোগ), পাশাপাশি direct
+         Firestore race: admin/পুরনো rules-এ direct আগে এলে gate
+         abort; gate-mandatory rules-এ normal user-এর direct
+         permission-denied, gate-ই একমাত্র পথ — security rules-ই
+         ঠিক করে, দুর্বল হয় না। */
+      var OMEGA = 'https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
+      var directErr = null, gateCtl = {};
+      var directP = withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 8000)
+        .then(function (snap) { var d = snap.exists() ? snap.data() : null; return (d && d.extra && d.extra.key) || ''; })
+        .catch(function (e) { directErr = e; return ''; });
+      var gateP = Promise.resolve('');
       try {
         var cu = auth && auth.currentUser;
         if (cu && cu.getIdToken) {
-          var idt = await withTimeout(cu.getIdToken(), 5000);
-          var OMEGA = 'https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
-          var ALT = 'https://csesahapstu-lang-testsitedata-test-ten.vercel.app/api/chunk';
-          var gk = await gateKeyAttempt(OMEGA, idt, 6000, false);
-          if (!gk) gk = await gateKeyAttempt(OMEGA, idt, 6000, false);
-          if (!gk) gk = await gateKeyAttempt(ALT, idt, 6000, true);
-          if (gk) { storeKey(gk); return gk; }
+          gateP = withTimeout(cu.getIdToken(), 5000)
+            .then(function (idt) { return gateKeyAttempt(OMEGA, idt, 25000, false, gateCtl); })
+            .catch(function () { return ''; });
         }
-      } catch (ge) { /* gate ব্যর্থ: নিচের direct fallback */ }
-      var snap = await withTimeout(M.fs.getDoc(M.fs.doc(fdb, 'content', 'code-key_json')), 8000);
-      var d = snap.exists() ? snap.data() : null;
-      var k = d && d.extra && d.extra.key;
-      if (!k) throw new Error('missing');
-      storeKey(k);
-      return k;
+      } catch (ge) { /* gate শুরুই হয়নি: direct ফলাফলই ভরসা */ }
+      var k = await new Promise(function (resolve) {
+        var left = 2, done = false;
+        [gateP, directP].forEach(function (p) {
+          p.then(function (v) {
+            if (done) return;
+            if (v) { done = true; resolve(v); return; }
+            if (--left === 0) resolve('');
+          });
+        });
+      });
+      if (k) {
+        if (gateCtl.ctl) { try { gateCtl.ctl.abort(); } catch (e) {} }
+        storeKey(k);
+        return k;
+      }
+      throw directErr || new Error('missing');
     } catch (e) {
       var msg = String((e && (e.code || e.message)) || e || '');
       /* z383: permission-denied (gate-mandatory rules-এ direct read বন্ধ)

@@ -1,0 +1,31 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gate test</title><body style="font:15px/1.6 monospace;padding:12px;word-break:break-word"><pre id="o" style="white-space:pre-wrap">চলছে…
+</pre><script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+const URL_='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
+const out=t=>document.getElementById('o').textContent+=t+'\n';
+const auth=getAuth(initializeApp({
+  apiKey: "AIzaSyBARgdotD27hrFV20Iru79fq0YOoQPWN28",
+  authDomain: "turing-83b2b.firebaseapp.com",
+  projectId: "turing-83b2b",
+  storageBucket: "turing-83b2b.firebasestorage.app",
+  messagingSenderId: "618423845316",
+  appId: "1:618423845316:web:b547fd0756500b35ef6491"
+}));
+const stop=onAuthStateChanged(auth,async u=>{
+  stop();
+  if(!u)return out('login নেই। আগে সাইটে login করে তারপর এই পেজ খুলুন।');
+  out('login আছে, email verified: '+u.emailVerified);
+  const tok=await u.getIdToken(true);
+  for(const path of ['contentV2/questions-py_json','contentV2/mcqs_json']){
+    const t=Date.now();
+    try{
+      const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({path,idToken:tok})});
+      const j=await r.json().catch(()=>({}));
+      out('\n'+path+'\nstatus: '+r.status+' ('+(Date.now()-t)+' ms)\n'+(r.ok?(j.data?'data এসেছে, layout: '+j.data.layout:'data ফাঁকা (null)'):'error: '+j.error));
+    }catch(e){out('\n'+path+'\nrequest পৌঁছায়নি: '+e.message)}
+  }
+  out('\nশেষ। এই পর্দার screenshot পাঠান।');
+});
+</script>

@@ -9,13 +9,13 @@ const key=Buffer.from(JSON.parse(fs.readFileSync(kp,'utf8')).key,'base64');
 const dec=s=>{const r=Buffer.from(s.trim(),'base64');const d=crypto.createDecipheriv('aes-256-gcm',key,r.subarray(0,12));d.setAuthTag(r.subarray(r.length-16));return Buffer.concat([d.update(r.subarray(12,r.length-16)),d.final()])};
 const readDat=p=>zlib.gunzipSync(dec(fs.readFileSync(p,'utf8'))).toString('utf8');
 const bundle=readDat(DIR+'js/bundle.dat'),admin=readDat(DIR+'js/admin.dat');
-const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'),bundle.indexOf('/*__TURING_MODULE_BREAK__*/',bundle.indexOf('/* z326 User Settings module')));
+const seg=bundle.slice(bundle.indexOf('/* z326 User Settings module'));
 
 test('version z326, pre-login clean, admin untouched marker',()=>{
- assert.match(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),/^2026\.12\.26z\d+$/,'version format');
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z328');
  for(const f of ['index.html','js/s.js']){
   const t=fs.readFileSync(DIR+f,'utf8');
-  assert(/2026\.12\.26z\d+/.test(t),f+' version');
+  assert(t.includes('2026.12.26z328'),f+' version');
   assert(!/Appearance|সব setting এক জায়গায়/.test(t),f+' pre-login settings text');
  }
  assert(!admin.includes('stgRoot'),'no user Settings leak into Admin');
@@ -23,7 +23,7 @@ test('version z326, pre-login clean, admin untouched marker',()=>{
 });
 
 test('categories: Appearance renamed, no চেহারা/voice-search inside',()=>{
- for(const c of ['🎨 Appearance','🔔 Notification','👤 Profile ও account','☁️ Data ও Sync','❓ সাহায্য'])
+ for(const c of ['🎨 Appearance','🔔 Notification','👤 Account ও security','☁️ Data ও Sync','❓ সাহায্য'])
   assert(seg.includes(c),c);
  assert(!seg.includes("'চেহারা'"),'no old category name');
  assert(seg.includes('Voice search Settings-এ নেই'),'voice outside stated');
@@ -35,7 +35,7 @@ test('inventory: every setting moved once, no duplicate controls',()=>{
  const items=[...inv.matchAll(/'([a-z-]+)'/g)].map(m=>m[1]);
  assert.equal(new Set(items).size,items.length,'inventory unique');
  for(const k of ['theme','language','font','icon','custom-theme','sidebar','tag','downloads',
-  'notification','password','backup','restore','cache','sync','guide','terms','faq','contact'])
+  'notification','password','device','recycle','csv','backup','sync','guide','terms','faq','contact'])
   assert(items.includes(k),k);
  for(const sel of ["$('themeSel')","$('langSel')","$('fontSel')","$('iconSetBox')","$('thb')",
   "$('tnCard')","$('selfTagCard')","$('dlOpenBtn')","$('binOpenBtn')","$('pkgEntry')"])
@@ -46,8 +46,8 @@ test('inventory: every setting moved once, no duplicate controls',()=>{
 });
 
 test('account clean + search aliases + exact targets',()=>{
- assert(!seg.includes("card.id='settingsAccountCard'"),'z354: no account Settings card');
- assert(seg.includes('strayCard.remove()'),'z354: Settings card removed from Account');
+ assert(seg.includes("card.id='settingsAccountCard'"),'account Settings card');
+ assert(seg.includes('acct.insertBefore(card,terms)'),'Settings before Terms, Contact stays below Terms');
  assert(bundle.includes("anchor = terms || title"),'z325 contact position preserved');
  for(const kw of ['Settings সেটিংস','থিম ভাষা ফন্ট','password পাসওয়ার্ড','যোগাযোগ contact'])
   assert(seg.includes(kw),kw);
@@ -56,20 +56,17 @@ test('account clean + search aliases + exact targets',()=>{
  assert(bundle.includes("ensureTitle('sp-settings','⚙️ Settings')"),'panel title');
 });
 
-test('quota: no watch/poll; Additional Info 1 read/1 write only',()=>{
- assert(!/fetch\(|onSnapshot|setInterval|MutationObserver/.test(seg),'no watch/poll/fetch');
- assert.equal((seg.match(/getDoc\(/g)||[]).length,1,'one Additional Info read path');
- assert.equal((seg.match(/setDoc\(/g)||[]).length,1,'private Additional Info save only, no public gender write');
- assert.equal((seg.match(/deleteDoc\(/g)||[]).length,1,'Additional Info delete only');
+test('quota zero: no fetch/read/write/watch/poll in module',()=>{
+ assert(!/fetch\(|getDoc|setDoc|updateDoc|onSnapshot|setInterval|MutationObserver/.test(seg),'no quota paths');
  assert(seg.includes("addEventListener('itqa-auth'"),'organize on auth only');
 });
 
 test('guide/faq registry + syntax',()=>{
  new vm.Script(bundle);new vm.Script(admin);
  assert(seg.includes("id:'settings'"),'registry meta');
- assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'guide entry NEW');
- assert(/GUIDE_LATEST=\{version:'2026\.12\.26z\d+'/.test(bundle),'guide latest');
- assert(bundle.includes("ids:['additional-info-guide','settings-guide'"),'NEW glow');
+ assert(bundle.includes("ids:['settings-guide'"),'guide entry NEW');
+ assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z326'"),'guide latest');
+ assert(bundle.includes("ids:['settings-guide'"),'NEW glow');
  assert(!/adminconfig|firestore|endpoint|bot pattern|device binding|proofreading/i.test(seg),'secret scan');
 });
 
@@ -77,11 +74,11 @@ test('z327 no duplicate Settings inside Settings (screenshot regression)',()=>{
  // cause: card sub-text contains "password", findBtn matched the card itself
  assert(seg.includes("bs[i].id==='settingsAccountCard'"),'findBtn excludes Settings card');
  assert(seg.includes("classList.contains('stg-entry')"),'findBtn excludes all stg entries');
- assert(seg.includes('strayCard.remove()'),'z354: stray card removed, not rescued');
+ assert(seg.includes('stray.parentNode!==acct'),'stray card rescued back to Account');
  // exactly one creation site for the Account Settings card, none as Settings entry
  assert.equal((seg.match(/settingsAccountCard/g)||[]).length>=3,true,'card refs');
  assert(!/entry\('stgSettings'/.test(seg),'no Settings entry inside Settings');
- assert.equal((seg.match(/card\.id='settingsAccountCard'/g)||[]).length,0,'z354: no card creation');
+ assert.equal((seg.match(/card\.id='settingsAccountCard'/g)||[]).length,1,'one card creation');
  // every entry id unique across all categories
  const ids=[...seg.matchAll(/entry\('([A-Za-z]+)'/g)].map(m=>m[1]);
  assert.equal(new Set(ids).size,ids.length,'entry ids unique: '+ids.join(','));
@@ -93,7 +90,7 @@ test('z327 no duplicate Settings inside Settings (screenshot regression)',()=>{
 test('z328 no পড়াশোনা category, atomic outward navigation',()=>{
  assert(!seg.includes("'study'"),'no study category');
  assert(!seg.includes('stgUsage'),'no usage duplicate entry');
- assert(seg.includes("wrap($('selfTagCard'),'account'"),'tag in Profile/account');
+ assert(seg.includes("wrap($('selfTagCard'),'account'"),'tag in Account/security');
  assert(seg.includes("wrap($('dlOpenBtn'),'data'"),'downloads in Data/Sync');
  assert(!seg.includes("wrap($('intStreakCard')"),'streak not moved');
  assert(!seg.includes("wrap($('bdgGallery')"),'badge not moved');

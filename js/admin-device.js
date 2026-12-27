@@ -20,9 +20,7 @@ try{
   if(cachedStatus&&Date.now()-cachedStatus.t<300000){
     state.checked=true;state.known=true;state.trusted=!!cachedStatus.trusted;
     state.count=cachedStatus.count||0;state.max=cachedStatus.max||2;
-    /* z337: পুরনো cache-এ unbound অবস্থায় device list থাকলেও দেখানো নয় */
-    state.devices=state.trusted?(cachedStatus.devices||[]):[];
-    state.log=state.trusted?(cachedStatus.log||[]):[];
+    state.devices=cachedStatus.devices||[];state.log=cachedStatus.log||[];
     state.lockUntil=cachedStatus.lockUntil||0;lastCheckAt=cachedStatus.t;
   }
 }catch(e){}
@@ -272,9 +270,8 @@ function call(action,extra){
 function applyStatus(j){
   state.checked=true;state.known=true;state.error='';
   state.trusted=!!j.trusted;state.count=j.count||0;state.max=j.max||2;
-  /* z337: unbound হলে server পাঠালেও list/history রাখা/দেখানো নয় */
-  state.devices=state.trusted?(j.devices||[]):[];
-  state.log=state.trusted?(j.log||[]):[];
+  state.devices=j.devices||[];
+  if(j.log)state.log=j.log;
   state.lockUntil=j.lockUntil||0;
   lastCheckAt=Date.now();quotaBackoffUntil=0;
   try{sessionStorage.setItem('adminDeviceStatus',JSON.stringify({t:lastCheckAt,
@@ -323,7 +320,7 @@ function check(force){
   if(!force){
     if(nowMs<quotaBackoffUntil)return Promise.resolve();
     if(document.hidden)return Promise.resolve();
-    var ttl=300000; /* z339 idle/panel check সর্বোচ্চ ৫ মিনিটে একবার; explicit open force */
+    var ttl=adminPanelVisible()?60000:300000;
     if(state.checked&&nowMs-lastCheckAt<ttl)return Promise.resolve();
   }
   checking=true;checkT0=Date.now();checkLog=[];checkStage='শুরু';
@@ -383,7 +380,7 @@ function btn(label,id,primary){
     +'background:'+(primary?'#d4af37':'transparent')+';color:'+(primary?'#14100a':'#f3ead2')+'">'+esc(label)+'</button>';
 }
 function devicesHtml(){
-  var canRemove=state.trusted;/* z337: remove শুধু bound device থেকে */
+  var canRemove=state.trusted||state.count<state.max;
   if(!state.devices.length)return '<p>এখনো কোনো device bound নেই।</p>';
   return state.devices.map(function(d){
     var when=dhakaTime(d.at),seen=dhakaTime(d.lastSeen);
@@ -436,9 +433,9 @@ function draw(msg,isErr,showPanel){
         +'একই device থেকে আবার OTP দিয়ে যোগ করলে পুরনো slot-টাই বদলে যাবে — নতুন slot খরচ হবে না।</small></p>':'')
     +(state.lockUntil&&state.lockUntil>Date.now()&&!state.trusted
       ?'<p style="color:#f87171">🔒 সন্দেহজনক চেষ্টার জন্য OTP পথ সাময়িক lock। Unlock হবে '+esc(dhakaTime(state.lockUntil))+' (ঢাকা)। Bound device থেকে ঢুকতে বাধা নেই।</p>':'')
-    +(full?'<p style="color:#fbbf24">ইতিমধ্যে '+state.max+'টা device bound আছে। নতুন device যোগ করতে bound device থেকে আগে একটা binding remove করুন।</p>':'')
-    +(state.known&&state.trusted?devicesHtml():'')
-    +(state.known&&!state.trusted&&state.count<state.max?btn('📧 মেইলে OTP পাঠান (device যোগ)','adSendAdd',true):'')
+    +(full?'<p style="color:#fbbf24">ইতিমধ্যে '+state.max+'টা device bound আছে। এই device-টা ওই দুটোর একটা হলে OTP দিয়ে আবার যোগ করলেই পুরনো slot বদলে যাবে; নতুন device হলে আগে নিচ থেকে একটা remove করুন (OTP লাগবে)।</p>':'')
+    +(state.known?devicesHtml():'')
+    +(state.known&&!state.trusted?btn('📧 মেইলে OTP পাঠান (device যোগ)','adSendAdd',true):'')
     +(!state.known?btn('↻ আবার চেষ্টা','adRetry',true):'')
     +'<div id="adOtpBox" style="display:none">'
     +'<label style="display:block;margin:12px 0 6px">মেইলে পাঠানো ৬ সংখ্যার OTP</label>'
@@ -452,9 +449,9 @@ function draw(msg,isErr,showPanel){
       +(state.known?btn('↻ আবার চেষ্টা','adRetry',false):''):'')
     +(showPanel||state.trusted?btn('✕ বন্ধ করুন','adClose',false)
       :btn('Admin Panel ছাড়া সাইট ব্যবহার করুন','adLater',false))
-    +(state.known&&state.trusted?logHtml():'')
+    +(state.known?logHtml():'')
     +'<p><small>OTP প্রাইমারি মেইলে যাবে, ১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে। '
-    +'Device হারালে bound device থেকে OTP দিয়ে binding remove করে নতুন device যোগ করা যাবে।</small></p>'
+    +'Device হারালে অন্য device থেকে OTP দিয়ে binding remove করে নতুন device যোগ করা যাবে।</small></p>'
     +'</div>';
   function status(m,e){draw(m,e,showPanel)}
   var sendAdd=document.getElementById('adSendAdd');
@@ -558,17 +555,9 @@ function render(){
   }
   else if(state.trusted&&!explicitOpen)hide();
 }
-/* z339: observer debounce + নিজের root-এর mutation ignore;
-   render interval ৫s, idle check ৫ মিনিটে একবার। */
-var _adRenderT=null;
-try{new MutationObserver(function(muts){
-  var root=document.getElementById('adminDeviceRoot');
-  var outside=muts.some(function(m){return !root||!root.contains(m.target)});
-  if(!outside||_adRenderT)return;
-  _adRenderT=setTimeout(function(){_adRenderT=null;render()},250);
-}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
-setInterval(render,5000);
-setInterval(function(){if(isAdmin()&&!loggingOut&&!document.hidden)check()},300000);
+try{new MutationObserver(function(){render()}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+setInterval(render,1500);
+setInterval(function(){if(isAdmin()&&!loggingOut)check()},60000);
 /* Admin Panel-এ section: search/category/Guide (admin-only, user Guide-এ নয়) */
 function register(){
   if(!window.ITQA_MODULES||!window.ITQA_MODULES.register)return false;
@@ -577,8 +566,8 @@ function register(){
     adminOnly:true,
     aliases:'device binding otp admin security ডিভাইস বাইন্ডিং ওটিপি নিরাপত্তা লক',
     desc:'Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে; device যোগ/remove-এ মেইল OTP; নিচে binding history',
-    guide:{bn:'Admin device binding: Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে। নতুন device যোগ করতে ও binding remove করতে — দুটোতেই প্রাইমারি মেইলে OTP যাবে, ১০ মিনিটের মধ্যে বসাতে হবে। এই section-এর নিচে binding history-তে কখন কোন device bound/remove হয়েছে, OTP পাঠানো/ব্যর্থ, bound নয় এমন চেষ্টা — সব ঢাকার সময়সহ দেখা যাবে। একই device আবার যোগ করলে পুরনো slot-ই বদলে যায়। নতুন device bound হলে প্রাইমারি মেইলে alert যাবে। Bound নয় এমন device existing device-এর নাম/list/history দেখতে পায় না, remove-ও করতে পারে না — remove শুধু bound device থেকে OTP দিয়ে। Bound device থেকে যেকোনো device-এর নাম বদলানো যায়। ৯০ দিন ব্যবহার না হলে binding নিজে থেকে উঠে যায় (শেষ/বর্তমান device নয়), history-তে ওঠে। সন্দেহজনক চেষ্টা বেশি হলে OTP পথ ৩০ মিনিট lock হয়, unlock সময় দেখায়, bound device আটকায় না। History-র নিচে export বাটনে JSON file download হয়। Firestore quota শেষ হলে যাচাই সাময়িক থামে, reset সময় (ঢাকায় প্রায় দুপুর ২টা) দেখায়; binding মুছে যায় না।',
-           en:'Admin device binding: the Admin Panel opens only on up to 2 bound devices. Adding a device and removing a binding both need a mail OTP within 10 minutes. Binding history at the bottom shows bind/remove/OTP events with Dhaka time and can be exported as a JSON file. A mail alert is sent on every new bind. An unbound device never sees existing device names, the list or history, and cannot remove a binding — removal is only from a bound device with OTP. Device names can be renamed from a bound device. Bindings unused for 90 days are auto-removed (never the current or last device). Repeated suspicious attempts lock the OTP path for 30 minutes with the unlock time shown; bound devices are never blocked.'},
+    guide:{bn:'Admin device binding: Admin Panel সর্বোচ্চ ২টা bound device-এ খুলবে। নতুন device যোগ করতে ও binding remove করতে — দুটোতেই প্রাইমারি মেইলে OTP যাবে, ১০ মিনিটের মধ্যে বসাতে হবে। এই section-এর নিচে binding history-তে কখন কোন device bound/remove হয়েছে, OTP পাঠানো/ব্যর্থ, bound নয় এমন চেষ্টা — সব ঢাকার সময়সহ দেখা যাবে। একই device আবার যোগ করলে পুরনো slot-ই বদলে যায়। নতুন device bound হলে প্রাইমারি মেইলে alert যাবে। Bound device থেকে যেকোনো device-এর নাম বদলানো যায়। ৯০ দিন ব্যবহার না হলে binding নিজে থেকে উঠে যায় (শেষ/বর্তমান device নয়), history-তে ওঠে। সন্দেহজনক চেষ্টা বেশি হলে OTP পথ ৩০ মিনিট lock হয়, unlock সময় দেখায়, bound device আটকায় না। History-র নিচে export বাটনে JSON file download হয়। Firestore quota শেষ হলে যাচাই সাময়িক থামে, reset সময় (ঢাকায় প্রায় দুপুর ২টা) দেখায়; binding মুছে যায় না।',
+           en:'Admin device binding: the Admin Panel opens only on up to 2 bound devices. Adding a device and removing a binding both need a mail OTP within 10 minutes. Binding history at the bottom shows bind/remove/OTP events with Dhaka time and can be exported as a JSON file. A mail alert is sent on every new bind. Device names can be renamed from a bound device. Bindings unused for 90 days are auto-removed (never the current or last device). Repeated suspicious attempts lock the OTP path for 30 minutes with the unlock time shown; bound devices are never blocked.'},
     open:function(){
       suppressed=false;explicitOpen=true;
       check(true).then(function(){draw('',false,true)});

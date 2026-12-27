@@ -9,7 +9,7 @@ test('registry star button fixed size inline', () => {
 });
 test('version 2026.12.26z318 markers match', () => {
   const ver = fs.readFileSync('js/ver.txt', 'utf8').trim();
-  assert.match(ver,/^2026\.12\.26z\d+$/);
+  assert.equal(ver, '2026.12.26z318');
   assert.ok(fs.readFileSync('index.html', 'utf8').includes(ver));
   assert.ok(fs.readFileSync('js/s.js', 'utf8').includes(ver));
 });

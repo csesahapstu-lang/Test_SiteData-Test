@@ -8,7 +8,7 @@
   messagingSenderId: "618423845316",
   appId: "1:618423845316:web:b547fd0756500b35ef6491"
 };
-  var VER = '2026.12.26z379'; window.__ITQA_VER = VER;
+  var VER = '2026.12.27z380'; window.__ITQA_VER = VER;
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };
@@ -21,29 +21,7 @@
   function msg(t, ok) { var m = $('agMsg'); if (!m) return; m.className = 'agmsg' + (t ? (ok ? ' ok' : ' bad') : ''); m.textContent = t || ''; }
   function setBusy(b, label) { var g = $('agGo'); if (!g) return; g.disabled = !!b; if (label) g.textContent = label; }
   function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); })]); }
-  function yieldNow() { return new Promise(function (res) { setTimeout(res, 0); }); }
-  /* z359 speed: static .dat cache-first (Cache Storage, versioned URL)
-     + background refresh; Firestore read বাড়ে না। */
-  function datText(url) {
-    var net = function () {
-      return fetch(url).then(function (r) {
-        if (!r.ok) throw new Error('http ' + r.status);
-        try {
-          if (window.caches) { var cl = r.clone(); window.caches.open('turing-dat-v1').then(function (c) { c.put(url, cl); }).catch(function () {}); }
-        } catch (e) {}
-        return r.text();
-      });
-    };
-    if (!window.caches) return net();
-    return window.caches.open('turing-dat-v1').then(function (c) { return c.match(url); }).then(function (hit) {
-      if (hit) return hit.text(); /* z363: versioned URL immutable, re-download নয় */
-      return net();
-    }).catch(function () { return net(); });
-  }
-  window.__datText = datText;
-  /* Firebase SDK/auth-এর অপেক্ষা না করে p+bundle parallel নামা শুরু */
-  window.__earlyP = datText('js/p.dat?v=' + VER); window.__earlyP.catch(function () {});
-  window.__ITQA_DAT_VER = '2026.12.26z365'; /* z366: unchanged bundle/viva/admin/lab cache থাকে, re-download নয় */
+  function yieldNow() { return new Promise(function (res) { if (window.requestIdleCallback) { var d = false; requestIdleCallback(function () { if (!d) { d = true; res(); } }, { timeout: 120 }); setTimeout(function () { if (!d) { d = true; res(); } }, 160); } else setTimeout(res, 0); }); }
   function authErr(e) {
     if (!navigator.onLine) return 'ইন্টারনেট সংযোগ নেই। সংযোগ চালু করে আবার চেষ্টা করুন।';
     switch (String((e && e.code) || '')) {
@@ -149,12 +127,12 @@
   function cachedKey() { try { return localStorage.getItem('turingPayloadKeyCache') || ''; } catch (e) { return ''; } }
   function storeKey(k) {
     try {
-      localStorage.setItem('turingPayloadKeyCache', k);
+      if (localStorage.getItem('turingAdminDataLoadOffAdmin') === '1' || localStorage.getItem('turingAdminDataLoadOff') === '1') localStorage.setItem('turingPayloadKeyCache', k);
     } catch (e) {}
   }
   async function fetchKey() {
     var guard = window.QuotaOptionsGuard;
-    if (cachedKey()) return cachedKey(); /* z352: cached key আগে, gate round-trip নয়; key বদলালে decrypt fail-এ cache মুছে retry (loadInside) */
+    if (guard && guard.blocking() && cachedKey()) return cachedKey();
     /* z261/z216: Data OFF কিন্তু cached key নেই (logout-এ মুছেছে) —
        শুধু payload key-র ১টা read-এর জন্য guard সাময়িক ছাড় দেবে,
        যাতে options খোলে; বাকি সব fetch বন্ধই থাকে। */
@@ -168,12 +146,10 @@
         var cu = auth && auth.currentUser;
         if (cu && cu.getIdToken) {
           var idt = await withTimeout(cu.getIdToken(), 8000);
-          var gateUrls=['https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk','https://csesahapstu-lang-testsitedata-test-ten.vercel.app/api/chunk'],gr=null;
-          for(var gi=0;gi<gateUrls.length;gi++){try{gr=await withTimeout(fetch(gateUrls[gi],{
-            method:'POST',headers:{'Content-Type':'text/plain'},
-            body:JSON.stringify({path:'content/code-key_json',idToken:idt})}),gi?45000:20000);
-            window.ITQA_GATE_DIAG=(gi?'test-ten':'omega')+' key HTTP '+gr.status;
-            if(gr.ok||gr.status===403||gr.status===429)break;}catch(ge){window.ITQA_GATE_DIAG=(gi?'test-ten':'omega')+' key fail: '+String((ge&&ge.message)||ge);gr=null;}}
+          var gr = await withTimeout(fetch('https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk', {
+            method: 'POST', headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ path: 'content/code-key_json', idToken: idt })
+          }), 15000);
           if (gr && gr.ok) {
             var gj = await gr.json();
             var gk = gj && gj.data && gj.data.extra && gj.data.extra.key;
@@ -197,8 +173,13 @@
     }
   }
   async function fetchBlob() {
-    try { return await withTimeout(window.__earlyP, 25000); }
-    catch (e) { window.__earlyP = datText('js/p.dat?v=' + VER); return withTimeout(window.__earlyP, 25000); }
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 20000) : null;
+    try {
+      var r = await withTimeout(fetch('js/p.dat?v=' + VER, { signal: ctl ? ctl.signal : undefined }), 25000);
+      if (!r.ok) throw new Error('http ' + r.status);
+      return await withTimeout(r.text(), 10000);
+    } finally { if (timer) clearTimeout(timer); }
   }
   async function openPayload(keyB64, blobText) {
     var raw = b64buf(blobText.trim());
@@ -215,10 +196,9 @@
     var wrap = document.createElement('div'); wrap.innerHTML = p.body;
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
     await yieldNow();
-    var _t0 = Date.now();
     for (var i = 0; i < p.scripts.length; i++) {
       var s = document.createElement('script'); s.textContent = p.scripts[i]; document.body.appendChild(s); s.remove();
-      if (Date.now() - _t0 >= 32) { await yieldNow(); _t0 = Date.now(); }
+      await yieldNow();
     }
   }
   async function loadInside(u) {
@@ -228,17 +208,14 @@
     try {
       var res = await Promise.all([fetchKey(), fetchBlob()]);
       window.__ck = res[0];
-      var p;
-      try { p = await openPayload(res[0], res[1]); }
-      catch (ke) { try { localStorage.removeItem('turingPayloadKeyCache'); } catch (x) {} var k2 = await fetchKey(); window.__ck = k2; p = await openPayload(k2, res[1]); }
+      var p = await openPayload(res[0], res[1]);
       await applyPayload(p);
       try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
       try{var ev=document.createElement('script');ev.src='js/event-mark.js?v='+VER;document.body.appendChild(ev);}catch(e){}
-      /* z366: non-critical script idle-তে, data load-এর bandwidth/CPU নয় */
-      var _defer=function(src,delay){var run=function(){try{var el=document.createElement('script');el.src=src;document.body.appendChild(el);}catch(e){}};
-        if(window.requestIdleCallback)requestIdleCallback(run,{timeout:delay});else setTimeout(run,delay);};
-      _defer('js/roadmap.js?v='+VER,4000);_defer('js/voice-search.js?v='+VER,6000);
-      _defer('js/game-section.js?v='+VER,8000);_defer('js/admin-game-control.js?v='+VER,9000);
+      try{var rs=document.createElement('script');rs.src='js/roadmap.js?v='+VER;document.body.appendChild(rs);}catch(e){}
+      try{var vs=document.createElement('script');vs.src='js/voice-search.js?v='+VER;document.body.appendChild(vs);}catch(e){}
+      try{var gs=document.createElement('script');gs.src='js/game-section.js?v='+VER;document.body.appendChild(gs);}catch(e){}
+      try{var ag=document.createElement('script');ag.src='js/admin-game-control.js?v='+VER;document.body.appendChild(ag);}catch(e){}
       loaded = true; loading = false;
     } catch (e) {
       loading = false; window.__ck = null;

@@ -10,10 +10,10 @@ const ev=fs.readFileSync(new URL('../js/event-mark.js',import.meta.url),'utf8');
 const et=fs.readFileSync(new URL('../js/error-tracking.js',import.meta.url),'utf8');
 function segs(){const m=admin.match(/var AP_SEGMENTS = \[([\s\S]*?)\n  \];/)[1];
  return [...m.matchAll(/\{ t: '([^']+)', items: \[([\s\S]*?)\] \}/g)].map(s=>[s[1],[...s[2].matchAll(/\['([^']+)',/g)].map(x=>x[1])]);}
-test('7 panel segments, related together, 38 options no dup/loss',()=>{
+test('7 panel segments, related together, 36 options no dup/loss',()=>{
  const s=segs(); assert.deepEqual(s.map(x=>x[0]),
   ['👤 User','🔐 Access ও নিরাপত্তা','📝 Content','📢 যোগাযোগ','💰 আর্থিক','📊 পর্যবেক্ষণ','⚙️ System']);
- const all=s.flatMap(x=>x[1]); assert.equal(all.length,38); assert.equal(new Set(all).size,38);
+ const all=s.flatMap(x=>x[1]); assert.equal(all.length,36); assert.equal(new Set(all).size,36);
  const segOf=k=>s.find(x=>x[1].includes(k))[0];
  assert.equal(segOf('devices'),'🔐 Access ও নিরাপত্তা');
  assert.equal(segOf('suspicious'),'🔐 Access ও নিরাপত্তা');

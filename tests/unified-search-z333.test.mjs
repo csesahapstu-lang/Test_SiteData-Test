@@ -6,7 +6,7 @@ const bundle=readDat(DIR+'js/bundle.dat');
 const seg=bundle.slice(bundle.indexOf('/* ===== z333: একটাই Search'));
 
 test('version z333 + syntax',()=>{
- assert.match(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),/^2026\.12\.26z\d+$/);
+ assert.equal(fs.readFileSync(DIR+'js/ver.txt','utf8').trim(),'2026.12.26z333');
  assert(bundle.includes("GUIDE_LATEST={version:'2026.12.26z333'"));
  new vm.Script(bundle);
 });

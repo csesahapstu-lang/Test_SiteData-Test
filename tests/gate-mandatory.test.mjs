@@ -1,4 +1,4 @@
-// z372 gate-mandatory mock proof: payload key gate দিয়ে আসে,
+// z271 gate-mandatory mock proof: payload key gate দিয়ে আসে,
 // শুধু extra.key ফেরত যায়, অন্য path আগের মতোই আটকায়।
 // Network/Firestore quota: শূন্য (সব fetch mock)।
 import test from 'node:test';
@@ -80,5 +80,5 @@ test('GET-এ gate version marker', async () => {
   const res = mockRes();
   await handler({ method: 'GET', headers: {}, body: {} }, res);
   assert.equal(res.statusCode, 405);
-  assert.equal(res.body.gate, 'z372');
+  assert.equal(res.body.gate, 'z271');
 });

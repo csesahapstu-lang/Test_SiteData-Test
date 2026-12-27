@@ -17,7 +17,7 @@ test('overflow CSV auto-save device-এ, ১৫ দিন', () => {
   assert.ok(client.includes('ARCHIVE_DAYS=15'));
   assert.ok(client.includes('turingErrOverflowCsv'));
   assert.ok(client.includes('items.slice(OVERFLOW_AT)'));
-  assert.ok(client.includes('turingErrOverflowCsv'));
+  assert.ok(client.includes('localStorage.removeItem'));
 });
 
 test('download optional: manual button + auto toggle', () => {
@@ -39,5 +39,5 @@ test('আগের নিয়ম অক্ষত: ৭ দিন, critical, pas
 });
 
 test('version z311', () => {
-  assert.match(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(),/^2026\.12\.26z\d+$/);
+  assert.equal(fs.readFileSync(new URL('../js/ver.txt', import.meta.url), 'utf8').trim(), '2026.12.26z311');
 });

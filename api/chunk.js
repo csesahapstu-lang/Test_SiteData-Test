@@ -10,7 +10,6 @@
 import crypto from 'crypto';
 export const config={maxDuration:60}; /* z208: 10s default valid path কাটত */
 
-function fetchT(url,opt,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);return fetch(url,{...(opt||{}),signal:c.signal}).finally(()=>clearTimeout(t));}
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
 const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json','syllabus-explorer_json'];
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
@@ -29,7 +28,7 @@ let accessToken = '', accessExp = 0;
      every delivery so the 180/10min + 2000/day limits stay exact
      across instances (caching it could under-count and weaken them). */
 const CONTENT_TTL=300000, ACCESS_TTL=45000, CACHE_MAX=300;
-const contentCache=new Map(), contentInflight=new Map(), accessCache=new Map(), verifyCache=new Map(); /* z346 */
+const contentCache=new Map(), contentInflight=new Map(), accessCache=new Map();
 function cacheSet(map,key,val){
   if(map.size>=CACHE_MAX) map.delete(map.keys().next().value);
   map.set(key,val);
@@ -37,18 +36,9 @@ function cacheSet(map,key,val){
 async function getContent(base,at,pathKey,url,now){
   const hit=contentCache.get(pathKey);
   if(hit&&now-hit.t<(hit.data===null?30000:CONTENT_TTL)) return hit.data;
-  /* z367 SWR: 5-10min stale হলেও সঙ্গে সঙ্গে serve, refresh পেছনে।
-     Lock check প্রতি request-এই হয়, cache lock bypass করে না। */
-  if(hit&&hit.data!==null&&now-hit.t<600000){
-    if(!contentInflight.has(pathKey)) getContentFresh(base,at,pathKey,url).catch(()=>{});
-    return hit.data;
-  }
-  return getContentFresh(base,at,pathKey,url);
-}
-async function getContentFresh(base,at,pathKey,url){
   if(contentInflight.has(pathKey)) return contentInflight.get(pathKey);
   const p=(async()=>{
-    const r=await fetchT(url,{headers:{Authorization:'Bearer '+at}},8000);
+    const r=await fetch(url,{headers:{Authorization:'Bearer '+at}});
     if(r.status===404){cacheSet(contentCache,pathKey,{t:Date.now(),data:null});return null}
     if(!r.ok) throw Object.assign(new Error('Firestore '+r.status),{status:502});
     const doc=await r.json(); const data={};
@@ -63,8 +53,8 @@ async function getLocked(base,at,uid,now){
   const hit=accessCache.get(uid);
   if(hit&&now-hit.t<ACCESS_TTL) return hit.locked;
   let locked=[];
-  const ar=await fetchT(base+'accessControl/'+encodeURIComponent(uid),
-    {headers:{Authorization:'Bearer '+at}},5000);
+  const ar=await fetch(base+'accessControl/'+encodeURIComponent(uid),
+    {headers:{Authorization:'Bearer '+at}});
   if(ar.ok){
     const adoc=await ar.json();
     const l=decode((adoc.fields||{}).locked)||[];
@@ -85,72 +75,21 @@ async function serviceToken(){
     aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600,
     scope:'https://www.googleapis.com/auth/datastore'}));
   const sig=crypto.createSign('RSA-SHA256').update(head+'.'+body).sign(sa.private_key,'base64url');
-  const r=await fetchT('https://oauth2.googleapis.com/token',{method:'POST',
+  const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',
     headers:{'Content-Type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})},5000);
+    body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:head+'.'+body+'.'+sig})});
   if(!r.ok) throw new Error('service token '+r.status);
   const j=await r.json(); accessToken=j.access_token; accessExp=Date.now()+(j.expires_in||3600)*1000;
   return accessToken;
 }
-/* z367: local JWT verify — identitytoolkit RTT (মাপা 0.3-0.8s+) বাদ।
-   Google cert cache (max-age), RS256+iss+aud+exp+email_verified যাচাই।
-   Cert আনা fail হলে আগের lookup পথে fallback। */
-let certCache=null,certExp=0;
-async function googleCerts(){
-  if(certCache&&Date.now()<certExp) return certCache;
-  const r=await fetchT('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',{},2500);
-  if(!r.ok) throw new Error('certs '+r.status);
-  const cc=r.headers.get('cache-control')||'';
-  const m=/max-age=(\d+)/.exec(cc);
-  certCache=await r.json();
-  certExp=Date.now()+Math.min(m?+m[1]*1000:3600000,21600000);
-  return certCache;
-}
-async function verifyLocal(idToken){
-  const parts=idToken.split('.');
-  if(parts.length!==3) return null;
-  const head=JSON.parse(Buffer.from(parts[0],'base64url').toString());
-  const pl=JSON.parse(Buffer.from(parts[1],'base64url').toString());
-  if(head.alg!=='RS256'||!head.kid) return null;
-  if(pl.iss!=='https://securetoken.google.com/'+PROJECT) return null;
-  if(pl.aud!==PROJECT||!pl.sub) return null;
-  if(!pl.exp||pl.exp*1000<=Date.now()) return null;
-  if(pl.email_verified!==true) return null;
-  let certs=await googleCerts();
-  let pem=certs[head.kid];
-  if(!pem){certCache=null;certExp=0;certs=await googleCerts();pem=certs[head.kid];}
-  if(!pem) return null;
-  const ok=crypto.createVerify('RSA-SHA256').update(parts[0]+'.'+parts[1])
-    .verify(pem,parts[2],'base64url');
-  if(!ok) return null;
-  return {uid:pl.sub,email:String(pl.email||'').toLowerCase()};
-}
 async function verifyUser(idToken){
-  try{
-    const local=await verifyLocal(idToken);
-    if(local) return local;
-    /* z367: valid token local-এই pass (RTT 0); local null হলে পুরনো
-       lookup fallback — আচরণ আগের মতোই, শুধু valid পথ fast */
-  }catch(e){ /* cert fetch fail -> lookup fallback */ }
   if(!process.env.FIREBASE_API_KEY) throw new Error('FIREBASE_API_KEY বসানো হয়নি');
-  /* z346 speed: token verify cache সর্বোচ্চ 60s, শুধু positive result,
-     key=token-এর sha256 (token নিজে store নয়), token exp পেরোলে নয়।
-     Tradeoff: account disable/revoke সর্বোচ্চ 60s দেরিতে কার্যকর —
-     access/locked cache 45s-এর মতোই সীমিত window। */
-  const key=crypto.createHash('sha256').update(idToken).digest('hex');
-  const hit=verifyCache.get(key);
-  if(hit&&Date.now()-hit.t<60000)return hit.user;
-  const r=await fetchT('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
-    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})},4000);
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+process.env.FIREBASE_API_KEY,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken})});
   if(!r.ok) return null;
   const j=await r.json(); const u=(j.users||[])[0];
   if(!u||!u.emailVerified) return null;
-  const user={uid:u.localId, email:String(u.email||'').toLowerCase()};
-  let expOk=true;
-  try{const pl=JSON.parse(Buffer.from(idToken.split('.')[1],'base64url').toString());
-    expOk=!pl.exp||pl.exp*1000>Date.now()+60000;}catch(e){}
-  if(expOk)cacheSet(verifyCache,key,{t:Date.now(),user});
-  return user;
+  return {uid:u.localId, email:String(u.email||'').toLowerCase()};
 }
 function decode(v){
   if(!v||typeof v!=='object') return null;
@@ -182,7 +121,7 @@ function encode(v){ if(v===null||v===undefined)return{nullValue:null};
 async function recordQuestions(base,at,uid,n,now){
   const day=new Date(now+6*3600000).toISOString().slice(0,10);
   let c={};
-  try{const r=await fetchT(base+'deliveryCounter/'+encodeURIComponent(uid),{headers:{Authorization:'Bearer '+at}},5000);
+  try{const r=await fetch(base+'deliveryCounter/'+encodeURIComponent(uid),{headers:{Authorization:'Bearer '+at}});
     if(r.ok){const d=await r.json();for(const k in (d.fields||{}))c[k]=decode(d.fields[k]);}}catch(e){}
   const dayCount=(c.day===day?Number(c.dayCount)||0:0);
   if(dayCount+n>2000) return false;
@@ -191,8 +130,8 @@ async function recordQuestions(base,at,uid,n,now){
   events.push({t:now,n});
   const fields={events:encode(events),day:encode(day),dayCount:encode(dayCount+n),updatedAt:encode(now)};
   const mask=Object.keys(fields).map(k=>'updateMask.fieldPaths='+k).join('&');
-  await fetchT(base+'deliveryCounter/'+encodeURIComponent(uid)+'?'+mask,
-    {method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify({fields})},5000).catch(()=>{});
+  await fetch(base+'deliveryCounter/'+encodeURIComponent(uid)+'?'+mask,
+    {method:'PATCH',headers:{Authorization:'Bearer '+at,'Content-Type':'application/json'},body:JSON.stringify({fields})}).catch(()=>{});
   return true;
 }
 
@@ -201,7 +140,7 @@ export default async function handler(req,res){
   res.setHeader('Access-Control-Allow-Methods','POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization');
   if(req.method==='OPTIONS') return res.status(204).end();
-  if(req.method!=='POST') return res.status(405).json({error:'POST only',gate:'z372'});
+  if(req.method!=='POST') return res.status(405).json({error:'POST only',gate:'z271'});
   try{
     const body=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const tok=(req.headers.authorization||'').replace(/^Bearer\s+/i,'')||String(body.idToken||'');
@@ -239,18 +178,17 @@ export default async function handler(req,res){
     // the (now cached) content read. Lock is enforced on every request.
     const needLock=((parts[0]==='contentV2'&&parts.length===4)||
         (parts[0]==='recentExamGroups'&&parts.length===2))&&user.email!==ADMIN_EMAIL;
-    /* z346 speed: locked list আর content fetch parallel — delivery
-       আগের মতোই lock check-এর পরেই, শুধু অপেক্ষা serial নয়। */
-    const lockedP=needLock?getLocked(base,at,uid,now):Promise.resolve([]);
-    const dataP=getContent(base,at,parts.join('/'),url,now);
-    let locked=await lockedP;
-    if(needLock&&parts[0]==='recentExamGroups'){
-      const cat=parts[1].replace(/-[0-9]{1,2}$/,'');
-      if(cat!=='it'&&(locked.includes('non-it')||locked.includes('non-it-'+cat)))
-        return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
+    let locked=[];
+    if(needLock){
+      locked=await getLocked(base,at,uid,now);
+      if(parts[0]==='recentExamGroups'){
+        const cat=parts[1].replace(/-[0-9]{1,2}$/,'');
+        if(cat!=='it'&&(locked.includes('non-it')||locked.includes('non-it-'+cat)))
+          return res.status(403).json({error:'এই section admin lock করে রেখেছেন'});
+      }
     }
     let data;
-    try{ data=await dataP; }
+    try{ data=await getContent(base,at,parts.join('/'),url,now); }
     catch(e){ if(e.status===502) return res.status(502).json({error:e.message}); throw e; }
     if(data===null) return res.status(200).json({data:null});
     if(isKey){

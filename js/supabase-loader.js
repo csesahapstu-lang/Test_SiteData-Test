@@ -1,4 +1,10 @@
-/* z407 test-only: Supabase gate loader hook (z406 + parallel pages + src fix).
+/* z408 test-only: Supabase gate loader hook. z407 still stuck on MCQ:
+   194 pages of 50 measured 23.6s server-side (parallel 10, direct RPC),
+   worse via edge+phone. Admin is exempt from caps, so gate now allows
+   admin limit up to 10000 (RPC-enforced; normal still capped at 50 and
+   180/10min). Loader asks one big page; a short page means normal user:
+   small subsets page at 50, big full loads fail fast to Firestore
+   fallback instead of burning minutes + cap. Src fix from z407 kept.
    p.dat payload (s7) defines window.ITQA_DATA_LOADER / ITQA_DATA_META
    after login; this file traps that assignment and serves the three
    question files from the Supabase gate instead, falling back to the
@@ -88,10 +94,30 @@
     if (r.key_points) it.key = r.key_points;
     return it;
   }
-  async function gatePage(cfg, type, ch, offset) {
-    var j = await gate({ kind: cfg.kind, chapter_no: ch || null, source_type: type, limit: 50, offset: offset });
-    if (!j || j.ok !== true || !Array.isArray(j.questions)) throw new Error('gate not ok');
-    return j.questions;
+  async function gatePage(cfg, type, ch, offset, limit) {
+    var lastErr = null;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        var j = await gate({ kind: cfg.kind, chapter_no: ch || null, source_type: type, limit: limit || 50, offset: offset });
+        if (!j || j.ok !== true || !Array.isArray(j.questions)) throw new Error('gate not ok');
+        return j.questions;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr;
+  }
+  /* one big ask; admin gets it all, normal gets 50 (RPC cap). Short page
+     + big total = normal full load: fail fast. Short + small = page rest. */
+  async function gateAll(cfg, type, ch, total) {
+    var first = await gatePage(cfg, type, ch, 0, 10000);
+    if (first.length >= total) return first;
+    if (total > 180) throw new Error('gate capped: fallback');
+    var out = first.slice(), off = first.length;
+    while (off < total) {
+      var got = await gatePage(cfg, type, ch, off, 50);
+      if (!got.length) break;
+      out = out.concat(got); off += got.length;
+    }
+    return out;
   }
   /* z407: pages in parallel (bounded). z406 fetched 194 MCQ pages one by
      one (~0.66s each on device) so the list stayed empty for minutes.
@@ -126,33 +152,58 @@
         var key = ch + '|' + (types[0] === null ? '' : r.source_type);
         totals[key] = (totals[key] || 0) + (Number(r.total) || 0);
       });
-      var tasks = [];
+      var totalWant = 0;
       Object.keys(totals).forEach(function (key) {
         var ch = Number(key.split('|')[0]);
         if (wantCh && wantCh.indexOf(ch) < 0) return;
-        var type = types[0] === null ? null : key.split('|')[1];
-        for (var off = 0; off < totals[key]; off += 50) {
-          (function (t, c, o) { tasks.push(function () { return gatePage(cfg, t, c, o); }); })(type, ch, off);
-        }
+        totalWant += totals[key];
       });
-      if (extraExam) {
-        var chs = wantCh || Object.keys(totals).map(function (k) { return Number(k.split('|')[0]); });
-        chs.forEach(function (ch) {
-          tasks.push(async function () {
-            var out = [], offset = 0;
-            for (;;) {
-              var got = await gatePage(cfg, 'exam_wise', ch, offset);
-              out = out.concat(got);
-              if (got.length < 50) return out;
-              offset += 50;
-            }
-          });
-        });
-      }
-      if (!tasks.length) throw new Error('gate empty');
-      var pages = await runPool(tasks, 10);
+      if (!totalWant) throw new Error('gate empty');
       var items = [];
-      pages.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+      if (!wantCh && !extraExam) {
+        /* split by source_type (MCQ py/cm/website) so admin big pages run
+           parallel; probe first type alone so a capped normal user fails
+           fast after one 50-page, not three. */
+        var byType = {};
+        rows.forEach(function (r) {
+          if (types[0] !== null && types.indexOf(r.source_type) < 0) return;
+          var t = types[0] === null ? r.source_type : types[0];
+          byType[t] = (byType[t] || 0) + (Number(r.total) || 0);
+        });
+        var typeList = Object.keys(byType);
+        var firstPg = await gateAll(cfg, typeList[0], null, byType[typeList[0]]);
+        var restJobs = typeList.slice(1).map(function (t) {
+          return function () { return gateAll(cfg, t, null, byType[t]); };
+        });
+        var restPgs = restJobs.length ? await runPool(restJobs, 10) : [];
+        items = firstPg.map(toItem);
+        restPgs.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+      } else {
+        var jobs = [];
+        Object.keys(totals).forEach(function (key) {
+          var ch = Number(key.split('|')[0]);
+          if (wantCh && wantCh.indexOf(ch) < 0) return;
+          var type = types[0] === null ? null : key.split('|')[1];
+          (function (t, c, tot) { jobs.push(function () { return gateAll(cfg, t, c, tot); }); })(type, ch, totals[key]);
+        });
+        if (extraExam) {
+          var chs = wantCh || Object.keys(totals).map(function (k) { return Number(k.split('|')[0]); });
+          chs.forEach(function (ch) {
+            jobs.push(async function () {
+              var out = [], offset = 0;
+              for (;;) {
+                var got = await gatePage(cfg, 'exam_wise', ch, offset, 10000);
+                out = out.concat(got);
+                if (got.length < 50) return out;
+                offset += got.length;
+                if (offset > 10000) return out;
+              }
+            });
+          });
+        }
+        var pages = await runPool(jobs, 10);
+        pages.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+      }
       if (!items.length) throw new Error('gate empty');
       return JSON.stringify(cfg.array ? items : { questions: items });
     } catch (e) { return orig.loader(name, opts); }

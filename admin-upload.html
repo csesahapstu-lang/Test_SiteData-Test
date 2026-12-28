@@ -33,6 +33,7 @@
 </section>
 
 <h2>অগ্রগতি</h2>
+<div id="pct" style="font-size:20px;font-weight:700;margin:8px 0"></div>
 <div id="log">প্রস্তুত।</div>
 
 <script type="module">
@@ -202,7 +203,9 @@ function hasNestedArray(v, inArray) {
   return false;
 }
 
-async function uploadOne(name, text) {
+const pctEl = document.getElementById("pct");
+function pct(done, total) { return total ? Math.floor(done * 100 / total) : 100; }
+async function prepareOne(name, text) {
   const parsed = JSON.parse(text);
   const plan = await planFile(name, parsed);
   const metaRef = doc(db, "content", docId(name));
@@ -210,21 +213,28 @@ async function uploadOne(name, text) {
   const old = oldSnap.exists() ? oldSnap.data() : null;
   const oldHash = {};
   if (old) [...(old.groups || []), ...(old.extraGroupMeta || [])].forEach(g => { oldHash[g.id] = g.hash; });
-
   const changed = plan.groups.filter(g => oldHash[g.id] !== g.hash);
   log(name + ": মোট " + plan.groups.length + " group, বদলেছে " + changed.length + "টি।");
-
-  
-  for (let i = 0; i < changed.length; i += 400) {
+  return { name, plan, metaRef, old, changed };
+}
+async function uploadPrepared(job, overall) {
+  const { name, plan, metaRef, old, changed } = job;
+  const BATCH = 5;
+  if (!changed.length) log("  " + name + ": 0/0 group (100%) — বদল নেই, শুধু meta লেখা হচ্ছে");
+  for (let i = 0; i < changed.length; i += BATCH) {
     const batch = writeBatch(db);
-    changed.slice(i, i + 400).forEach(g => {
+    changed.slice(i, i + BATCH).forEach(g => {
       batch.set(doc(db, "content", docId(name), "parts", g.id),
         hasNestedArray(g.items, false)
           ? { hash: g.hash, itemsJson: JSON.stringify(g.items) }
           : { hash: g.hash, items: g.items });
     });
     await batch.commit();
-    log("  …" + Math.min(i + 400, changed.length) + "/" + changed.length + " group উঠেছে");
+    const done = Math.min(i + BATCH, changed.length);
+    overall.done += Math.min(BATCH, changed.length - i);
+    const line = name + ": " + done + "/" + changed.length + " group (" + pct(done, changed.length) + "%) · সব মিলিয়ে " + overall.done + "/" + overall.total + " (" + pct(overall.done, overall.total) + "%)";
+    pctEl.textContent = "⬆️ " + line;
+    log("  …" + line);
   }
   const meta = {
     name: name,
@@ -241,18 +251,26 @@ async function uploadOne(name, text) {
   const batch = writeBatch(db);
   batch.set(metaRef, meta);
   await batch.commit();
-  log("✓ " + name + " শেষ (version " + meta.version + ")।");
+  log("✓ " + name + " শেষ (100%, version " + meta.version + ")।");
 }
 
 async function run(getText) {
   if (!auth.currentUser || !auth.currentUser.emailVerified) { log("আগে যাচাই করা admin login করো।"); return; }
+  const jobs = [];
   for (const name of FILES) {
     try {
       const text = await getText(name);
       if (text == null) { log("— " + name + " পাওয়া যায়নি, বাদ দেওয়া হলো।"); continue; }
-      await uploadOne(name, text);
+      jobs.push(await prepareOne(name, text));
     } catch (e) { log("✗ " + name + ": " + e.message); }
   }
+  const overall = { done: 0, total: jobs.reduce((a, j) => a + j.changed.length, 0) };
+  pctEl.textContent = "⬆️ শুরু: 0/" + overall.total + " group (0%)";
+  for (const job of jobs) {
+    try { await uploadPrepared(job, overall); }
+    catch (e) { log("✗ " + job.name + ": " + e.message); }
+  }
+  pctEl.textContent = "✅ সব শেষ: " + overall.done + "/" + overall.total + " group (" + pct(overall.done, overall.total) + "%)";
   log("সব শেষ।");
 }
 document.getElementById("fromFilesBtn").onclick = () => {

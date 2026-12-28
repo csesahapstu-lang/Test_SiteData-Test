@@ -8,7 +8,7 @@
   messagingSenderId: "182770466112",
   appId: "1:182770466112:web:96855744ac93d5967fcea5"
 };
-  var VER = '2026.12.29z409'; window.__ITQA_VER = VER; window.__ITQA_PROJECT_ID = CFG.projectId; window.__ITQA_CFG = CFG; /* z402 payload config একই project */
+  var VER = '2026.12.29z410'; window.__ITQA_VER = VER; window.__ITQA_PROJECT_ID = CFG.projectId; window.__ITQA_CFG = CFG; /* z402 payload config একই project */
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
   var flow = { email: '', sent: undefined };

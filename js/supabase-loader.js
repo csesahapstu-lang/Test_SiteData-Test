@@ -1,4 +1,4 @@
-/* z409 test-only: normal chapter-wise subset (startup <=140 new, cap 180). z408 normal full fell back to Firestore permission-denied. Admin full unchanged. */
+/* z410 test-only: normal Written+MCQ empty on device (counts meta, list 0, MCQ 0/24/0). Causes: meta() referenced undefined opts -> Firestore meta fallback; normal chapter/extra loader calls fetched 40/chapter in parallel, burned 180 cap, rejected -> Firestore fallback. Fix: meta from gate counts; every normal loader call returns one cached subset per file; MCQ parts independent (one cap-blocked part cannot empty others); smaller startup budget. Admin full unchanged. */
 /* z408 test-only: Supabase gate loader hook. z407 still stuck on MCQ:
    194 pages of 50 measured 23.6s server-side (parallel 10, direct RPC),
    worse via edge+phone. Admin is exempt from caps, so gate now allows
@@ -61,9 +61,6 @@
     var cfg = FILES[name];
     if (!cfg || blocked()) return orig.meta ? orig.meta(name) : null;
     try {
-      var pr = await probe();
-      if (!pr.admin && !(opts && opts.chapters && opts.chapters.length) && !(opts && opts.extra))
-        return await normalSubset(name, cfg);
       var rows = rowsFor(cfg, await counts());
       var byCh = {};
       rows.forEach(function (r) {
@@ -151,16 +148,22 @@
   /* Normal startup subset, new-question budget: py40+exam10+cm30+mcq50=130
      counted (probe page counts 50) = 140 <= 180 cap, leaving 40 for the
      first chapter change. No full preload, no Firestore fallback. */
-  async function normalSubset(name, cfg) {
+  var subsetP = {};
+  function normalSubset(name, cfg) {
+    if (!subsetP[name]) subsetP[name] = normalSubsetOnce(name, cfg)
+      .catch(function (e) { subsetP[name] = null; throw e; });
+    return subsetP[name];
+  }
+  async function normalSubsetOnce(name, cfg) {
     var pr = await probe(), items = [];
     if (name === 'questions-py.json') {
       items = pr.items.slice(0, 40).map(toItem);
       try { items = items.concat((await gatePage(cfg, 'exam_wise', null, 0, 10)).map(toItem)); } catch (e) {}
     } else if (name === 'questions-cm.json') {
-      items = (await gatePage(cfg, 'custom_made', null, 0, 30)).map(toItem);
+      try { items = (await gatePage(cfg, 'custom_made', null, 0, 20)).map(toItem); } catch (e) {}
     } else {
-      var jobs = [['previous_year', 17], ['custom_made', 17], ['website', 16]].map(function (t) {
-        return function () { return gatePage(cfg, t[0], null, 0, t[1]); };
+      var jobs = [['previous_year', 12], ['custom_made', 12], ['website', 12]].map(function (t) {
+        return function () { return gatePage(cfg, t[0], null, 0, t[1]).catch(function () { return []; }); };
       });
       (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
     }
@@ -238,8 +241,7 @@
     if (!cfg || blocked()) return orig.loader(name, opts);
     try {
       var pr = await probe();
-      if (!pr.admin && !(opts && opts.chapters && opts.chapters.length) && !(opts && opts.extra))
-        return await normalSubset(name, cfg);
+      if (!pr.admin) return await normalSubset(name, cfg);
       var rows = rowsFor(cfg, await counts());
       var types = cfg.types.slice();
       var extraExam = !!(opts && opts.extra && name === 'questions-py.json');

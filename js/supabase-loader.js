@@ -1,4 +1,4 @@
-/* z406 test-only: Supabase gate loader hook.
+/* z407 test-only: Supabase gate loader hook (z406 + parallel pages + src fix).
    p.dat payload (s7) defines window.ITQA_DATA_LOADER / ITQA_DATA_META
    after login; this file traps that assignment and serves the three
    question files from the Supabase gate instead, falling back to the
@@ -14,7 +14,7 @@
     'questions-cm.json': { kind: 'written', types: ['custom_made'], sec: 'written-cm' },
     'mcqs.json': { kind: 'mcq', types: [null], sec: 'mcq', array: true }
   };
-  var SRC = { previous_year: 'py', custom_made: 'cm', website: 'web', exam_wise: 'py' };
+  var SRC = { previous_year: 'py', custom_made: 'cm', website: 'website', exam_wise: 'py' };
   var orig = { loader: null, meta: null };
   var countsP = null;
 
@@ -22,10 +22,12 @@
     try { return !!(window.QuotaOptionsGuard && window.QuotaOptionsGuard.blocking()); }
     catch (e) { return false; }
   }
-  async function token() {
+  var tokP = null, tokAt = 0;
+  function token() {
     var u = window.ITQA_CLOUD && window.ITQA_CLOUD.user;
-    if (!u || !u.getIdToken) throw new Error('no user');
-    return u.getIdToken();
+    if (!u || !u.getIdToken) return Promise.reject(new Error('no user'));
+    if (!tokP || Date.now() - tokAt > 300000) { tokAt = Date.now(); tokP = u.getIdToken(); }
+    return tokP;
   }
   async function gate(body) {
     var r = await fetch(GATE, {
@@ -86,15 +88,23 @@
     if (r.key_points) it.key = r.key_points;
     return it;
   }
-  async function fetchChapter(cfg, type, ch, want) {
-    var out = [], offset = 0;
-    while (out.length < want) {
-      var j = await gate({ kind: cfg.kind, chapter_no: ch || null, source_type: type, limit: 50, offset: offset });
-      if (!j || j.ok !== true || !Array.isArray(j.questions)) throw new Error('gate not ok');
-      out = out.concat(j.questions);
-      if (j.questions.length < 50) break;
-      offset += 50;
+  async function gatePage(cfg, type, ch, offset) {
+    var j = await gate({ kind: cfg.kind, chapter_no: ch || null, source_type: type, limit: 50, offset: offset });
+    if (!j || j.ok !== true || !Array.isArray(j.questions)) throw new Error('gate not ok');
+    return j.questions;
+  }
+  /* z407: pages in parallel (bounded). z406 fetched 194 MCQ pages one by
+     one (~0.66s each on device) so the list stayed empty for minutes.
+     Gate RPC serializes per user (advisory lock), so the 180/10min and
+     2000/day caps stay exact under parallel pages. Order preserved. */
+  async function runPool(tasks, width) {
+    var out = new Array(tasks.length), next = 0;
+    async function worker() {
+      while (next < tasks.length) { var i = next++; out[i] = await tasks[i](); }
     }
+    var ws = [];
+    for (var w = 0; w < Math.min(width, tasks.length); w++) ws.push(worker());
+    await Promise.all(ws);
     return out;
   }
   async function loader(name, opts) {
@@ -103,27 +113,47 @@
     try {
       var rows = rowsFor(cfg, await counts());
       var types = cfg.types.slice();
-      if (opts && opts.extra && name === 'questions-py.json') types.push('exam_wise');
+      var extraExam = !!(opts && opts.extra && name === 'questions-py.json');
       var wantCh = null;
       if (opts && opts.chapters && opts.chapters.length) {
         wantCh = opts.chapters.map(function (k) { return Number(String(k).split(':').pop()) || 0; });
       }
+      /* per chapter+type totals from counts -> exact page list */
       var totals = {};
       rows.forEach(function (r) {
         if (types[0] !== null && types.indexOf(r.source_type) < 0) return;
         var ch = r.chapter_no == null ? 0 : r.chapter_no;
-        totals[ch] = (totals[ch] || 0) + (Number(r.total) || 0);
+        var key = ch + '|' + (types[0] === null ? '' : r.source_type);
+        totals[key] = (totals[key] || 0) + (Number(r.total) || 0);
       });
-      var chList = wantCh || Object.keys(totals).map(Number).sort(function (a, b) { return a - b; });
-      var items = [];
-      for (var i = 0; i < chList.length; i++) {
-        var ch = chList[i];
-        for (var t = 0; t < types.length; t++) {
-          var got = await fetchChapter(cfg, types[t], ch, totals[ch] || 50);
-          items = items.concat(got.map(toItem));
+      var tasks = [];
+      Object.keys(totals).forEach(function (key) {
+        var ch = Number(key.split('|')[0]);
+        if (wantCh && wantCh.indexOf(ch) < 0) return;
+        var type = types[0] === null ? null : key.split('|')[1];
+        for (var off = 0; off < totals[key]; off += 50) {
+          (function (t, c, o) { tasks.push(function () { return gatePage(cfg, t, c, o); }); })(type, ch, off);
         }
+      });
+      if (extraExam) {
+        var chs = wantCh || Object.keys(totals).map(function (k) { return Number(k.split('|')[0]); });
+        chs.forEach(function (ch) {
+          tasks.push(async function () {
+            var out = [], offset = 0;
+            for (;;) {
+              var got = await gatePage(cfg, 'exam_wise', ch, offset);
+              out = out.concat(got);
+              if (got.length < 50) return out;
+              offset += 50;
+            }
+          });
+        });
       }
-      if (!items.length && chList.length) throw new Error('gate empty');
+      if (!tasks.length) throw new Error('gate empty');
+      var pages = await runPool(tasks, 10);
+      var items = [];
+      pages.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+      if (!items.length) throw new Error('gate empty');
       return JSON.stringify(cfg.array ? items : { questions: items });
     } catch (e) { return orig.loader(name, opts); }
   }

@@ -1,3 +1,4 @@
+/* z411 test-only: index loads this AFTER admin-data-toggle.js; before, toggle defineProperty overwrote this trap, loader bypassed, normal user hit Firestore permission-denied (admin direct read masked it). Gate log: only probe 50 deliveries, none after. */
 /* z410 test-only: normal Written+MCQ empty on device (counts meta, list 0, MCQ 0/24/0). Causes: meta() referenced undefined opts -> Firestore meta fallback; normal chapter/extra loader calls fetched 40/chapter in parallel, burned 180 cap, rejected -> Firestore fallback. Fix: meta from gate counts; every normal loader call returns one cached subset per file; MCQ parts independent (one cap-blocked part cannot empty others); smaller startup budget. Admin full unchanged. */
 /* z408 test-only: Supabase gate loader hook. z407 still stuck on MCQ:
    194 pages of 50 measured 23.6s server-side (parallel 10, direct RPC),
@@ -26,8 +27,11 @@
   var countsP = null;
 
   function blocked() {
-    try { return !!(window.QuotaOptionsGuard && window.QuotaOptionsGuard.blocking()); }
-    catch (e) { return false; }
+    try {
+      if (window.QuotaOptionsGuard && window.QuotaOptionsGuard.blocking()) return true;
+      if (window.AdminDataToggle && window.AdminDataToggle.off && window.AdminDataToggle.off()) return true;
+      return false;
+    } catch (e) { return false; }
   }
   var tokP = null, tokAt = 0;
   function token() {

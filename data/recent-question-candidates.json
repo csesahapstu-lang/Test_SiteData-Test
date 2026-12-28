@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T08:43:45.109Z",
+  "updatedAt": "2026-12-28T14:26:20.366Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -17,7 +17,7 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 12,
+      "scanned": 11,
       "newCandidates": 0
     },
     {

@@ -1,3 +1,4 @@
+/* z409 test-only: normal chapter-wise subset (startup <=140 new, cap 180). z408 normal full fell back to Firestore permission-denied. Admin full unchanged. */
 /* z408 test-only: Supabase gate loader hook. z407 still stuck on MCQ:
    194 pages of 50 measured 23.6s server-side (parallel 10, direct RPC),
    worse via edge+phone. Admin is exempt from caps, so gate now allows
@@ -60,6 +61,9 @@
     var cfg = FILES[name];
     if (!cfg || blocked()) return orig.meta ? orig.meta(name) : null;
     try {
+      var pr = await probe();
+      if (!pr.admin && !(opts && opts.chapters && opts.chapters.length) && !(opts && opts.extra))
+        return await normalSubset(name, cfg);
       var rows = rowsFor(cfg, await counts());
       var byCh = {};
       rows.forEach(function (r) {
@@ -88,6 +92,7 @@
       q: r.question, a: r.answer || undefined, d: r.difficulty,
       tags: r.tags || [], src: SRC[r.source_type] || r.source_type
     };
+    if (r.source_type === 'exam_wise') it.sec = 'ex';
     if (r.options) it.opts = r.options;
     if (r.correct_index != null) it.ans = r.correct_index;
     if (r.explanation) it.exp = r.explanation;
@@ -110,7 +115,7 @@
   async function gateAll(cfg, type, ch, total) {
     var first = await gatePage(cfg, type, ch, 0, 10000);
     if (first.length >= total) return first;
-    if (total > 180) throw new Error('gate capped: fallback');
+    if (total > 180) return first; /* z409: capped page is the chapter subset, never Firestore fallback */
     var out = first.slice(), off = first.length;
     while (off < total) {
       var got = await gatePage(cfg, type, ch, off, 50);
@@ -133,10 +138,108 @@
     await Promise.all(ws);
     return out;
   }
+
+  /* z409: admin probe once. limit 51: admin returns 51, normal RPC caps 50.
+     Probe items are reused as the Written Previous Year subset. */
+  var probeP = null;
+  function probe() {
+    if (!probeP) probeP = gatePage(FILES['questions-py.json'], 'previous_year', null, 0, 51)
+      .then(function (qs) { return { admin: qs.length > 50, items: qs }; })
+      .catch(function (e) { probeP = null; throw e; });
+    return probeP;
+  }
+  /* Normal startup subset, new-question budget: py40+exam10+cm30+mcq50=130
+     counted (probe page counts 50) = 140 <= 180 cap, leaving 40 for the
+     first chapter change. No full preload, no Firestore fallback. */
+  async function normalSubset(name, cfg) {
+    var pr = await probe(), items = [];
+    if (name === 'questions-py.json') {
+      items = pr.items.slice(0, 40).map(toItem);
+      try { items = items.concat((await gatePage(cfg, 'exam_wise', null, 0, 10)).map(toItem)); } catch (e) {}
+    } else if (name === 'questions-cm.json') {
+      items = (await gatePage(cfg, 'custom_made', null, 0, 30)).map(toItem);
+    } else {
+      var jobs = [['previous_year', 17], ['custom_made', 17], ['website', 16]].map(function (t) {
+        return function () { return gatePage(cfg, t[0], null, 0, t[1]); };
+      });
+      (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+    }
+    if (!items.length) throw new Error('gate empty');
+    installChapterNav();
+    return JSON.stringify(cfg.array ? items : { questions: items });
+  }
+  function gvar(n) {
+    if (window[n] !== undefined) return window[n];
+    try { return eval('typeof ' + n + '!=="undefined"?' + n + ':undefined'); } catch (e) { return undefined; }
+  }
+  function mergeInto(arrName, items, renderName) {
+    var arr = gvar(arrName);
+    if (!Array.isArray(arr)) return false;
+    var seen = {}; arr.forEach(function (x) { if (x) seen[x.id] = 1; });
+    items.forEach(function (x) { if (x && !seen[x.id]) { arr.push(x); seen[x.id] = 1; } });
+    var r = gvar(renderName); if (typeof r === 'function') r();
+    var ss = gvar('syncSub'); if (typeof ss === 'function') try { ss(); } catch (e) {}
+    return true;
+  }
+  var navDone = false;
+  function fillChapters(sel, rows, kind, type) {
+    var byCh = {};
+    rows.forEach(function (r) {
+      if (r.kind !== kind || (type && r.source_type !== type)) return;
+      var ch = r.chapter_no == null ? 0 : r.chapter_no;
+      if (!byCh[ch]) byCh[ch] = r.chapter_name || '';
+    });
+    var chs = Object.keys(byCh).map(Number).sort(function (a, b) { return a - b; });
+    if (chs.length <= sel.options.length - 1) return;
+    var cur = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    chs.forEach(function (ch) {
+      var o = document.createElement('option'); o.value = String(ch);
+      o.textContent = ch + '. ' + String(byCh[ch]).replace(/^অধ্যায়\s*\d+\s*—\s*/, '');
+      sel.appendChild(o);
+    });
+    sel.value = cur;
+  }
+  function installChapterNav() {
+    if (navDone || typeof document === 'undefined') return;
+    navDone = true;
+    var tries = 0;
+    var iv = setInterval(async function () {
+      var chSel = document.getElementById('ch'), mSel = document.getElementById('mcqCh');
+      if ((!chSel && !mSel) && ++tries < 60) return;
+      clearInterval(iv);
+      var rows; try { rows = await counts(); } catch (e) { return; }
+      if (chSel && !chSel.__sbNav) {
+        chSel.__sbNav = 1; fillChapters(chSel, rows, 'written', 'previous_year');
+        chSel.addEventListener('change', async function () {
+          var ch = Number(chSel.value); if (!ch) return;
+          var part = 'py'; try { part = localStorage.getItem('itqa_wpart') === 'cm' ? 'cm' : 'py'; } catch (e) {}
+          try {
+            var qs = await gatePage(FILES[part === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
+              part === 'cm' ? 'custom_made' : 'previous_year', ch, 0, 40);
+            mergeInto('DB', qs.map(toItem), 'render');
+          } catch (e) { /* cap window: keep what is loaded, no fallback */ }
+        });
+      }
+      if (mSel && !mSel.__sbNav) {
+        mSel.__sbNav = 1; fillChapters(mSel, rows, 'mcq', null);
+        mSel.addEventListener('change', async function () {
+          var ch = Number(mSel.value); if (!ch) return;
+          try {
+            var qs = await gatePage(FILES['mcqs.json'], null, ch, 0, 40);
+            mergeInto('MCQ_DB', qs.map(toItem), 'renderMcq');
+          } catch (e) {}
+        });
+      }
+    }, 500);
+  }
   async function loader(name, opts) {
     var cfg = FILES[name];
     if (!cfg || blocked()) return orig.loader(name, opts);
     try {
+      var pr = await probe();
+      if (!pr.admin && !(opts && opts.chapters && opts.chapters.length) && !(opts && opts.extra))
+        return await normalSubset(name, cfg);
       var rows = rowsFor(cfg, await counts());
       var types = cfg.types.slice();
       var extraExam = !!(opts && opts.extra && name === 'questions-py.json');
@@ -184,7 +287,9 @@
           var ch = Number(key.split('|')[0]);
           if (wantCh && wantCh.indexOf(ch) < 0) return;
           var type = types[0] === null ? null : key.split('|')[1];
-          (function (t, c, tot) { jobs.push(function () { return gateAll(cfg, t, c, tot); }); })(type, ch, totals[key]);
+          (function (t, c, tot) { jobs.push(function () {
+            return pr.admin ? gateAll(cfg, t, c, tot) : gatePage(cfg, t, c, 0, 40);
+          }); })(type, ch, totals[key]);
         });
         if (extraExam) {
           var chs = wantCh || Object.keys(totals).map(function (k) { return Number(k.split('|')[0]); });
@@ -192,7 +297,8 @@
             jobs.push(async function () {
               var out = [], offset = 0;
               for (;;) {
-                var got = await gatePage(cfg, 'exam_wise', ch, offset, 10000);
+                var got = await gatePage(cfg, 'exam_wise', ch, offset, pr.admin ? 10000 : 30);
+                if (!pr.admin) return got;
                 out = out.concat(got);
                 if (got.length < 50) return out;
                 offset += got.length;

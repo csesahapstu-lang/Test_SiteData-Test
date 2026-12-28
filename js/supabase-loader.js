@@ -1,3 +1,4 @@
+/* z412 test-only: ExamWise items have no d -> LV()[undefined] badge; default d=1, clamp 0..2. Normal MCQ part buttons stayed '—' (syncSub counts loaded/saved only, subset never seeded true totals); seed itqa_counts_v2 from gate counts + syncSub after subset. */
 /* z411 test-only: index loads this AFTER admin-data-toggle.js; before, toggle defineProperty overwrote this trap, loader bypassed, normal user hit Firestore permission-denied (admin direct read masked it). Gate log: only probe 50 deliveries, none after. */
 /* z410 test-only: normal Written+MCQ empty on device (counts meta, list 0, MCQ 0/24/0). Causes: meta() referenced undefined opts -> Firestore meta fallback; normal chapter/extra loader calls fetched 40/chapter in parallel, burned 180 cap, rejected -> Firestore fallback. Fix: meta from gate counts; every normal loader call returns one cached subset per file; MCQ parts independent (one cap-blocked part cannot empty others); smaller startup budget. Admin full unchanged. */
 /* z408 test-only: Supabase gate loader hook. z407 still stuck on MCQ:
@@ -90,7 +91,7 @@
     var it = {
       id: String(r.id || '').split(':').slice(1).join(':') || String(r.id || ''),
       ch: r.chapter_no, chapter: r.chapter_name || '', topic: r.topic || undefined,
-      q: r.question, a: r.answer || undefined, d: r.difficulty,
+      q: r.question, a: r.answer || undefined, d: (r.difficulty>=0&&r.difficulty<=2)?r.difficulty:1,
       tags: r.tags || [], src: SRC[r.source_type] || r.source_type
     };
     if (r.source_type === 'exam_wise') it.sec = 'ex';
@@ -158,6 +159,22 @@
       .catch(function (e) { subsetP[name] = null; throw e; });
     return subsetP[name];
   }
+  async function seedCounts() {
+    try {
+      var rows = await counts(), t = { mpy: 0, mcm: 0, mweb: 0 };
+      rows.forEach(function (r) {
+        if (r.kind !== 'mcq') return;
+        if (r.source_type === 'previous_year') t.mpy += Number(r.total) || 0;
+        else if (r.source_type === 'website') t.mweb += Number(r.total) || 0;
+        else t.mcm += Number(r.total) || 0;
+      });
+      var saved = {};
+      try { saved = JSON.parse(localStorage.getItem('itqa_counts_v2') || 'null') || {}; } catch (e) {}
+      ['mpy','mcm','mweb'].forEach(function (k) { saved[k] = Math.max(saved[k] || 0, t[k]); });
+      localStorage.setItem('itqa_counts_v2', JSON.stringify(saved));
+      var ss = gvar('syncSub'); if (typeof ss === 'function') ss();
+    } catch (e) {}
+  }
   async function normalSubsetOnce(name, cfg) {
     var pr = await probe(), items = [];
     if (name === 'questions-py.json') {
@@ -172,7 +189,7 @@
       (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
     }
     if (!items.length) throw new Error('gate empty');
-    installChapterNav();
+    installChapterNav(); seedCounts();
     return JSON.stringify(cfg.array ? items : { questions: items });
   }
   function gvar(n) {

@@ -1,3 +1,4 @@
+/* z436 test-only Non-IT Supabase: separate nonit tables/gate, cap 200/10min + 2000/day separate from IT 180, secret source fields admin-only (never in gate response), duplicates/pre-2015 flagged pending_decision not deleted. window.ITQA_NONIT_SUPABASE counts/sets/questions 40/page; existing Non-IT Firestore path untouched as fallback until UI switch proven. Rollback rollback-z435. */
 /* z435 test-only cap-shrunk page completion: live proof Previous MCQ Data Structures ch4 (total 267) showed 20 because 160 new questions already delivered in prior 10min, exactly 20 fit under 180 cap, then cap full. Filter/count correct, pagination cut by cap. Fix: selected chapter below 40 auto-completes with only the remainder (20) once sliding window frees, retry 15s (failed attempts record no deliveries), MCQ+Written, more-button same remainder rule. Cap 180/2000 and 40/page unchanged. Rollback rollback-z434. */
 /* z434 test-only MCQ reach fix: z433 live on Pages but not on user screen. Root flaw in fillChapters: __sbSig early-return skipped refill when app re-render rebuilt dropdown with summed counts (373) at same option length, so correct 204 never re-applied. Fix: curSig (actual DOM counts) is the only guard. Cap-shrunk chapter (10 loaded) had no recovery without reselect (same value fires no change): poll retries selected MCQ chapter after 65s throttle until 40/total, cap unchanged. Cache prefix v5 discards z433-era subsets. Rollback rollback-z433. */
 /* z433 test-only MCQ chapterwise batch: meta() MCQ chapters were byKind summed across py/cm/website (Custom ch7 showed 373=204+137+32, list custom 204) -> per-part meta; focused dropdown never refilled wrong summed counts -> refill on mismatch/focus (sig guard stops blink); mPart trusts visible UI button over stale localStorage; mode/part clicks streamed a fresh all-chapters 40 every click burning 180 cap so chapter select shrank to 10 -> stream only when chapter/part not already loaded, chapter select skips re-fetch when 40 contiguous already loaded, cap shrink 40/20/10/5, done from gate total. Cap unchanged 180/2000, 40/page. Rollback branch rollback-z432. */
@@ -1096,4 +1097,13 @@
     }
   };
   window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState, counts: counts, store: function () { return countsStore; } };
+
+  window.ITQA_NONIT_SUPABASE = {
+    counts: function () { if (blocked()) return Promise.resolve(null); return gate({action:'nonit_counts'}); },
+    sets: function (category, offset) { if (blocked()) return Promise.resolve(null);
+      return gate({action:'nonit_sets',category:category||null,limit:40,offset:offset||0}); },
+    questions: function (setId, subject, offset, limit) { if (blocked()) return Promise.resolve(null);
+      return gate({action:'nonit_questions',set_id:setId||null,subject:subject||null,
+        limit:Math.min(limit||40,40),offset:offset||0}); }
+  };
 })();

@@ -1,3 +1,4 @@
+/* z431 test-only architecture item3: ONE uniform cache policy for every module. Single CACHE rules object: last-good question cache uid-scoped, versioned v4 keys, 7d TTL, 900KB/entry + 2.5MB total with oldest evicted, empty never cached, expired/other-user entries purged on read, old-version keys purged at install, user switch purges all, DataOFF never reads or writes any cache. Counts: in-memory only, 30min TTL then refetch (never persisted). Token: 5min in-memory. No other cache paths. Cap unchanged. Rollback branch rollback-z430. */
 /* z430 test-only architecture item2: gate counts are the SOLE count/chapter source. One derived in-memory store from gate rows feeds meta, dropdowns, part/section buttons and admin paging totals; competing sources removed: no itqa_counts_v2 seed/read (stale key deleted, app writes to it blocked), no localStorage counts cache (gate-down = no counts, 15s backoff, never stale/app subset numbers), no syncSub recount after merge, no 700ms repaint fight (paint on store/mode change + MutationObserver instantly correcting app overwrites). Cap unchanged 180/2000, 40/page. Rollback branch rollback-z429. */
 /* z429 test-only numbering reach: z428 renumber unproven on real DOM, gated on counts() success, counted hidden lists, installed only after data load. Now early install + MutationObserver, renumber before counts, visible-only per-list per-chapter counters, single-card chapter badge. Version guard retry 8s/60 so cached index cannot trap old loader. Cap unchanged. Rollback branch rollback-z428. */
 /* z428 test-only numbering+blink: item.n=pos_in_chapter (Exam ch2 starts 1 not global 55; all views), paint/fill guards stop 700ms poll repaint/refill blink (setText only on change, dropdown sig=value+count only, no refill while focused). Cap unchanged. Rollback branch rollback-z427. */
@@ -49,7 +50,7 @@
   };
   var SRC = { previous_year: 'py', custom_made: 'cm', website: 'website', exam_wise: 'py' };
   var orig = { loader: null, meta: null };
-  var countsP = null, countsStore = null, countsRetryAt = 0, countsModeSig = '';
+  var countsP = null, countsStore = null, countsStoreAt = 0, countsRetryAt = 0, countsModeSig = '';
 
   /* z421 one rule set, separate modules: every load (gate files and
      orig-source files alike) goes through moduleLoad: per-module
@@ -60,22 +61,66 @@
     return moduleState[name] || (moduleState[name] =
       { inflight: {}, lastError: null, loadedAt: 0, fromCache: false });
   }
-  var CACHE_MAX = 900000, CACHE_TTL = 7 * 24 * 3600 * 1000;
-  function cacheKey(name) { return 'itqa_sb_cache_v3:' + name; }
+  /* z431 uniform cache policy: every cache in this file follows these
+     rules and only these. */
+  var CACHE = {
+    prefix: 'itqa_sb_cache_v4:', ttl: 7 * 24 * 3600 * 1000,
+    maxEntry: 900000, maxTotal: 2500000,
+    countsTtl: 30 * 60 * 1000, tokenTtl: 300000
+  };
+  function cacheKey(name) { return CACHE.prefix + name; }
+  function cacheKeys() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('itqa_sb_cache_') === 0) out.push(k);
+      }
+    } catch (e) {}
+    return out;
+  }
+  function cachePurge(onlyOld) {
+    cacheKeys().forEach(function (k) {
+      if (onlyOld && k.indexOf(CACHE.prefix) === 0) return;
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
+  cachePurge(true); /* old-version entries never serve again */
   function cacheRead(name) {
+    if (blocked()) return null; /* DataOFF: no cache, ever */
     try {
       var raw = localStorage.getItem(cacheKey(name));
       if (!raw) return null;
       var c = JSON.parse(raw);
-      if (!c || c.uid !== uid() || !c.data || Date.now() - c.at > CACHE_TTL) return null;
+      if (!c || c.uid !== uid() || !c.data || Date.now() - c.at > CACHE.ttl) {
+        try { localStorage.removeItem(cacheKey(name)); } catch (e) {}
+        return null;
+      }
       return c.data;
     } catch (e) { return null; }
   }
   function cacheWrite(name, data) {
+    if (blocked()) return;
     try {
-      if (typeof data !== 'string' || !data || data.length > CACHE_MAX) return;
+      if (typeof data !== 'string' || !data || data.length > CACHE.maxEntry) return;
+      if (isEmptyData(data)) return; /* empty never cached */
       localStorage.setItem(cacheKey(name),
         JSON.stringify({ uid: uid(), at: Date.now(), data: data }));
+      /* total cap: evict oldest entries until under budget */
+      var entries = cacheKeys().filter(function (k) {
+        return k.indexOf(CACHE.prefix) === 0;
+      }).map(function (k) {
+        var at = 0, len = 0;
+        try { var v = localStorage.getItem(k) || ''; len = v.length;
+          at = (JSON.parse(v) || {}).at || 0; } catch (e) {}
+        return { k: k, at: at, len: len };
+      }).sort(function (x, y) { return x.at - y.at; });
+      var total = entries.reduce(function (t, e) { return t + e.len; }, 0);
+      for (var i = 0; i < entries.length && total > CACHE.maxTotal; i++) {
+        if (entries[i].k === cacheKey(name)) continue;
+        try { localStorage.removeItem(entries[i].k); } catch (e) {}
+        total -= entries[i].len;
+      }
     } catch (e) {}
   }
   function isEmptyData(data) {
@@ -129,7 +174,7 @@
   }
   function userCheck() {
     var id = uid();
-    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; chapterState = {}; moduleState = {}; countsP = null; countsStore = null; countsRetryAt = 0; countsModeSig=''; }
+    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; chapterState = {}; moduleState = {}; countsP = null; countsStore = null; countsRetryAt = 0; countsModeSig=''; cachePurge(false); }
     if (id) curUid = id;
   }
   var tokP = null, tokAt = 0, tokUid = null;
@@ -137,7 +182,7 @@
     userCheck();
     var u = window.ITQA_CLOUD && window.ITQA_CLOUD.user;
     if (!u || !u.getIdToken) return Promise.reject(new Error('no user'));
-    if (force || !tokP || tokUid !== uid() || Date.now() - tokAt > 300000) {
+    if (force || !tokP || tokUid !== uid() || Date.now() - tokAt > CACHE.tokenTtl) {
       tokAt = Date.now(); tokUid = uid(); tokP = u.getIdToken(!!force);
     }
     return tokP;
@@ -199,7 +244,7 @@
   }
   function purgeCompetingCounts() {
     try { localStorage.removeItem('itqa_counts_v2'); } catch (e) {}
-    try { localStorage.removeItem(cacheKey('__counts__')); } catch (e) {}
+    try { localStorage.removeItem('itqa_sb_cache_v3:__counts__'); } catch (e) {}
   }
   /* app syncSub persists its subset recount to itqa_counts_v2 and reads
      it back as truth; block that one key so it can never compete. */
@@ -215,12 +260,12 @@
   } catch (e) {}
   purgeCompetingCounts();
   function counts() {
-    if (countsStore) return Promise.resolve(countsStore);
+    if (countsStore && Date.now() - countsStoreAt < CACHE.countsTtl) return Promise.resolve(countsStore);
     if (!countsP) {
       if (Date.now() < countsRetryAt) return Promise.reject(new Error('counts backoff'));
       countsP = gate({ action: 'counts' }).then(function (rows) {
         if (!Array.isArray(rows) || !rows.length) throw new Error('counts shape');
-        countsStore = deriveCounts(rows);
+        countsStore = deriveCounts(rows); countsStoreAt = Date.now();
         purgeCompetingCounts();
         countsModeSig = '';
         try { applyCounts(); } catch (e) {}

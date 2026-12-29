@@ -1,3 +1,4 @@
+/* z423 test-only chapter select fix: streamChapter fetched up to 8 rounds (320) per click/select, burning the 180 cap so the NEXT chapter select got nothing (screenshot: other chapter empty); MCQ part click handler also fired in Written mode (shared subPy/subCm ids) wasting cap; Written chapter select ignored Exam Wise section (fetched sec=ch items, filter wants sec=ex); startup fetched py+cm+mcq 40 each (130 new) leaving no headroom. Fix: ONE 40 page per select/click, startup only active Written part/section, MCQ/cm deferred to mode/part click, mode-guarded part buttons, section-aware chapter fetch. Rollback branch rollback-z422. */
 /* z422 test-only numbering/order: gate orders chapter + natural id (1,2,3 not 1,10,11); normal startup fetches ONE chapter (first) 40 in order per file, single source, no py+exam / mcq 3-type mixing. Exam/part views stream their own chapter on click. Cap unchanged. Rollback branch rollback-z421. */
 /* z421 test-only architecture item1: ONE cap/cache/error rule set in this
    file for every module, but each module loads separately: per-module
@@ -306,21 +307,35 @@
      No mixing py+exam or mcq types into the startup list, so question
      numbers run 1,2,3... in default and chapter views. Other views
      (Exam Wise, MCQ parts) stream their own chapter on click. */
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function wPart() { return lsGet('itqa_wpart') === 'cm' ? 'cm' : 'py'; }
+  function wSec() { return lsGet('itqa_wsec') === 'ex' ? 'ex' : 'ch'; }
+  function mPart() { var p = lsGet('itqa_mpart'); return p === 'py' ? 'previous_year' : p === 'website' ? 'website' : 'custom_made'; }
+  function streamKey(kind, type, ch) {
+    if (kind === 'mcq') return 'mcq|' + type + '|' + ch;
+    return 'written|' + (type === 'custom_made' ? 'cm' : type === 'exam_wise' ? 'ex' : 'py') + '|' + ch;
+  }
   async function normalSubsetOnce(name, cfg) {
     var pr = await probe().catch(function () { return { admin: false, items: null }; });
-    var type = name === 'questions-cm.json' ? 'custom_made' : 'previous_year';
+    installChapterNav(); installSearch(); await seedCounts();
+    /* z423 startup budget: only the ACTIVE Written part/section gets a
+       40 page; other files defer to mode/part click (stream merges).
+       Probe already counted 50; active page reuses those deliveries
+       when py/chapter1, so headroom stays for chapter selects. */
+    var active = (name === 'questions-py.json' && wPart() === 'py') ||
+                 (name === 'questions-cm.json' && wPart() === 'cm');
+    if (!active) return JSON.stringify(cfg.array ? [] : { questions: [] });
+    var type = name === 'questions-cm.json' ? 'custom_made'
+      : (wSec() === 'ex' ? 'exam_wise' : 'previous_year');
     var ch = await firstChapter(cfg.kind, type);
     var items = [];
     try {
       items = (await gatePage(cfg, type, ch, 0, 40)).map(toItem);
     } catch (e) { items = []; }
-    /* mark chapter stream offset so chapter select continues at 41 */
     if (ch != null && items.length) {
-      var key = cfg.kind === 'mcq' ? 'mcq|' + type + '|' + ch
-        : 'written|' + (type === 'custom_made' ? 'cm' : 'py') + '|' + ch;
-      chapterState[key] = { off: items.length, done: items.length < 40, busy: false };
+      chapterState[streamKey(cfg.kind, type, ch)] =
+        { off: items.length, done: items.length < 40, busy: false };
     }
-    installChapterNav(); installSearch(); await seedCounts();
     return JSON.stringify(cfg.array ? items : { questions: items });
   }
   function gvar(n) {
@@ -388,16 +403,16 @@
     if (st.done || st.busy || blocked()) return 0;
     st.busy = true; var got = 0;
     try {
-      for (var round = 0; round < 8 && !st.done; round++) {
-        var pg;
-        try { pg = await chapterPage(cfg, type, ch, st, base); }
-        catch (e) { break; /* cap window full: keep offset, resume next select */ }
-        if (!pg.qs.length) { st.done = true; break; }
-        st.off += pg.qs.length; got += pg.qs.length;
-        mergeInto(arrName, pg.qs.map(toItem), renderName);
-        if (pg.qs.length < pg.size) st.done = true;
-      }
-    } finally { st.busy = false; }
+      /* z423 ONE 40 page per select/click (user 40 system). Reselect
+         continues at offset. 8-round streaming burned the cap and
+         left the next chapter empty. */
+      var pg = await chapterPage(cfg, type, ch, st, base);
+      if (!pg.qs.length) { st.done = true; return 0; }
+      st.off += pg.qs.length; got = pg.qs.length;
+      mergeInto(arrName, pg.qs.map(toItem), renderName);
+      if (pg.qs.length < pg.size) st.done = true;
+    } catch (e) { /* cap window full: keep offset, resume next select */ }
+    finally { st.busy = false; }
     return got;
   }
   var navDone = false;
@@ -456,39 +471,74 @@
       var chSel = document.getElementById('ch'), mSel = document.getElementById('mcqCh');
       watchSelect(chSel, 'written', async function () {
         var ch = Number(chSel.value); if (!ch || blocked()) return;
-        var part = 'py'; try { part = localStorage.getItem('itqa_wpart') === 'cm' ? 'cm' : 'py'; } catch (e) {}
+        /* z423 section-aware: Exam Wise filter wants sec=ex items */
+        var part = wPart();
+        var type = part === 'cm' ? 'custom_made' : (wSec() === 'ex' ? 'exam_wise' : 'previous_year');
         await streamChapter(FILES[part === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
-          part === 'cm' ? 'custom_made' : 'previous_year', ch,
-          'written|' + part + '|' + ch, 40, 'DB', 'render');
+          type, ch, streamKey('written', type, ch), 40, 'DB', 'render');
       });
       watchSelect(mSel, 'mcq', async function () {
         var ch = Number(mSel.value); if (!ch || blocked()) return;
-        /* z422 one part, chapter-wise in order, 40 at a time */
-        var mpart = 'previous_year';
-        try { var mp = localStorage.getItem('itqa_mpart');
-          if (mp === 'cm') mpart = 'custom_made'; else if (mp === 'website') mpart = 'website'; } catch (e) {}
+        var mpart = mPart();
         await streamChapter(FILES['mcqs.json'], mpart, ch,
-          'mcq|' + mpart + '|' + ch, 40, 'MCQ_DB', 'renderMcq');
+          streamKey('mcq', mpart, ch), 40, 'MCQ_DB', 'renderMcq');
       });
       var rows; try { rows = await counts(); } catch (e) { return; }
       paintMcqCounts(rows); paintExamCount(rows);
-      var exBtn = document.getElementById('secEx');
+      var exBtn = document.getElementById('secEx'), chBtn = document.getElementById('secCh');
       if (exBtn && !exBtn.__sbExam && exBtn.addEventListener) {
         exBtn.__sbExam = 1;
-        exBtn.addEventListener('click', function () {
-          streamChapter(FILES['questions-py.json'], 'exam_wise', null,
-            'exam|all', 40, 'DB', 'render');
+        exBtn.addEventListener('click', async function () {
+          var chx = chSel && Number(chSel.value) ? Number(chSel.value)
+            : await firstChapter('written', 'exam_wise');
+          streamChapter(FILES['questions-py.json'], 'exam_wise', chx,
+            streamKey('written', 'exam_wise', chx), 40, 'DB', 'render');
         });
       }
+      if (chBtn && !chBtn.__sbSecCh && chBtn.addEventListener) {
+        chBtn.__sbSecCh = 1;
+        chBtn.addEventListener('click', async function () {
+          var part2 = wPart();
+          var type2 = part2 === 'cm' ? 'custom_made' : 'previous_year';
+          var chc = chSel && Number(chSel.value) ? Number(chSel.value)
+            : await firstChapter('written', type2);
+          streamChapter(FILES[part2 === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
+            type2, chc, streamKey('written', type2, chc), 40, 'DB', 'render');
+        });
+      }
+      /* z423 deferred MCQ: mode switch streams active MCQ part page */
+      var swM = document.getElementById('swMcq');
+      if (swM && !swM.__sbMode && swM.addEventListener) {
+        swM.__sbMode = 1;
+        swM.addEventListener('click', async function () {
+          var mp2 = mPart();
+          var chm = mSel && Number(mSel.value) ? Number(mSel.value)
+            : await firstChapter('mcq', mp2);
+          streamChapter(FILES['mcqs.json'], mp2, chm,
+            streamKey('mcq', mp2, chm), 40, 'MCQ_DB', 'renderMcq');
+        });
+      }
+      /* subPy/subCm ids shared Written+MCQ; subWebsite hidden = Written */
       [['subPy','previous_year'],['subCm','custom_made'],['subWebsite','website']].forEach(function (pair) {
         var btn = document.getElementById(pair[0]);
         if (btn && !btn.__sbPart && btn.addEventListener) {
           btn.__sbPart = 1;
           btn.addEventListener('click', async function () {
+            var web = document.getElementById('subWebsite');
+            if (web && web.hidden) { /* Written mode */
+              if (pair[1] === 'website') return;
+              var type3 = pair[1] === 'custom_made' ? 'custom_made'
+                : (wSec() === 'ex' ? 'exam_wise' : 'previous_year');
+              var chw = chSel && Number(chSel.value) ? Number(chSel.value)
+                : await firstChapter('written', type3);
+              streamChapter(FILES[pair[1] === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'],
+                type3, chw, streamKey('written', type3, chw), 40, 'DB', 'render');
+              return;
+            }
             var ch2 = mSel && Number(mSel.value) ? Number(mSel.value)
               : await firstChapter('mcq', pair[1]);
             streamChapter(FILES['mcqs.json'], pair[1], ch2,
-              'mcq|' + pair[1] + '|' + ch2, 40, 'MCQ_DB', 'renderMcq');
+              streamKey('mcq', pair[1], ch2), 40, 'MCQ_DB', 'renderMcq');
           });
         }
       });

@@ -1,3 +1,4 @@
+/* z422 test-only numbering/order: gate orders chapter + natural id (1,2,3 not 1,10,11); normal startup fetches ONE chapter (first) 40 in order per file, single source, no py+exam / mcq 3-type mixing. Exam/part views stream their own chapter on click. Cap unchanged. Rollback branch rollback-z421. */
 /* z421 test-only architecture item1: ONE cap/cache/error rule set in this
    file for every module, but each module loads separately: per-module
    inflight dedupe + state, one module/type failure never empties the
@@ -290,30 +291,36 @@
       var ss = gvar('syncSub'); if (typeof ss === 'function') ss();
     } catch (e) {}
   }
-  async function normalSubsetOnce(name, cfg) {
-    /* z421 probe is shared only as a hint: its failure must not block
-       every module; each module then fetches its own page directly. */
-    var pr = await probe().catch(function () { return { admin: false, items: null }; }), items = [];
-    if (name === 'questions-py.json') {
-      items = pr.items ? pr.items.slice(0, 40).map(toItem)
-        : (await gatePage(cfg, 'previous_year', null, 0, 40).catch(function () { return []; })).map(toItem);
-      /* z420 speed: exam page + counts seed in parallel, not serial */
-      var both = await Promise.all([
-        gatePage(cfg, 'exam_wise', null, 0, 20).catch(function () { return []; }),
-        seedCounts()
-      ]);
-      items = items.concat(both[0].map(toItem));
-      installChapterNav(); installSearch();
-      return JSON.stringify(cfg.array ? items : { questions: items });
-    } else if (name === 'questions-cm.json') {
-      try { items = (await gatePage(cfg, 'custom_made', null, 0, 20)).map(toItem); } catch (e) {}
-    } else {
-      var jobs = [['previous_year', 12], ['custom_made', 12], ['website', 12]].map(function (t) {
-        return function () { return gatePage(cfg, t[0], null, 0, t[1]).catch(function () { return []; }); };
+  async function firstChapter(kind, type) {
+    try {
+      var rows = await counts(), best = null;
+      rows.forEach(function (r) {
+        if (r.kind !== kind || r.source_type !== type || r.chapter_no == null) return;
+        var ch = Number(r.chapter_no);
+        if (best === null || ch < best) best = ch;
       });
-      (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat((pg||[]).map(toItem)); });
+      return best;
+    } catch (e) { return null; }
+  }
+  /* z422 chapter-wise in order: one chapter, one source, 40 at a time.
+     No mixing py+exam or mcq types into the startup list, so question
+     numbers run 1,2,3... in default and chapter views. Other views
+     (Exam Wise, MCQ parts) stream their own chapter on click. */
+  async function normalSubsetOnce(name, cfg) {
+    var pr = await probe().catch(function () { return { admin: false, items: null }; });
+    var type = name === 'questions-cm.json' ? 'custom_made' : 'previous_year';
+    var ch = await firstChapter(cfg.kind, type);
+    var items = [];
+    try {
+      items = (await gatePage(cfg, type, ch, 0, 40)).map(toItem);
+    } catch (e) { items = []; }
+    /* mark chapter stream offset so chapter select continues at 41 */
+    if (ch != null && items.length) {
+      var key = cfg.kind === 'mcq' ? 'mcq|' + type + '|' + ch
+        : 'written|' + (type === 'custom_made' ? 'cm' : 'py') + '|' + ch;
+      chapterState[key] = { off: items.length, done: items.length < 40, busy: false };
     }
-    installChapterNav(); installSearch(); await seedCounts(); /* z417 empty subset is valid (cap/gate-down), never permission-denied fallback */
+    installChapterNav(); installSearch(); await seedCounts();
     return JSON.stringify(cfg.array ? items : { questions: items });
   }
   function gvar(n) {
@@ -456,14 +463,12 @@
       });
       watchSelect(mSel, 'mcq', async function () {
         var ch = Number(mSel.value); if (!ch || blocked()) return;
-        /* 40/round split across parts, streamed beyond first round */
-        var jobs = [['previous_year', 13], ['custom_made', 13], ['website', 14]].map(function (t) {
-          return function () {
-            return streamChapter(FILES['mcqs.json'], t[0], ch,
-              'mcq|' + t[0] + '|' + ch, t[1], 'MCQ_DB', 'renderMcq');
-          };
-        });
-        try { await runPool(jobs, 3); } catch (e) {}
+        /* z422 one part, chapter-wise in order, 40 at a time */
+        var mpart = 'previous_year';
+        try { var mp = localStorage.getItem('itqa_mpart');
+          if (mp === 'cm') mpart = 'custom_made'; else if (mp === 'website') mpart = 'website'; } catch (e) {}
+        await streamChapter(FILES['mcqs.json'], mpart, ch,
+          'mcq|' + mpart + '|' + ch, 40, 'MCQ_DB', 'renderMcq');
       });
       var rows; try { rows = await counts(); } catch (e) { return; }
       paintMcqCounts(rows); paintExamCount(rows);
@@ -475,6 +480,18 @@
             'exam|all', 40, 'DB', 'render');
         });
       }
+      [['subPy','previous_year'],['subCm','custom_made'],['subWebsite','website']].forEach(function (pair) {
+        var btn = document.getElementById(pair[0]);
+        if (btn && !btn.__sbPart && btn.addEventListener) {
+          btn.__sbPart = 1;
+          btn.addEventListener('click', async function () {
+            var ch2 = mSel && Number(mSel.value) ? Number(mSel.value)
+              : await firstChapter('mcq', pair[1]);
+            streamChapter(FILES['mcqs.json'], pair[1], ch2,
+              'mcq|' + pair[1] + '|' + ch2, 40, 'MCQ_DB', 'renderMcq');
+          });
+        }
+      });
       if (chSel) fillChapters(chSel, rows, 'written');
       if (mSel) fillChapters(mSel, rows, 'mcq');
     }, 700);

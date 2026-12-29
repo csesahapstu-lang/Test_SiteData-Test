@@ -338,16 +338,23 @@
       return JSON.stringify(cfg.array ? items : { questions: items });
     } catch (e) { return orig.loader(name, opts); }
   }
+  /* z416: re-injection race — old loader trap already installed and payload
+     orig captured (persisted login, slow net: injected loader arrives late).
+     Old code set orig=old wrapped and assignment hit old setter, getter kept
+     returning OLD wrapped forever, so badge/count fix never reached device.
+     Force-redefine, preserving prev orig only if it is the real payload fn. */
+  var prev = window.__ITQA_SUPABASE_LOADER;
+  if (prev && prev.orig) { orig.loader = prev.orig.loader; orig.meta = prev.orig.meta; }
   function trap(prop, key, wrapped) {
     var cur = window[prop];
-    if (typeof cur === 'function') { orig[key] = cur; window[prop] = wrapped; return; }
+    if (typeof cur === 'function' && !(prev && cur === prev[key])) orig[key] = cur;
     try {
       Object.defineProperty(window, prop, {
         configurable: true,
         get: function () { return orig[key] ? wrapped : undefined; },
-        set: function (fn) { if (typeof fn === 'function' && fn !== wrapped) orig[key] = fn; }
+        set: function (fn) { if (typeof fn === 'function' && fn !== wrapped && !(prev && fn === prev[key])) orig[key] = fn; }
       });
-    } catch (e) { /* trap failed: original loader stays, z405 behaviour */ }
+    } catch (e) { try { window[prop] = wrapped; } catch (e2) {} }
   }
   trap('ITQA_DATA_LOADER', 'loader', loader);
   trap('ITQA_DATA_META', 'meta', meta);

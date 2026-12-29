@@ -1,3 +1,4 @@
+/* z428 test-only numbering+blink: item.n=pos_in_chapter (Exam ch2 starts 1 not global 55; all views), paint/fill guards stop 700ms poll repaint/refill blink (setText only on change, dropdown sig=value+count only, no refill while focused). Cap unchanged. Rollback branch rollback-z427. */
 /* z427 test-only full audit batch: live gate audit all 138 kind/type/chapter groups count+order exact, data intact (11129, exam n=chapter order). Loader fixes: scroll auto-stream removed (burned 180 cap while reading, next chapter select empty; more button stays), probe uses active view type (startup page reuses probe deliveries), Written part/section counts painted from gate (no recount drift after merges), dropdown refill sig includes titles, Exam click guarded in Custom part, written search excludes custom_made from DB, cache key v3 discards stale subsets. Cap unchanged. Rollback branch rollback-z426. */
 /* z426 test-only per-view chapter counts: dropdown summed py+cm (written)
    / all mcq types regardless of view, so Exam Wise filter showed ch1 (22)
@@ -207,6 +208,7 @@
       d: (Number.isInteger(dv) && dv >= 0 && dv <= 2) ? dv : 1,
       tags: Array.isArray(r.tags) ? r.tags : [], src: SRC[r.source_type] || r.source_type || 'py'
     };
+    var pos = Number(r.pos_in_chapter); if (Number.isInteger(pos) && pos > 0) { it.n = pos; it.pos = pos; }
     if (r.source_type === 'exam_wise') it.sec = 'ex';
     if (Array.isArray(r.exams) && r.exams.length) { it.exam = r.exams[0]; it.exams = r.exams; }
     else if (r.source_type === 'exam_wise' && r.source_name) it.exam = r.source_name;
@@ -367,6 +369,31 @@
      counts) and keep refilling whenever app rebuild shrinks it:
      MutationObserver per select + slow poll for recreated elements.
      Poll/observer do no network (counts promise cached). */
+  function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+  /* z428 display numbering per chapter: app heading is list index
+     (Exam all-stream ch2 = QUESTION 55 after ch1 54). Renumber
+     headings by chapter badge order; write only on change (no blink).
+     Item.n=pos_in_chapter above covers n-based rendering. */
+  function renumberHeadings() {
+    if (typeof document === 'undefined' || !document.body ||
+        !document.createTreeWalker) return;
+    var walker;
+    try { walker = document.createTreeWalker(document.body, 4); } catch (e) { return; }
+    var counters = {}, node;
+    while ((node = walker.nextNode())) {
+      var t = String(node.nodeValue || '').trim();
+      if (!/^QUESTION\s+\d+$/.test(t)) continue;
+      var ch = '', el = node.parentElement, hops = 0;
+      while (el && hops < 6) {
+        var m = /অধ্যায়\s*(\d+)/.exec(String(el.textContent || ''));
+        if (m) { ch = m[1]; break; }
+        el = el.parentElement; hops++;
+      }
+      counters[ch] = (counters[ch] || 0) + 1;
+      var want = 'QUESTION ' + counters[ch];
+      if (t !== want) node.nodeValue = String(node.nodeValue).replace(/QUESTION\s+\d+/, want);
+    }
+  }
   function paintMcqCounts(rows) {
     if (typeof document === 'undefined') return;
     var a = document.getElementById('subPy'), b = document.getElementById('subCm'),
@@ -377,9 +404,9 @@
       if (r.kind === 'mcq' && t[r.source_type] != null) t[r.source_type] += Number(r.total) || 0;
     });
     if (!t.previous_year && !t.custom_made && !t.website) return;
-    a.textContent = 'Previous Year · ' + t.previous_year;
-    b.textContent = 'Custom Made · ' + t.custom_made;
-    w.textContent = 'Website · ' + t.website;
+    setText(a, 'Previous Year · ' + t.previous_year);
+    setText(b, 'Custom Made · ' + t.custom_made);
+    setText(w, 'Website · ' + t.website);
   }
   function paintExamCount(rows) {
     if (typeof document === 'undefined') return;
@@ -389,7 +416,7 @@
     rows.forEach(function (r) {
       if (r.kind === 'written' && r.source_type === 'exam_wise') total += Number(r.total) || 0;
     });
-    if (total > 0) e.textContent = 'Exam Wise · ' + total;
+    if (total > 0) setText(e, 'Exam Wise · ' + total);
   }
   function paintWrittenCounts(rows) {
     if (typeof document === 'undefined') return;
@@ -401,9 +428,9 @@
     });
     var a = document.getElementById('subPy'), b = document.getElementById('subCm'),
         chb = document.getElementById('secCh');
-    if (a && t.previous_year) a.textContent = 'Previous Year · ' + t.previous_year;
-    if (b && t.custom_made) b.textContent = 'Custom Made · ' + t.custom_made;
-    if (chb && wPart() === 'py' && t.previous_year) chb.textContent = 'Chapter Wise · ' + t.previous_year;
+    if (a && t.previous_year) setText(a, 'Previous Year · ' + t.previous_year);
+    if (b && t.custom_made) setText(b, 'Custom Made · ' + t.custom_made);
+    if (chb && wPart() === 'py' && t.previous_year) setText(chb, 'Chapter Wise · ' + t.previous_year);
   }
   /* z420 pagination: chapter select streams pages beyond first 40,
      merging each page as it arrives; on cap error page size shrinks
@@ -490,13 +517,18 @@
   function fillChapters(sel, rows, kind) {
     var chs = chapterList(rows, kind, viewType(kind));
     if (!chs.length || sel.__sbFilling) return;
-    var sig = chs.map(function (c) { return c.ch + ':' + c.count + ':' + String(c.title).replace(/^অধ্যায়\s*\d+\s*—\s*/, ''); }).join(',');
+    /* z428 blink: compare value+count only (title format fight with app
+       rebuild refilled every poll), never refill while user has the
+       select focused/open, and remember last sig. */
+    var sig = chs.map(function (c) { return c.ch + ':' + c.count; }).join(',');
+    if (sel.__sbSig === sig && sel.options.length === chs.length + 1) return;
     var curSig = '';
     for (var i = 1; i < sel.options.length; i++)
       curSig += (i > 1 ? ',' : '') + sel.options[i].value + ':' +
-        ((/\((\d+)\)\s*$/.exec(sel.options[i].textContent || '') || [])[1] || '') + ':' +
-        String(sel.options[i].textContent || '').replace(/^\d+\.\s*/, '').replace(/\s*\(\d+\)\s*$/, '');
-    if (curSig === sig) return;
+        ((/\((\d+)\)\s*$/.exec(sel.options[i].textContent || '') || [])[1] || '');
+    if (curSig === sig) { sel.__sbSig = sig; return; }
+    if (typeof document !== 'undefined' && document.activeElement === sel &&
+        sel.options.length > 1) return; /* open dropdown: refill next poll */
     sel.__sbFilling = 1;
     try {
       var cur = sel.value;
@@ -508,6 +540,7 @@
         sel.appendChild(o);
       });
       sel.value = chs.some(function (c) { return String(c.ch) === String(cur); }) ? cur : '';
+      sel.__sbSig = sig;
     } finally { sel.__sbFilling = 0; }
   }
   function watchSelect(sel, kind, onChange) {
@@ -540,7 +573,7 @@
         await streamView('mcq', mPart(), mSel.value);
       });
       var rows; try { rows = await counts(); } catch (e) { return; }
-      paintMcqCounts(rows); paintExamCount(rows); paintWrittenCounts(rows);
+      paintMcqCounts(rows); paintExamCount(rows); paintWrittenCounts(rows); renumberHeadings();
       var exBtn = document.getElementById('secEx'), chBtn = document.getElementById('secCh');
       if (exBtn && !exBtn.__sbExam && exBtn.addEventListener) {
         exBtn.__sbExam = 1;
@@ -594,9 +627,9 @@
       var web2 = document.getElementById('subWebsite');
       var moreB = document.getElementById('more'), mcqMoreB = document.getElementById('mcqMore');
       if (web2 && web2.hidden && moreB &&
-          !viewStreamDone('written', curWrittenType(), chSel && chSel.value)) moreB.hidden = false;
+          !viewStreamDone('written', curWrittenType(), chSel && chSel.value) && moreB.hidden) moreB.hidden = false;
       if (web2 && !web2.hidden && mcqMoreB &&
-          !viewStreamDone('mcq', mPart(), mSel && mSel.value)) mcqMoreB.hidden = false;
+          !viewStreamDone('mcq', mPart(), mSel && mSel.value) && mcqMoreB.hidden) mcqMoreB.hidden = false;
       if (chSel) fillChapters(chSel, rows, 'written');
       if (mSel) fillChapters(mSel, rows, 'mcq');
     }, 700);

@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T08:29:47.714Z",
+  "updatedAt": "2026-12-29T14:18:17.257Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -82,8 +82,9 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 33,
+      "newCandidates": 0
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",

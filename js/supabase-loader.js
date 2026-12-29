@@ -1,4 +1,4 @@
-/* z418 test-only: chapter dropdowns from gate counts, refill after app rebuild, MCQ chapter split across parts. z417 test-only full audit batch: user-switch token/probe/subset reset; DataOFF admin-scoped (normal on admin device unaffected), blocked returns null like toggle trap, gate() central block, pendingHold wait, chapter/search fetch blocked; gate timeout+401 refresh+no cap retry; normal cap/gate-down empty subset not permission-denied fallback; exact count seed; toItem hardening; nav both selects, union chapters, dedupe id+src+sec; generic search hook to gate p_search (10/kind). */
+/* z419 test-only: MCQ part counts still '—' on device (screenshot) though seedCounts ran: app syncSub/render overwrites subPy/subCm/subWebsite after seed, and gvar('syncSub') may not reach payload scope. Loader now paints gate totals directly into those buttons whenever MCQ mode is visible (subWebsite not hidden), refilled by same 700ms poll as chapters; Written mode untouched. Chapter dropdowns z418 kept.  z417 test-only full audit batch: user-switch token/probe/subset reset; DataOFF admin-scoped (normal on admin device unaffected), blocked returns null like toggle trap, gate() central block, pendingHold wait, chapter/search fetch blocked; gate timeout+401 refresh+no cap retry; normal cap/gate-down empty subset not permission-denied fallback; exact count seed; toItem hardening; nav both selects, union chapters, dedupe id+src+sec; generic search hook to gate p_search (10/kind). */
 /* z413 test-only: z412 badge still undefined on device: gate sends difficulty:null and null>=0 is true in JS, so d=null, LV()[null]=undefined (mock omitted field, passed). Fix Number.isInteger. MCQ counts race: seedCounts not awaited, app syncSub ran before seed landed; await seed before subset returns. Index version refs were still z411 (loader ?v= + guard E) so cached old loader could serve; bumped to z413. */
 /* z412 test-only: ExamWise items have no d -> LV()[undefined] badge; default d=1, clamp 0..2. Normal MCQ part buttons stayed '—' (syncSub counts loaded/saved only, subset never seeded true totals); seed itqa_counts_v2 from gate counts + syncSub after subset. */
 /* z411 test-only: index loads this AFTER admin-data-toggle.js; before, toggle defineProperty overwrote this trap, loader bypassed, normal user hit Firestore permission-denied (admin direct read masked it). Gate log: only probe 50 deliveries, none after. */
@@ -235,13 +235,37 @@
     var ss = gvar('syncSub'); if (typeof ss === 'function') try { ss(); } catch (e) {}
     return true;
   }
-  /* z418: app rebuilds chapter dropdowns from loaded subset on every
+  /* z419: app rebuilds chapter dropdowns from loaded subset on every
      render (normal MCQ subset is all chapter 1, screenshot: only
      "1. Computer Fundamentals (12)"), wiping the gate chapter list
      z417 filled once. Fill from gate counts (all chapters + true
      counts) and keep refilling whenever app rebuild shrinks it:
      MutationObserver per select + slow poll for recreated elements.
      Poll/observer do no network (counts promise cached). */
+  function paintMcqCounts(rows) {
+    if (typeof document === 'undefined') return;
+    var a = document.getElementById('subPy'), b = document.getElementById('subCm'),
+        w = document.getElementById('subWebsite');
+    if (!a || !b || !w || w.hidden) return; /* Written mode: leave app counts */
+    var t = { previous_year: 0, custom_made: 0, website: 0 };
+    rows.forEach(function (r) {
+      if (r.kind === 'mcq' && t[r.source_type] != null) t[r.source_type] += Number(r.total) || 0;
+    });
+    if (!t.previous_year && !t.custom_made && !t.website) return;
+    a.textContent = 'Previous Year · ' + t.previous_year;
+    b.textContent = 'Custom Made · ' + t.custom_made;
+    w.textContent = 'Website · ' + t.website;
+  }
+  function paintExamCount(rows) {
+    if (typeof document === 'undefined') return;
+    var e = document.getElementById('secEx'), st = document.getElementById('secTabs');
+    if (!e || (st && st.hidden)) return;
+    var total = 0;
+    rows.forEach(function (r) {
+      if (r.kind === 'written' && r.source_type === 'exam_wise') total += Number(r.total) || 0;
+    });
+    if (total > 0) e.textContent = 'Exam Wise · ' + total;
+  }
   var navDone = false;
   function chapterList(rows, kind) {
     var byCh = {};
@@ -296,7 +320,6 @@
     navDone = true;
     setInterval(async function () {
       var chSel = document.getElementById('ch'), mSel = document.getElementById('mcqCh');
-      if (!chSel && !mSel) return;
       watchSelect(chSel, 'written', async function () {
         var ch = Number(chSel.value); if (!ch || blocked()) return;
         var part = 'py'; try { part = localStorage.getItem('itqa_wpart') === 'cm' ? 'cm' : 'py'; } catch (e) {}
@@ -322,6 +345,7 @@
         } catch (e) {}
       });
       var rows; try { rows = await counts(); } catch (e) { return; }
+      paintMcqCounts(rows); paintExamCount(rows);
       if (chSel) fillChapters(chSel, rows, 'written');
       if (mSel) fillChapters(mSel, rows, 'mcq');
     }, 700);

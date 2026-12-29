@@ -1,3 +1,8 @@
+/* z426 test-only per-view chapter counts: dropdown summed py+cm (written)
+   / all mcq types regardless of view, so Exam Wise filter showed ch1 (22)
+   while its stream has 54. Dropdown now follows current view type
+   (previous/exam/custom; mcq py/cm/website), titles borrowed across types.
+   Cap unchanged. Rollback branch rollback-z425. */
 /* z425 test-only: gate RPC broken since z422 (outer order by q.pos_in_chapter, inner select omitted it -> every gate_questions 400, screen served stale last-good cache: only chapter1, 27 items). SQL fix adds qq.pos_in_chapter to inner select; synthetic normal proof ch1=22, ch2=40, exam all offset40 crosses ch1/2/3. Loader cache key v2 discards stale z424 cache. Cap unchanged. Rollback branch rollback-z424. */
 /* z424 test-only all-views chapter1-only: every view stream was pinned to first chapter (40) and app 'more' hides when loaded<=limit (Written 40<100), so other chapters never arrived in Exam/Chapter/MCQ. Fix: default view = ALL-chapters stream (gate chapter_no=null, ordered chapter+pos, 40/page crossing chapters), 'more'/'mcqMore' click streams next 40 of current view, loader unhides more while stream not done, chapter select 0=all streams next all-page, scroll-near-bottom streams next page. Cap unchanged. Rollback branch rollback-z423. */
 /* z423 test-only chapter select fix: streamChapter fetched up to 8 rounds (320) per click/select, burning the 180 cap so the NEXT chapter select got nothing (screenshot: other chapter empty); MCQ part click handler also fired in Written mode (shared subPy/subCm ids) wasting cap; Written chapter select ignored Exam Wise section (fetched sec=ch items, filter wants sec=ex); startup fetched py+cm+mcq 40 each (130 new) leaving no headroom. Fix: ONE 40 page per select/click, startup only active Written part/section, MCQ/cm deferred to mode/part click, mode-guarded part buttons, section-aware chapter fetch. Rollback branch rollback-z422. */
@@ -446,21 +451,27 @@
     return streamView('written', curWrittenType(), chSel2 && chSel2.value);
   }
   var navDone = false;
-  function chapterList(rows, kind) {
-    var byCh = {};
+  function chapterList(rows, kind, type) {
+    var byCh = {}, titles = {};
     rows.forEach(function (r) {
       if (r.kind !== kind) return;
-      if (kind === 'written' && r.source_type === 'exam_wise') return; /* duplicate of py */
-      var ch = r.chapter_no == null ? 0 : Number(r.chapter_no) || 0;
+      var ch0 = r.chapter_no == null ? 0 : Number(r.chapter_no) || 0;
+      if (r.chapter_name && !titles[ch0]) titles[ch0] = r.chapter_name;
+      if (type && r.source_type !== type) return; /* z426 per-view counts only */
+      var ch = ch0;
       if (!byCh[ch]) byCh[ch] = { ch: ch, title: r.chapter_name || '', count: 0 };
       byCh[ch].count += Number(r.total) || 0;
       if (!byCh[ch].title && r.chapter_name) byCh[ch].title = r.chapter_name;
     });
-    return Object.keys(byCh).map(function (k) { return byCh[k]; })
-      .sort(function (a, b) { return a.ch - b.ch; });
+    return Object.keys(byCh).map(function (k) {
+      var c = byCh[k]; if (!c.title) c.title = titles[c.ch] || ''; return c;
+    }).sort(function (a, b) { return a.ch - b.ch; });
+  }
+  function viewType(kind) {
+    return kind === 'mcq' ? mPart() : curWrittenType();
   }
   function fillChapters(sel, rows, kind) {
-    var chs = chapterList(rows, kind);
+    var chs = chapterList(rows, kind, viewType(kind));
     if (!chs.length || sel.__sbFilling) return;
     var sig = chs.map(function (c) { return c.ch + ':' + c.count; }).join(',');
     var curSig = '';

@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-28T14:26:20.366Z",
+  "updatedAt": "2026-12-29T05:27:09.034Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
       "ok": true,
-      "scanned": 48,
+      "scanned": 44,
       "newCandidates": 0
     },
     {
@@ -23,7 +23,7 @@
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 27,
+      "scanned": 26,
       "newCandidates": 0
     },
     {
@@ -82,9 +82,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -95,7 +94,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 7,
+      "scanned": 8,
       "newCandidates": 0
     },
     {
@@ -113,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 321,
+      "scanned": 319,
       "newCandidates": 0
     },
     {

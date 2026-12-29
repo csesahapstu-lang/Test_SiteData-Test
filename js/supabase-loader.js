@@ -1,3 +1,4 @@
+/* z432 test-only architecture item4: Admin direct Supabase write ready. window.ITQA_SUPABASE_ADMIN upsert/publish/remove/setHidden via gate Edge Function; server verifies Firebase token + admin email, normal user gets 403, RPCs service_role-only, chunked 100, counts store invalidated after write so counts refetch from gate. Proofreading publish = publish(item), upload = upsert(items). Cap unchanged. Rollback branch rollback-z431. */
 /* z431 test-only architecture item3: ONE uniform cache policy for every module. Single CACHE rules object: last-good question cache uid-scoped, versioned v4 keys, 7d TTL, 900KB/entry + 2.5MB total with oldest evicted, empty never cached, expired/other-user entries purged on read, old-version keys purged at install, user switch purges all, DataOFF never reads or writes any cache. Counts: in-memory only, 30min TTL then refetch (never persisted). Token: 5min in-memory. No other cache paths. Cap unchanged. Rollback branch rollback-z430. */
 /* z430 test-only architecture item2: gate counts are the SOLE count/chapter source. One derived in-memory store from gate rows feeds meta, dropdowns, part/section buttons and admin paging totals; competing sources removed: no itqa_counts_v2 seed/read (stale key deleted, app writes to it blocked), no localStorage counts cache (gate-down = no counts, 15s backoff, never stale/app subset numbers), no syncSub recount after merge, no 700ms repaint fight (paint on store/mode change + MutationObserver instantly correcting app overwrites). Cap unchanged 180/2000, 40/page. Rollback branch rollback-z429. */
 /* z429 test-only numbering reach: z428 renumber unproven on real DOM, gated on counts() success, counted hidden lists, installed only after data load. Now early install + MutationObserver, renumber before counts, visible-only per-list per-chapter counters, single-card chapter badge. Version guard retry 8s/60 so cached index cannot trap old loader. Cap unchanged. Rollback branch rollback-z428. */
@@ -922,5 +923,52 @@
   /* z429: numbering/nav from script load, not only after data load
      (cached subset / slow gate left global headings untouched) */
   try { installChapterNav(); installSearch(); } catch (e) {}
+
+  /* z432 Admin write path. Client only asks; gate verifies admin.
+     Accepts gate shape or app item shape (q/a/ch/src/opts/ans). */
+  function toGateItem(it, kind) {
+    if (!it || typeof it !== 'object') return it;
+    if (it.dataset && it.question) return it;
+    var src = it.src || 'py';
+    var type = it.sec === 'ex' ? 'exam_wise'
+      : src === 'cm' ? 'custom_made' : src === 'website' ? 'website' : 'previous_year';
+    var dataset = kind === 'mcq' ? 'mcqs' : (src === 'cm' ? 'questions-cm' : 'questions-py');
+    return {
+      dataset: dataset, kind: kind || (it.opts ? 'mcq' : 'written'),
+      source_type: type, source_id: String(it.id || ''),
+      chapter_no: it.ch == null ? null : Number(it.ch),
+      chapter_name: it.chapter || null, topic: it.topic || null,
+      difficulty: Number.isInteger(it.d) ? it.d : null,
+      question: it.q || '', answer: it.a == null ? null : it.a,
+      options: it.opts || null,
+      correct_index: it.ans == null ? null : Number(it.ans),
+      explanation: it.exp || null, tags: it.tags || [],
+      key_points: it.key || null,
+      exams: it.exams || (it.exam ? [it.exam] : null),
+      hidden: !!it.hidden, raw: it
+    };
+  }
+  async function adminCall(body) {
+    var j = await gate(body); /* blocked/DataOFF + token handled in gate() */
+    if (!j || j.ok !== true) throw new Error('admin write: ' + ((j && j.error) || 'failed'));
+    countsStore = null; countsP = null; countsModeSig = ''; /* refetch single source */
+    return j;
+  }
+  window.ITQA_SUPABASE_ADMIN = {
+    upsert: async function (items, kind) {
+      var list = (items || []).map(function (it) { return toGateItem(it, kind); });
+      var total = 0;
+      for (var i = 0; i < list.length; i += 100) {
+        var r = await adminCall({ action: 'admin_upsert', items: list.slice(i, i + 100) });
+        total += r.upserted || 0;
+      }
+      return { ok: true, upserted: total };
+    },
+    publish: function (item, kind) { return this.upsert([item], kind); },
+    remove: function (ids) { return adminCall({ action: 'admin_delete', ids: ids || [] }); },
+    setHidden: function (ids, hidden) {
+      return adminCall({ action: 'admin_hide', ids: ids || [], hidden: !!hidden });
+    }
+  };
   window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState, counts: counts, store: function () { return countsStore; } };
 })();

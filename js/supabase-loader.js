@@ -1,3 +1,4 @@
+/* z434 test-only MCQ reach fix: z433 live on Pages but not on user screen. Root flaw in fillChapters: __sbSig early-return skipped refill when app re-render rebuilt dropdown with summed counts (373) at same option length, so correct 204 never re-applied. Fix: curSig (actual DOM counts) is the only guard. Cap-shrunk chapter (10 loaded) had no recovery without reselect (same value fires no change): poll retries selected MCQ chapter after 65s throttle until 40/total, cap unchanged. Cache prefix v5 discards z433-era subsets. Rollback rollback-z433. */
 /* z433 test-only MCQ chapterwise batch: meta() MCQ chapters were byKind summed across py/cm/website (Custom ch7 showed 373=204+137+32, list custom 204) -> per-part meta; focused dropdown never refilled wrong summed counts -> refill on mismatch/focus (sig guard stops blink); mPart trusts visible UI button over stale localStorage; mode/part clicks streamed a fresh all-chapters 40 every click burning 180 cap so chapter select shrank to 10 -> stream only when chapter/part not already loaded, chapter select skips re-fetch when 40 contiguous already loaded, cap shrink 40/20/10/5, done from gate total. Cap unchanged 180/2000, 40/page. Rollback branch rollback-z432. */
 /* z432 test-only architecture item4: Admin direct Supabase write ready. window.ITQA_SUPABASE_ADMIN upsert/publish/remove/setHidden via gate Edge Function; server verifies Firebase token + admin email, normal user gets 403, RPCs service_role-only, chunked 100, counts store invalidated after write so counts refetch from gate. Proofreading publish = publish(item), upload = upsert(items). Cap unchanged. Rollback branch rollback-z431. */
 /* z431 test-only architecture item3: ONE uniform cache policy for every module. Single CACHE rules object: last-good question cache uid-scoped, versioned v4 keys, 7d TTL, 900KB/entry + 2.5MB total with oldest evicted, empty never cached, expired/other-user entries purged on read, old-version keys purged at install, user switch purges all, DataOFF never reads or writes any cache. Counts: in-memory only, 30min TTL then refetch (never persisted). Token: 5min in-memory. No other cache paths. Cap unchanged. Rollback branch rollback-z430. */
@@ -66,7 +67,7 @@
   /* z431 uniform cache policy: every cache in this file follows these
      rules and only these. */
   var CACHE = {
-    prefix: 'itqa_sb_cache_v4:', ttl: 7 * 24 * 3600 * 1000,
+    prefix: 'itqa_sb_cache_v5:', ttl: 7 * 24 * 3600 * 1000,
     maxEntry: 900000, maxTotal: 2500000,
     countsTtl: 30 * 60 * 1000, tokenTtl: 300000
   };
@@ -606,7 +607,7 @@
       if (pre >= base) { st.off = pre; if (!forceNext) return 0; }
       else if (pre > 0) st.off = pre;
     }
-    st.busy = true; var got = 0;
+    st.busy = true; st.lastTry = Date.now(); var got = 0;
     try {
       /* z423 ONE 40 page per select/click (user 40 system). Reselect
          continues at offset. 8-round streaming burned the cap and
@@ -666,7 +667,10 @@
        rebuild refilled every poll), never refill while user has the
        select focused/open, and remember last sig. */
     var sig = chs.map(function (c) { return c.ch + ':' + c.count; }).join(',');
-    if (sel.__sbSig === sig && sel.options.length === chs.length + 1) return;
+    /* z434: no __sbSig early-return. App re-render rebuilds this select
+       with summed/stale counts at the same length after our fill; the
+       remembered sig matched the desired sig and refill was skipped
+       forever (373 stayed on screen). Actual DOM counts decide. */
     var curSig = '';
     for (var i = 1; i < sel.options.length; i++)
       curSig += (i > 1 ? ',' : '') + sel.options[i].value + ':' +
@@ -807,6 +811,25 @@
           !viewStreamDone('mcq', mPart(), mSel && mSel.value) && mcqMoreB.hidden) mcqMoreB.hidden = false;
       if (chSel) fillChapters(chSel, 'written');
       if (mSel) fillChapters(mSel, 'mcq');
+      /* z434 cap-shrink recovery: selected MCQ chapter stuck below a
+         full 40 page (cap window was full, got 10/20/5) never recovers
+         because reselecting the same value fires no change event.
+         Retry at most once per 65s per chapter/part; cap unchanged,
+         cache re-reads are free, done/total stops it. */
+      var web3 = document.getElementById('subWebsite');
+      if (web3 && !web3.hidden && mSel && Number(mSel.value)) {
+        var rCh = Number(mSel.value), rType = mPart();
+        var rKey = streamKey('mcq', rType, rCh);
+        var rSt = chapterState[rKey];
+        var rTot = viewTotal(FILES['mcqs.json'], rType, rCh);
+        var rHave = loadedPrefix(FILES['mcqs.json'], rType, rCh, 'MCQ_DB');
+        if (rTot && rHave < Math.min(40, rTot) && !(rSt && (rSt.busy || rSt.done)) &&
+            Date.now() - ((rSt && rSt.lastTry) || 0) > 65000) {
+          var st2 = chapterState[rKey] || (chapterState[rKey] = { off: 0, done: false, busy: false });
+          st2.lastTry = Date.now();
+          streamView('mcq', rType, mSel.value);
+        }
+      }
     }, 700);
   }
   /* z417 generic search: payload search input ids are inside encrypted

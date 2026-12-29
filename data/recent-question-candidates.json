@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T05:27:09.034Z",
+  "updatedAt": "2026-12-29T08:29:47.714Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -94,7 +94,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 8,
+      "scanned": 9,
       "newCandidates": 0
     },
     {
@@ -112,13 +112,13 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 319,
+      "scanned": 330,
       "newCandidates": 0
     },
     {
       "source": "BPSC (official)",
       "ok": true,
-      "scanned": 24,
+      "scanned": 23,
       "newCandidates": 0
     }
   ],

@@ -1099,30 +1099,30 @@
   };
   window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState, counts: counts, store: function () { return countsStore; } };
 
-  /* z437 Non-IT UI switch: screen loads ONLY from Supabase gate.
-     Counts and fetched pool are the same SQL pool (category<>'it',
-     dedupe title+options): subject/category/difficulty sums all equal
+  /* z438 Non-IT all-data switch: screen loads ONLY from Supabase gate.
+     Counts and fetched pool are ALL data as given (624 sets, 33,788 questions,
+     no category exclusion, no dedupe): subject/category/difficulty sums all equal
      total, pagination 40/page fetches exactly the shown count.
      Cap 200/10min separate, shrink to remaining, cache re-read free,
-     DataOFF zero fetch/cache. Rollback rollback-z436. */
+     DataOFF zero fetch/cache. Rollback rollback-z437. */
   var nonitCountsP = null, nonitCounts = null, nonitCountsAt = 0;
   function nonitGate(body) { return gate(body); }
   async function nonitGetCounts(force) {
     if (blocked()) return null;
     if (!force && nonitCounts && Date.now() - nonitCountsAt < CACHE.countsTtl) return nonitCounts;
-    var cached = !force && cacheRead('nonit-counts');
+    var cached = !force && cacheRead('nonit-counts-z438');
     if (cached) { try { nonitCounts = JSON.parse(cached); nonitCountsAt = Date.now(); return nonitCounts; } catch (e) {} }
     if (!nonitCountsP) nonitCountsP = nonitGate({ action: 'nonit_counts' }).then(function (j) {
       if (!j || j.ok !== true) throw new Error('nonit counts');
       nonitCounts = j; nonitCountsAt = Date.now();
-      cacheWrite('nonit-counts', JSON.stringify(j));
+      cacheWrite('nonit-counts-z438', JSON.stringify(j));
       return j;
     }).catch(function (e) { nonitCountsP = null; throw e; });
     return nonitCountsP;
   }
   async function nonitQuestions(opts) {
     if (blocked()) return null;
-    var key = 'nonit|' + (opts.subject || '') + '|' + (opts.difficulty || '') +
+    var key = 'nonit-z438|' + (opts.subject || '') + '|' + (opts.difficulty || '') +
       '|' + (opts.category || '') + '|' + (opts.setId || '') + '|' + (opts.offset || 0);
     var cached = cacheRead(key);
     if (cached) { try { return JSON.parse(cached); } catch (e) {} }

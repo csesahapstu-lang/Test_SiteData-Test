@@ -1,3 +1,4 @@
+/* z429 test-only numbering reach: z428 renumber unproven on real DOM, gated on counts() success, counted hidden lists, installed only after data load. Now early install + MutationObserver, renumber before counts, visible-only per-list per-chapter counters, single-card chapter badge. Version guard retry 8s/60 so cached index cannot trap old loader. Cap unchanged. Rollback branch rollback-z428. */
 /* z428 test-only numbering+blink: item.n=pos_in_chapter (Exam ch2 starts 1 not global 55; all views), paint/fill guards stop 700ms poll repaint/refill blink (setText only on change, dropdown sig=value+count only, no refill while focused). Cap unchanged. Rollback branch rollback-z427. */
 /* z427 test-only full audit batch: live gate audit all 138 kind/type/chapter groups count+order exact, data intact (11129, exam n=chapter order). Loader fixes: scroll auto-stream removed (burned 180 cap while reading, next chapter select empty; more button stays), probe uses active view type (startup page reuses probe deliveries), Written part/section counts painted from gate (no recount drift after merges), dropdown refill sig includes titles, Exam click guarded in Custom part, written search excludes custom_made from DB, cache key v3 discards stale subsets. Cap unchanged. Rollback branch rollback-z426. */
 /* z426 test-only per-view chapter counts: dropdown summed py+cm (written)
@@ -370,27 +371,53 @@
      MutationObserver per select + slow poll for recreated elements.
      Poll/observer do no network (counts promise cached). */
   function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
-  /* z428 display numbering per chapter: app heading is list index
-     (Exam all-stream ch2 = QUESTION 55 after ch1 54). Renumber
-     headings by chapter badge order; write only on change (no blink).
-     Item.n=pos_in_chapter above covers n-based rendering. */
+  /* z429 numbering reach fix: z428 renumber never proved on real DOM
+     (test document had no createTreeWalker) and only ran after a
+     successful counts() inside the poll, counting hidden lists too.
+     Now: runs independent of counts, visible headings only, chapter
+     taken from the single-card ancestor (an ancestor holding >1
+     heading is the list container, its first badge is chapter 1 for
+     every card), counters reset per list container. */
+  function headingChapter(node) {
+    var el = node.parentElement, hops = 0;
+    while (el && hops < 8) {
+      var txt = String(el.textContent || '');
+      var heads = txt.match(/QUESTION\s+\d+/g) || [];
+      if (heads.length > 1) return null; /* list container: stop */
+      var m = /অধ্যায়\s*(\d+)/.exec(txt);
+      if (m) return m[1];
+      el = el.parentElement; hops++;
+    }
+    return '';
+  }
+  function listContainer(node) {
+    var el = node.parentElement, hops = 0, last = el;
+    while (el && hops < 8) {
+      var heads = String(el.textContent || '').match(/QUESTION\s+\d+/g) || [];
+      if (heads.length > 1) return el;
+      last = el; el = el.parentElement; hops++;
+    }
+    return last;
+  }
   function renumberHeadings() {
     if (typeof document === 'undefined' || !document.body ||
         !document.createTreeWalker) return;
     var walker;
     try { walker = document.createTreeWalker(document.body, 4); } catch (e) { return; }
-    var counters = {}, node;
+    var counters = new Map(), node;
     while ((node = walker.nextNode())) {
       var t = String(node.nodeValue || '').trim();
       if (!/^QUESTION\s+\d+$/.test(t)) continue;
-      var ch = '', el = node.parentElement, hops = 0;
-      while (el && hops < 6) {
-        var m = /অধ্যায়\s*(\d+)/.exec(String(el.textContent || ''));
-        if (m) { ch = m[1]; break; }
-        el = el.parentElement; hops++;
-      }
-      counters[ch] = (counters[ch] || 0) + 1;
-      var want = 'QUESTION ' + counters[ch];
+      var host = node.parentElement;
+      /* visible only: hidden Written/MCQ/other lists must not offset */
+      if (host && host.getClientRects && !host.getClientRects().length) continue;
+      var ch = headingChapter(node);
+      if (ch === null) continue;
+      var box = listContainer(node);
+      var key = box, per = counters.get(key);
+      if (!per) { per = {}; counters.set(key, per); }
+      per[ch] = (per[ch] || 0) + 1;
+      var want = 'QUESTION ' + per[ch];
       if (t !== want) node.nodeValue = String(node.nodeValue).replace(/QUESTION\s+\d+/, want);
     }
   }
@@ -559,6 +586,17 @@
   function installChapterNav() {
     if (navDone || typeof document === 'undefined') return;
     navDone = true;
+    /* z429: app re-render rewrites headings global; renumber on DOM
+       change too (childList only, own text writes do not retrigger) */
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      var renT = null;
+      try {
+        new MutationObserver(function () {
+          if (renT) return;
+          renT = setTimeout(function () { renT = null; renumberHeadings(); }, 60);
+        }).observe(document.body, { childList: true, subtree: true });
+      } catch (e) {}
+    }
     /* z427: no scroll auto-stream. It fetched 40 every 900ms near the
        bottom while merely reading, burning the 180 cap so the next
        chapter select came back empty. Explicit more button only. */
@@ -572,6 +610,7 @@
         if (blocked()) return;
         await streamView('mcq', mPart(), mSel.value);
       });
+      renumberHeadings(); /* z429: never gate numbering on counts */
       var rows; try { rows = await counts(); } catch (e) { return; }
       paintMcqCounts(rows); paintExamCount(rows); paintWrittenCounts(rows); renumberHeadings();
       var exBtn = document.getElementById('secEx'), chBtn = document.getElementById('secCh');
@@ -805,5 +844,8 @@
   }
   trap('ITQA_DATA_LOADER', 'loader', loader);
   trap('ITQA_DATA_META', 'meta', meta);
+  /* z429: numbering/nav from script load, not only after data load
+     (cached subset / slow gate left global headings untouched) */
+  try { installChapterNav(); installSearch(); } catch (e) {}
   window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState };
 })();

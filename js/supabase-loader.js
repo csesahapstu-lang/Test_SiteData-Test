@@ -1,3 +1,4 @@
+/* z427 test-only full audit batch: live gate audit all 138 kind/type/chapter groups count+order exact, data intact (11129, exam n=chapter order). Loader fixes: scroll auto-stream removed (burned 180 cap while reading, next chapter select empty; more button stays), probe uses active view type (startup page reuses probe deliveries), Written part/section counts painted from gate (no recount drift after merges), dropdown refill sig includes titles, Exam click guarded in Custom part, written search excludes custom_made from DB, cache key v3 discards stale subsets. Cap unchanged. Rollback branch rollback-z426. */
 /* z426 test-only per-view chapter counts: dropdown summed py+cm (written)
    / all mcq types regardless of view, so Exam Wise filter showed ch1 (22)
    while its stream has 54. Dropdown now follows current view type
@@ -57,7 +58,7 @@
       { inflight: {}, lastError: null, loadedAt: 0, fromCache: false });
   }
   var CACHE_MAX = 900000, CACHE_TTL = 7 * 24 * 3600 * 1000;
-  function cacheKey(name) { return 'itqa_sb_cache_v2:' + name; }
+  function cacheKey(name) { return 'itqa_sb_cache_v3:' + name; }
   function cacheRead(name) {
     try {
       var raw = localStorage.getItem(cacheKey(name));
@@ -269,7 +270,9 @@
      Probe items are reused as the Written Previous Year subset. */
   var probeP = null;
   function probe() {
-    if (!probeP) probeP = gatePage(FILES['questions-py.json'], 'previous_year', null, 0, 51)
+    var ptype = wPart() === 'cm' ? 'custom_made' : (wSec() === 'ex' ? 'exam_wise' : 'previous_year');
+    var pfile = ptype === 'custom_made' ? 'questions-cm.json' : 'questions-py.json';
+    if (!probeP) probeP = gatePage(FILES[pfile], ptype, null, 0, 51)
       .then(function (qs) { return { admin: qs.length > 50, items: qs }; })
       .catch(function (e) { probeP = null; throw e; });
     return probeP;
@@ -388,6 +391,20 @@
     });
     if (total > 0) e.textContent = 'Exam Wise · ' + total;
   }
+  function paintWrittenCounts(rows) {
+    if (typeof document === 'undefined') return;
+    var web = document.getElementById('subWebsite');
+    if (!web || !web.hidden) return; /* MCQ mode: paintMcqCounts owns buttons */
+    var t = { previous_year: 0, custom_made: 0, exam_wise: 0 };
+    rows.forEach(function (r) {
+      if (r.kind === 'written' && t[r.source_type] != null) t[r.source_type] += Number(r.total) || 0;
+    });
+    var a = document.getElementById('subPy'), b = document.getElementById('subCm'),
+        chb = document.getElementById('secCh');
+    if (a && t.previous_year) a.textContent = 'Previous Year · ' + t.previous_year;
+    if (b && t.custom_made) b.textContent = 'Custom Made · ' + t.custom_made;
+    if (chb && wPart() === 'py' && t.previous_year) chb.textContent = 'Chapter Wise · ' + t.previous_year;
+  }
   /* z420 pagination: chapter select streams pages beyond first 40,
      merging each page as it arrives; on cap error page size shrinks
      (40->10->5) to fit the 180 window, then stops silently keeping
@@ -473,11 +490,12 @@
   function fillChapters(sel, rows, kind) {
     var chs = chapterList(rows, kind, viewType(kind));
     if (!chs.length || sel.__sbFilling) return;
-    var sig = chs.map(function (c) { return c.ch + ':' + c.count; }).join(',');
+    var sig = chs.map(function (c) { return c.ch + ':' + c.count + ':' + String(c.title).replace(/^অধ্যায়\s*\d+\s*—\s*/, ''); }).join(',');
     var curSig = '';
     for (var i = 1; i < sel.options.length; i++)
       curSig += (i > 1 ? ',' : '') + sel.options[i].value + ':' +
-        ((/\((\d+)\)\s*$/.exec(sel.options[i].textContent || '') || [])[1] || '');
+        ((/\((\d+)\)\s*$/.exec(sel.options[i].textContent || '') || [])[1] || '') + ':' +
+        String(sel.options[i].textContent || '').replace(/^\d+\.\s*/, '').replace(/\s*\(\d+\)\s*$/, '');
     if (curSig === sig) return;
     sel.__sbFilling = 1;
     try {
@@ -508,17 +526,9 @@
   function installChapterNav() {
     if (navDone || typeof document === 'undefined') return;
     navDone = true;
-    var scrollAt = 0;
-    function onScroll() {
-      var now = Date.now();
-      if (now - scrollAt < 900 || blocked()) return;
-      var de = document.documentElement || {}, bd = document.body || {};
-      var h = Math.max(de.scrollHeight || 0, bd.scrollHeight || 0);
-      var y = (window.scrollY || de.scrollTop || 0) + (window.innerHeight || 0);
-      if (h && y > h - 700) { scrollAt = now; streamCurrent(); }
-    }
-    try { window.addEventListener('scroll', onScroll, { passive: true }); } catch (e) {}
-    try { document.addEventListener('scroll', onScroll, { passive: true, capture: true }); } catch (e) {}
+    /* z427: no scroll auto-stream. It fetched 40 every 900ms near the
+       bottom while merely reading, burning the 180 cap so the next
+       chapter select came back empty. Explicit more button only. */
     setInterval(async function () {
       var chSel = document.getElementById('ch'), mSel = document.getElementById('mcqCh');
       watchSelect(chSel, 'written', async function () {
@@ -530,11 +540,12 @@
         await streamView('mcq', mPart(), mSel.value);
       });
       var rows; try { rows = await counts(); } catch (e) { return; }
-      paintMcqCounts(rows); paintExamCount(rows);
+      paintMcqCounts(rows); paintExamCount(rows); paintWrittenCounts(rows);
       var exBtn = document.getElementById('secEx'), chBtn = document.getElementById('secCh');
       if (exBtn && !exBtn.__sbExam && exBtn.addEventListener) {
         exBtn.__sbExam = 1;
         exBtn.addEventListener('click', async function () {
+          if (wPart() === 'cm') return;
           streamView('written', 'exam_wise', chSel && chSel.value);
         });
       }
@@ -612,6 +623,7 @@
         lastQ = q;
         try {
           var w = await gatePage(FILES['questions-py.json'], null, null, 0, 10, q).catch(function () { return []; });
+          w = w.filter(function (r) { return r.source_type !== 'custom_made'; });
           if (w.length) mergeInto('DB', w.map(toItem), 'render');
           var m = await gatePage(FILES['mcqs.json'], null, null, 0, 10, q).catch(function () { return []; });
           if (m.length) mergeInto('MCQ_DB', m.map(toItem), 'renderMcq');

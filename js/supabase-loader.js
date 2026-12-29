@@ -1,3 +1,4 @@
+/* z433 test-only MCQ chapterwise batch: meta() MCQ chapters were byKind summed across py/cm/website (Custom ch7 showed 373=204+137+32, list custom 204) -> per-part meta; focused dropdown never refilled wrong summed counts -> refill on mismatch/focus (sig guard stops blink); mPart trusts visible UI button over stale localStorage; mode/part clicks streamed a fresh all-chapters 40 every click burning 180 cap so chapter select shrank to 10 -> stream only when chapter/part not already loaded, chapter select skips re-fetch when 40 contiguous already loaded, cap shrink 40/20/10/5, done from gate total. Cap unchanged 180/2000, 40/page. Rollback branch rollback-z432. */
 /* z432 test-only architecture item4: Admin direct Supabase write ready. window.ITQA_SUPABASE_ADMIN upsert/publish/remove/setHidden via gate Edge Function; server verifies Firebase token + admin email, normal user gets 403, RPCs service_role-only, chunked 100, counts store invalidated after write so counts refetch from gate. Proofreading publish = publish(item), upload = upsert(items). Cap unchanged. Rollback branch rollback-z431. */
 /* z431 test-only architecture item3: ONE uniform cache policy for every module. Single CACHE rules object: last-good question cache uid-scoped, versioned v4 keys, 7d TTL, 900KB/entry + 2.5MB total with oldest evicted, empty never cached, expired/other-user entries purged on read, old-version keys purged at install, user switch purges all, DataOFF never reads or writes any cache. Counts: in-memory only, 30min TTL then refetch (never persisted). Token: 5min in-memory. No other cache paths. Cap unchanged. Rollback branch rollback-z430. */
 /* z430 test-only architecture item2: gate counts are the SOLE count/chapter source. One derived in-memory store from gate rows feeds meta, dropdowns, part/section buttons and admin paging totals; competing sources removed: no itqa_counts_v2 seed/read (stale key deleted, app writes to it blocked), no localStorage counts cache (gate-down = no counts, 15s backoff, never stale/app subset numbers), no syncSub recount after merge, no 700ms repaint fight (paint on store/mode change + MutationObserver instantly correcting app overwrites). Cap unchanged 180/2000, 40/page. Rollback branch rollback-z429. */
@@ -284,7 +285,7 @@
     if (blocked()) return null;
     try {
       var store = await counts();
-      var chs = cfg.array ? (store.byKind.mcq || [])
+      var chs = cfg.array ? (store.byKindType['mcq|' + mPart()] || [])
         : (store.byKindType['written|' + cfg.types[0]] || []);
       return {
         name: name, version: 1, extra: cfg.array ? { shape: 'array' } : {},
@@ -402,7 +403,19 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function wPart() { return lsGet('itqa_wpart') === 'cm' ? 'cm' : 'py'; }
   function wSec() { return lsGet('itqa_wsec') === 'ex' ? 'ex' : 'ch'; }
-  function mPart() { var p = lsGet('itqa_mpart'); return p === 'py' ? 'previous_year' : p === 'website' ? 'website' : 'custom_made'; }
+  function mPart() {
+    /* z433 visible UI wins over stale localStorage (shared subPy/subCm
+       ids: only trust buttons in MCQ mode, subWebsite visible) */
+    try {
+      var web = document.getElementById('subWebsite');
+      if (web && !web.hidden) {
+        if (isOn(document.getElementById('subPy'))) return 'previous_year';
+        if (isOn(web)) return 'website';
+        if (isOn(document.getElementById('subCm'))) return 'custom_made';
+      }
+    } catch (e) {}
+    var p = lsGet('itqa_mpart'); return p === 'py' ? 'previous_year' : p === 'website' ? 'website' : 'custom_made';
+  }
   function streamKey(kind, type, ch) {
     if (kind === 'mcq') return 'mcq|' + type + '|' + ch;
     return 'written|' + (type === 'custom_made' ? 'cm' : type === 'exam_wise' ? 'ex' : 'py') + '|' + ch;
@@ -549,7 +562,7 @@
      offset so next select resumes. No cap change, no fallback. */
   var chapterState = {};
   async function chapterPage(cfg, type, ch, st, base) {
-    var sizes = [base, 10, 5].filter(function (v, i, a) { return v <= base && a.indexOf(v) === i; });
+    var sizes = [base, 20, 10, 5].filter(function (v, i, a) { return v <= base && a.indexOf(v) === i; });
     var lastErr = null;
     for (var i = 0; i < sizes.length; i++) {
       try {
@@ -559,9 +572,40 @@
     }
     throw lastErr;
   }
-  async function streamChapter(cfg, type, ch, key, base, arrName, renderName) {
+  function loadedPrefix(cfg, type, ch, arrName) {
+    /* contiguous pos 1..n already in the app array for this view;
+       search-merged stray items do not count as a loaded page */
+    var arr = gvar(arrName); if (!Array.isArray(arr) || ch == null) return 0;
+    var src = SRC[type] || type, seen = {};
+    arr.forEach(function (x) {
+      if (!x || Number(x.ch) !== Number(ch)) return;
+      if (cfg.kind === 'mcq' && x.src !== src) return;
+      if (cfg.kind === 'written' && type === 'exam_wise' && x.sec !== 'ex') return;
+      if (cfg.kind === 'written' && type !== 'exam_wise' && x.sec === 'ex') return;
+      if (cfg.kind === 'written' && x.src !== src) return;
+      var pos = Number(x.pos || x.n); if (pos > 0) seen[pos] = 1;
+    });
+    var n = 0; while (seen[n + 1]) n++;
+    return n;
+  }
+  function viewTotal(cfg, type, ch) {
+    if (!countsStore || ch == null) return 0;
+    return countsStore.cells[cfg.kind + '|' + type + '|' + ch] || 0;
+  }
+  async function streamChapter(cfg, type, ch, key, base, arrName, renderName, forceNext) {
     var st = chapterState[key] || (chapterState[key] = { off: 0, done: false, busy: false });
     if (st.done || st.busy || blocked()) return 0;
+    /* z433 chapter select with a full page already loaded (e.g. from
+       the all-chapters stream) must not re-fetch/burn cap; offset
+       jumps to the loaded prefix so 'more' continues correctly.
+       A short prefix (cap-shrunk 10) still fetches the next page. */
+    if (ch != null && st.off === 0) {
+      var pre = loadedPrefix(cfg, type, ch, arrName);
+      var tot0 = viewTotal(cfg, type, ch);
+      if (tot0 && pre >= tot0) { st.off = pre; st.done = true; return 0; }
+      if (pre >= base) { st.off = pre; if (!forceNext) return 0; }
+      else if (pre > 0) st.off = pre;
+    }
     st.busy = true; var got = 0;
     try {
       /* z423 ONE 40 page per select/click (user 40 system). Reselect
@@ -571,7 +615,8 @@
       if (!pg.qs.length) { st.done = true; return 0; }
       st.off += pg.qs.length; got = pg.qs.length;
       mergeInto(arrName, pg.qs.map(toItem), renderName);
-      if (pg.qs.length < pg.size) st.done = true;
+      var tot = viewTotal(cfg, type, ch);
+      if (pg.qs.length < pg.size || (tot && st.off >= tot)) st.done = true;
     } catch (e) { /* cap window full: keep offset, resume next select */ }
     finally { st.busy = false; }
     return got;
@@ -582,13 +627,13 @@
     var sec = isOn(ex) ? 'ex' : isOn(chb) ? 'ch' : wSec();
     return wPart() === 'cm' ? 'custom_made' : (sec === 'ex' ? 'exam_wise' : 'previous_year');
   }
-  function streamView(kind, type, selVal) {
+  function streamView(kind, type, selVal, forceNext) {
     var ch = Number(selVal) ? Number(selVal) : 'all';
     var cfg = kind === 'mcq' ? FILES['mcqs.json']
       : FILES[type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
     return streamChapter(cfg, type, ch === 'all' ? null : ch,
       streamKey(kind, type, ch), 40, kind === 'mcq' ? 'MCQ_DB' : 'DB',
-      kind === 'mcq' ? 'renderMcq' : 'render');
+      kind === 'mcq' ? 'renderMcq' : 'render', forceNext);
   }
   function viewStreamDone(kind, type, selVal) {
     var ch = Number(selVal) ? Number(selVal) : 'all';
@@ -600,10 +645,10 @@
     var web = document.getElementById('subWebsite');
     if (web && !web.hidden) {
       var mSel2 = document.getElementById('mcqCh');
-      return streamView('mcq', mPart(), mSel2 && mSel2.value);
+      return streamView('mcq', mPart(), mSel2 && mSel2.value, true);
     }
     var chSel2 = document.getElementById('ch');
-    return streamView('written', curWrittenType(), chSel2 && chSel2.value);
+    return streamView('written', curWrittenType(), chSel2 && chSel2.value, true);
   }
   var navDone = false;
   function chapterList(kind, type) {
@@ -614,8 +659,8 @@
   function viewType(kind) {
     return kind === 'mcq' ? mPart() : curWrittenType();
   }
-  function fillChapters(sel, kind) {
-    var chs = chapterList(kind, viewType(kind));
+  function fillChapters(sel, kind, explicitType) {
+    var chs = chapterList(kind, explicitType || viewType(kind));
     if (!chs.length || sel.__sbFilling) return;
     /* z428 blink: compare value+count only (title format fight with app
        rebuild refilled every poll), never refill while user has the
@@ -627,8 +672,8 @@
       curSig += (i > 1 ? ',' : '') + sel.options[i].value + ':' +
         ((/\((\d+)\)\s*$/.exec(sel.options[i].textContent || '') || [])[1] || '');
     if (curSig === sig) { sel.__sbSig = sig; return; }
-    if (typeof document !== 'undefined' && document.activeElement === sel &&
-        sel.options.length > 1) return; /* open dropdown: refill next poll */
+    /* z433 no focus skip: wrong (summed) counts stayed while the user
+       had the dropdown open; sig guard above already stops blink */
     sel.__sbFilling = 1;
     try {
       var cur = sel.value;
@@ -647,6 +692,9 @@
     if (!sel || sel.__sbNav) return;
     sel.__sbNav = 1;
     sel.addEventListener('change', onChange);
+    sel.addEventListener('focus', function () {
+      counts().then(function () { fillChapters(sel, kind); }).catch(function () {});
+    });
     if (typeof MutationObserver !== 'undefined') {
       try {
         new MutationObserver(function () {
@@ -709,7 +757,14 @@
       if (swM && !swM.__sbMode && swM.addEventListener) {
         swM.__sbMode = 1;
         swM.addEventListener('click', async function () {
-          streamView('mcq', mPart(), mSel && mSel.value);
+          /* z433 mode switch alone must not burn a fresh 40 page;
+             stream only an empty part / unloaded selected chapter */
+          if (mSel) fillChapters(mSel, 'mcq');
+          var selCh = mSel && Number(mSel.value) ? Number(mSel.value) : null;
+          var have = selCh ? loadedPrefix(FILES['mcqs.json'], mPart(), selCh, 'MCQ_DB')
+            : (gvar('MCQ_DB') || []).filter(function (x) {
+                return x && x.src === (SRC[mPart()] || mPart()); }).length;
+          if (!have) streamView('mcq', mPart(), mSel && mSel.value);
         });
       }
       /* subPy/subCm ids shared Written+MCQ; subWebsite hidden = Written */
@@ -726,7 +781,12 @@
               streamView('written', type3, chSel && chSel.value);
               return;
             }
-            streamView('mcq', pair[1], mSel && mSel.value);
+            if (mSel) fillChapters(mSel, 'mcq', pair[1]);
+            var selCh2 = mSel && Number(mSel.value) ? Number(mSel.value) : null;
+            var have2 = selCh2 ? loadedPrefix(FILES['mcqs.json'], pair[1], selCh2, 'MCQ_DB')
+              : (gvar('MCQ_DB') || []).filter(function (x) {
+                  return x && x.src === (SRC[pair[1]] || pair[1]); }).length;
+            if (!have2) streamView('mcq', pair[1], mSel && mSel.value);
           });
         }
       });

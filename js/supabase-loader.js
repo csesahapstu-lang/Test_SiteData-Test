@@ -1,3 +1,4 @@
+/* z425 test-only: gate RPC broken since z422 (outer order by q.pos_in_chapter, inner select omitted it -> every gate_questions 400, screen served stale last-good cache: only chapter1, 27 items). SQL fix adds qq.pos_in_chapter to inner select; synthetic normal proof ch1=22, ch2=40, exam all offset40 crosses ch1/2/3. Loader cache key v2 discards stale z424 cache. Cap unchanged. Rollback branch rollback-z424. */
 /* z424 test-only all-views chapter1-only: every view stream was pinned to first chapter (40) and app 'more' hides when loaded<=limit (Written 40<100), so other chapters never arrived in Exam/Chapter/MCQ. Fix: default view = ALL-chapters stream (gate chapter_no=null, ordered chapter+pos, 40/page crossing chapters), 'more'/'mcqMore' click streams next 40 of current view, loader unhides more while stream not done, chapter select 0=all streams next all-page, scroll-near-bottom streams next page. Cap unchanged. Rollback branch rollback-z423. */
 /* z423 test-only chapter select fix: streamChapter fetched up to 8 rounds (320) per click/select, burning the 180 cap so the NEXT chapter select got nothing (screenshot: other chapter empty); MCQ part click handler also fired in Written mode (shared subPy/subCm ids) wasting cap; Written chapter select ignored Exam Wise section (fetched sec=ch items, filter wants sec=ex); startup fetched py+cm+mcq 40 each (130 new) leaving no headroom. Fix: ONE 40 page per select/click, startup only active Written part/section, MCQ/cm deferred to mode/part click, mode-guarded part buttons, section-aware chapter fetch. Rollback branch rollback-z422. */
 /* z422 test-only numbering/order: gate orders chapter + natural id (1,2,3 not 1,10,11); normal startup fetches ONE chapter (first) 40 in order per file, single source, no py+exam / mcq 3-type mixing. Exam/part views stream their own chapter on click. Cap unchanged. Rollback branch rollback-z421. */
@@ -51,7 +52,7 @@
       { inflight: {}, lastError: null, loadedAt: 0, fromCache: false });
   }
   var CACHE_MAX = 900000, CACHE_TTL = 7 * 24 * 3600 * 1000;
-  function cacheKey(name) { return 'itqa_sb_cache_v1:' + name; }
+  function cacheKey(name) { return 'itqa_sb_cache_v2:' + name; }
   function cacheRead(name) {
     try {
       var raw = localStorage.getItem(cacheKey(name));

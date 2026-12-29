@@ -1,3 +1,11 @@
+/* z421 test-only architecture item1: ONE cap/cache/error rule set in this
+   file for every module, but each module loads separately: per-module
+   inflight dedupe + state, one module/type failure never empties the
+   others, gate-down serves that module's last good cache (uid-scoped,
+   7 days, size-capped; empty never cached, user switch clears).
+   Non-gate files (Non-IT/recent/circulars/tutorials) keep their orig
+   source but pass through the same cache/error wrapper. Cap unchanged
+   180/10min+2000/day, 40-at-a-time. Rollback branch rollback-z420. */
 /* z420 test-only: chapter pagination beyond first 40 (stream pages, shrink on cap, offset kept for next select), Exam Wise exam names from gate (exams array) so app can group by exam, secEx click streams more exam_wise pages. Cap unchanged 180/10min+2000/day. Rollback branch rollback-z419. */
 /* z419 test-only: MCQ part counts still '—' on device (screenshot) though seedCounts ran: app syncSub/render overwrites subPy/subCm/subWebsite after seed, and gvar('syncSub') may not reach payload scope. Loader now paints gate totals directly into those buttons whenever MCQ mode is visible (subWebsite not hidden), refilled by same 700ms poll as chapters; Written mode untouched. Chapter dropdowns z418 kept.  z417 test-only full audit batch: user-switch token/probe/subset reset; DataOFF admin-scoped (normal on admin device unaffected), blocked returns null like toggle trap, gate() central block, pendingHold wait, chapter/search fetch blocked; gate timeout+401 refresh+no cap retry; normal cap/gate-down empty subset not permission-denied fallback; exact count seed; toItem hardening; nav both selects, union chapters, dedupe id+src+sec; generic search hook to gate p_search (10/kind). */
 /* z413 test-only: z412 badge still undefined on device: gate sends difficulty:null and null>=0 is true in JS, so d=null, LV()[null]=undefined (mock omitted field, passed). Fix Number.isInteger. MCQ counts race: seedCounts not awaited, app syncSub ran before seed landed; await seed before subset returns. Index version refs were still z411 (loader ?v= + guard E) so cached old loader could serve; bumped to z413. */
@@ -30,6 +38,70 @@
   var orig = { loader: null, meta: null };
   var countsP = null;
 
+  /* z421 one rule set, separate modules: every load (gate files and
+     orig-source files alike) goes through moduleLoad: per-module
+     inflight dedupe, shared timeout, last-good cache fallback.
+     State is per module name, so py failing cannot touch cm/mcq/Non-IT. */
+  var moduleState = {};
+  function mstate(name) {
+    return moduleState[name] || (moduleState[name] =
+      { inflight: {}, lastError: null, loadedAt: 0, fromCache: false });
+  }
+  var CACHE_MAX = 900000, CACHE_TTL = 7 * 24 * 3600 * 1000;
+  function cacheKey(name) { return 'itqa_sb_cache_v1:' + name; }
+  function cacheRead(name) {
+    try {
+      var raw = localStorage.getItem(cacheKey(name));
+      if (!raw) return null;
+      var c = JSON.parse(raw);
+      if (!c || c.uid !== uid() || !c.data || Date.now() - c.at > CACHE_TTL) return null;
+      return c.data;
+    } catch (e) { return null; }
+  }
+  function cacheWrite(name, data) {
+    try {
+      if (typeof data !== 'string' || !data || data.length > CACHE_MAX) return;
+      localStorage.setItem(cacheKey(name),
+        JSON.stringify({ uid: uid(), at: Date.now(), data: data }));
+    } catch (e) {}
+  }
+  function isEmptyData(data) {
+    try {
+      var p = typeof data === 'string' ? JSON.parse(data) : data;
+      var arr = Array.isArray(p) ? p : (p && p.questions);
+      return !arr || !arr.length;
+    } catch (e) { return !data; }
+  }
+  function moduleLoad(name, opts, producer, emptyValue) {
+    var st = mstate(name);
+    var key = name + '|' + JSON.stringify(opts || {});
+    if (st.inflight[key]) return st.inflight[key];
+    var p = (async function () {
+      try {
+        var data = await Promise.race([producer(),
+          new Promise(function (_, rej) {
+            setTimeout(function () { rej(new Error('module timeout')); }, 25000);
+          })]);
+        if (!isEmptyData(data)) {
+          cacheWrite(name, typeof data === 'string' ? data : JSON.stringify(data));
+          st.loadedAt = Date.now(); st.fromCache = false; st.lastError = null;
+          return data;
+        }
+        var cached = cacheRead(name); /* gate down/cap empty: last good wins */
+        if (cached) { st.fromCache = true; return cached; }
+        return data;
+      } catch (e) {
+        st.lastError = String((e && e.message) || e);
+        var c2 = cacheRead(name);
+        if (c2) { st.fromCache = true; return c2; }
+        if (emptyValue !== undefined) return emptyValue;
+        throw e;
+      } finally { delete st.inflight[key]; }
+    })();
+    st.inflight[key] = p;
+    return p;
+  }
+
   function blocked() {
     /* z417: guard.blocking is admin-scoped DataOFF + quotaDead. The old
        AdminDataToggle.off() check was unconditional, so a normal user on
@@ -44,7 +116,7 @@
   }
   function userCheck() {
     var id = uid();
-    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; chapterState = {}; }
+    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; chapterState = {}; moduleState = {}; countsP = null; }
     if (id) curUid = id;
   }
   var tokP = null, tokAt = 0, tokUid = null;
@@ -75,8 +147,14 @@
   function counts() {
     if (!countsP) countsP = gate({ action: 'counts' }).then(function (rows) {
       if (!Array.isArray(rows)) throw new Error('counts shape');
+      cacheWrite('__counts__', JSON.stringify(rows));
       return rows;
-    }).catch(function (e) { countsP = null; throw e; });
+    }).catch(function (e) {
+      countsP = null;
+      var cached = cacheRead('__counts__'); /* gate down: dropdown/counts from cache */
+      if (cached) { try { return JSON.parse(cached); } catch (x) {} }
+      throw e;
+    });
     return countsP;
   }
   function rowsFor(cfg, rows) {
@@ -167,7 +245,10 @@
   async function runPool(tasks, width) {
     var out = new Array(tasks.length), next = 0;
     async function worker() {
-      while (next < tasks.length) { var i = next++; out[i] = await tasks[i](); }
+      while (next < tasks.length) {
+        var i = next++;
+        try { out[i] = await tasks[i](); } catch (e) { out[i] = null; } /* z421 one part fails, others keep loading */
+      }
     }
     var ws = [];
     for (var w = 0; w < Math.min(width, tasks.length); w++) ws.push(worker());
@@ -210,9 +291,12 @@
     } catch (e) {}
   }
   async function normalSubsetOnce(name, cfg) {
-    var pr = await probe(), items = [];
+    /* z421 probe is shared only as a hint: its failure must not block
+       every module; each module then fetches its own page directly. */
+    var pr = await probe().catch(function () { return { admin: false, items: null }; }), items = [];
     if (name === 'questions-py.json') {
-      items = pr.items.slice(0, 40).map(toItem);
+      items = pr.items ? pr.items.slice(0, 40).map(toItem)
+        : (await gatePage(cfg, 'previous_year', null, 0, 40).catch(function () { return []; })).map(toItem);
       /* z420 speed: exam page + counts seed in parallel, not serial */
       var both = await Promise.all([
         gatePage(cfg, 'exam_wise', null, 0, 20).catch(function () { return []; }),
@@ -227,7 +311,7 @@
       var jobs = [['previous_year', 12], ['custom_made', 12], ['website', 12]].map(function (t) {
         return function () { return gatePage(cfg, t[0], null, 0, t[1]).catch(function () { return []; }); };
       });
-      (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+      (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat((pg||[]).map(toItem)); });
     }
     installChapterNav(); installSearch(); await seedCounts(); /* z417 empty subset is valid (cap/gate-down), never permission-denied fallback */
     return JSON.stringify(cfg.array ? items : { questions: items });
@@ -424,7 +508,7 @@
       }, 800);
     }, true);
   }
-  async function loader(name, opts) {
+  async function loaderOnce(name, opts) {
     var cfg = FILES[name];
     if (!cfg) return orig.loader(name, opts);
     userCheck();
@@ -436,7 +520,7 @@
     var pr = null;
     try {
       counts().catch(function () {}); /* z420 warm counts parallel with probe */
-      pr = await probe();
+      pr = await probe().catch(function () { return { admin: false, items: null }; }); /* z421 probe fail != all modules down */
       if (!pr.admin) return await normalSubset(name, cfg);
       var rows = rowsFor(cfg, await counts());
       var types = cfg.types.slice();
@@ -472,13 +556,12 @@
           byType[t] = (byType[t] || 0) + (Number(r.total) || 0);
         });
         var typeList = Object.keys(byType);
-        var firstPg = await gateAll(cfg, typeList[0], null, byType[typeList[0]]);
-        var restJobs = typeList.slice(1).map(function (t) {
+        /* z421 each type separate: one type failing keeps the others */
+        var typeJobs = typeList.map(function (t) {
           return function () { return gateAll(cfg, t, null, byType[t]); };
         });
-        var restPgs = restJobs.length ? await runPool(restJobs, 10) : [];
-        items = firstPg.map(toItem);
-        restPgs.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+        var typePgs = await runPool(typeJobs, 10);
+        typePgs.forEach(function (pg) { items = items.concat((pg||[]).map(toItem)); });
       } else {
         var jobs = [];
         Object.keys(totals).forEach(function (key) {
@@ -506,7 +589,7 @@
           });
         }
         var pages = await runPool(jobs, 10);
-        pages.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+        pages.forEach(function (pg) { items = items.concat((pg||[]).map(toItem)); });
       }
       if (!items.length) throw new Error('gate empty');
       installChapterNav(); installSearch();
@@ -537,6 +620,15 @@
       return JSON.stringify(cfg.array ? [] : { questions: [] });
     }
   }
+  /* z421 entry: same rules for all, separate load per module. Gate
+     files fall back to cache then empty; orig-source files fall back
+     to cache then their own error (app behaviour unchanged). */
+  function loader(name, opts) {
+    var cfg = FILES[name];
+    if (blocked() && cfg) return Promise.resolve(null); /* DataOFF semantics kept */
+    return moduleLoad(name, opts, function () { return loaderOnce(name, opts); },
+      cfg ? JSON.stringify(cfg.array ? [] : { questions: [] }) : undefined);
+  }
   /* z416: re-injection race — old loader trap already installed and payload
      orig captured (persisted login, slow net: injected loader arrives late).
      Old code set orig=old wrapped and assignment hit old setter, getter kept
@@ -557,5 +649,5 @@
   }
   trap('ITQA_DATA_LOADER', 'loader', loader);
   trap('ITQA_DATA_META', 'meta', meta);
-  window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig };
+  window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState };
 })();

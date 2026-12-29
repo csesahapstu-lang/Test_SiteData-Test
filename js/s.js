@@ -8,7 +8,7 @@
   messagingSenderId: "182770466112",
   appId: "1:182770466112:web:96855744ac93d5967fcea5"
 };
-  var VER = '2026.12.29z417'; /* z416: old cached index guard is one-shot (sessionStorage turingVerGuard===ver -> never retries), so new index/loader never reach device; but old index bootstrap loads s.js?v=<live ver> fresh. Re-inject loader at live version here (trap is configurable, replaces stale trap before payload defines loader after login) and clear guard flags so next load can self-heal. */
+  var VER = '2026.12.29z418'; /* z416: old cached index guard is one-shot (sessionStorage turingVerGuard===ver -> never retries), so new index/loader never reach device; but old index bootstrap loads s.js?v=<live ver> fresh. Re-inject loader at live version here (trap is configurable, replaces stale trap before payload defines loader after login) and clear guard flags so next load can self-heal. */
   try{sessionStorage.removeItem('turingVerGuard');sessionStorage.removeItem('turingVerGuard2');}catch(e){}
   try{var __sb=document.createElement('script');__sb.async=false;__sb.src='js/supabase-loader.js?v='+encodeURIComponent(VER);document.head.appendChild(__sb);}catch(e){} window.__ITQA_VER = VER; window.__ITQA_PROJECT_ID = CFG.projectId; window.__ITQA_CFG = CFG; /* z402 payload config একই project */
   var gate = document.getElementById('authGate');

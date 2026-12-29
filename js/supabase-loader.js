@@ -1,4 +1,4 @@
-/* z417 test-only full audit batch: user-switch token/probe/subset reset; DataOFF admin-scoped (normal on admin device unaffected), blocked returns null like toggle trap, gate() central block, pendingHold wait, chapter/search fetch blocked; gate timeout+401 refresh+no cap retry; normal cap/gate-down empty subset not permission-denied fallback; exact count seed; toItem hardening; nav both selects, union chapters, dedupe id+src+sec; generic search hook to gate p_search (10/kind). */
+/* z418 test-only: chapter dropdowns from gate counts, refill after app rebuild, MCQ chapter split across parts. z417 test-only full audit batch: user-switch token/probe/subset reset; DataOFF admin-scoped (normal on admin device unaffected), blocked returns null like toggle trap, gate() central block, pendingHold wait, chapter/search fetch blocked; gate timeout+401 refresh+no cap retry; normal cap/gate-down empty subset not permission-denied fallback; exact count seed; toItem hardening; nav both selects, union chapters, dedupe id+src+sec; generic search hook to gate p_search (10/kind). */
 /* z413 test-only: z412 badge still undefined on device: gate sends difficulty:null and null>=0 is true in JS, so d=null, LV()[null]=undefined (mock omitted field, passed). Fix Number.isInteger. MCQ counts race: seedCounts not awaited, app syncSub ran before seed landed; await seed before subset returns. Index version refs were still z411 (loader ?v= + guard E) so cached old loader could serve; bumped to z413. */
 /* z412 test-only: ExamWise items have no d -> LV()[undefined] badge; default d=1, clamp 0..2. Normal MCQ part buttons stayed '—' (syncSub counts loaded/saved only, subset never seeded true totals); seed itqa_counts_v2 from gate counts + syncSub after subset. */
 /* z411 test-only: index loads this AFTER admin-data-toggle.js; before, toggle defineProperty overwrote this trap, loader bypassed, normal user hit Firestore permission-denied (admin direct read masked it). Gate log: only probe 50 deliveries, none after. */
@@ -235,58 +235,96 @@
     var ss = gvar('syncSub'); if (typeof ss === 'function') try { ss(); } catch (e) {}
     return true;
   }
+  /* z418: app rebuilds chapter dropdowns from loaded subset on every
+     render (normal MCQ subset is all chapter 1, screenshot: only
+     "1. Computer Fundamentals (12)"), wiping the gate chapter list
+     z417 filled once. Fill from gate counts (all chapters + true
+     counts) and keep refilling whenever app rebuild shrinks it:
+     MutationObserver per select + slow poll for recreated elements.
+     Poll/observer do no network (counts promise cached). */
   var navDone = false;
-  function fillChapters(sel, rows, kind, type) {
+  function chapterList(rows, kind) {
     var byCh = {};
     rows.forEach(function (r) {
-      if (r.kind !== kind || (type && r.source_type !== type)) return;
-      var ch = r.chapter_no == null ? 0 : r.chapter_no;
-      if (!byCh[ch]) byCh[ch] = r.chapter_name || '';
+      if (r.kind !== kind) return;
+      if (kind === 'written' && r.source_type === 'exam_wise') return; /* duplicate of py */
+      var ch = r.chapter_no == null ? 0 : Number(r.chapter_no) || 0;
+      if (!byCh[ch]) byCh[ch] = { ch: ch, title: r.chapter_name || '', count: 0 };
+      byCh[ch].count += Number(r.total) || 0;
+      if (!byCh[ch].title && r.chapter_name) byCh[ch].title = r.chapter_name;
     });
-    var chs = Object.keys(byCh).map(Number).sort(function (a, b) { return a - b; });
-    if (chs.length <= sel.options.length - 1) return;
-    var cur = sel.value;
-    while (sel.options.length > 1) sel.remove(1);
-    chs.forEach(function (ch) {
-      var o = document.createElement('option'); o.value = String(ch);
-      o.textContent = ch + '. ' + String(byCh[ch]).replace(/^অধ্যায়\s*\d+\s*—\s*/, '');
-      sel.appendChild(o);
-    });
-    sel.value = cur;
+    return Object.keys(byCh).map(function (k) { return byCh[k]; })
+      .sort(function (a, b) { return a.ch - b.ch; });
+  }
+  function fillChapters(sel, rows, kind) {
+    var chs = chapterList(rows, kind);
+    if (!chs.length || sel.__sbFilling) return;
+    var sig = chs.map(function (c) { return c.ch + ':' + c.count; }).join(',');
+    var curSig = '';
+    for (var i = 1; i < sel.options.length; i++)
+      curSig += (i > 1 ? ',' : '') + sel.options[i].value + ':' +
+        ((/\((\d+)\)\s*$/.exec(sel.options[i].textContent || '') || [])[1] || '');
+    if (curSig === sig) return;
+    sel.__sbFilling = 1;
+    try {
+      var cur = sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      chs.forEach(function (c) {
+        var o = document.createElement('option'); o.value = String(c.ch);
+        o.textContent = c.ch + '. ' +
+          String(c.title).replace(/^অধ্যায়\s*\d+\s*—\s*/, '') + ' (' + c.count + ')';
+        sel.appendChild(o);
+      });
+      sel.value = chs.some(function (c) { return String(c.ch) === String(cur); }) ? cur : '';
+    } finally { sel.__sbFilling = 0; }
+  }
+  function watchSelect(sel, kind, onChange) {
+    if (!sel || sel.__sbNav) return;
+    sel.__sbNav = 1;
+    sel.addEventListener('change', onChange);
+    if (typeof MutationObserver !== 'undefined') {
+      try {
+        new MutationObserver(function () {
+          if (sel.__sbFilling) return;
+          counts().then(function (rows) { fillChapters(sel, rows, kind); }).catch(function () {});
+        }).observe(sel, { childList: true });
+      } catch (e) {}
+    }
   }
   function installChapterNav() {
     if (navDone || typeof document === 'undefined') return;
     navDone = true;
-    var tries = 0;
-    var iv = setInterval(async function () {
+    setInterval(async function () {
       var chSel = document.getElementById('ch'), mSel = document.getElementById('mcqCh');
-      var needW = chSel && !chSel.__sbNav, needM = mSel && !mSel.__sbNav;
-      if (!needW && !needM) { if ((chSel && mSel) || ++tries >= 60) clearInterval(iv); return; }
-      if (++tries >= 60) clearInterval(iv);
+      if (!chSel && !mSel) return;
+      watchSelect(chSel, 'written', async function () {
+        var ch = Number(chSel.value); if (!ch || blocked()) return;
+        var part = 'py'; try { part = localStorage.getItem('itqa_wpart') === 'cm' ? 'cm' : 'py'; } catch (e) {}
+        try {
+          var qs = await gatePage(FILES[part === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
+            part === 'cm' ? 'custom_made' : 'previous_year', ch, 0, 40);
+          mergeInto('DB', qs.map(toItem), 'render');
+        } catch (e) { /* cap window: keep what is loaded, no fallback */ }
+      });
+      watchSelect(mSel, 'mcq', async function () {
+        var ch = Number(mSel.value); if (!ch || blocked()) return;
+        /* 40 budget split across parts so the active part filter shows
+           questions whichever part is selected */
+        var jobs = [['previous_year', 13], ['custom_made', 13], ['website', 14]].map(function (t) {
+          return function () {
+            return gatePage(FILES['mcqs.json'], t[0], ch, 0, t[1]).catch(function () { return []; });
+          };
+        });
+        try {
+          var items = [];
+          (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
+          if (items.length) mergeInto('MCQ_DB', items, 'renderMcq');
+        } catch (e) {}
+      });
       var rows; try { rows = await counts(); } catch (e) { return; }
-      if (chSel && !chSel.__sbNav) {
-        chSel.__sbNav = 1; fillChapters(chSel, rows, 'written', null); /* z417 union py+cm chapters */
-        chSel.addEventListener('change', async function () {
-          var ch = Number(chSel.value); if (!ch || blocked()) return;
-          var part = 'py'; try { part = localStorage.getItem('itqa_wpart') === 'cm' ? 'cm' : 'py'; } catch (e) {}
-          try {
-            var qs = await gatePage(FILES[part === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
-              part === 'cm' ? 'custom_made' : 'previous_year', ch, 0, 40);
-            mergeInto('DB', qs.map(toItem), 'render');
-          } catch (e) { /* cap window: keep what is loaded, no fallback */ }
-        });
-      }
-      if (mSel && !mSel.__sbNav) {
-        mSel.__sbNav = 1; fillChapters(mSel, rows, 'mcq', null);
-        mSel.addEventListener('change', async function () {
-          var ch = Number(mSel.value); if (!ch || blocked()) return;
-          try {
-            var qs = await gatePage(FILES['mcqs.json'], null, ch, 0, 40);
-            mergeInto('MCQ_DB', qs.map(toItem), 'renderMcq');
-          } catch (e) {}
-        });
-      }
-    }, 500);
+      if (chSel) fillChapters(chSel, rows, 'written');
+      if (mSel) fillChapters(mSel, rows, 'mcq');
+    }, 700);
   }
   /* z417 generic search: payload search input ids are inside encrypted
      p.dat, so hook by placeholder/type, never by guessed id. Debounced,
@@ -401,7 +439,7 @@
         pages.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
       }
       if (!items.length) throw new Error('gate empty');
-      installSearch();
+      installChapterNav(); installSearch();
       return JSON.stringify(cfg.array ? items : { questions: items });
     } catch (e) {
       /* z417: normal orig path is Firestore permission-denied under gate

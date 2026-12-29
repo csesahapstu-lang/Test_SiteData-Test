@@ -1,3 +1,4 @@
+/* z430 test-only architecture item2: gate counts are the SOLE count/chapter source. One derived in-memory store from gate rows feeds meta, dropdowns, part/section buttons and admin paging totals; competing sources removed: no itqa_counts_v2 seed/read (stale key deleted, app writes to it blocked), no localStorage counts cache (gate-down = no counts, 15s backoff, never stale/app subset numbers), no syncSub recount after merge, no 700ms repaint fight (paint on store/mode change + MutationObserver instantly correcting app overwrites). Cap unchanged 180/2000, 40/page. Rollback branch rollback-z429. */
 /* z429 test-only numbering reach: z428 renumber unproven on real DOM, gated on counts() success, counted hidden lists, installed only after data load. Now early install + MutationObserver, renumber before counts, visible-only per-list per-chapter counters, single-card chapter badge. Version guard retry 8s/60 so cached index cannot trap old loader. Cap unchanged. Rollback branch rollback-z428. */
 /* z428 test-only numbering+blink: item.n=pos_in_chapter (Exam ch2 starts 1 not global 55; all views), paint/fill guards stop 700ms poll repaint/refill blink (setText only on change, dropdown sig=value+count only, no refill while focused). Cap unchanged. Rollback branch rollback-z427. */
 /* z427 test-only full audit batch: live gate audit all 138 kind/type/chapter groups count+order exact, data intact (11129, exam n=chapter order). Loader fixes: scroll auto-stream removed (burned 180 cap while reading, next chapter select empty; more button stays), probe uses active view type (startup page reuses probe deliveries), Written part/section counts painted from gate (no recount drift after merges), dropdown refill sig includes titles, Exam click guarded in Custom part, written search excludes custom_made from DB, cache key v3 discards stale subsets. Cap unchanged. Rollback branch rollback-z426. */
@@ -48,7 +49,7 @@
   };
   var SRC = { previous_year: 'py', custom_made: 'cm', website: 'website', exam_wise: 'py' };
   var orig = { loader: null, meta: null };
-  var countsP = null;
+  var countsP = null, countsStore = null, countsRetryAt = 0, countsModeSig = '';
 
   /* z421 one rule set, separate modules: every load (gate files and
      orig-source files alike) goes through moduleLoad: per-module
@@ -128,7 +129,7 @@
   }
   function userCheck() {
     var id = uid();
-    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; chapterState = {}; moduleState = {}; countsP = null; }
+    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; chapterState = {}; moduleState = {}; countsP = null; countsStore = null; countsRetryAt = 0; countsModeSig=''; }
     if (id) curUid = id;
   }
   var tokP = null, tokAt = 0, tokUid = null;
@@ -156,39 +157,89 @@
       return await r.json();
     } finally { if (timer) clearTimeout(timer); }
   }
-  function counts() {
-    if (!countsP) countsP = gate({ action: 'counts' }).then(function (rows) {
-      if (!Array.isArray(rows)) throw new Error('counts shape');
-      cacheWrite('__counts__', JSON.stringify(rows));
-      return rows;
-    }).catch(function (e) {
-      countsP = null;
-      var cached = cacheRead('__counts__'); /* gate down: dropdown/counts from cache */
-      if (cached) { try { return JSON.parse(cached); } catch (x) {} }
-      throw e;
+  /* z430 single source: derive once from gate rows, every consumer
+     reads this store. Nothing else (app subset, localStorage, syncSub)
+     may supply a count or chapter list. */
+  function deriveCounts(rows) {
+    var store = { totals: { written: {}, mcq: {} }, byKind: {}, byKindType: {}, cells: {} };
+    var titles = {};
+    rows.forEach(function (r) {
+      if (!r || (r.kind !== 'written' && r.kind !== 'mcq')) return;
+      var total = Number(r.total);
+      if (!Number.isFinite(total) || total < 0) return;
+      var ch = r.chapter_no == null ? 0 : Number(r.chapter_no);
+      if (!Number.isInteger(ch) || ch < 0) return;
+      var type = String(r.source_type || '');
+      store.totals[r.kind][type] = (store.totals[r.kind][type] || 0) + total;
+      if (r.chapter_name && !titles[r.kind + '|' + ch]) titles[r.kind + '|' + ch] = r.chapter_name;
+      [['byKind', r.kind], ['byKindType', r.kind + '|' + type]].forEach(function (pair) {
+        var map = store[pair[0]][pair[1]] || (store[pair[0]][pair[1]] = {});
+        var cell = map[ch] || (map[ch] = { ch: ch, title: '', count: 0 });
+        cell.count += total;
+        if (!cell.title && r.chapter_name) cell.title = r.chapter_name;
+      });
+      var ck = r.kind + '|' + type + '|' + ch;
+      store.cells[ck] = (store.cells[ck] || 0) + total;
     });
-    return countsP;
+    ['byKind', 'byKindType'].forEach(function (k) {
+      Object.keys(store[k]).forEach(function (key) {
+        var kind = key.split('|')[0];
+        store[k][key] = Object.keys(store[k][key]).map(function (c) {
+          var cell = store[k][key][c];
+          if (!cell.title) cell.title = titles[kind + '|' + cell.ch] || '';
+          return Object.freeze(cell);
+        }).sort(function (a, b) { return a.ch - b.ch; });
+        Object.freeze(store[k][key]);
+      });
+      Object.freeze(store[k]);
+    });
+    Object.freeze(store.totals.written); Object.freeze(store.totals.mcq);
+    Object.freeze(store.totals); Object.freeze(store.cells);
+    return Object.freeze(store);
   }
-  function rowsFor(cfg, rows) {
-    return rows.filter(function (r) {
-      return r.kind === cfg.kind && (cfg.types[0] === null || cfg.types.indexOf(r.source_type) >= 0);
-    });
+  function purgeCompetingCounts() {
+    try { localStorage.removeItem('itqa_counts_v2'); } catch (e) {}
+    try { localStorage.removeItem(cacheKey('__counts__')); } catch (e) {}
+  }
+  /* app syncSub persists its subset recount to itqa_counts_v2 and reads
+     it back as truth; block that one key so it can never compete. */
+  try {
+    if (localStorage && !localStorage.__sbCountsGuard) {
+      var origSet = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function (k, v) {
+        if (k === 'itqa_counts_v2') return;
+        return origSet(k, v);
+      };
+      localStorage.__sbCountsGuard = 1;
+    }
+  } catch (e) {}
+  purgeCompetingCounts();
+  function counts() {
+    if (countsStore) return Promise.resolve(countsStore);
+    if (!countsP) {
+      if (Date.now() < countsRetryAt) return Promise.reject(new Error('counts backoff'));
+      countsP = gate({ action: 'counts' }).then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) throw new Error('counts shape');
+        countsStore = deriveCounts(rows);
+        purgeCompetingCounts();
+        countsModeSig = '';
+        try { applyCounts(); } catch (e) {}
+        return countsStore;
+      }).catch(function (e) {
+        countsP = null; countsRetryAt = Date.now() + 15000;
+        throw e; /* gate down: no stale/local/app counts, retry later */
+      });
+    }
+    return countsP;
   }
   async function meta(name) {
     var cfg = FILES[name];
     if (!cfg) return orig.meta ? orig.meta(name) : null;
-    if (blocked()) return null; /* z417 DataOFF: no meta fetch, toggle semantics */
+    if (blocked()) return null;
     try {
-      var rows = rowsFor(cfg, await counts());
-      var byCh = {};
-      rows.forEach(function (r) {
-        var ch = r.chapter_no == null ? 0 : r.chapter_no;
-        if (!byCh[ch]) byCh[ch] = { ch: ch, title: r.chapter_name || '', count: 0 };
-        byCh[ch].count += Number(r.total) || 0;
-        if (!byCh[ch].title && r.chapter_name) byCh[ch].title = r.chapter_name;
-      });
-      var chs = Object.keys(byCh).map(function (k) { return byCh[k]; })
-        .sort(function (a, b) { return a.ch - b.ch; });
+      var store = await counts();
+      var chs = cfg.array ? (store.byKind.mcq || [])
+        : (store.byKindType['written|' + cfg.types[0]] || []);
       return {
         name: name, version: 1, extra: cfg.array ? { shape: 'array' } : {},
         chapters: chs.map(function (c) {
@@ -198,7 +249,7 @@
           return { id: 'sb-' + cfg.sec + '-' + c.ch, hash: 'sb', count: c.count, chapter: cfg.sec + ':' + c.ch };
         })
       };
-    } catch (e) { return orig.meta ? orig.meta(name) : null; }
+    } catch (e) { return null; } /* z430 no competing orig counts */
   }
   function toItem(r) {
     var dv = (r.difficulty == null || r.difficulty === '') ? NaN : Number(r.difficulty);
@@ -289,31 +340,13 @@
       .catch(function (e) { subsetP[name] = null; throw e; });
     return subsetP[name];
   }
-  async function seedCounts() {
-    try {
-      var rows = await counts(), t = { mpy: 0, mcm: 0, mweb: 0 };
-      rows.forEach(function (r) {
-        if (r.kind !== 'mcq') return;
-        if (r.source_type === 'previous_year') t.mpy += Number(r.total) || 0;
-        else if (r.source_type === 'website') t.mweb += Number(r.total) || 0;
-        else t.mcm += Number(r.total) || 0;
-      });
-      var saved = {};
-      try { saved = JSON.parse(localStorage.getItem('itqa_counts_v2') || 'null') || {}; } catch (e) {}
-      ['mpy','mcm','mweb'].forEach(function (k) { if (t[k] > 0) saved[k] = t[k]; }); /* z417 exact, stale higher count must not stick */
-      localStorage.setItem('itqa_counts_v2', JSON.stringify(saved));
-      var ss = gvar('syncSub'); if (typeof ss === 'function') ss();
-    } catch (e) {}
+  async function waitCounts() {
+    try { await counts(); applyCounts(); } catch (e) {}
   }
   async function firstChapter(kind, type) {
     try {
-      var rows = await counts(), best = null;
-      rows.forEach(function (r) {
-        if (r.kind !== kind || r.source_type !== type || r.chapter_no == null) return;
-        var ch = Number(r.chapter_no);
-        if (best === null || ch < best) best = ch;
-      });
-      return best;
+      var list = (await counts()).byKindType[kind + '|' + type] || [];
+      return list.length ? list[0].ch : null;
     } catch (e) { return null; }
   }
   /* z422 chapter-wise in order: one chapter, one source, 40 at a time.
@@ -330,7 +363,7 @@
   }
   async function normalSubsetOnce(name, cfg) {
     var pr = await probe().catch(function () { return { admin: false, items: null }; });
-    installChapterNav(); installSearch(); await seedCounts();
+    installChapterNav(); installSearch(); await waitCounts();
     /* z423 startup budget: only the ACTIVE Written part/section gets a
        40 page; other files defer to mode/part click (stream merges).
        Probe already counted 50; active page reuses those deliveries
@@ -360,7 +393,7 @@
     var seen = {}; arr.forEach(function (x) { if (x) seen[x.id + '|' + (x.src || '') + '|' + (x.sec || '')] = 1; });
     items.forEach(function (x) { var k = x && (x.id + '|' + (x.src || '') + '|' + (x.sec || '')); if (x && !seen[k]) { arr.push(x); seen[k] = 1; } });
     var r = gvar(renderName); if (typeof r === 'function') r();
-    var ss = gvar('syncSub'); if (typeof ss === 'function') try { ss(); } catch (e) {}
+    try { applyCounts(); } catch (e) {} /* z430 gate store, no syncSub recount */
     return true;
   }
   /* z419: app rebuilds chapter dropdowns from loaded subset on every
@@ -421,43 +454,48 @@
       if (t !== want) node.nodeValue = String(node.nodeValue).replace(/QUESTION\s+\d+/, want);
     }
   }
-  function paintMcqCounts(rows) {
-    if (typeof document === 'undefined') return;
-    var a = document.getElementById('subPy'), b = document.getElementById('subCm'),
-        w = document.getElementById('subWebsite');
-    if (!a || !b || !w || w.hidden) return; /* Written mode: leave app counts */
-    var t = { previous_year: 0, custom_made: 0, website: 0 };
-    rows.forEach(function (r) {
-      if (r.kind === 'mcq' && t[r.source_type] != null) t[r.source_type] += Number(r.total) || 0;
-    });
-    if (!t.previous_year && !t.custom_made && !t.website) return;
-    setText(a, 'Previous Year · ' + t.previous_year);
-    setText(b, 'Custom Made · ' + t.custom_made);
-    setText(w, 'Website · ' + t.website);
-  }
-  function paintExamCount(rows) {
-    if (typeof document === 'undefined') return;
-    var e = document.getElementById('secEx'), st = document.getElementById('secTabs');
-    if (!e || (st && st.hidden)) return;
-    var total = 0;
-    rows.forEach(function (r) {
-      if (r.kind === 'written' && r.source_type === 'exam_wise') total += Number(r.total) || 0;
-    });
-    if (total > 0) setText(e, 'Exam Wise · ' + total);
-  }
-  function paintWrittenCounts(rows) {
-    if (typeof document === 'undefined') return;
+  /* z430 paint only from store, only on store/mode change; a
+     MutationObserver on each count button instantly restores the gate
+     value if app render/syncSub overwrites it. No 700ms repaint fight. */
+  function countWants() {
+    if (!countsStore || typeof document === 'undefined') return null;
     var web = document.getElementById('subWebsite');
-    if (!web || !web.hidden) return; /* MCQ mode: paintMcqCounts owns buttons */
-    var t = { previous_year: 0, custom_made: 0, exam_wise: 0 };
-    rows.forEach(function (r) {
-      if (r.kind === 'written' && t[r.source_type] != null) t[r.source_type] += Number(r.total) || 0;
+    var w = countsStore.totals.written, m = countsStore.totals.mcq, wants = {};
+    if (web && !web.hidden) { /* MCQ mode */
+      if (m.previous_year) wants.subPy = 'Previous Year \u00b7 ' + m.previous_year;
+      if (m.custom_made) wants.subCm = 'Custom Made \u00b7 ' + m.custom_made;
+      if (m.website) wants.subWebsite = 'Website \u00b7 ' + m.website;
+    } else if (web) { /* Written mode */
+      if (w.previous_year) wants.subPy = 'Previous Year \u00b7 ' + w.previous_year;
+      if (w.custom_made) wants.subCm = 'Custom Made \u00b7 ' + w.custom_made;
+      var st = document.getElementById('secTabs');
+      if (!st || !st.hidden) {
+        if (w.exam_wise) wants.secEx = 'Exam Wise \u00b7 ' + w.exam_wise;
+        if (wPart() === 'py' && w.previous_year)
+          wants.secCh = 'Chapter Wise \u00b7 ' + w.previous_year;
+      }
+    }
+    return wants;
+  }
+  function applyCounts() {
+    var wants = countWants();
+    if (!wants) return;
+    Object.keys(wants).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      setText(el, wants[id]);
+      if (typeof MutationObserver !== 'undefined' && !el.__sbCountObs) {
+        el.__sbCountObs = 1;
+        try {
+          new MutationObserver(function () {
+            var w2 = countWants();
+            if (w2 && w2[id]) setText(el, w2[id]);
+          }).observe(el, { childList: true, characterData: true, subtree: true });
+        } catch (e) {}
+      }
     });
-    var a = document.getElementById('subPy'), b = document.getElementById('subCm'),
-        chb = document.getElementById('secCh');
-    if (a && t.previous_year) setText(a, 'Previous Year · ' + t.previous_year);
-    if (b && t.custom_made) setText(b, 'Custom Made · ' + t.custom_made);
-    if (chb && wPart() === 'py' && t.previous_year) setText(chb, 'Chapter Wise · ' + t.previous_year);
+    var web = document.getElementById('subWebsite');
+    countsModeSig = (web && !web.hidden ? 'mcq' : 'written') + '|' + wPart();
   }
   /* z420 pagination: chapter select streams pages beyond first 40,
      merging each page as it arrives; on cap error page size shrinks
@@ -522,27 +560,16 @@
     return streamView('written', curWrittenType(), chSel2 && chSel2.value);
   }
   var navDone = false;
-  function chapterList(rows, kind, type) {
-    var byCh = {}, titles = {};
-    rows.forEach(function (r) {
-      if (r.kind !== kind) return;
-      var ch0 = r.chapter_no == null ? 0 : Number(r.chapter_no) || 0;
-      if (r.chapter_name && !titles[ch0]) titles[ch0] = r.chapter_name;
-      if (type && r.source_type !== type) return; /* z426 per-view counts only */
-      var ch = ch0;
-      if (!byCh[ch]) byCh[ch] = { ch: ch, title: r.chapter_name || '', count: 0 };
-      byCh[ch].count += Number(r.total) || 0;
-      if (!byCh[ch].title && r.chapter_name) byCh[ch].title = r.chapter_name;
-    });
-    return Object.keys(byCh).map(function (k) {
-      var c = byCh[k]; if (!c.title) c.title = titles[c.ch] || ''; return c;
-    }).sort(function (a, b) { return a.ch - b.ch; });
+  function chapterList(kind, type) {
+    if (!countsStore) return [];
+    return type ? (countsStore.byKindType[kind + '|' + type] || [])
+                : (countsStore.byKind[kind] || []);
   }
   function viewType(kind) {
     return kind === 'mcq' ? mPart() : curWrittenType();
   }
-  function fillChapters(sel, rows, kind) {
-    var chs = chapterList(rows, kind, viewType(kind));
+  function fillChapters(sel, kind) {
+    var chs = chapterList(kind, viewType(kind));
     if (!chs.length || sel.__sbFilling) return;
     /* z428 blink: compare value+count only (title format fight with app
        rebuild refilled every poll), never refill while user has the
@@ -578,7 +605,7 @@
       try {
         new MutationObserver(function () {
           if (sel.__sbFilling) return;
-          counts().then(function (rows) { fillChapters(sel, rows, kind); }).catch(function () {});
+          counts().then(function () { fillChapters(sel, kind); }).catch(function () {});
         }).observe(sel, { childList: true });
       } catch (e) {}
     }
@@ -611,8 +638,11 @@
         await streamView('mcq', mPart(), mSel.value);
       });
       renumberHeadings(); /* z429: never gate numbering on counts */
-      var rows; try { rows = await counts(); } catch (e) { return; }
-      paintMcqCounts(rows); paintExamCount(rows); paintWrittenCounts(rows); renumberHeadings();
+      try { await counts(); } catch (e) { return; }
+      var web0 = document.getElementById('subWebsite');
+      var sig0 = (web0 && !web0.hidden ? 'mcq' : 'written') + '|' + wPart();
+      if (sig0 !== countsModeSig) applyCounts(); /* mode switch only */
+      renumberHeadings();
       var exBtn = document.getElementById('secEx'), chBtn = document.getElementById('secCh');
       if (exBtn && !exBtn.__sbExam && exBtn.addEventListener) {
         exBtn.__sbExam = 1;
@@ -669,8 +699,8 @@
           !viewStreamDone('written', curWrittenType(), chSel && chSel.value) && moreB.hidden) moreB.hidden = false;
       if (web2 && !web2.hidden && mcqMoreB &&
           !viewStreamDone('mcq', mPart(), mSel && mSel.value) && mcqMoreB.hidden) mcqMoreB.hidden = false;
-      if (chSel) fillChapters(chSel, rows, 'written');
-      if (mSel) fillChapters(mSel, rows, 'mcq');
+      if (chSel) fillChapters(chSel, 'written');
+      if (mSel) fillChapters(mSel, 'mcq');
     }, 700);
   }
   /* z417 generic search: payload search input ids are inside encrypted
@@ -717,20 +747,21 @@
       counts().catch(function () {}); /* z420 warm counts parallel with probe */
       pr = await probe().catch(function () { return { admin: false, items: null }; }); /* z421 probe fail != all modules down */
       if (!pr.admin) return await normalSubset(name, cfg);
-      var rows = rowsFor(cfg, await counts());
+      var store = await counts();
       var types = cfg.types.slice();
       var extraExam = !!(opts && opts.extra && name === 'questions-py.json');
       var wantCh = null;
       if (opts && opts.chapters && opts.chapters.length) {
         wantCh = opts.chapters.map(function (k) { return Number(String(k).split(':').pop()) || 0; });
       }
-      /* per chapter+type totals from counts -> exact page list */
+      /* per chapter+type totals from the single gate store */
       var totals = {};
-      rows.forEach(function (r) {
-        if (types[0] !== null && types.indexOf(r.source_type) < 0) return;
-        var ch = r.chapter_no == null ? 0 : r.chapter_no;
-        var key = ch + '|' + (types[0] === null ? '' : r.source_type);
-        totals[key] = (totals[key] || 0) + (Number(r.total) || 0);
+      Object.keys(store.cells).forEach(function (ck) {
+        var parts = ck.split('|');
+        if (parts[0] !== cfg.kind) return;
+        if (types[0] !== null && types.indexOf(parts[1]) < 0) return;
+        var key = parts[2] + '|' + (types[0] === null ? '' : parts[1]);
+        totals[key] = (totals[key] || 0) + store.cells[ck];
       });
       var totalWant = 0;
       Object.keys(totals).forEach(function (key) {
@@ -745,10 +776,9 @@
            parallel; probe first type alone so a capped normal user fails
            fast after one 50-page, not three. */
         var byType = {};
-        rows.forEach(function (r) {
-          if (types[0] !== null && types.indexOf(r.source_type) < 0) return;
-          var t = types[0] === null ? r.source_type : types[0];
-          byType[t] = (byType[t] || 0) + (Number(r.total) || 0);
+        Object.keys(store.totals[cfg.kind]).forEach(function (t) {
+          if (types[0] !== null && types.indexOf(t) < 0) return;
+          byType[t] = store.totals[cfg.kind][t];
         });
         var typeList = Object.keys(byType);
         /* z421 each type separate: one type failing keeps the others */
@@ -795,11 +825,11 @@
          Admin direct Firestore read works, keep fallback there. */
       if (pr && !pr.admin) {
         installChapterNav(); installSearch();
-        try { await seedCounts(); } catch (x) {}
+        try { await waitCounts(); } catch (x) {}
         return JSON.stringify(cfg.array ? [] : { questions: [] });
       }
       if (e && e.cap) {
-        try { await seedCounts(); } catch (x) {}
+        try { await waitCounts(); } catch (x) {}
         return JSON.stringify(cfg.array ? [] : { questions: [] });
       }
       /* gate down: admin orig direct read can still serve; normal orig
@@ -811,7 +841,7 @@
         var arr = Array.isArray(parsed) ? parsed : (parsed && parsed.questions);
         if (arr && arr.length) return fb;
       } catch (x) {}
-      try { await seedCounts(); } catch (x) {}
+      try { await waitCounts(); } catch (x) {}
       return JSON.stringify(cfg.array ? [] : { questions: [] });
     }
   }
@@ -847,5 +877,5 @@
   /* z429: numbering/nav from script load, not only after data load
      (cached subset / slow gate left global headings untouched) */
   try { installChapterNav(); installSearch(); } catch (e) {}
-  window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState };
+  window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState, counts: counts, store: function () { return countsStore; } };
 })();

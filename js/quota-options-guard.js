@@ -22,7 +22,7 @@ function markQuotaDead(until){
   try{sessionStorage.setItem('turingQuotaDeadUntil',String(until||(Date.now()+1800000)))}catch(e){}
   banner();
 }
-var DATA_RE=/(firestore\.googleapis\.com|google\.firestore|\/api\/chunk(\?|$)|\/api\/recent-chunk(\?|$)|contentV2|circulars\.json|tutorials\.json|recent-question)/i;
+var DATA_RE=/(firestore\.googleapis\.com|google\.firestore|\/api\/chunk(\?|$)|\/api\/recent-chunk(\?|$)|contentV2|circulars\.json|tutorials\.json|recent-question|functions\/v1\/gate)/i;
 function isData(url){return DATA_RE.test(String(url||''))}
 
 /* z308: data JSON root থেকে data/ folder-এ সরানো হয়েছে। Encoded bundle

@@ -97,7 +97,7 @@ if(origFetch){
   window.fetch=function(input,init){
     try{
       var url0=String((input&&input.url)||input||'');
-      if(pendingHold()&&(/\/api\/chunk(\?|$)/.test(url0)||/contentV2/.test(url0))){
+      if(pendingHold()&&(/\/api\/chunk(\?|$)/.test(url0)||/contentV2/.test(url0)||/functions\/v1\/gate/.test(url0))){
         var self=this,args=arguments;
         return waitPref().then(function(){
           return blocking()?emptyResp():origFetch.apply(self,args);
@@ -105,7 +105,7 @@ if(origFetch){
       }
       if(blocking()){
         var url=String((input&&input.url)||input||'');
-        if(/\/api\/chunk(\?|$)/.test(url)||/contentV2/.test(url)){
+        if(/\/api\/chunk(\?|$)/.test(url)||/contentV2/.test(url)||/functions\/v1\/gate/.test(url)){
           return Promise.resolve(new Response(
             JSON.stringify({ok:true,items:[],questions:[],data:[],empty:true,adminDataOff:true}),
             {status:200,headers:{'Content-Type':'application/json'}}));
@@ -268,5 +268,5 @@ function register(){
 }
 if(!register()){var t=setInterval(function(){if(register())clearInterval(t)},1000);
   setTimeout(function(){clearInterval(t)},30000);}
-window.AdminDataToggle={off:off,open:draw};
+window.AdminDataToggle={off:off,open:draw,blocking:blocking,pendingHold:pendingHold,waitPref:waitPref}; /* z417 export for supabase loader DataOFF */
 })();

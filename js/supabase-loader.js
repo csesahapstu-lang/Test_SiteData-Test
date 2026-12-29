@@ -1,3 +1,4 @@
+/* z417 test-only full audit batch: user-switch token/probe/subset reset; DataOFF admin-scoped (normal on admin device unaffected), blocked returns null like toggle trap, gate() central block, pendingHold wait, chapter/search fetch blocked; gate timeout+401 refresh+no cap retry; normal cap/gate-down empty subset not permission-denied fallback; exact count seed; toItem hardening; nav both selects, union chapters, dedupe id+src+sec; generic search hook to gate p_search (10/kind). */
 /* z413 test-only: z412 badge still undefined on device: gate sends difficulty:null and null>=0 is true in JS, so d=null, LV()[null]=undefined (mock omitted field, passed). Fix Number.isInteger. MCQ counts race: seedCounts not awaited, app syncSub ran before seed landed; await seed before subset returns. Index version refs were still z411 (loader ?v= + guard E) so cached old loader could serve; bumped to z413. */
 /* z412 test-only: ExamWise items have no d -> LV()[undefined] badge; default d=1, clamp 0..2. Normal MCQ part buttons stayed '—' (syncSub counts loaded/saved only, subset never seeded true totals); seed itqa_counts_v2 from gate counts + syncSub after subset. */
 /* z411 test-only: index loads this AFTER admin-data-toggle.js; before, toggle defineProperty overwrote this trap, loader bypassed, normal user hit Firestore permission-denied (admin direct read masked it). Gate log: only probe 50 deliveries, none after. */
@@ -29,27 +30,46 @@
   var countsP = null;
 
   function blocked() {
-    try {
-      if (window.QuotaOptionsGuard && window.QuotaOptionsGuard.blocking()) return true;
-      if (window.AdminDataToggle && window.AdminDataToggle.off && window.AdminDataToggle.off()) return true;
-      return false;
-    } catch (e) { return false; }
+    /* z417: guard.blocking is admin-scoped DataOFF + quotaDead. The old
+       AdminDataToggle.off() check was unconditional, so a normal user on
+       the admin device lost all data. */
+    try { return !!(window.QuotaOptionsGuard && window.QuotaOptionsGuard.blocking()); }
+    catch (e) { return false; }
   }
-  var tokP = null, tokAt = 0;
-  function token() {
+  var curUid = null;
+  function uid() {
+    var u = window.ITQA_CLOUD && window.ITQA_CLOUD.user;
+    return (u && (u.uid || u.email)) || (window.ITQA_CLOUD && window.ITQA_CLOUD.uid) || null;
+  }
+  function userCheck() {
+    var id = uid();
+    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; }
+    if (id) curUid = id;
+  }
+  var tokP = null, tokAt = 0, tokUid = null;
+  function token(force) {
+    userCheck();
     var u = window.ITQA_CLOUD && window.ITQA_CLOUD.user;
     if (!u || !u.getIdToken) return Promise.reject(new Error('no user'));
-    if (!tokP || Date.now() - tokAt > 300000) { tokAt = Date.now(); tokP = u.getIdToken(); }
+    if (force || !tokP || tokUid !== uid() || Date.now() - tokAt > 300000) {
+      tokAt = Date.now(); tokUid = uid(); tokP = u.getIdToken(!!force);
+    }
     return tokP;
   }
-  async function gate(body) {
-    var r = await fetch(GATE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
-      body: JSON.stringify(body)
-    });
-    if (!r.ok) throw new Error('gate http ' + r.status);
-    return r.json();
+  async function gate(body, retried) {
+    if (blocked()) { var be = new Error('data off'); be.blocked = true; throw be; }
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 15000) : null;
+    try {
+      var r = await fetch(GATE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token(retried)) },
+        body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined
+      });
+      if (r.status === 401 && !retried) { tokP = null; return gate(body, true); }
+      if (!r.ok) { var he = new Error('gate http ' + r.status); he.status = r.status; throw he; }
+      return await r.json();
+    } finally { if (timer) clearTimeout(timer); }
   }
   function counts() {
     if (!countsP) countsP = gate({ action: 'counts' }).then(function (rows) {
@@ -65,7 +85,8 @@
   }
   async function meta(name) {
     var cfg = FILES[name];
-    if (!cfg || blocked()) return orig.meta ? orig.meta(name) : null;
+    if (!cfg) return orig.meta ? orig.meta(name) : null;
+    if (blocked()) return null; /* z417 DataOFF: no meta fetch, toggle semantics */
     try {
       var rows = rowsFor(cfg, await counts());
       var byCh = {};
@@ -89,27 +110,36 @@
     } catch (e) { return orig.meta ? orig.meta(name) : null; }
   }
   function toItem(r) {
+    var dv = (r.difficulty == null || r.difficulty === '') ? NaN : Number(r.difficulty);
     var it = {
       id: String(r.id || '').split(':').slice(1).join(':') || String(r.id || ''),
-      ch: r.chapter_no, chapter: r.chapter_name || '', topic: r.topic || undefined,
-      q: r.question, a: r.answer || undefined, d: (Number.isInteger(r.difficulty)&&r.difficulty>=0&&r.difficulty<=2)?r.difficulty:1,
-      tags: r.tags || [], src: SRC[r.source_type] || r.source_type
+      ch: (r.chapter_no == null ? 0 : Number(r.chapter_no) || 0), chapter: r.chapter_name || '', topic: r.topic || undefined,
+      q: r.question || '', a: (r.answer == null ? '' : r.answer),
+      d: (Number.isInteger(dv) && dv >= 0 && dv <= 2) ? dv : 1,
+      tags: Array.isArray(r.tags) ? r.tags : [], src: SRC[r.source_type] || r.source_type || 'py'
     };
     if (r.source_type === 'exam_wise') it.sec = 'ex';
-    if (r.options) it.opts = r.options;
-    if (r.correct_index != null) it.ans = r.correct_index;
+    if (Array.isArray(r.options) && r.options.length) it.opts = r.options;
+    if (r.correct_index != null && Number.isFinite(Number(r.correct_index))) it.ans = Number(r.correct_index);
     if (r.explanation) it.exp = r.explanation;
     if (r.key_points) it.key = r.key_points;
     return it;
   }
-  async function gatePage(cfg, type, ch, offset, limit) {
+  async function gatePage(cfg, type, ch, offset, limit, search) {
     var lastErr = null;
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        var j = await gate({ kind: cfg.kind, chapter_no: ch || null, source_type: type, limit: limit || 50, offset: offset });
-        if (!j || j.ok !== true || !Array.isArray(j.questions)) throw new Error('gate not ok');
+        var j = await gate({ kind: cfg.kind, chapter_no: ch || null, source_type: type, limit: limit || 50, offset: offset, search: search || null });
+        if (!j || j.ok !== true || !Array.isArray(j.questions)) {
+          var ce = new Error('gate ' + ((j && j.error) || 'not ok'));
+          ce.cap = !!(j && j.error === 'temporarily_unavailable');
+          throw ce;
+        }
         return j.questions;
-      } catch (e) { lastErr = e; }
+      } catch (e) {
+        lastErr = e;
+        if (e && (e.cap || e.blocked || e.status === 401 || e.status === 403)) break;
+      }
     }
     throw lastErr;
   }
@@ -171,7 +201,7 @@
       });
       var saved = {};
       try { saved = JSON.parse(localStorage.getItem('itqa_counts_v2') || 'null') || {}; } catch (e) {}
-      ['mpy','mcm','mweb'].forEach(function (k) { saved[k] = Math.max(saved[k] || 0, t[k]); });
+      ['mpy','mcm','mweb'].forEach(function (k) { if (t[k] > 0) saved[k] = t[k]; }); /* z417 exact, stale higher count must not stick */
       localStorage.setItem('itqa_counts_v2', JSON.stringify(saved));
       var ss = gvar('syncSub'); if (typeof ss === 'function') ss();
     } catch (e) {}
@@ -180,7 +210,7 @@
     var pr = await probe(), items = [];
     if (name === 'questions-py.json') {
       items = pr.items.slice(0, 40).map(toItem);
-      try { items = items.concat((await gatePage(cfg, 'exam_wise', null, 0, 10)).map(toItem)); } catch (e) {}
+      try { items = items.concat((await gatePage(cfg, 'exam_wise', null, 0, 20)).map(toItem)); } catch (e) {}
     } else if (name === 'questions-cm.json') {
       try { items = (await gatePage(cfg, 'custom_made', null, 0, 20)).map(toItem); } catch (e) {}
     } else {
@@ -189,8 +219,7 @@
       });
       (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
     }
-    if (!items.length) throw new Error('gate empty');
-    installChapterNav(); await seedCounts();
+    installChapterNav(); installSearch(); await seedCounts(); /* z417 empty subset is valid (cap/gate-down), never permission-denied fallback */
     return JSON.stringify(cfg.array ? items : { questions: items });
   }
   function gvar(n) {
@@ -200,8 +229,8 @@
   function mergeInto(arrName, items, renderName) {
     var arr = gvar(arrName);
     if (!Array.isArray(arr)) return false;
-    var seen = {}; arr.forEach(function (x) { if (x) seen[x.id] = 1; });
-    items.forEach(function (x) { if (x && !seen[x.id]) { arr.push(x); seen[x.id] = 1; } });
+    var seen = {}; arr.forEach(function (x) { if (x) seen[x.id + '|' + (x.src || '') + '|' + (x.sec || '')] = 1; });
+    items.forEach(function (x) { var k = x && (x.id + '|' + (x.src || '') + '|' + (x.sec || '')); if (x && !seen[k]) { arr.push(x); seen[k] = 1; } });
     var r = gvar(renderName); if (typeof r === 'function') r();
     var ss = gvar('syncSub'); if (typeof ss === 'function') try { ss(); } catch (e) {}
     return true;
@@ -231,13 +260,14 @@
     var tries = 0;
     var iv = setInterval(async function () {
       var chSel = document.getElementById('ch'), mSel = document.getElementById('mcqCh');
-      if ((!chSel && !mSel) && ++tries < 60) return;
-      clearInterval(iv);
+      var needW = chSel && !chSel.__sbNav, needM = mSel && !mSel.__sbNav;
+      if (!needW && !needM) { if ((chSel && mSel) || ++tries >= 60) clearInterval(iv); return; }
+      if (++tries >= 60) clearInterval(iv);
       var rows; try { rows = await counts(); } catch (e) { return; }
       if (chSel && !chSel.__sbNav) {
-        chSel.__sbNav = 1; fillChapters(chSel, rows, 'written', 'previous_year');
+        chSel.__sbNav = 1; fillChapters(chSel, rows, 'written', null); /* z417 union py+cm chapters */
         chSel.addEventListener('change', async function () {
-          var ch = Number(chSel.value); if (!ch) return;
+          var ch = Number(chSel.value); if (!ch || blocked()) return;
           var part = 'py'; try { part = localStorage.getItem('itqa_wpart') === 'cm' ? 'cm' : 'py'; } catch (e) {}
           try {
             var qs = await gatePage(FILES[part === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
@@ -249,7 +279,7 @@
       if (mSel && !mSel.__sbNav) {
         mSel.__sbNav = 1; fillChapters(mSel, rows, 'mcq', null);
         mSel.addEventListener('change', async function () {
-          var ch = Number(mSel.value); if (!ch) return;
+          var ch = Number(mSel.value); if (!ch || blocked()) return;
           try {
             var qs = await gatePage(FILES['mcqs.json'], null, ch, 0, 40);
             mergeInto('MCQ_DB', qs.map(toItem), 'renderMcq');
@@ -258,11 +288,47 @@
       }
     }, 500);
   }
+  /* z417 generic search: payload search input ids are inside encrypted
+     p.dat, so hook by placeholder/type, never by guessed id. Debounced,
+     min 3 chars, 10/kind counted inside cap, merge + re-render; the app
+     filter then finds them. No match input = no-op. */
+  var searchDone = false;
+  function installSearch() {
+    if (searchDone || typeof document === 'undefined') return;
+    searchDone = true;
+    var timer = null, lastQ = '';
+    document.addEventListener('input', function (ev) {
+      var el = ev.target;
+      if (!el || el.tagName !== 'INPUT' || blocked()) return;
+      var hint = String(el.placeholder || '') + ' ' + String(el.id || '') + ' ' + String(el.type || '');
+      if (!/search|খুঁজ|কীওয়ার্ড|keyword/i.test(hint)) return;
+      var q = String(el.value || '').trim();
+      if (q.length < 3 || q === lastQ) return;
+      clearTimeout(timer);
+      timer = setTimeout(async function () {
+        if (blocked() || q === lastQ) return;
+        lastQ = q;
+        try {
+          var w = await gatePage(FILES['questions-py.json'], null, null, 0, 10, q).catch(function () { return []; });
+          if (w.length) mergeInto('DB', w.map(toItem), 'render');
+          var m = await gatePage(FILES['mcqs.json'], null, null, 0, 10, q).catch(function () { return []; });
+          if (m.length) mergeInto('MCQ_DB', m.map(toItem), 'renderMcq');
+        } catch (e) {}
+      }, 800);
+    }, true);
+  }
   async function loader(name, opts) {
     var cfg = FILES[name];
-    if (!cfg || blocked()) return orig.loader(name, opts);
+    if (!cfg) return orig.loader(name, opts);
+    userCheck();
     try {
-      var pr = await probe();
+      var tg = window.AdminDataToggle;
+      if (tg && tg.pendingHold && tg.pendingHold() && tg.waitPref) await tg.waitPref();
+    } catch (e) {}
+    if (blocked()) return null; /* z417 DataOFF/quota: toggle semantics, zero question fetch */
+    var pr = null;
+    try {
+      pr = await probe();
       if (!pr.admin) return await normalSubset(name, cfg);
       var rows = rowsFor(cfg, await counts());
       var types = cfg.types.slice();
@@ -335,8 +401,33 @@
         pages.forEach(function (pg) { items = items.concat(pg.map(toItem)); });
       }
       if (!items.length) throw new Error('gate empty');
+      installSearch();
       return JSON.stringify(cfg.array ? items : { questions: items });
-    } catch (e) { return orig.loader(name, opts); }
+    } catch (e) {
+      /* z417: normal orig path is Firestore permission-denied under gate
+         rules, fallback only misleads. Empty subset + seeded counts.
+         Admin direct Firestore read works, keep fallback there. */
+      if (pr && !pr.admin) {
+        installChapterNav(); installSearch();
+        try { await seedCounts(); } catch (x) {}
+        return JSON.stringify(cfg.array ? [] : { questions: [] });
+      }
+      if (e && e.cap) {
+        try { await seedCounts(); } catch (x) {}
+        return JSON.stringify(cfg.array ? [] : { questions: [] });
+      }
+      /* gate down: admin orig direct read can still serve; normal orig
+         throws permission-denied, then empty beats the warning */
+      try {
+        var fb = await Promise.race([orig.loader(name, opts),
+          new Promise(function (_, rej) { setTimeout(function () { rej(new Error('fb timeout')); }, 10000); })]);
+        var parsed = typeof fb === 'string' ? JSON.parse(fb) : fb;
+        var arr = Array.isArray(parsed) ? parsed : (parsed && parsed.questions);
+        if (arr && arr.length) return fb;
+      } catch (x) {}
+      try { await seedCounts(); } catch (x) {}
+      return JSON.stringify(cfg.array ? [] : { questions: [] });
+    }
   }
   /* z416: re-injection race — old loader trap already installed and payload
      orig captured (persisted login, slow net: injected loader arrives late).

@@ -1,3 +1,4 @@
+/* z413 test-only: z412 badge still undefined on device: gate sends difficulty:null and null>=0 is true in JS, so d=null, LV()[null]=undefined (mock omitted field, passed). Fix Number.isInteger. MCQ counts race: seedCounts not awaited, app syncSub ran before seed landed; await seed before subset returns. Index version refs were still z411 (loader ?v= + guard E) so cached old loader could serve; bumped to z413. */
 /* z412 test-only: ExamWise items have no d -> LV()[undefined] badge; default d=1, clamp 0..2. Normal MCQ part buttons stayed '—' (syncSub counts loaded/saved only, subset never seeded true totals); seed itqa_counts_v2 from gate counts + syncSub after subset. */
 /* z411 test-only: index loads this AFTER admin-data-toggle.js; before, toggle defineProperty overwrote this trap, loader bypassed, normal user hit Firestore permission-denied (admin direct read masked it). Gate log: only probe 50 deliveries, none after. */
 /* z410 test-only: normal Written+MCQ empty on device (counts meta, list 0, MCQ 0/24/0). Causes: meta() referenced undefined opts -> Firestore meta fallback; normal chapter/extra loader calls fetched 40/chapter in parallel, burned 180 cap, rejected -> Firestore fallback. Fix: meta from gate counts; every normal loader call returns one cached subset per file; MCQ parts independent (one cap-blocked part cannot empty others); smaller startup budget. Admin full unchanged. */
@@ -91,7 +92,7 @@
     var it = {
       id: String(r.id || '').split(':').slice(1).join(':') || String(r.id || ''),
       ch: r.chapter_no, chapter: r.chapter_name || '', topic: r.topic || undefined,
-      q: r.question, a: r.answer || undefined, d: (r.difficulty>=0&&r.difficulty<=2)?r.difficulty:1,
+      q: r.question, a: r.answer || undefined, d: (Number.isInteger(r.difficulty)&&r.difficulty>=0&&r.difficulty<=2)?r.difficulty:1,
       tags: r.tags || [], src: SRC[r.source_type] || r.source_type
     };
     if (r.source_type === 'exam_wise') it.sec = 'ex';
@@ -189,7 +190,7 @@
       (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
     }
     if (!items.length) throw new Error('gate empty');
-    installChapterNav(); seedCounts();
+    installChapterNav(); await seedCounts();
     return JSON.stringify(cfg.array ? items : { questions: items });
   }
   function gvar(n) {

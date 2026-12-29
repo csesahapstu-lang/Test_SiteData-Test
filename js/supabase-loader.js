@@ -1,3 +1,4 @@
+/* z420 test-only: chapter pagination beyond first 40 (stream pages, shrink on cap, offset kept for next select), Exam Wise exam names from gate (exams array) so app can group by exam, secEx click streams more exam_wise pages. Cap unchanged 180/10min+2000/day. Rollback branch rollback-z419. */
 /* z419 test-only: MCQ part counts still '—' on device (screenshot) though seedCounts ran: app syncSub/render overwrites subPy/subCm/subWebsite after seed, and gvar('syncSub') may not reach payload scope. Loader now paints gate totals directly into those buttons whenever MCQ mode is visible (subWebsite not hidden), refilled by same 700ms poll as chapters; Written mode untouched. Chapter dropdowns z418 kept.  z417 test-only full audit batch: user-switch token/probe/subset reset; DataOFF admin-scoped (normal on admin device unaffected), blocked returns null like toggle trap, gate() central block, pendingHold wait, chapter/search fetch blocked; gate timeout+401 refresh+no cap retry; normal cap/gate-down empty subset not permission-denied fallback; exact count seed; toItem hardening; nav both selects, union chapters, dedupe id+src+sec; generic search hook to gate p_search (10/kind). */
 /* z413 test-only: z412 badge still undefined on device: gate sends difficulty:null and null>=0 is true in JS, so d=null, LV()[null]=undefined (mock omitted field, passed). Fix Number.isInteger. MCQ counts race: seedCounts not awaited, app syncSub ran before seed landed; await seed before subset returns. Index version refs were still z411 (loader ?v= + guard E) so cached old loader could serve; bumped to z413. */
 /* z412 test-only: ExamWise items have no d -> LV()[undefined] badge; default d=1, clamp 0..2. Normal MCQ part buttons stayed '—' (syncSub counts loaded/saved only, subset never seeded true totals); seed itqa_counts_v2 from gate counts + syncSub after subset. */
@@ -43,7 +44,7 @@
   }
   function userCheck() {
     var id = uid();
-    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; }
+    if (id && curUid && id !== curUid) { tokP = null; probeP = null; subsetP = {}; chapterState = {}; }
     if (id) curUid = id;
   }
   var tokP = null, tokAt = 0, tokUid = null;
@@ -119,6 +120,8 @@
       tags: Array.isArray(r.tags) ? r.tags : [], src: SRC[r.source_type] || r.source_type || 'py'
     };
     if (r.source_type === 'exam_wise') it.sec = 'ex';
+    if (Array.isArray(r.exams) && r.exams.length) { it.exam = r.exams[0]; it.exams = r.exams; }
+    else if (r.source_type === 'exam_wise' && r.source_name) it.exam = r.source_name;
     if (Array.isArray(r.options) && r.options.length) it.opts = r.options;
     if (r.correct_index != null && Number.isFinite(Number(r.correct_index))) it.ans = Number(r.correct_index);
     if (r.explanation) it.exp = r.explanation;
@@ -210,7 +213,14 @@
     var pr = await probe(), items = [];
     if (name === 'questions-py.json') {
       items = pr.items.slice(0, 40).map(toItem);
-      try { items = items.concat((await gatePage(cfg, 'exam_wise', null, 0, 20)).map(toItem)); } catch (e) {}
+      /* z420 speed: exam page + counts seed in parallel, not serial */
+      var both = await Promise.all([
+        gatePage(cfg, 'exam_wise', null, 0, 20).catch(function () { return []; }),
+        seedCounts()
+      ]);
+      items = items.concat(both[0].map(toItem));
+      installChapterNav(); installSearch();
+      return JSON.stringify(cfg.array ? items : { questions: items });
     } else if (name === 'questions-cm.json') {
       try { items = (await gatePage(cfg, 'custom_made', null, 0, 20)).map(toItem); } catch (e) {}
     } else {
@@ -265,6 +275,39 @@
       if (r.kind === 'written' && r.source_type === 'exam_wise') total += Number(r.total) || 0;
     });
     if (total > 0) e.textContent = 'Exam Wise · ' + total;
+  }
+  /* z420 pagination: chapter select streams pages beyond first 40,
+     merging each page as it arrives; on cap error page size shrinks
+     (40->10->5) to fit the 180 window, then stops silently keeping
+     offset so next select resumes. No cap change, no fallback. */
+  var chapterState = {};
+  async function chapterPage(cfg, type, ch, st, base) {
+    var sizes = [base, 10, 5].filter(function (v, i, a) { return v <= base && a.indexOf(v) === i; });
+    var lastErr = null;
+    for (var i = 0; i < sizes.length; i++) {
+      try {
+        var qs = await gatePage(cfg, type, ch, st.off, sizes[i]);
+        return { qs: qs, size: sizes[i] };
+      } catch (e) { lastErr = e; if (!e || !e.cap) throw e; }
+    }
+    throw lastErr;
+  }
+  async function streamChapter(cfg, type, ch, key, base, arrName, renderName) {
+    var st = chapterState[key] || (chapterState[key] = { off: 0, done: false, busy: false });
+    if (st.done || st.busy || blocked()) return 0;
+    st.busy = true; var got = 0;
+    try {
+      for (var round = 0; round < 8 && !st.done; round++) {
+        var pg;
+        try { pg = await chapterPage(cfg, type, ch, st, base); }
+        catch (e) { break; /* cap window full: keep offset, resume next select */ }
+        if (!pg.qs.length) { st.done = true; break; }
+        st.off += pg.qs.length; got += pg.qs.length;
+        mergeInto(arrName, pg.qs.map(toItem), renderName);
+        if (pg.qs.length < pg.size) st.done = true;
+      }
+    } finally { st.busy = false; }
+    return got;
   }
   var navDone = false;
   function chapterList(rows, kind) {
@@ -323,29 +366,31 @@
       watchSelect(chSel, 'written', async function () {
         var ch = Number(chSel.value); if (!ch || blocked()) return;
         var part = 'py'; try { part = localStorage.getItem('itqa_wpart') === 'cm' ? 'cm' : 'py'; } catch (e) {}
-        try {
-          var qs = await gatePage(FILES[part === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
-            part === 'cm' ? 'custom_made' : 'previous_year', ch, 0, 40);
-          mergeInto('DB', qs.map(toItem), 'render');
-        } catch (e) { /* cap window: keep what is loaded, no fallback */ }
+        await streamChapter(FILES[part === 'cm' ? 'questions-cm.json' : 'questions-py.json'],
+          part === 'cm' ? 'custom_made' : 'previous_year', ch,
+          'written|' + part + '|' + ch, 40, 'DB', 'render');
       });
       watchSelect(mSel, 'mcq', async function () {
         var ch = Number(mSel.value); if (!ch || blocked()) return;
-        /* 40 budget split across parts so the active part filter shows
-           questions whichever part is selected */
+        /* 40/round split across parts, streamed beyond first round */
         var jobs = [['previous_year', 13], ['custom_made', 13], ['website', 14]].map(function (t) {
           return function () {
-            return gatePage(FILES['mcqs.json'], t[0], ch, 0, t[1]).catch(function () { return []; });
+            return streamChapter(FILES['mcqs.json'], t[0], ch,
+              'mcq|' + t[0] + '|' + ch, t[1], 'MCQ_DB', 'renderMcq');
           };
         });
-        try {
-          var items = [];
-          (await runPool(jobs, 3)).forEach(function (pg) { items = items.concat(pg.map(toItem)); });
-          if (items.length) mergeInto('MCQ_DB', items, 'renderMcq');
-        } catch (e) {}
+        try { await runPool(jobs, 3); } catch (e) {}
       });
       var rows; try { rows = await counts(); } catch (e) { return; }
       paintMcqCounts(rows); paintExamCount(rows);
+      var exBtn = document.getElementById('secEx');
+      if (exBtn && !exBtn.__sbExam && exBtn.addEventListener) {
+        exBtn.__sbExam = 1;
+        exBtn.addEventListener('click', function () {
+          streamChapter(FILES['questions-py.json'], 'exam_wise', null,
+            'exam|all', 40, 'DB', 'render');
+        });
+      }
       if (chSel) fillChapters(chSel, rows, 'written');
       if (mSel) fillChapters(mSel, rows, 'mcq');
     }, 700);
@@ -390,6 +435,7 @@
     if (blocked()) return null; /* z417 DataOFF/quota: toggle semantics, zero question fetch */
     var pr = null;
     try {
+      counts().catch(function () {}); /* z420 warm counts parallel with probe */
       pr = await probe();
       if (!pr.admin) return await normalSubset(name, cfg);
       var rows = rowsFor(cfg, await counts());

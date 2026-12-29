@@ -1,3 +1,4 @@
+/* z437 test-only Non-IT UI switch (see bottom). */
 /* z436 test-only Non-IT Supabase: separate nonit tables/gate, cap 200/10min + 2000/day separate from IT 180, secret source fields admin-only (never in gate response), duplicates/pre-2015 flagged pending_decision not deleted. window.ITQA_NONIT_SUPABASE counts/sets/questions 40/page; existing Non-IT Firestore path untouched as fallback until UI switch proven. Rollback rollback-z435. */
 /* z435 test-only cap-shrunk page completion: live proof Previous MCQ Data Structures ch4 (total 267) showed 20 because 160 new questions already delivered in prior 10min, exactly 20 fit under 180 cap, then cap full. Filter/count correct, pagination cut by cap. Fix: selected chapter below 40 auto-completes with only the remainder (20) once sliding window frees, retry 15s (failed attempts record no deliveries), MCQ+Written, more-button same remainder rule. Cap 180/2000 and 40/page unchanged. Rollback rollback-z434. */
 /* z434 test-only MCQ reach fix: z433 live on Pages but not on user screen. Root flaw in fillChapters: __sbSig early-return skipped refill when app re-render rebuilt dropdown with summed counts (373) at same option length, so correct 204 never re-applied. Fix: curSig (actual DOM counts) is the only guard. Cap-shrunk chapter (10 loaded) had no recovery without reselect (same value fires no change): poll retries selected MCQ chapter after 65s throttle until 40/total, cap unchanged. Cache prefix v5 discards z433-era subsets. Rollback rollback-z433. */
@@ -1098,12 +1099,274 @@
   };
   window.__ITQA_SUPABASE_LOADER = { loader: loader, meta: meta, orig: orig, moduleState: moduleState, counts: counts, store: function () { return countsStore; } };
 
+  /* z437 Non-IT UI switch: screen loads ONLY from Supabase gate.
+     Counts and fetched pool are the same SQL pool (category<>'it',
+     dedupe title+options): subject/category/difficulty sums all equal
+     total, pagination 40/page fetches exactly the shown count.
+     Cap 200/10min separate, shrink to remaining, cache re-read free,
+     DataOFF zero fetch/cache. Rollback rollback-z436. */
+  var nonitCountsP = null, nonitCounts = null, nonitCountsAt = 0;
+  function nonitGate(body) { return gate(body); }
+  async function nonitGetCounts(force) {
+    if (blocked()) return null;
+    if (!force && nonitCounts && Date.now() - nonitCountsAt < CACHE.countsTtl) return nonitCounts;
+    var cached = !force && cacheRead('nonit-counts');
+    if (cached) { try { nonitCounts = JSON.parse(cached); nonitCountsAt = Date.now(); return nonitCounts; } catch (e) {} }
+    if (!nonitCountsP) nonitCountsP = nonitGate({ action: 'nonit_counts' }).then(function (j) {
+      if (!j || j.ok !== true) throw new Error('nonit counts');
+      nonitCounts = j; nonitCountsAt = Date.now();
+      cacheWrite('nonit-counts', JSON.stringify(j));
+      return j;
+    }).catch(function (e) { nonitCountsP = null; throw e; });
+    return nonitCountsP;
+  }
+  async function nonitQuestions(opts) {
+    if (blocked()) return null;
+    var key = 'nonit|' + (opts.subject || '') + '|' + (opts.difficulty || '') +
+      '|' + (opts.category || '') + '|' + (opts.setId || '') + '|' + (opts.offset || 0);
+    var cached = cacheRead(key);
+    if (cached) { try { return JSON.parse(cached); } catch (e) {} }
+    var j = await nonitGate({ action: 'nonit_questions', set_id: opts.setId || null,
+      subject: opts.subject || null, category: opts.category || null,
+      difficulty: opts.difficulty || null, limit: 40, offset: opts.offset || 0 });
+    if (j && j.ok === true && Array.isArray(j.questions) && j.questions.length)
+      cacheWrite(key, JSON.stringify(j));
+    return j;
+  }
   window.ITQA_NONIT_SUPABASE = {
-    counts: function () { if (blocked()) return Promise.resolve(null); return gate({action:'nonit_counts'}); },
+    counts: function () { return nonitGetCounts(false); },
     sets: function (category, offset) { if (blocked()) return Promise.resolve(null);
       return gate({action:'nonit_sets',category:category||null,limit:40,offset:offset||0}); },
-    questions: function (setId, subject, offset, limit) { if (blocked()) return Promise.resolve(null);
-      return gate({action:'nonit_questions',set_id:setId||null,subject:subject||null,
-        limit:Math.min(limit||40,40),offset:offset||0}); }
+    questions: function (setId, subject, offset, limit, difficulty, category) {
+      return nonitQuestions({ setId: setId, subject: subject, offset: offset,
+        difficulty: difficulty, category: category }); }
   };
+
+  /* ---- Non-IT screen (subject-wise পড়াশোনা + পরীক্ষা/Weak/report) ---- */
+  var NIT_DIFF = { easy: 'সহজ', medium: 'মাঝারি', hard: 'কঠিন' };
+  var nitOv = null, nitState = null;
+  function nitEsc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nitBn(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function nitClose() { if (nitOv) { nitOv.remove(); nitOv = null; }
+    document.documentElement.style.overflow = ''; }
+  function nitHead(t, back) {
+    return '<div class="rh">' + (back ? '<button type="button" data-nit="back">←</button>' : '') +
+      '<b>' + nitEsc(t) + '</b><button type="button" data-nit="x" aria-label="বন্ধ করুন">✕</button></div>';
+  }
+  function nitCss() {
+    if (document.getElementById('nitSbCss')) return;
+    var s = document.createElement('style'); s.id = 'nitSbCss';
+    s.textContent = '.nitov{position:fixed;inset:0;z-index:2147482450;background:var(--bg,#0b0f17);color:var(--fg,#e8edf5);overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px))}'
+      + '.nitov .rh{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--bg,#0b0f17);padding:6px 0;z-index:1}'
+      + '.nitov .rh b{flex:1;font-size:16px;min-width:0}.nitov .sub{color:var(--mut,#9aa7ba);font-size:12.5px;line-height:1.6}'
+      + '.nitov button{border:1px solid var(--border,#2a3446);background:var(--card,#141b28);color:var(--fg,#e8edf5);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}'
+      + '.nitov .card{background:var(--card,#141b28);border:1px solid var(--border,#2a3446);border-radius:14px;padding:12px 14px;margin:0 0 9px;box-sizing:border-box}'
+      + '.nitov .tap{cursor:pointer}.nitov h3{margin:0 0 3px;font-size:15px}.nitov .m{color:var(--mut,#9aa7ba);font-size:12.5px;line-height:1.6}'
+      + '.nitov .row{display:flex;justify-content:space-between;gap:10px;align-items:center}'
+      + '.nitov .q{font-size:14.5px;line-height:1.65;overflow-wrap:anywhere}.nitov .opt{display:block;width:100%;text-align:left;margin:6px 0}'
+      + '.nitov .opt.on{border-color:var(--acc,#f5b942)}.nitov .ans{margin-top:8px;background:var(--acc-soft,#1d2738);border-radius:10px;padding:9px 11px;font-size:13.5px;line-height:1.65}'
+      + '.nitov .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.nitov .chips button.on{border-color:var(--acc,#f5b942)}'
+      + '.nitov .empty{text-align:center;color:var(--mut,#9aa7ba);padding:30px 14px;line-height:1.7}';
+    document.head.appendChild(s);
+  }
+  function nitWeak() { try { return JSON.parse(localStorage.getItem('itqa_nonit_weak') || '[]'); } catch (e) { return []; } }
+  function nitSaveWeak(list) { try { localStorage.setItem('itqa_nonit_weak', JSON.stringify(list.slice(0, 200))); } catch (e) {} }
+  function nitQCard(q, i, exam, picked) {
+    var opts = Array.isArray(q.options) ? q.options : [];
+    return '<div class="card"><div class="q"><b>' + (i + 1) + '.</b> ' + nitEsc(q.q) + '</div>'
+      + '<div class="m">' + nitEsc(q.subject || '') + (q.exam ? ' · ' + nitEsc(q.exam) : '') + '</div>'
+      + opts.map(function (o, j) {
+          return exam
+            ? '<button type="button" class="opt' + (picked === o ? ' on' : '') + '" data-pick="' + i + '" data-opt="' + nitEsc(o) + '">' + nitEsc(o) + '</button>'
+            : '<div class="m" style="margin-left:14px">' + nitEsc(o) + '</div>';
+        }).join('')
+      + (!exam && (q.answer || q.explain)
+          ? '<div style="margin-top:8px"><button type="button" data-ans="' + i + '">উত্তর দেখুন</button></div><div data-ansbox="' + i + '"></div>' : '')
+      + '</div>';
+  }
+  function nitWire(backFn) {
+    var x = nitOv.querySelector('[data-nit="x"]'); if (x) x.onclick = nitClose;
+    var b = nitOv.querySelector('[data-nit="back"]'); if (b && backFn) b.onclick = backFn;
+  }
+  async function nitRender() {
+    if (!nitOv) return;
+    var st = nitState;
+    if (blocked()) { nitOv.innerHTML = nitHead('🗂️ Non-IT', false) +
+      '<div class="empty">Data load বন্ধ আছে।</div>'; nitWire(null); return; }
+    if (!st.counts) {
+      nitOv.innerHTML = nitHead('🗂️ Non-IT', false) + '<div class="empty">লোড হচ্ছে…</div>'; nitWire(null);
+      try { st.counts = await nonitGetCounts(false); } catch (e) {
+        nitOv.innerHTML = nitHead('🗂️ Non-IT', false) +
+          '<div class="empty">প্রশ্ন আনা যায়নি। ইন্টারনেট দেখে আবার খুলুন।</div>'; nitWire(null); return;
+      }
+    }
+    var c = st.counts;
+    if (st.view === 'home') {
+      var diff = {}; (c.by_difficulty || []).forEach(function (d) { diff[d.difficulty] = d.questions; });
+      nitOv.innerHTML = nitHead('🗂️ Non-IT', false)
+        + '<p class="sub">মোট ' + nitBn(c.questions) + ' প্রশ্ন · ' + nitBn(c.sets) + ' সেট</p>'
+        + '<article class="card tap" data-go="study"><div class="row"><h3>📚 পড়াশোনা</h3><span>' + nitBn(c.questions) + ' প্রশ্ন</span></div>'
+        + '<div class="m">subject ধরে পড়ুন — বাংলা / English / গণিত / সাধারণ জ্ঞান…</div></article>'
+        + '<article class="card tap" data-go="examSetup"><div class="row"><h3>📝 পরীক্ষা</h3><span>' + nitBn(c.questions) + ' প্রশ্ন</span></div>'
+        + '<div class="m">সহজ ' + nitBn(diff.easy) + ' / মাঝারি ' + nitBn(diff.medium) + ' / কঠিন ' + nitBn(diff.hard) + '</div></article>'
+        + '<article class="card tap" data-go="weak"><div class="row"><h3>Non-IT Weak</h3><span>' + nitBn(nitWeak().length) + 'টা</span></div></article>'
+        + '<article class="card tap" data-go="report"><h3>রিপোর্ট</h3><div class="m">' +
+          nitEsc(st.report || 'আগের ফলাফল নেই') + '</div></article>';
+      nitWire(null);
+      nitOv.querySelectorAll('[data-go]').forEach(function (el) {
+        el.onclick = function () { st.view = el.getAttribute('data-go'); nitRender(); };
+      });
+      return;
+    }
+    if (st.view === 'study') {
+      nitOv.innerHTML = nitHead('📚 পড়াশোনা', true)
+        + (c.by_subject || []).map(function (s) {
+            return '<article class="card tap" data-subj="' + nitEsc(s.subject) + '"><div class="row"><h3>' +
+              nitEsc(s.subject) + '</h3><span>' + nitBn(s.questions) + ' প্রশ্ন</span></div></article>';
+          }).join('');
+      nitWire(function () { st.view = 'home'; nitRender(); });
+      nitOv.querySelectorAll('[data-subj]').forEach(function (el) {
+        el.onclick = function () { st.view = 'subject'; st.subject = el.getAttribute('data-subj');
+          st.items = []; st.offset = 0; st.total = null; st.done = false; nitRender(); };
+      });
+      return;
+    }
+    if (st.view === 'subject') {
+      if (!st.items.length && !st.loading && !st.done) { st.loading = true; await nitMore(); st.loading = false; }
+      nitOv.innerHTML = nitHead(st.subject, true)
+        + '<p class="sub">' + nitBn(st.total == null ? '' : st.total) + ' প্রশ্ন · ' +
+          nitBn(st.items.length) + 'টা এসেছে, ৪০টা করে আসবে</p>'
+        + st.items.map(function (q, i) { return nitQCard(q, i, false); }).join('')
+        + (st.done ? '<div class="empty">সব প্রশ্ন এসে গেছে (' + nitBn(st.items.length) + '/' + nitBn(st.total) + ')</div>'
+          : '<button type="button" data-more="1" style="width:100%">আরো ৪০টা</button>')
+        + (st.note ? '<p class="sub">' + nitEsc(st.note) + '</p>' : '');
+      nitWire(function () { st.view = 'study'; nitRender(); });
+      var mb = nitOv.querySelector('[data-more]');
+      if (mb) mb.onclick = async function () { mb.disabled = true; await nitMore(); nitRender(); };
+      nitOv.querySelectorAll('[data-ans]').forEach(function (btn) {
+        btn.onclick = function () {
+          var i = Number(btn.getAttribute('data-ans')), q = st.items[i];
+          var box = nitOv.querySelector('[data-ansbox="' + i + '"]');
+          if (!box || !q) return;
+          box.innerHTML = box.innerHTML ? '' : '<div class="ans">' +
+            (q.answer ? '<b>উত্তর:</b> ' + nitEsc(q.answer) : '') +
+            (q.explain ? '<br>' + nitEsc(q.explain) : '') + '</div>';
+          btn.textContent = box.innerHTML ? 'উত্তর লুকান' : 'উত্তর দেখুন';
+        };
+      });
+      return;
+    }
+    if (st.view === 'weak') {
+      var wk = nitWeak();
+      nitOv.innerHTML = nitHead('Non-IT Weak', true) + (wk.length
+        ? wk.map(function (q, i) { return nitQCard(q, i, false); }).join('')
+        : '<div class="empty">ভুলের তালিকা খালি।</div>');
+      nitWire(function () { st.view = 'home'; nitRender(); });
+      return;
+    }
+    if (st.view === 'report') {
+      nitOv.innerHTML = nitHead('রিপোর্ট', true) + '<div class="card">' +
+        nitEsc(st.report || 'আগের ফলাফল নেই') + '</div>';
+      nitWire(function () { st.view = 'home'; nitRender(); });
+      return;
+    }
+    if (st.view === 'examSetup') {
+      var pool = st.examSubject
+        ? ((c.by_subject_difficulty || []).filter(function (x) {
+            return x.subject === st.examSubject && (!st.examDiff || x.difficulty === st.examDiff);
+          }).reduce(function (t, x) { return t + x.questions; }, 0))
+        : (st.examDiff
+          ? ((c.by_difficulty || []).filter(function (x) { return x.difficulty === st.examDiff; })[0] || {}).questions || 0
+          : c.questions);
+      nitOv.innerHTML = nitHead('📝 পরীক্ষা', true)
+        + '<p class="sub">subject বাছুন</p><div class="chips">'
+        + '<button type="button" data-es="" class="' + (!st.examSubject ? 'on' : '') + '">সব</button>'
+        + (c.by_subject || []).map(function (s) {
+            return '<button type="button" data-es="' + nitEsc(s.subject) + '" class="' +
+              (st.examSubject === s.subject ? 'on' : '') + '">' + nitEsc(s.subject) + ' ' + nitBn(s.questions) + '</button>';
+          }).join('') + '</div><p class="sub">স্তর বাছুন</p><div class="chips">'
+        + '<button type="button" data-ed="" class="' + (!st.examDiff ? 'on' : '') + '">সব</button>'
+        + Object.keys(NIT_DIFF).map(function (d) {
+            var n = ((c.by_difficulty || []).filter(function (x) { return x.difficulty === d; })[0] || {}).questions || 0;
+            return '<button type="button" data-ed="' + d + '" class="' + (st.examDiff === d ? 'on' : '') + '">' +
+              NIT_DIFF[d] + ' ' + nitBn(n) + '</button>';
+          }).join('') + '</div>'
+        + '<div class="card"><div class="row"><h3>৪০ প্রশ্নের পরীক্ষা</h3><span>' + nitBn(pool) + ' প্রশ্ন থেকে</span></div>'
+        + '<button type="button" data-start="1" style="width:100%;margin-top:8px">▶ পরীক্ষা শুরু করুন</button></div>'
+        + (st.note ? '<p class="sub">' + nitEsc(st.note) + '</p>' : '');
+      nitWire(function () { st.view = 'home'; nitRender(); });
+      nitOv.querySelectorAll('[data-es]').forEach(function (el) {
+        el.onclick = function () { st.examSubject = el.getAttribute('data-es') || null; nitRender(); }; });
+      nitOv.querySelectorAll('[data-ed]').forEach(function (el) {
+        el.onclick = function () { st.examDiff = el.getAttribute('data-ed') || null; nitRender(); }; });
+      var sb = nitOv.querySelector('[data-start]');
+      if (sb) sb.onclick = async function () {
+        sb.disabled = true; st.note = '';
+        var off = pool > 40 ? Math.floor(Math.random() * Math.floor(pool / 40)) * 40 : 0;
+        var j = await nonitQuestions({ subject: st.examSubject, difficulty: st.examDiff, offset: off })
+          .catch(function () { return null; });
+        if (!j || j.ok !== true || !j.questions.length) {
+          st.note = 'এখন প্রশ্ন আনা যাচ্ছে না, একটু পরে আবার চেষ্টা করুন।'; nitRender(); return;
+        }
+        st.examItems = j.questions; st.picks = {}; st.view = 'exam'; nitRender();
+      };
+      return;
+    }
+    if (st.view === 'exam') {
+      nitOv.innerHTML = nitHead('📝 পরীক্ষা (' + nitBn(st.examItems.length) + ' প্রশ্ন)', true)
+        + st.examItems.map(function (q, i) { return nitQCard(q, i, true, st.picks[i]); }).join('')
+        + '<button type="button" data-submit="1" style="width:100%">জমা দিন</button>';
+      nitWire(function () { st.view = 'examSetup'; nitRender(); });
+      nitOv.querySelectorAll('[data-pick]').forEach(function (el) {
+        el.onclick = function () { st.picks[el.getAttribute('data-pick')] = el.getAttribute('data-opt'); nitRender(); }; });
+      var sub = nitOv.querySelector('[data-submit]');
+      if (sub) sub.onclick = function () {
+        var right = 0, wrong = [];
+        st.examItems.forEach(function (q, i) {
+          if (st.picks[i] && st.picks[i] === q.answer) right++;
+          else if (st.picks[i]) wrong.push(q);
+        });
+        var wk = nitWeak(), seen = {};
+        wk.concat(wrong).forEach(function (q) { seen[q.id || q.q] = q; });
+        nitSaveWeak(Object.keys(seen).map(function (k) { return seen[k]; }));
+        st.report = 'শেষ পরীক্ষা: ' + right + '/' + st.examItems.length + ' সঠিক';
+        try { localStorage.setItem('itqa_nonit_report', st.report); } catch (e) {}
+        st.view = 'report'; nitRender();
+      };
+      return;
+    }
+  }
+  async function nitMore() {
+    var st = nitState; st.note = '';
+    var j = await nonitQuestions({ subject: st.subject, offset: st.offset }).catch(function () { return null; });
+    if (!j || j.ok !== true) { st.note = 'এখন আর প্রশ্ন আনা যাচ্ছে না, একটু পরে আবার চাপুন।'; return; }
+    st.total = j.total;
+    var seen = {}; st.items.forEach(function (q) { seen[q.id] = 1; });
+    j.questions.forEach(function (q) { if (!seen[q.id]) { st.items.push(q); seen[q.id] = 1; } });
+    st.offset += j.questions.length;
+    if (!j.questions.length || st.items.length >= st.total) st.done = true;
+    else if (j.questions.length < 40) st.note = 'এখন ' + j.questions.length + 'টা এসেছে, বাকিটা একটু পরে আরো চাপলেই আসবে।';
+  }
+  function nitOpen(arg) {
+    nitCss(); nitClose();
+    nitOv = document.createElement('div'); nitOv.className = 'nitov'; nitOv.id = 'nonItRoot';
+    nitOv.setAttribute('role', 'dialog'); document.body.appendChild(nitOv);
+    document.documentElement.style.overflow = 'hidden';
+    var rep = ''; try { rep = localStorage.getItem('itqa_nonit_report') || ''; } catch (e) {}
+    nitState = { view: arg === 'exam' ? 'examSetup' : arg === 'study' ? 'study' : 'home',
+      counts: nonitCounts, items: [], offset: 0, total: null, done: false,
+      examSubject: null, examDiff: null, examItems: [], picks: {}, report: rep, note: '' };
+    nitRender();
+  }
+  var nitOrig = null;
+  function nitInstall() {
+    var api = { open: nitOpen, close: nitClose, CATS: (nitOrig && nitOrig.CATS) || [] };
+    try {
+      Object.defineProperty(window, 'NonIT', { configurable: true,
+        get: function () { return api; },
+        set: function (fn) { if (fn && fn !== api) nitOrig = fn; } });
+    } catch (e) { window.NonIT = api; }
+  }
+  nitInstall();
 })();

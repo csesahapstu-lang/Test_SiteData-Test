@@ -1,3 +1,4 @@
+/* z435 test-only cap-shrunk page completion: live proof Previous MCQ Data Structures ch4 (total 267) showed 20 because 160 new questions already delivered in prior 10min, exactly 20 fit under 180 cap, then cap full. Filter/count correct, pagination cut by cap. Fix: selected chapter below 40 auto-completes with only the remainder (20) once sliding window frees, retry 15s (failed attempts record no deliveries), MCQ+Written, more-button same remainder rule. Cap 180/2000 and 40/page unchanged. Rollback rollback-z434. */
 /* z434 test-only MCQ reach fix: z433 live on Pages but not on user screen. Root flaw in fillChapters: __sbSig early-return skipped refill when app re-render rebuilt dropdown with summed counts (373) at same option length, so correct 204 never re-applied. Fix: curSig (actual DOM counts) is the only guard. Cap-shrunk chapter (10 loaded) had no recovery without reselect (same value fires no change): poll retries selected MCQ chapter after 65s throttle until 40/total, cap unchanged. Cache prefix v5 discards z433-era subsets. Rollback rollback-z433. */
 /* z433 test-only MCQ chapterwise batch: meta() MCQ chapters were byKind summed across py/cm/website (Custom ch7 showed 373=204+137+32, list custom 204) -> per-part meta; focused dropdown never refilled wrong summed counts -> refill on mismatch/focus (sig guard stops blink); mPart trusts visible UI button over stale localStorage; mode/part clicks streamed a fresh all-chapters 40 every click burning 180 cap so chapter select shrank to 10 -> stream only when chapter/part not already loaded, chapter select skips re-fetch when 40 contiguous already loaded, cap shrink 40/20/10/5, done from gate total. Cap unchanged 180/2000, 40/page. Rollback branch rollback-z432. */
 /* z432 test-only architecture item4: Admin direct Supabase write ready. window.ITQA_SUPABASE_ADMIN upsert/publish/remove/setHidden via gate Edge Function; server verifies Firebase token + admin email, normal user gets 403, RPCs service_role-only, chunked 100, counts store invalidated after write so counts refetch from gate. Proofreading publish = publish(item), upload = upsert(items). Cap unchanged. Rollback branch rollback-z431. */
@@ -636,6 +637,34 @@
       streamKey(kind, type, ch), 40, kind === 'mcq' ? 'MCQ_DB' : 'DB',
       kind === 'mcq' ? 'renderMcq' : 'render', forceNext);
   }
+  /* z435 cap-shrunk page completion: a chapter page cut to 20/10/5 by
+     the 180 window (proven live: Previous Data Structures ch4 total
+     267, 160 already delivered in prior 10min, exactly 20 fit) must
+     complete to 40 with only the remainder, not fetch another 40 and
+     burn the window again. Failed cap attempts record no deliveries
+     (gate RPC checks before insert), so retrying is cap-free. */
+  function recoverPage(kind, type, selVal) {
+    var ch = Number(selVal) ? Number(selVal) : null;
+    if (!ch) return Promise.resolve(0);
+    var cfg = kind === 'mcq' ? FILES['mcqs.json']
+      : FILES[type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
+    var arrName = kind === 'mcq' ? 'MCQ_DB' : 'DB';
+    var have = loadedPrefix(cfg, type, ch, arrName);
+    var tot = viewTotal(cfg, type, ch);
+    var want = Math.min(40, tot || 40);
+    if (have >= want) return Promise.resolve(0);
+    return streamChapter(cfg, type, ch, streamKey(kind, type, ch),
+      want - have, arrName, kind === 'mcq' ? 'renderMcq' : 'render', true);
+  }
+  function pageIncomplete(kind, type, selVal) {
+    var ch = Number(selVal) ? Number(selVal) : null;
+    if (!ch) return false;
+    var cfg = kind === 'mcq' ? FILES['mcqs.json']
+      : FILES[type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
+    var have = loadedPrefix(cfg, type, ch, kind === 'mcq' ? 'MCQ_DB' : 'DB');
+    var tot = viewTotal(cfg, type, ch);
+    return have > 0 && have < Math.min(40, tot || 40);
+  }
   function viewStreamDone(kind, type, selVal) {
     var ch = Number(selVal) ? Number(selVal) : 'all';
     var st = chapterState[streamKey(kind, type, ch)];
@@ -646,9 +675,13 @@
     var web = document.getElementById('subWebsite');
     if (web && !web.hidden) {
       var mSel2 = document.getElementById('mcqCh');
+      if (pageIncomplete('mcq', mPart(), mSel2 && mSel2.value))
+        return recoverPage('mcq', mPart(), mSel2 && mSel2.value);
       return streamView('mcq', mPart(), mSel2 && mSel2.value, true);
     }
     var chSel2 = document.getElementById('ch');
+    if (pageIncomplete('written', curWrittenType(), chSel2 && chSel2.value))
+      return recoverPage('written', curWrittenType(), chSel2 && chSel2.value);
     return streamView('written', curWrittenType(), chSel2 && chSel2.value, true);
   }
   var navDone = false;
@@ -811,23 +844,32 @@
           !viewStreamDone('mcq', mPart(), mSel && mSel.value) && mcqMoreB.hidden) mcqMoreB.hidden = false;
       if (chSel) fillChapters(chSel, 'written');
       if (mSel) fillChapters(mSel, 'mcq');
-      /* z434 cap-shrink recovery: selected MCQ chapter stuck below a
-         full 40 page (cap window was full, got 10/20/5) never recovers
-         because reselecting the same value fires no change event.
-         Retry at most once per 65s per chapter/part; cap unchanged,
-         cache re-reads are free, done/total stops it. */
+      /* z435 cap-shrink recovery, MCQ + Written: selected chapter
+         stuck below a full 40 page (cap window was full, got 20/10/5)
+         completes itself with only the remainder as soon as the
+         sliding window frees space. Retry once per 15s per chapter
+         (z434 waited 65s and fetched another 40); failed attempts
+         record no deliveries, cap unchanged, done/total stops it. */
       var web3 = document.getElementById('subWebsite');
-      if (web3 && !web3.hidden && mSel && Number(mSel.value)) {
-        var rCh = Number(mSel.value), rType = mPart();
-        var rKey = streamKey('mcq', rType, rCh);
+      var rKind = web3 && !web3.hidden ? 'mcq' : 'written';
+      var rSel = rKind === 'mcq' ? mSel : chSel;
+      if (rSel && Number(rSel.value)) {
+        var rCh = Number(rSel.value);
+        var rType = rKind === 'mcq' ? mPart() : curWrittenType();
+        var rKey = streamKey(rKind, rType, rCh);
         var rSt = chapterState[rKey];
-        var rTot = viewTotal(FILES['mcqs.json'], rType, rCh);
-        var rHave = loadedPrefix(FILES['mcqs.json'], rType, rCh, 'MCQ_DB');
-        if (rTot && rHave < Math.min(40, rTot) && !(rSt && (rSt.busy || rSt.done)) &&
-            Date.now() - ((rSt && rSt.lastTry) || 0) > 65000) {
+        var rCfg = rKind === 'mcq' ? FILES['mcqs.json']
+          : FILES[rType === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
+        var rHave = loadedPrefix(rCfg, rType, rCh, rKind === 'mcq' ? 'MCQ_DB' : 'DB');
+        /* have=0 only retries after a real attempt (cap-full select),
+           never auto-burns cap for a merely persisted selection */
+        if ((pageIncomplete(rKind, rType, rSel.value) ||
+             (rHave === 0 && rSt && rSt.lastTry && viewTotal(rCfg, rType, rCh) > 0)) &&
+            !(rSt && (rSt.busy || rSt.done)) &&
+            Date.now() - ((rSt && rSt.lastTry) || 0) > 15000) {
           var st2 = chapterState[rKey] || (chapterState[rKey] = { off: 0, done: false, busy: false });
           st2.lastTry = Date.now();
-          streamView('mcq', rType, mSel.value);
+          recoverPage(rKind, rType, rSel.value);
         }
       }
     }, 700);

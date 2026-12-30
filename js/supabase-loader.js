@@ -1594,78 +1594,164 @@
     } catch (e) { window.NonIT = api; }
   }
 
-  /* z442 share fallback: core shareOpen looks the id up in DB/MCQ_DB
-     and silently returns when not found (Supabase subset streaming can
-     leave the rendered card's item out of those arrays), so the share
-     button did nothing. If the core share modal (#shmod) has not opened
-     shortly after a share click, share question+answer+website name
-     from the loaded item, else from the card DOM. Core path untouched
-     when it works. Rollback rollback-z441. */
+  /* z454 share modal: user ordered NO text share. Share opens modal
+     with ছবি শেয়ার / PDF শেয়ার / ছবি দেখুন only. Core rendered
+     image was blank on his phone, so image is drawn with canvas 2D
+     (header + chapter + question + answer). PDF embeds that image.
+     Share API fail -> download the file. Never text. */
   function shText(html) {
     var t = String(html == null ? '' : html);
     try { var d = document.createElement('div'); d.innerHTML = t; t = d.textContent || t; } catch (e) {}
     return t.replace(/\n{3,}/g, '\n\n').trim();
   }
-  function shareFallback(act, id, btn) {
-    var arr = gvar(act === 'mcqshare' ? 'MCQ_DB' : 'DB') || [];
-    var x = null;
+  function shareData(act, id, btn) {
+    var arr = gvar(act === 'mcqshare' ? 'MCQ_DB' : 'DB') || [], x = null;
     for (var i = 0; i < arr.length; i++) if (arr[i] && String(arr[i].id) === String(id)) { x = arr[i]; break; }
-    var q = '', a = '';
+    var q = '', a = '', ch = '';
     if (x) {
-      q = shText(x.q);
+      q = shText(x.q); ch = shText(x.chapter || '');
       if (act === 'mcqshare' && Array.isArray(x.opts)) {
-        a = x.opts.map(function (o, j) { return 'ABCD'[j] + '. ' + shText(o) + (j === x.ans ? ' \u2713' : ''); }).join('\n')
-          + '\n\u0989\u09a4\u09cd\u09a4\u09b0: ' + ('ABCD'[x.ans] || '');
-        if (x.exp) a += '\n\u09ac\u09cd\u09af\u09be\u0996\u09cd\u09af\u09be: ' + shText(x.exp);
+        a = x.opts.map(function (o, j) { return 'ABCD'[j] + '. ' + shText(o) + (j === x.ans ? ' ✓' : ''); }).join('\n')
+          + '\nউত্তর: ' + ('ABCD'[x.ans] || '');
+        if (x.exp) a += '\nব্যাখ্যা: ' + shText(x.exp);
       } else a = shText(x.a);
     }
-    if (!q || !a) {
-      var card = btn && btn.closest ? btn.closest('.q') : null;
-      if (card && card.querySelector) {
-        if (!q) { var qt = card.querySelector('.qt'); if (qt) q = shText(qt.textContent); }
-        if (!a) { var ae = card.querySelector('.a'); if (ae) a = shText(ae.textContent); }
-      }
+    var card = btn && btn.closest ? btn.closest('.q') : null;
+    if (card && card.querySelector) {
+      if (!q) { var qt = card.querySelector('.qt'); if (qt) q = shText(qt.textContent); }
+      if (!a) { var ae = card.querySelector('.a'); if (ae) a = shText(ae.textContent); }
+      if (!ch) { var cn = card.querySelector('.sb-chname'); if (cn) ch = shText(cn.textContent); }
     }
-    if (!q) return;
-    var text = 'Turing IT Job Solution\n\n\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8: ' + q
-      + (a ? '\n\n\u0989\u09a4\u09cd\u09a4\u09b0: ' + a : '');
-    function copy() {
-      if (navigator.clipboard && navigator.clipboard.writeText)
-        navigator.clipboard.writeText(text).catch(function () { try { window.prompt('\u09b6\u09c7\u09af\u09bc\u09be\u09b0', text); } catch (e) {} });
-      else try { window.prompt('\u09b6\u09c7\u09af\u09bc\u09be\u09b0', text); } catch (e) {}
-    }
-    if (navigator.share) navigator.share({ title: 'Turing IT Job Solution', text: text }).catch(function (e) {
-      if (e && e.name === 'AbortError') return; /* user cancelled sheet */
-      copy(); /* z453: gesture expired / share unavailable -> clipboard, never silent nothing */
-    });
-    else copy();
+    return { q: q, a: a, ch: ch };
   }
-  /* z445 share blank-image fix: core shareOpen DOES open #shmod and
-     renders a share image (SVG foreignObject -> canvas), but on the
-     user's phone that image came out blank below the header/chapter
-     chip (screenshot 2026-12-30 23:11) -- and the z442 check only
-     tested modal existence, so the text fallback never ran and share
-     brought nothing usable. Now: if no modal, fallback as before; if
-     modal opens, sample the preview image pixels below the header --
-     blank (or render error) closes the modal and runs the same
-     question+answer+website-name text fallback. Non-blank image:
-     core path untouched. Design/chapter-name/data unchanged. */
-  function shImgBlank(img) {
+  function shWrap(cx, text, maxW) {
+    var lines = [];
+    String(text || '').split('\n').forEach(function (para) {
+      var words = para.split(/\s+/).filter(Boolean), line = '';
+      if (!words.length) { lines.push(''); return; }
+      words.forEach(function (w) {
+        var t = line ? line + ' ' + w : w;
+        if (cx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+      });
+      if (line) lines.push(line);
+    });
+    return lines;
+  }
+  function shCanvas(d) {
+    var W = 900, pad = 48, cv = document.createElement('canvas'), cx = cv.getContext && cv.getContext('2d');
+    if (!cx) return null;
+    var F = '"Hind Siliguri",sans-serif';
+    cx.font = '600 34px ' + F; var ql = shWrap(cx, d.q, W - pad * 2);
+    cx.font = '400 30px ' + F; var al = shWrap(cx, d.a, W - pad * 2);
+    var H = 110 + (d.ch ? 56 : 24) + ql.length * 46 + 30 + 44 + al.length * 42 + 70;
+    cv.width = W; cv.height = Math.min(H, 6000); cx = cv.getContext('2d');
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, cv.height);
+    cx.fillStyle = '#2443b8'; cx.fillRect(0, 0, W, 92);
+    cx.fillStyle = '#ffffff'; cx.font = '600 36px ' + F;
+    cx.fillText('Turing IT Job Solution', pad, 60);
+    var y = 92;
+    if (d.ch) { cx.fillStyle = '#e9ecfa'; cx.fillRect(pad, y + 18, Math.min(W - pad * 2, cx.measureText(d.ch).width + 90), 44);
+      cx.fillStyle = '#2443b8'; cx.font = '500 26px ' + F; cx.fillText(d.ch, pad + 18, y + 49); y += 82; } else y += 30;
+    cx.fillStyle = '#191b22'; cx.font = '600 34px ' + F;
+    ql.forEach(function (l) { y += 46; cx.fillText(l, pad, y); });
+    y += 34; cx.fillStyle = '#1a7f4b'; cx.font = '600 28px ' + F; cx.fillText('উত্তর', pad, y); y += 14;
+    cx.strokeStyle = '#2443b8'; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(pad, y); cx.lineTo(pad, Math.min(cv.height - 56, y + al.length * 42 + 16)); cx.stroke();
+    cx.fillStyle = '#22242c'; cx.font = '400 30px ' + F;
+    al.forEach(function (l) { y += 42; if (y < cv.height - 40) cx.fillText(l, pad + 24, y); });
+    return cv;
+  }
+  function shPdfBlob(cv) {
+    var jpg = cv.toDataURL('image/jpeg', 0.92), b64 = jpg.split(',')[1] || '';
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var pw = 595, ph = Math.round(pw * cv.height / cv.width);
+    var objs = [], offsets = [], out = '%PDF-1.4\n';
+    function obj(n, body) { objs[n] = body; }
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R >>');
+    obj(5, null);
+    var content = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im Do Q';
+    var parts = [out];
+    for (var n = 1; n <= 5; n++) {
+      offsets[n] = parts.reduce(function (s, p) { return s + (typeof p === 'string' ? p.length : p.length); }, 0);
+      if (n === 4) {
+        parts.push('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + bytes.length + ' >>\nstream\n');
+        parts.push(bytes); parts.push('\nendstream\nendobj\n');
+      } else if (n === 5) parts.push('5 0 obj\n<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream\nendobj\n');
+      else parts.push(n + ' 0 obj\n' + objs[n] + '\nendobj\n');
+    }
+    var xrefAt = parts.reduce(function (s, p) { return s + p.length; }, 0);
+    var xref = 'xref\n0 6\n0000000000 65535 f \n';
+    for (var k = 1; k <= 5; k++) xref += ('0000000000' + offsets[k]).slice(-10) + ' 00000 n \n';
+    parts.push(xref + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xrefAt + '\n%%EOF');
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  function shDownload(blob, name, note) {
     try {
-      var W = img.naturalWidth, H = img.naturalHeight;
-      if (!W || !H) return true;
-      var cw = 76, ch = Math.max(1, Math.round(cw * H / W));
-      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-      var cx = cv.getContext('2d'); if (!cx) return true;
-      cx.drawImage(img, 0, 0, cw, ch);
-      var d = cx.getImageData(0, 0, cw, ch).data, dark = 0, tot = 0;
-      var y0 = Math.floor(ch * 0.30); /* z452: below header+chip+watermark band */
-      for (var y = y0; y < ch; y++) for (var x = 0; x < cw; x++) {
-        var i = (y * cw + x) * 4; tot++;
-        if (d[i] < 180 && d[i + 1] < 180 && d[i + 2] < 180) dark++; /* z452: faint watermark not content */
-      }
-      return tot > 0 && dark / tot < 0.01;
-    } catch (e) { return true; } /* z452: tainted canvas (foreignObject) = cannot prove good image, fallback */
+      var u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = name; document.body.appendChild(a); a.click();
+      if (a.remove) a.remove(); setTimeout(function () { try { URL.revokeObjectURL(u); } catch (e) {} }, 4000);
+      if (note) note.textContent = 'ডাউনলোড হচ্ছে: ' + name;
+    } catch (e) { if (note) note.textContent = 'শেয়ার করা যায়নি, আবার চেষ্টা করো'; }
+  }
+  function shShareFile(blob, name, note) {
+    var file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
+    if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+      navigator.share({ files: [file] }).catch(function (e) {
+        if (e && e.name === 'AbortError') return;
+        shDownload(blob, name, note);
+      });
+    } else shDownload(blob, name, note);
+  }
+  function shareModal(act, id, btn) {
+    var d = shareData(act, id, btn); if (!d.q) return;
+    var old = document.getElementById('shmod'); if (old && old.remove) old.remove();
+    var cv = shCanvas(d);
+    var m = document.createElement('div'); m.id = 'shmod';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:20px;padding:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;box-sizing:border-box;font-family:"Hind Siliguri",sans-serif';
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
+    var ttl = document.createElement('b'); ttl.textContent = 'উত্তর শেয়ার করুন'; ttl.style.fontSize = '18px';
+    var x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'বন্ধ');
+    x.style.cssText = 'width:40px;height:40px;border-radius:12px;border:1px solid #ccd;background:#fff;font-size:16px';
+    x.addEventListener('click', function () { m.remove(); });
+    head.appendChild(ttl); head.appendChild(x); box.appendChild(head);
+    var pv = document.createElement('div'); pv.id = 'shpv';
+    if (cv) { var img = document.createElement('img'); img.src = cv.toDataURL('image/png');
+      img.style.cssText = 'width:100%;border:1px solid #dde;border-radius:12px;display:block'; pv.appendChild(img); }
+    box.appendChild(pv);
+    var note = document.createElement('div'); note.id = 'shnote';
+    note.style.cssText = 'font-size:13px;color:#555;min-height:18px;margin:8px 2px'; box.appendChild(note);
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+    function mkBtn(label, primary, fn) {
+      var b = document.createElement('button'); b.textContent = label;
+      b.style.cssText = 'flex:1;min-width:120px;height:46px;border-radius:12px;font-size:15px;font-family:inherit;'
+        + (primary ? 'border:0;background:#0f766e;color:#fff' : 'border:1.5px solid #0f766e;background:#fff;color:#123');
+      b.addEventListener('click', fn); row.appendChild(b); return b;
+    }
+    mkBtn('📤 ছবি শেয়ার', true, function () {
+      if (!cv) { note.textContent = 'ছবি বানানো যায়নি, আবার চেষ্টা করো'; return; }
+      if (cv.toBlob) cv.toBlob(function (b) { if (b) shShareFile(b, 'turing-question.png', note); }, 'image/png');
+      else { var bin = atob(cv.toDataURL('image/png').split(',')[1]); var by = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
+        shShareFile(new Blob([by], { type: 'image/png' }), 'turing-question.png', note); }
+    });
+    mkBtn('📤 PDF শেয়ার', true, function () {
+      if (!cv) { note.textContent = 'PDF বানানো যায়নি, আবার চেষ্টা করো'; return; }
+      try { shShareFile(shPdfBlob(cv), 'turing-question.pdf', note); }
+      catch (e) { note.textContent = 'PDF বানানো যায়নি, আবার চেষ্টা করো'; }
+    });
+    mkBtn('🖼 ছবি দেখুন', false, function () {
+      if (!cv) return;
+      try { var w = window.open(cv.toDataURL('image/png'), '_blank'); if (!w) note.textContent = 'উপরের ছবিটাই preview'; }
+      catch (e) { note.textContent = 'উপরের ছবিটাই preview'; }
+    });
+    box.appendChild(row); m.appendChild(box); document.body.appendChild(m);
   }
   document.addEventListener('click', function (ev) {
     var t = ev && ev.target;
@@ -1675,36 +1761,10 @@
     var act = btn.getAttribute ? btn.getAttribute('data-act') : (btn.dataset && btn.dataset.act);
     if (act !== 'share' && act !== 'mcqshare') return;
     var id = btn.getAttribute ? btn.getAttribute('data-id') : (btn.dataset && btn.dataset.id);
-    /* z453 share priority: core modal image renders blank on his phone and
-       delayed fallback loses user-gesture, so navigator.share rejected
-       silently. Intercept tap: stop core, share Q+A+site synchronously. */
     if (ev.preventDefault) ev.preventDefault();
     if (ev.stopPropagation) ev.stopPropagation();
     if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    shareFallback(act, id, btn);
-    return;
-    var done = false, tries = 0;
-    function fire(modal) {
-      if (done) return; done = true;
-      if (modal && modal.remove) modal.remove();
-      shareFallback(act, id, btn);
-    }
-    function watch() {
-      if (done) return;
-      var modal = document.getElementById && document.getElementById('shmod');
-      if (!modal) { if (tries >= 2) fire(null); else { tries++; setTimeout(watch, 200); } return; }
-      var pv = document.getElementById('shpv');
-      var img = pv && pv.querySelector ? pv.querySelector('img') : null;
-      if (img && img.complete && img.naturalWidth) {
-        if (shImgBlank(img)) fire(modal); else done = true;
-        return;
-      }
-      var msg = pv ? String(pv.textContent || '') : '';
-      if (/\u09af\u09be\u09df\u09a8\u09bf|Could not/.test(msg)) { fire(modal); return; }
-      if (++tries > 30) { done = true; return; }
-      setTimeout(watch, 200);
-    }
-    setTimeout(watch, 400);
+    shareModal(act, id, btn);
   }, true);
 
   /* z453: core payload style injected after head style won equal-specificity

@@ -1650,19 +1650,19 @@
   function shImgBlank(img) {
     try {
       var W = img.naturalWidth, H = img.naturalHeight;
-      if (!W || !H) return false;
+      if (!W || !H) return true;
       var cw = 76, ch = Math.max(1, Math.round(cw * H / W));
       var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-      var cx = cv.getContext('2d'); if (!cx) return false;
+      var cx = cv.getContext('2d'); if (!cx) return true;
       cx.drawImage(img, 0, 0, cw, ch);
       var d = cx.getImageData(0, 0, cw, ch).data, dark = 0, tot = 0;
-      var y0 = Math.floor(ch * 0.16);
+      var y0 = Math.floor(ch * 0.30); /* z452: below header+chip+watermark band */
       for (var y = y0; y < ch; y++) for (var x = 0; x < cw; x++) {
         var i = (y * cw + x) * 4; tot++;
-        if (d[i] < 200 || d[i + 1] < 200 || d[i + 2] < 200) dark++;
+        if (d[i] < 180 && d[i + 1] < 180 && d[i + 2] < 180) dark++; /* z452: faint watermark not content */
       }
-      return tot > 0 && dark / tot < 0.001;
-    } catch (e) { return false; }
+      return tot > 0 && dark / tot < 0.01;
+    } catch (e) { return true; } /* z452: tainted canvas (foreignObject) = cannot prove good image, fallback */
   }
   document.addEventListener('click', function (ev) {
     var t = ev && ev.target;

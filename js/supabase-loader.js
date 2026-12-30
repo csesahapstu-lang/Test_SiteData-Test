@@ -648,6 +648,25 @@
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);
       actions.style.display = menuBtns.length ? '' : 'none';
+      /* z450: event name on card body when marked (button now in menu) */
+      var evBtn = null;
+      menuBtns.forEach(function (p) { if (p[0] === 2) evBtn = p[1]; });
+      var evName = '', evMarked = false;
+      if (evBtn) {
+        var raw = String((evBtn.getAttribute && (evBtn.getAttribute('data-event') || evBtn.getAttribute('title'))) || evBtn.textContent || '').trim();
+        evName = raw.replace(/[\u{1F4C5}\u{1F4C6}]/gu, '').replace(/^event\b[:\s-]*/i, '').trim();
+        if (/^(event|\u0987\u09ad\u09c7\u09a8\u09cd\u099f)$/i.test(evName)) evName = '';
+        evMarked = !!(evBtn.classList && evBtn.classList.contains('on')) || (evBtn.getAttribute && evBtn.getAttribute('aria-pressed') === 'true') || !!evName;
+      }
+      var chipsEl = card.querySelector('.chips');
+      var chipHas = !!(chipsEl && String(chipsEl.textContent || '').trim());
+      var evEl = card.querySelector('.sb-evname');
+      if (evMarked && evName && !chipHas) {
+        if (!evEl) { evEl = document.createElement('div'); evEl.className = 'sb-evname'; card.appendChild(evEl); }
+        var want = '\u{1F4C5} ' + evName;
+        if (evEl.textContent !== want) evEl.textContent = want;
+        evEl.style.display = '';
+      } else if (evEl) evEl.style.display = 'none';
     });
   }
   /* z430 paint only from store, only on store/mode change; a

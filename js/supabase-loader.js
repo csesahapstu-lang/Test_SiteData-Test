@@ -1,3 +1,4 @@
+/* z440 test-only filter-tab blink: section/part tab click on loaded Written view fetched again and mergeInto re-rendered whole list even with 0 new; dropdown refill removed/rebuilt all options. Fix: viewLoaded guard (Written, like MCQ z433), render only when items added, option text corrected in place. No data/count/cap/cache change. Rollback rollback-z439. */
 /* z439 test-only Non-IT duplicate 8-group merge: 616 sets / 33,777 questions in Supabase (11 duplicates removed); cache keys bumped so old 624/33,788 counts/pages are discarded. Cap 200 unchanged. Rollback rollback-z438. */
 /* z437 test-only Non-IT UI switch (see bottom). */
 /* z436 test-only Non-IT Supabase: separate nonit tables/gate, cap 200/10min + 2000/day separate from IT 180, secret source fields admin-only (never in gate response), duplicates/pre-2015 flagged pending_decision not deleted. window.ITQA_NONIT_SUPABASE counts/sets/questions 40/page; existing Non-IT Firestore path untouched as fallback until UI switch proven. Rollback rollback-z435. */
@@ -455,8 +456,11 @@
     var arr = gvar(arrName);
     if (!Array.isArray(arr)) return false;
     var seen = {}; arr.forEach(function (x) { if (x) seen[x.id + '|' + (x.src || '') + '|' + (x.sec || '')] = 1; });
-    items.forEach(function (x) { var k = x && (x.id + '|' + (x.src || '') + '|' + (x.sec || '')); if (x && !seen[k]) { arr.push(x); seen[k] = 1; } });
-    var r = gvar(renderName); if (typeof r === 'function') r();
+    var added = 0;
+    items.forEach(function (x) { var k = x && (x.id + '|' + (x.src || '') + '|' + (x.sec || '')); if (x && !seen[k]) { arr.push(x); seen[k] = 1; added++; } });
+    /* z440 filter-tab blink: merging zero new questions must not
+       re-render the whole list (app render rebuilds every card). */
+    var r = gvar(renderName); if (added && typeof r === 'function') r();
     try { applyCounts(); } catch (e) {} /* z430 gate store, no syncSub recount */
     return true;
   }
@@ -673,6 +677,28 @@
     var st = chapterState[streamKey(kind, type, ch)];
     return !!(st && st.done);
   }
+  /* z440: filter/section tab click on an already-loaded view must
+     not fetch or re-render (screen blink + cap burn). Same rule the
+     MCQ part buttons already had (z433), now Written section/part. */
+  function viewLoaded(kind, type, selVal) {
+    var cfg = kind === 'mcq' ? FILES['mcqs.json']
+      : FILES[type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
+    var ch = Number(selVal) ? Number(selVal) : null;
+    if (ch) {
+      var have = loadedPrefix(cfg, type, ch, kind === 'mcq' ? 'MCQ_DB' : 'DB');
+      var tot = viewTotal(cfg, type, ch);
+      return have >= Math.min(40, tot || 40);
+    }
+    var st = chapterState[streamKey(kind, type, 'all')];
+    if (st && (st.off > 0 || st.done)) return true;
+    var arr = gvar(kind === 'mcq' ? 'MCQ_DB' : 'DB') || [];
+    return arr.some(function (x) {
+      if (!x) return false;
+      if (kind === 'written' && type === 'exam_wise') return x.sec === 'ex';
+      if (kind === 'written' && x.sec === 'ex') return false;
+      return x.src === (SRC[type] || type);
+    });
+  }
   function streamCurrent() {
     if (blocked()) return Promise.resolve(0);
     var web = document.getElementById('subWebsite');
@@ -717,6 +743,20 @@
     sel.__sbFilling = 1;
     try {
       var cur = sel.value;
+      /* z440 blink: same chapter values -> correct option text in
+         place; removing/rebuilding every option on filter open is
+         the visible flicker. Rebuild only when values differ. */
+      var sameVals = sel.options.length === chs.length + 1 &&
+        chs.every(function (c, i) { return String(sel.options[i + 1].value) === String(c.ch); });
+      if (sameVals) {
+        chs.forEach(function (c, i) {
+          var t = c.ch + '. ' +
+            String(c.title).replace(/^অধ্যায়\s*\d+\s*—\s*/, '') + ' (' + c.count + ')';
+          if (sel.options[i + 1].textContent !== t) sel.options[i + 1].textContent = t;
+        });
+        sel.__sbSig = sig;
+        return;
+      }
       while (sel.options.length > 1) sel.remove(1);
       chs.forEach(function (c) {
         var o = document.createElement('option'); o.value = String(c.ch);
@@ -782,14 +822,16 @@
         exBtn.__sbExam = 1;
         exBtn.addEventListener('click', async function () {
           if (wPart() === 'cm') return;
-          streamView('written', 'exam_wise', chSel && chSel.value);
+          if (!viewLoaded('written', 'exam_wise', chSel && chSel.value))
+            streamView('written', 'exam_wise', chSel && chSel.value);
         });
       }
       if (chBtn && !chBtn.__sbSecCh && chBtn.addEventListener) {
         chBtn.__sbSecCh = 1;
         chBtn.addEventListener('click', async function () {
-          streamView('written', wPart() === 'cm' ? 'custom_made' : 'previous_year',
-            chSel && chSel.value);
+          var t0 = wPart() === 'cm' ? 'custom_made' : 'previous_year';
+          if (!viewLoaded('written', t0, chSel && chSel.value))
+            streamView('written', t0, chSel && chSel.value);
         });
       }
       /* z423 deferred MCQ: mode switch streams active MCQ part page */
@@ -818,7 +860,8 @@
               if (pair[1] === 'website') return;
               var type3 = pair[1] === 'custom_made' ? 'custom_made'
                 : (curWrittenType() === 'exam_wise' ? 'exam_wise' : 'previous_year');
-              streamView('written', type3, chSel && chSel.value);
+              if (!viewLoaded('written', type3, chSel && chSel.value))
+                streamView('written', type3, chSel && chSel.value);
               return;
             }
             if (mSel) fillChapters(mSel, 'mcq', pair[1]);

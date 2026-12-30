@@ -601,16 +601,26 @@
       if (!card.querySelector || !card.appendChild) return;
       var bar = card.querySelector('.bar');
       if (!bar) return;
-      /* \u0995\u09ae \u09b8\u09ae\u09df strip: tag into header, no white gap */
-      card.querySelectorAll('*').forEach(function (el) {
-        if (!el || el.children && el.children.length) return;
-        var tx = String(el.textContent || '').trim();
-        if (tx.indexOf('\u0995\u09ae') < 0 || tx.length > 40) return;
-        if (el.closest && (el.closest('.qt') || el.closest('.a') || el.closest('.qmeta') || el.closest('.bar'))) return;
-        var host = el;
-        while (host && host.parentElement && host.parentElement !== card) host = host.parentElement;
-        if (host && host.classList && !host.classList.contains('sb-lowtime')) host.classList.add('sb-lowtime');
-      });
+      /* z451: \u0995\u09ae/\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df label inline on seconds meta line, no strip */
+      var metaEl = card.querySelector('.qmeta');
+      if (metaEl) {
+        var lowEl = null;
+        card.querySelectorAll('*').forEach(function (el) {
+          if (!el || el === metaEl) return;
+          var tx = String(el.textContent || '').trim();
+          if (tx.length > 40) return;
+          if (!((tx.indexOf('\u0995\u09ae') >= 0 || tx.indexOf('\u09ac\u09c7\u09b6\u09bf') >= 0) && tx.indexOf('\u09b8\u09ae') >= 0)) return; /* য় may be decomposed */
+          if (el.closest && (el.closest('.qt') || el.closest('.a') || el.closest('.bar') || el.closest('.sb-menu'))) return;
+          if (!lowEl || (lowEl.contains && lowEl.contains(el))) lowEl = el;
+        });
+        if (lowEl && lowEl.parentElement !== metaEl) {
+          var host = lowEl;
+          while (host && host.parentElement && host.parentElement !== card && host.parentElement !== metaEl) host = host.parentElement;
+          var moveEl = (host && host !== card && String(host.textContent || '').trim().length <= 40) ? host : lowEl;
+          moveEl.classList.add('sb-lowtime-inline');
+          metaEl.appendChild(moveEl);
+        } else if (lowEl) lowEl.classList.add('sb-lowtime-inline');
+      }
       var menu = card.querySelector('.sb-menu');
       if (!menu) { menu = document.createElement('nav'); menu.className = 'sb-menu'; card.appendChild(menu); }
       var order = { revision: 1, event: 2, visualize: 3, doubt: 4 }, menuBtns = [], readBtn = null;
@@ -653,10 +663,10 @@
       menuBtns.forEach(function (p) { if (p[0] === 2) evBtn = p[1]; });
       var evName = '', evMarked = false;
       if (evBtn) {
-        var raw = String((evBtn.getAttribute && (evBtn.getAttribute('data-event') || evBtn.getAttribute('title'))) || evBtn.textContent || '').trim();
-        evName = raw.replace(/[\u{1F4C5}\u{1F4C6}]/gu, '').replace(/^event\b[:\s-]*/i, '').trim();
+        var raw = String((evBtn.getAttribute && evBtn.getAttribute('data-event')) || evBtn.textContent || '').trim(); /* z451: never title (title always has Live event line) */
+        evName = raw.replace(/[\u{1F4C5}\u{1F4C6}\u2713]/gu, '').replace(/^event\b[:\s-]*/i, '').trim();
         if (/^(event|\u0987\u09ad\u09c7\u09a8\u09cd\u099f)$/i.test(evName)) evName = '';
-        evMarked = !!(evBtn.classList && evBtn.classList.contains('on')) || (evBtn.getAttribute && evBtn.getAttribute('aria-pressed') === 'true') || !!evName;
+        evMarked = !!(evBtn.classList && evBtn.classList.contains('on')) || (evBtn.getAttribute && evBtn.getAttribute('aria-pressed') === 'true'); /* z451: selected/marked only */
       }
       var chipsEl = card.querySelector('.chips');
       var chipHas = !!(chipsEl && String(chipsEl.textContent || '').trim());

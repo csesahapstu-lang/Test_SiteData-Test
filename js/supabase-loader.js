@@ -1518,6 +1518,33 @@
     if (navigator.share) navigator.share({ title: 'Turing IT Job Solution', text: text }).catch(function () {});
     else copy();
   }
+  /* z445 share blank-image fix: core shareOpen DOES open #shmod and
+     renders a share image (SVG foreignObject -> canvas), but on the
+     user's phone that image came out blank below the header/chapter
+     chip (screenshot 2026-12-30 23:11) -- and the z442 check only
+     tested modal existence, so the text fallback never ran and share
+     brought nothing usable. Now: if no modal, fallback as before; if
+     modal opens, sample the preview image pixels below the header --
+     blank (or render error) closes the modal and runs the same
+     question+answer+website-name text fallback. Non-blank image:
+     core path untouched. Design/chapter-name/data unchanged. */
+  function shImgBlank(img) {
+    try {
+      var W = img.naturalWidth, H = img.naturalHeight;
+      if (!W || !H) return false;
+      var cw = 76, ch = Math.max(1, Math.round(cw * H / W));
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      var cx = cv.getContext('2d'); if (!cx) return false;
+      cx.drawImage(img, 0, 0, cw, ch);
+      var d = cx.getImageData(0, 0, cw, ch).data, dark = 0, tot = 0;
+      var y0 = Math.floor(ch * 0.16);
+      for (var y = y0; y < ch; y++) for (var x = 0; x < cw; x++) {
+        var i = (y * cw + x) * 4; tot++;
+        if (d[i] < 200 || d[i + 1] < 200 || d[i + 2] < 200) dark++;
+      }
+      return tot > 0 && dark / tot < 0.001;
+    } catch (e) { return false; }
+  }
   document.addEventListener('click', function (ev) {
     var t = ev && ev.target;
     var btn = t && t.closest ? t.closest('button[data-act]') : null;
@@ -1526,10 +1553,28 @@
     var act = btn.getAttribute ? btn.getAttribute('data-act') : (btn.dataset && btn.dataset.act);
     if (act !== 'share' && act !== 'mcqshare') return;
     var id = btn.getAttribute ? btn.getAttribute('data-id') : (btn.dataset && btn.dataset.id);
-    setTimeout(function () {
-      if (document.getElementById && document.getElementById('shmod')) return;
+    var done = false, tries = 0;
+    function fire(modal) {
+      if (done) return; done = true;
+      if (modal && modal.remove) modal.remove();
       shareFallback(act, id, btn);
-    }, 400);
+    }
+    function watch() {
+      if (done) return;
+      var modal = document.getElementById && document.getElementById('shmod');
+      if (!modal) { if (tries >= 2) fire(null); else { tries++; setTimeout(watch, 200); } return; }
+      var pv = document.getElementById('shpv');
+      var img = pv && pv.querySelector ? pv.querySelector('img') : null;
+      if (img && img.complete && img.naturalWidth) {
+        if (shImgBlank(img)) fire(modal); else done = true;
+        return;
+      }
+      var msg = pv ? String(pv.textContent || '') : '';
+      if (/\u09af\u09be\u09df\u09a8\u09bf|Could not/.test(msg)) { fire(modal); return; }
+      if (++tries > 30) { done = true; return; }
+      setTimeout(watch, 200);
+    }
+    setTimeout(watch, 400);
   }, true);
   nitInstall();
 })();

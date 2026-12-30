@@ -1437,5 +1437,62 @@
         set: function (fn) { if (fn && fn !== api) nitOrig = fn; } });
     } catch (e) { window.NonIT = api; }
   }
+
+  /* z442 share fallback: core shareOpen looks the id up in DB/MCQ_DB
+     and silently returns when not found (Supabase subset streaming can
+     leave the rendered card's item out of those arrays), so the share
+     button did nothing. If the core share modal (#shmod) has not opened
+     shortly after a share click, share question+answer+website name
+     from the loaded item, else from the card DOM. Core path untouched
+     when it works. Rollback rollback-z441. */
+  function shText(html) {
+    var t = String(html == null ? '' : html);
+    try { var d = document.createElement('div'); d.innerHTML = t; t = d.textContent || t; } catch (e) {}
+    return t.replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function shareFallback(act, id, btn) {
+    var arr = gvar(act === 'mcqshare' ? 'MCQ_DB' : 'DB') || [];
+    var x = null;
+    for (var i = 0; i < arr.length; i++) if (arr[i] && String(arr[i].id) === String(id)) { x = arr[i]; break; }
+    var q = '', a = '';
+    if (x) {
+      q = shText(x.q);
+      if (act === 'mcqshare' && Array.isArray(x.opts)) {
+        a = x.opts.map(function (o, j) { return 'ABCD'[j] + '. ' + shText(o) + (j === x.ans ? ' \u2713' : ''); }).join('\n')
+          + '\n\u0989\u09a4\u09cd\u09a4\u09b0: ' + ('ABCD'[x.ans] || '');
+        if (x.exp) a += '\n\u09ac\u09cd\u09af\u09be\u0996\u09cd\u09af\u09be: ' + shText(x.exp);
+      } else a = shText(x.a);
+    }
+    if (!q || !a) {
+      var card = btn && btn.closest ? btn.closest('.q') : null;
+      if (card && card.querySelector) {
+        if (!q) { var qt = card.querySelector('.qt'); if (qt) q = shText(qt.textContent); }
+        if (!a) { var ae = card.querySelector('.a'); if (ae) a = shText(ae.textContent); }
+      }
+    }
+    if (!q) return;
+    var text = 'Turing IT Job Solution\n\n\u09aa\u09cd\u09b0\u09b6\u09cd\u09a8: ' + q
+      + (a ? '\n\n\u0989\u09a4\u09cd\u09a4\u09b0: ' + a : '');
+    function copy() {
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        navigator.clipboard.writeText(text).catch(function () { try { window.prompt('\u09b6\u09c7\u09af\u09bc\u09be\u09b0', text); } catch (e) {} });
+      else try { window.prompt('\u09b6\u09c7\u09af\u09bc\u09be\u09b0', text); } catch (e) {}
+    }
+    if (navigator.share) navigator.share({ title: 'Turing IT Job Solution', text: text }).catch(function () {});
+    else copy();
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev && ev.target;
+    var btn = t && t.closest ? t.closest('button[data-act]') : null;
+    if (!btn && t && t.getAttribute && t.getAttribute('data-act')) btn = t;
+    if (!btn) return;
+    var act = btn.getAttribute ? btn.getAttribute('data-act') : (btn.dataset && btn.dataset.act);
+    if (act !== 'share' && act !== 'mcqshare') return;
+    var id = btn.getAttribute ? btn.getAttribute('data-id') : (btn.dataset && btn.dataset.id);
+    setTimeout(function () {
+      if (document.getElementById && document.getElementById('shmod')) return;
+      shareFallback(act, id, btn);
+    }, 400);
+  }, true);
   nitInstall();
 })();

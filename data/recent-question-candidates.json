@@ -1,18 +1,16 @@
 {
-  "updatedAt": "2026-12-30T04:26:14.150Z",
+  "updatedAt": "2026-12-30T08:28:24.474Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
-      "ok": true,
-      "scanned": 40,
-      "newCandidates": 0
+      "ok": false,
+      "error": "HTTP 403"
     },
     {
       "source": "Jobs Test BD",
-      "ok": true,
-      "scanned": 50,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "BD Jobs Career",
@@ -101,7 +99,7 @@
       "source": "Telegram: Job Study with Rashed",
       "ok": true,
       "scanned": 18,
-      "newCandidates": 0
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Career Suggestion",
@@ -123,6 +121,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "864efb9cfc1d5b9c",
+      "source": "Telegram: Job Study with Rashed",
+      "sourceId": "tg-jobwithrashed",
+      "title": "বিসিএস প্রশ্নব্যাংক বাংলা Part 01... সকল জবের জন্য অতি ইম্পর্ট্যান্ট। সবাই শেয়ার করে রাখুন। https://www.facebo",
+      "link": "https://t.me/jobwithrashed/387",
+      "examNameGuess": "বিসিএস প্রশ্নব্যাংক বাংলা Part 01... সকল জবের জন্য অতি ইম্পর্ট্যান্ট। সবাই শেয়ার করে রাখুন",
+      "publishedAt": null,
+      "foundAt": "2026-12-30T08:28:24.474Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "বিসিএস প্রশ্নব্যাংক বাংলা Part 01... সকল জবের জন্য অতি ইম্পর্ট্যান্ট। সবাই শেয়ার করে রাখুন। https://www.facebook.com/share/1UWwXBMQoJ/",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "b5ff6b4d4d95d98e",
       "source": "IT Job QnS",

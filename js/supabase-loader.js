@@ -1,3 +1,4 @@
+/* z449 test-only Written Actions menu (user: code change ONLY for Actions menu) + theme-var card colours in index CSS. Footer = \u2713 Read + Actions; Revision/Event/Visualize/Doubt existing nodes moved into floating menu, handlers untouched; \u0995\u09ae \u09b8\u09ae\u09df strip tagged into blue header. No data/count/cap/cache change. Rollback rollback-z448. */
 /* z444 test-only Written card chapter name: user ordered the real chapter name in the card header, dynamic per question. Name from the loaded item's chapter (gate chapter_name, same live source as dropdown titles), fallback counts-store title by chapter no, else header unchanged (অধ্যায় নম্বর line). Paint only; no data/count/cap/cache/handler change. Rollback rollback-z443. */
 /* z441 test-only filter reset held chapter: app filter reset clears other filters but not the chapter select, so Exam Wise stayed on the last chapter (user: chapter 3) and loaded it. Loader now hears a filter-reset click (filter+reset in label/id, password reset excluded) and after the app handler clears ch/mcqCh to default/all and fires change so the default view streams. No data/count/cap/cache change. Rollback rollback-z440. */
 /* z440 test-only filter-tab blink: section/part tab click on loaded Written view fetched again and mergeInto re-rendered whole list even with 0 new; dropdown refill removed/rebuilt all options. Fix: viewLoaded guard (Written, like MCQ z433), render only when items added, option text corrected in place. No data/count/cap/cache change. Rollback rollback-z439. */
@@ -560,6 +561,95 @@
       if (n && meta && n.parentElement !== meta) meta.insertBefore(n, meta.firstChild);
     });
   }
+
+  /* z449 Actions menu: move existing Written buttons, handlers stay. */
+  function sbBtnKind(b) {
+    var act = String((b.getAttribute && b.getAttribute('data-act')) || '').toLowerCase();
+    var t = String(b.textContent || '').toLowerCase();
+    if (act === 'share' || act === 'show') return act;
+    if (/visuali/.test(act) || /visuali/.test(t)) return 'visualize';
+    if (/doubt/.test(act) || /doubt/.test(t)) return 'doubt';
+    if (act === 'evmark' || /event/.test(act) || /event/.test(t)) return 'event';
+    if (/rev/.test(act) || /revision/.test(t) || t.indexOf('\u09b0\u09bf\u09ad\u09bf\u09b6\u09a8') >= 0) return 'revision';
+    if (/read/.test(act) || t.indexOf('\u09aa\u09a1\u09bc\u09be') >= 0 || /\bread\b/.test(t)) return 'read';
+    return '';
+  }
+  function sbCloseMenus(except) {
+    try {
+      document.querySelectorAll('#list .q .sb-menu.open').forEach(function (m) {
+        if (m === except) return;
+        m.classList.remove('open');
+        var card = m.parentElement, a = card && card.querySelector('.sb-actions');
+        if (a) a.textContent = 'Actions';
+      });
+    } catch (e) {}
+  }
+  function paintActionsMenu() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    var cards;
+    try { cards = document.querySelectorAll('#list .q'); } catch (e) { return; }
+    if (!cards || !cards.length) return;
+    if (!document.__sb449doc && document.addEventListener) {
+      document.__sb449doc = 1;
+      document.addEventListener('click', function (ev) {
+        var t = ev && ev.target;
+        if (t && t.closest && (t.closest('.sb-menu') || t.closest('.sb-actions'))) return;
+        sbCloseMenus(null);
+      });
+    }
+    cards.forEach(function (card) {
+      if (!card.querySelector || !card.appendChild) return;
+      var bar = card.querySelector('.bar');
+      if (!bar) return;
+      /* \u0995\u09ae \u09b8\u09ae\u09df strip: tag into header, no white gap */
+      card.querySelectorAll('*').forEach(function (el) {
+        if (!el || el.children && el.children.length) return;
+        var tx = String(el.textContent || '').trim();
+        if (tx.indexOf('\u0995\u09ae') < 0 || tx.length > 40) return;
+        if (el.closest && (el.closest('.qt') || el.closest('.a') || el.closest('.qmeta') || el.closest('.bar'))) return;
+        var host = el;
+        while (host && host.parentElement && host.parentElement !== card) host = host.parentElement;
+        if (host && host.classList && !host.classList.contains('sb-lowtime')) host.classList.add('sb-lowtime');
+      });
+      var menu = card.querySelector('.sb-menu');
+      if (!menu) { menu = document.createElement('nav'); menu.className = 'sb-menu'; card.appendChild(menu); }
+      var order = { revision: 1, event: 2, visualize: 3, doubt: 4 }, menuBtns = [], readBtn = null;
+      card.querySelectorAll('button').forEach(function (b) {
+        if (b.className && String(b.className).indexOf('sb-actions') >= 0) return;
+        if (b.className && String(b.className).indexOf('sqs') >= 0) return;
+        var k = sbBtnKind(b);
+        if (k === 'read') readBtn = b;
+        else if (order[k]) {
+          menuBtns.push([order[k], b]);
+          if (!b.__sb449close && b.addEventListener) {
+            b.__sb449close = 1;
+            b.addEventListener('click', function () { sbCloseMenus(null); });
+          }
+        }
+      });
+      menuBtns.sort(function (a, b) { return a[0] - b[0]; });
+      menuBtns.forEach(function (pair) { menu.appendChild(pair[1]); });
+      if (readBtn) {
+        if (readBtn.parentElement !== bar) bar.appendChild(readBtn);
+        if (!readBtn.getAttribute('aria-label')) readBtn.setAttribute('aria-label', String(readBtn.textContent || '').trim());
+        if (readBtn.textContent !== '\u2713 Read') readBtn.textContent = '\u2713 Read';
+        if (readBtn.classList && !readBtn.classList.contains('sb-read')) readBtn.classList.add('sb-read');
+      }
+      var actions = bar.querySelector('.sb-actions');
+      if (!actions) {
+        actions = document.createElement('button');
+        actions.type = 'button'; actions.className = 'sb-actions'; actions.textContent = 'Actions';
+        actions.addEventListener('click', function (ev) {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          var open = menu.classList.contains('open');
+          sbCloseMenus(null);
+          if (!open) { menu.classList.add('open'); actions.textContent = 'Close'; }
+        });
+      }
+      if (actions.parentElement !== bar) bar.appendChild(actions);
+      actions.style.display = menuBtns.length ? '' : 'none';
+    });
+  }
   /* z430 paint only from store, only on store/mode change; a
      MutationObserver on each count button instantly restores the gate
      value if app render/syncSub overwrites it. No 700ms repaint fight. */
@@ -856,7 +946,7 @@
       try {
         new MutationObserver(function () {
           if (renT) return;
-          renT = setTimeout(function () { renT = null; renumberHeadings(); paintChapterNames(); }, 60);
+          renT = setTimeout(function () { renT = null; renumberHeadings(); paintChapterNames(); paintActionsMenu(); }, 60);
         }).observe(document.body, { childList: true, subtree: true });
       } catch (e) {}
     }
@@ -873,7 +963,7 @@
         if (blocked()) return;
         await streamView('mcq', mPart(), mSel.value);
       });
-      renumberHeadings(); paintChapterNames(); /* z429: never gate numbering on counts */
+      renumberHeadings(); paintChapterNames(); paintActionsMenu(); /* z429: never gate numbering on counts */
       try { await counts(); } catch (e) { return; }
       var web0 = document.getElementById('subWebsite');
       var sig0 = (web0 && !web0.hidden ? 'mcq' : 'written') + '|' + wPart();

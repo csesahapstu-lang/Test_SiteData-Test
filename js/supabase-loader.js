@@ -1634,7 +1634,10 @@
         navigator.clipboard.writeText(text).catch(function () { try { window.prompt('\u09b6\u09c7\u09af\u09bc\u09be\u09b0', text); } catch (e) {} });
       else try { window.prompt('\u09b6\u09c7\u09af\u09bc\u09be\u09b0', text); } catch (e) {}
     }
-    if (navigator.share) navigator.share({ title: 'Turing IT Job Solution', text: text }).catch(function () {});
+    if (navigator.share) navigator.share({ title: 'Turing IT Job Solution', text: text }).catch(function (e) {
+      if (e && e.name === 'AbortError') return; /* user cancelled sheet */
+      copy(); /* z453: gesture expired / share unavailable -> clipboard, never silent nothing */
+    });
     else copy();
   }
   /* z445 share blank-image fix: core shareOpen DOES open #shmod and
@@ -1672,6 +1675,14 @@
     var act = btn.getAttribute ? btn.getAttribute('data-act') : (btn.dataset && btn.dataset.act);
     if (act !== 'share' && act !== 'mcqshare') return;
     var id = btn.getAttribute ? btn.getAttribute('data-id') : (btn.dataset && btn.dataset.id);
+    /* z453 share priority: core modal image renders blank on his phone and
+       delayed fallback loses user-gesture, so navigator.share rejected
+       silently. Intercept tap: stop core, share Q+A+site synchronously. */
+    if (ev.preventDefault) ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    shareFallback(act, id, btn);
+    return;
     var done = false, tries = 0;
     function fire(modal) {
       if (done) return; done = true;
@@ -1695,5 +1706,23 @@
     }
     setTimeout(watch, 400);
   }, true);
+
+  /* z453: core payload style injected after head style won equal-specificity
+     rules on phone (কম/বেশি সময় white strip pseudo, big star/share circles).
+     Re-assert as LAST body style with higher specificity. */
+  try {
+    if (document.body && document.createElement && !document.getElementById('sb453css')) {
+      var st453 = document.createElement('style'); st453.id = 'sb453css';
+      st453.textContent = [
+        'body #list .q.fast::before,body #list .q.slow::before,body #list .q.maxed::before,body #list .q.fast::after,body #list .q.slow::after,body #list .q.maxed::after,body #list .q .qmeta::before,body #list .q .n::before,body #list .q .sb-chname::after{content:none!important;display:none!important}',
+        'body #list .q.fast .qmeta .tm::after{content:" \u0995\u09ae \u09b8\u09ae\u09df"!important;color:rgba(255,255,255,.92)!important;font-weight:700!important}',
+        'body #list .q.slow .qmeta .tm::after{content:" \u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df"!important;color:#ffd54a!important;font-weight:700!important}',
+        'body #list .q button.sqs,body #list .q .bar>button[data-act="share"]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;top:8px!important;box-sizing:border-box!important}',
+        'body #list .q button.sqs{right:48px!important}',
+        'body #list .q .bar>button[data-act="share"]{right:8px!important}'
+      ].join('\n');
+      document.body.appendChild(st453);
+    }
+  } catch (e) {}
   nitInstall();
 })();

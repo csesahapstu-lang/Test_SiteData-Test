@@ -1,3 +1,4 @@
+/* z446 test-only Written card design (user-supplied Main card): blue header chapter name + Star/Share, exam line, question, left-border answer, lavender footer Read + Actions toggling floating menu (Revision/Event/Visualize/Doubt rows). Existing button nodes moved, handlers untouched; Visualize in menu only when present. No data/count/cap/cache change. Rollback rollback-z445. */
 /* z444 test-only Written card chapter name: user ordered the real chapter name in the card header, dynamic per question. Name from the loaded item's chapter (gate chapter_name, same live source as dropdown titles), fallback counts-store title by chapter no, else header unchanged (অধ্যায় নম্বর line). Paint only; no data/count/cap/cache/handler change. Rollback rollback-z443. */
 /* z441 test-only filter reset held chapter: app filter reset clears other filters but not the chapter select, so Exam Wise stayed on the last chapter (user: chapter 3) and loaded it. Loader now hears a filter-reset click (filter+reset in label/id, password reset excluded) and after the app handler clears ch/mcqCh to default/all and fires change so the default view streams. No data/count/cap/cache change. Rollback rollback-z440. */
 /* z440 test-only filter-tab blink: section/part tab click on loaded Written view fetched again and mergeInto re-rendered whole list even with 0 new; dropdown refill removed/rebuilt all options. Fix: viewLoaded guard (Written, like MCQ z433), render only when items added, option text corrected in place. No data/count/cap/cache change. Rollback rollback-z439. */
@@ -560,6 +561,103 @@
       if (n && meta && n.parentElement !== meta) meta.insertBefore(n, meta.firstChild);
     });
   }
+
+  /* z446 Written card restructure (see top note). Moves existing
+     nodes only; every handler/data-act stays on its own button. */
+  function sbBtnKind(b) {
+    var act = String((b.getAttribute && b.getAttribute('data-act')) || '').toLowerCase();
+    var t = String(b.textContent || '').toLowerCase();
+    if (act === 'share') return 'share';
+    if (act === 'evmark' || /event/.test(act) || /event/.test(t)) return 'event';
+    if (/visuali/.test(act) || /visuali/.test(t)) return 'visualize';
+    if (/doubt/.test(act) || /doubt/.test(t)) return 'doubt';
+    if (/rev/.test(act) || /revision/.test(t)) return 'revision';
+    if (/read/.test(act) || /\bread\b/.test(t)) return 'read';
+    return '';
+  }
+  function sbCloseMenus(except) {
+    try {
+      document.querySelectorAll('#list .q .sb-menu.open').forEach(function (m) {
+        if (m === except) return;
+        m.classList.remove('open');
+        var card = m.parentElement, a = card && card.querySelector('.sb-actions');
+        if (a) a.textContent = 'Actions';
+      });
+    } catch (e) {}
+  }
+  function restructureWritten() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    var cards;
+    try { cards = document.querySelectorAll('#list .q'); } catch (e) { return; }
+    if (!cards || !cards.length) return;
+    if (!document.__sb446doc && document.addEventListener) {
+      document.__sb446doc = 1;
+      document.addEventListener('click', function (ev) {
+        var t = ev && ev.target;
+        if (t && t.closest && (t.closest('.sb-menu') || t.closest('.sb-actions'))) return;
+        sbCloseMenus(null);
+      });
+    }
+    cards.forEach(function (card) {
+      if (!card.querySelector || !card.appendChild) return;
+      var bar = card.querySelector('.bar');
+      if (!bar) return;
+      var hd = card.querySelector('.sb-hd'), bd = card.querySelector('.sb-bd'), menu = card.querySelector('.sb-menu');
+      if (!hd) { hd = document.createElement('header'); hd.className = 'sb-hd'; card.insertBefore(hd, card.firstChild); }
+      if (!bd) { bd = document.createElement('div'); bd.className = 'sb-bd'; card.insertBefore(bd, bar); }
+      if (!menu) { menu = document.createElement('nav'); menu.className = 'sb-menu'; card.insertBefore(menu, bar); }
+      /* header: chapter name (or QUESTION line fallback), meta, exam, star, share */
+      var chname = card.querySelector('.sb-chname'), meta = card.querySelector('.qmeta'),
+          exm = card.querySelector('.exm'), sqs = card.querySelector('.sqs');
+      if (chname && chname.parentElement !== hd) hd.appendChild(chname);
+      if (!chname) { var n0 = card.querySelector('.n'); if (n0 && n0.parentElement !== hd && (!meta || n0.parentElement !== meta)) hd.appendChild(n0); }
+      if (meta && meta.parentElement !== hd) hd.appendChild(meta);
+      if (exm && exm.parentElement !== hd) hd.appendChild(exm);
+      if (sqs && sqs.parentElement !== hd) hd.appendChild(sqs);
+      /* body: question/chips/show/answer/tags + any stray card child */
+      ['.qt', '.chips', '[data-act="show"]', '.a', '.rtags'].forEach(function (sel) {
+        var el = card.querySelector(sel);
+        if (el && el.parentElement !== bd) bd.appendChild(el);
+      });
+      Array.prototype.slice.call(card.children || []).forEach(function (el) {
+        if (el !== hd && el !== bd && el !== bar && el !== menu && el.parentElement === card) bd.appendChild(el);
+      });
+      /* buttons: share->header, read->footer(bar), rest->menu in order */
+      var order = { revision: 1, event: 2, visualize: 3, doubt: 4 }, menuBtns = [];
+      card.querySelectorAll('button').forEach(function (b) {
+        if (b.className && String(b.className).indexOf('sb-actions') >= 0) return;
+        if (b === sqs || (b.getAttribute && b.getAttribute('data-act') === 'show')) return;
+        var k = sbBtnKind(b);
+        if (k === 'share') { if (b.parentElement !== hd) hd.appendChild(b); }
+        else if (k === 'read') { if (b.parentElement !== bar) bar.appendChild(b); b.classList.add('sb-read'); }
+        else if (order[k]) {
+          menuBtns.push([order[k], b]);
+          if (!b.__sb446close && b.addEventListener) {
+            b.__sb446close = 1;
+            b.addEventListener('click', function () { sbCloseMenus(null); });
+          }
+        }
+      });
+      menuBtns.sort(function (a, b) { return a[0] - b[0]; });
+      menuBtns.forEach(function (pair) { menu.appendChild(pair[1]); });
+      /* Actions toggle in footer */
+      var actions = bar.querySelector('.sb-actions');
+      if (!actions) {
+        actions = document.createElement('button');
+        actions.type = 'button'; actions.className = 'sb-actions'; actions.textContent = 'Actions';
+        bar.appendChild(actions);
+        actions.addEventListener('click', function (ev) {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          var open = menu.classList.contains('open');
+          sbCloseMenus(null);
+          if (!open) { menu.classList.add('open'); actions.textContent = 'Close'; }
+        });
+      }
+      if (actions.parentElement !== bar) bar.appendChild(actions);
+      actions.style.display = menuBtns.length ? '' : 'none';
+      if (!card.classList.contains('sb446')) card.classList.add('sb446');
+    });
+  }
   /* z430 paint only from store, only on store/mode change; a
      MutationObserver on each count button instantly restores the gate
      value if app render/syncSub overwrites it. No 700ms repaint fight. */
@@ -856,7 +954,7 @@
       try {
         new MutationObserver(function () {
           if (renT) return;
-          renT = setTimeout(function () { renT = null; renumberHeadings(); paintChapterNames(); }, 60);
+          renT = setTimeout(function () { renT = null; renumberHeadings(); try { paintChapterNames(); } catch (e) {} try { restructureWritten(); } catch (e) {} }, 60);
         }).observe(document.body, { childList: true, subtree: true });
       } catch (e) {}
     }
@@ -873,7 +971,7 @@
         if (blocked()) return;
         await streamView('mcq', mPart(), mSel.value);
       });
-      renumberHeadings(); paintChapterNames(); /* z429: never gate numbering on counts */
+      renumberHeadings(); try { paintChapterNames(); } catch (e) {} try { restructureWritten(); } catch (e) {} /* z429: never gate numbering on counts */
       try { await counts(); } catch (e) { return; }
       var web0 = document.getElementById('subWebsite');
       var sig0 = (web0 && !web0.hidden ? 'mcq' : 'written') + '|' + wPart();

@@ -1,3 +1,4 @@
+/* z444 test-only Written card chapter name: user ordered the real chapter name in the card header, dynamic per question. Name from the loaded item's chapter (gate chapter_name, same live source as dropdown titles), fallback counts-store title by chapter no, else header unchanged (অধ্যায় নম্বর line). Paint only; no data/count/cap/cache/handler change. Rollback rollback-z443. */
 /* z441 test-only filter reset held chapter: app filter reset clears other filters but not the chapter select, so Exam Wise stayed on the last chapter (user: chapter 3) and loaded it. Loader now hears a filter-reset click (filter+reset in label/id, password reset excluded) and after the app handler clears ch/mcqCh to default/all and fires change so the default view streams. No data/count/cap/cache change. Rollback rollback-z440. */
 /* z440 test-only filter-tab blink: section/part tab click on loaded Written view fetched again and mergeInto re-rendered whole list even with 0 new; dropdown refill removed/rebuilt all options. Fix: viewLoaded guard (Written, like MCQ z433), render only when items added, option text corrected in place. No data/count/cap/cache change. Rollback rollback-z439. */
 /* z439 test-only Non-IT duplicate 8-group merge: 616 sets / 33,777 questions in Supabase (11 duplicates removed); cache keys bumped so old 624/33,788 counts/pages are discarded. Cap 200 unchanged. Rollback rollback-z438. */
@@ -523,6 +524,42 @@
       if (t !== want) node.nodeValue = String(node.nodeValue).replace(/QUESTION\s+\d+/, want);
     }
   }
+
+  /* z444 chapter name in Written card header (see top note). */
+  function paintChapterNames() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    var cards;
+    try { cards = document.querySelectorAll('#list .q'); } catch (e) { return; }
+    if (!cards || !cards.length) return;
+    var arr = gvar('DB') || [], byId = {};
+    for (var i = 0; i < arr.length; i++) if (arr[i]) byId[String(arr[i].id)] = arr[i];
+    var titles = {};
+    if (countsStore && countsStore.byKind && countsStore.byKind.written)
+      countsStore.byKind.written.forEach(function (c) { if (c.title) titles[c.ch] = c.title; });
+    cards.forEach(function (card) {
+      if (!card.querySelector) return;
+      var btn = card.querySelector('button[data-id]');
+      var id = btn && btn.getAttribute ? btn.getAttribute('data-id') : null;
+      var it = id != null ? byId[String(id)] : null;
+      var name = (it && it.chapter) || '';
+      if (!name && it && titles[it.ch]) name = titles[it.ch];
+      if (!name) {
+        var m = /\u0985\u09a7\u09cd\u09af\u09be\u09df\s*(\d+)/.exec(String(card.textContent || ''));
+        if (m && titles[Number(m[1])]) name = titles[Number(m[1])];
+      }
+      if (!name) return; /* fallback: header stays as z443 */
+      var el = card.querySelector('.sb-chname');
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'sb-chname';
+        card.insertBefore(el, card.firstChild);
+      }
+      if (el.textContent !== name) el.textContent = name;
+      if (card.classList && !card.classList.contains('has-chname')) card.classList.add('has-chname');
+      var n = card.querySelector('.n'), meta = card.querySelector('.qmeta');
+      if (n && meta && n.parentElement !== meta) meta.insertBefore(n, meta.firstChild);
+    });
+  }
   /* z430 paint only from store, only on store/mode change; a
      MutationObserver on each count button instantly restores the gate
      value if app render/syncSub overwrites it. No 700ms repaint fight. */
@@ -819,7 +856,7 @@
       try {
         new MutationObserver(function () {
           if (renT) return;
-          renT = setTimeout(function () { renT = null; renumberHeadings(); }, 60);
+          renT = setTimeout(function () { renT = null; renumberHeadings(); paintChapterNames(); }, 60);
         }).observe(document.body, { childList: true, subtree: true });
       } catch (e) {}
     }
@@ -836,7 +873,7 @@
         if (blocked()) return;
         await streamView('mcq', mPart(), mSel.value);
       });
-      renumberHeadings(); /* z429: never gate numbering on counts */
+      renumberHeadings(); paintChapterNames(); /* z429: never gate numbering on counts */
       try { await counts(); } catch (e) { return; }
       var web0 = document.getElementById('subWebsite');
       var sig0 = (web0 && !web0.hidden ? 'mcq' : 'written') + '|' + wPart();

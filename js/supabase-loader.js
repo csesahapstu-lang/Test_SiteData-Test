@@ -1,3 +1,4 @@
+/* z439 test-only Non-IT duplicate 8-group merge: 616 sets / 33,777 questions in Supabase (11 duplicates removed); cache keys bumped so old 624/33,788 counts/pages are discarded. Cap 200 unchanged. Rollback rollback-z438. */
 /* z437 test-only Non-IT UI switch (see bottom). */
 /* z436 test-only Non-IT Supabase: separate nonit tables/gate, cap 200/10min + 2000/day separate from IT 180, secret source fields admin-only (never in gate response), duplicates/pre-2015 flagged pending_decision not deleted. window.ITQA_NONIT_SUPABASE counts/sets/questions 40/page; existing Non-IT Firestore path untouched as fallback until UI switch proven. Rollback rollback-z435. */
 /* z435 test-only cap-shrunk page completion: live proof Previous MCQ Data Structures ch4 (total 267) showed 20 because 160 new questions already delivered in prior 10min, exactly 20 fit under 180 cap, then cap full. Filter/count correct, pagination cut by cap. Fix: selected chapter below 40 auto-completes with only the remainder (20) once sliding window frees, retry 15s (failed attempts record no deliveries), MCQ+Written, more-button same remainder rule. Cap 180/2000 and 40/page unchanged. Rollback rollback-z434. */
@@ -1110,19 +1111,19 @@
   async function nonitGetCounts(force) {
     if (blocked()) return null;
     if (!force && nonitCounts && Date.now() - nonitCountsAt < CACHE.countsTtl) return nonitCounts;
-    var cached = !force && cacheRead('nonit-counts-z438');
+    var cached = !force && cacheRead('nonit-counts-z439');
     if (cached) { try { nonitCounts = JSON.parse(cached); nonitCountsAt = Date.now(); return nonitCounts; } catch (e) {} }
     if (!nonitCountsP) nonitCountsP = nonitGate({ action: 'nonit_counts' }).then(function (j) {
       if (!j || j.ok !== true) throw new Error('nonit counts');
       nonitCounts = j; nonitCountsAt = Date.now();
-      cacheWrite('nonit-counts-z438', JSON.stringify(j));
+      cacheWrite('nonit-counts-z439', JSON.stringify(j));
       return j;
     }).catch(function (e) { nonitCountsP = null; throw e; });
     return nonitCountsP;
   }
   async function nonitQuestions(opts) {
     if (blocked()) return null;
-    var key = 'nonit-z438|' + (opts.subject || '') + '|' + (opts.difficulty || '') +
+    var key = 'nonit-z439|' + (opts.subject || '') + '|' + (opts.difficulty || '') +
       '|' + (opts.category || '') + '|' + (opts.setId || '') + '|' + (opts.offset || 0);
     var cached = cacheRead(key);
     if (cached) { try { return JSON.parse(cached); } catch (e) {} }

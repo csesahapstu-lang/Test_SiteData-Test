@@ -1,3 +1,4 @@
+/* z441 test-only filter reset held chapter: app filter reset clears other filters but not the chapter select, so Exam Wise stayed on the last chapter (user: chapter 3) and loaded it. Loader now hears a filter-reset click (filter+reset in label/id, password reset excluded) and after the app handler clears ch/mcqCh to default/all and fires change so the default view streams. No data/count/cap/cache change. Rollback rollback-z440. */
 /* z440 test-only filter-tab blink: section/part tab click on loaded Written view fetched again and mergeInto re-rendered whole list even with 0 new; dropdown refill removed/rebuilt all options. Fix: viewLoaded guard (Written, like MCQ z433), render only when items added, option text corrected in place. No data/count/cap/cache change. Rollback rollback-z439. */
 /* z439 test-only Non-IT duplicate 8-group merge: 616 sets / 33,777 questions in Supabase (11 duplicates removed); cache keys bumped so old 624/33,788 counts/pages are discarded. Cap 200 unchanged. Rollback rollback-z438. */
 /* z437 test-only Non-IT UI switch (see bottom). */
@@ -787,6 +788,30 @@
   function installChapterNav() {
     if (navDone || typeof document === 'undefined') return;
     navDone = true;
+    /* z441 filter reset: clear chapter selection to default/all.
+       Capture click, act after app handler; only a control whose
+       label/id says filter+reset (bn/en), never password reset. */
+    document.addEventListener('click', function (ev) {
+      var el = ev && ev.target, hops = 0;
+      while (el && hops++ < 4) {
+        var hint = String(el.id || '') + ' ' + String(el.className || '') +
+          ' ' + String(el.textContent || '').slice(0, 60);
+        if (/পাসওয়ার্ড|password/i.test(hint)) return;
+        if (/(filter|ফিল্টার)/i.test(hint) && /(reset|রিসেট|clear|মুছ)/i.test(hint)) {
+          setTimeout(function () {
+            ['ch', 'mcqCh'].forEach(function (id) {
+              var sel = document.getElementById(id);
+              if (sel && sel.value) {
+                sel.value = '';
+                try { sel.dispatchEvent(new Event('change')); } catch (e) {}
+              }
+            });
+          }, 50);
+          return;
+        }
+        el = el.parentElement;
+      }
+    }, true);
     /* z429: app re-render rewrites headings global; renumber on DOM
        change too (childList only, own text writes do not retrigger) */
     if (typeof MutationObserver !== 'undefined' && document.body) {

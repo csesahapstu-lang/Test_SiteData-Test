@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-29T14:18:17.257Z",
+  "updatedAt": "2026-12-30T04:26:14.150Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
       "ok": true,
-      "scanned": 44,
+      "scanned": 40,
       "newCandidates": 0
     },
     {
@@ -17,7 +17,7 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 11,
+      "scanned": 10,
       "newCandidates": 0
     },
     {
@@ -82,9 +82,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",

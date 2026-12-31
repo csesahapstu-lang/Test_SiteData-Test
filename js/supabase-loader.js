@@ -1,3 +1,5 @@
+/* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
+/* z496 test-only keyword blank list: MCQ pick fetched 40 (count shown) but core renderMcq still chapter-filtered by mcqCh (default chapter), so pick cards never rendered; core mcqMore unhide also lacked tag-pick guard (duplicate আরও দেখুন/আরও MCQ). Fix: pick render clears chapter select (restored on clear), tick+unhide guard hide mcqMore. Rollback rollback-z495. */
 /* z495 test-only persisted-state repair: already-answered MCQ card rendered উত্তর: undefined from pre-fix state; scan+fetch+patch DOM, version guard/queries aligned z495. Rollback rollback-z494. */
 /* z494 test-only MCQ উত্তর undefined fix: tap interception missed when first same-id copy lacked __sbId (cache/orig copy in MCQ_DB, rendered/pick copy elsewhere) or opt carried own data-id, so core graded with ans undefined. findItem now searches DB/MCQ_DB/registry preferring __sbId+opts copy, matches __sbId suffix; ansSync syncs same id too; MCQ ansApply sets answer text; incomplete __sbAns refetches. Rollback rollback-z493. */
 /* z493 test-only separate-answer keyword fix: fetched answer syncs to EVERY object with same id (DB/MCQ_DB/tag-pick/lab copies are distinct objects; card rendered from pick copy kept ANS_MARK placeholder forever). Answer cache by gate id applied in toItem. Fetch timeout 12s + visible retry note, no infinite placeholder. Cap/share/read unchanged. Rollback rollback-z492. */
@@ -1228,7 +1230,7 @@
       var moreB = document.getElementById('more'), mcqMoreB = document.getElementById('mcqMore');
       if (web2 && web2.hidden && moreB && !window.__sbTagPickActive &&
           !viewStreamDone('written', curWrittenType(), chSel && chSel.value) && moreB.hidden) moreB.hidden = false;
-      if (web2 && !web2.hidden && mcqMoreB &&
+      if (web2 && !web2.hidden && mcqMoreB && !window.__sbTagPickActive &&
           !viewStreamDone('mcq', mPart(), mSel && mSel.value) && mcqMoreB.hidden) mcqMoreB.hidden = false;
       if (chSel) fillChapters(chSel, 'written');
       if (mSel) fillChapters(mSel, 'mcq');
@@ -1431,6 +1433,35 @@
       });
     } catch (e) { try { window[prop] = wrapped; } catch (e2) {} }
   }
+  /* z496 false load-banner guard + working retry */
+  function sbBannerGuard() {
+    try {
+      var el = document.getElementById('jsonStatus');
+      if (!el || el.hidden) return;
+      var txt = String(el.textContent || '');
+      if (!/built-in|\u09b8\u09ac \u09aa\u09cd\u09b0\u09b6\u09cd\u09a8 \u09b2\u09cb\u09a1/.test(txt)) return;
+      if (countsStore && countsStore.totals &&
+          ((countsStore.totals.mcq && Object.keys(countsStore.totals.mcq).length) ||
+           (gvar('MCQ_DB') || []).length)) el.hidden = true;
+    } catch (e) {}
+  }
+  try {
+    setInterval(sbBannerGuard, 700);
+    document.addEventListener('click', function (ev) {
+      var t = ev && ev.target;
+      var b = t && t.closest ? t.closest('[data-ja="retry"]') : null;
+      if (!b) return;
+      if (countsStore) { /* Supabase already loaded: no reload loop */
+        if (ev.preventDefault) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        var el = document.getElementById('jsonStatus'); if (el) el.hidden = true;
+        try { streamCurrent(); } catch (e) {}
+      } else {
+        countsRetryAt = 0; countsP = null;
+        counts().then(sbBannerGuard).catch(function () {});
+      }
+    }, true);
+  } catch (e) {}
   trap('ITQA_DATA_LOADER', 'loader', loader);
   trap('ITQA_DATA_META', 'meta', meta);
   /* z429: numbering/nav from script load, not only after data load
@@ -2701,6 +2732,16 @@
         list.parentElement.insertBefore(note, list);
       }
       if (note) { note.hidden = false; note.innerHTML = sbTagNoteHtml(); }
+      /* z496: core renderMcq filters by chapter select; overall tag
+         pick (pick.ch null) must render across chapters or list is
+         blank while count shows 40. Save + clear, restore on clear. */
+      var mCh = document.getElementById('mcqCh');
+      if (mCh && !sbTagPick.ch && mCh.value) {
+        if (sbTagPick.prevCh == null) sbTagPick.prevCh = mCh.value;
+        mCh.value = '';
+      }
+      var sEl = document.getElementById('s');
+      if (sEl && /^\s*#/.test(String(sEl.value || ''))) sEl.value = '';
       var set = {}; sbTagPick.items.forEach(function (x) { set[x.id] = 1; });
       var shown = 0, tries = 0;
       while (true) {
@@ -2813,6 +2854,7 @@
     setInterval(function () {
       if (!sbTagPick || sbFrozen()) return;
       var moreEl = document.getElementById('more'); if (moreEl) moreEl.hidden = true; /* z474 one more button */
+      var mmEl = document.getElementById('mcqMore'); if (mmEl) mmEl.hidden = true; /* z496 one more button MCQ too */
       if (sbTagPick.kind === 'mcq') {
         var ml = document.getElementById('mcqList');
         var vis = 0;
@@ -2828,9 +2870,12 @@
     function sbTagClear() {
       if (!sbTagPick) return;
       var wasMcq = sbTagPick.kind === 'mcq';
+      var prevCh = sbTagPick.prevCh;
       sbTagPick = null; window.__sbTagPickActive = 0;
       var note = document.getElementById('sbTagNote'); if (note) note.hidden = true;
       if (wasMcq) {
+        var mCh2 = document.getElementById('mcqCh');
+        if (mCh2 && prevCh != null) mCh2.value = prevCh; /* z496 restore chapter */
         try { mcqLimit = 20; if (typeof renderMcq === 'function') renderMcq(); } catch (e) {}
         return;
       }

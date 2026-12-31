@@ -638,7 +638,12 @@
         }
       });
       menuBtns.sort(function (a, b) { return a[0] - b[0]; });
-      menuBtns.forEach(function (pair) { menu.appendChild(pair[1]); });
+      /* z455: idempotent paint -- re-appending buttons on every repaint
+         (e.g. after star tap) blinked whole screen. Move only if wrong. */
+      var curMenu = [];
+      if (menu.children) for (var mi = 0; mi < menu.children.length; mi++) curMenu.push(menu.children[mi]);
+      var menuOk = curMenu.length === menuBtns.length && menuBtns.every(function (pair, i) { return curMenu[i] === pair[1]; });
+      if (!menuOk) menuBtns.forEach(function (pair) { menu.appendChild(pair[1]); });
       if (readBtn) {
         if (readBtn.parentElement !== bar) bar.appendChild(readBtn);
         if (!readBtn.getAttribute('aria-label')) readBtn.setAttribute('aria-label', String(readBtn.textContent || '').trim());
@@ -658,6 +663,36 @@
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);
       actions.style.display = menuBtns.length ? '' : 'none';
+      /* z455: exam names NOT in header -- small italic beside/below
+         question, side by side separated '।', wrap at card width. */
+      var exmEl = card.querySelector('.exm'), qtEl = card.querySelector('.qt');
+      if (exmEl && qtEl && !exmEl.__sb455exams) {
+        var names = [];
+        if (exmEl.children && exmEl.children.length) {
+          for (var ei = 0; ei < exmEl.children.length; ei++) {
+            var et = String(exmEl.children[ei].textContent || '').trim();
+            if (et) names.push(et);
+          }
+        }
+        if (!names.length) names = String(exmEl.textContent || '').split(/[\n।|;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (names.length) {
+          exmEl.__sb455exams = 1;
+          exmEl.className = 'sb-exams';
+          exmEl.textContent = names.join(' \u0964 ');
+          if (qtEl.parentElement === card) {
+            var after = null, seenQt = false;
+            if (card.children) for (var ci = 0; ci < card.children.length; ci++) {
+              if (seenQt) { after = card.children[ci]; break; }
+              if (card.children[ci] === qtEl) seenQt = true;
+            }
+            if (after && after !== exmEl) card.insertBefore(exmEl, after);
+            else if (!after) card.appendChild(exmEl);
+          }
+        }
+      }
+      /* z455: standard share icon (three connected dots) via CSS */
+      var shBtn = bar.querySelector('button[data-act="share"]');
+      if (shBtn && shBtn.classList && !shBtn.classList.contains('sb-shareicon')) shBtn.classList.add('sb-shareicon');
       /* z450: event name on card body when marked (button now in menu) */
       var evBtn = null;
       menuBtns.forEach(function (p) { if (p[0] === 2) evBtn = p[1]; });
@@ -1607,22 +1642,25 @@
   function shareData(act, id, btn) {
     var arr = gvar(act === 'mcqshare' ? 'MCQ_DB' : 'DB') || [], x = null;
     for (var i = 0; i < arr.length; i++) if (arr[i] && String(arr[i].id) === String(id)) { x = arr[i]; break; }
-    var q = '', a = '', ch = '';
+    var q = '', a = '', ch = '', qHtml = '', aHtml = '';
     if (x) {
-      q = shText(x.q); ch = shText(x.chapter || '');
+      q = shText(x.q); qHtml = String(x.q || ''); ch = shText(x.chapter || '');
       if (act === 'mcqshare' && Array.isArray(x.opts)) {
         a = x.opts.map(function (o, j) { return 'ABCD'[j] + '. ' + shText(o) + (j === x.ans ? ' ✓' : ''); }).join('\n')
           + '\nউত্তর: ' + ('ABCD'[x.ans] || '');
         if (x.exp) a += '\nব্যাখ্যা: ' + shText(x.exp);
-      } else a = shText(x.a);
+      } else { a = shText(x.a); aHtml = String(x.a || ''); }
     }
     var card = btn && btn.closest ? btn.closest('.q') : null;
     if (card && card.querySelector) {
+      var qt2 = card.querySelector('.qt'), ae2 = card.querySelector('.a');
+      if (qt2 && qt2.innerHTML && String(qt2.innerHTML).indexOf('<') >= 0) qHtml = String(qt2.innerHTML);
+      if (ae2 && ae2.innerHTML && String(ae2.innerHTML).indexOf('<') >= 0 && act !== 'mcqshare') aHtml = String(ae2.innerHTML);
       if (!q) { var qt = card.querySelector('.qt'); if (qt) q = shText(qt.textContent); }
       if (!a) { var ae = card.querySelector('.a'); if (ae) a = shText(ae.textContent); }
       if (!ch) { var cn = card.querySelector('.sb-chname'); if (cn) ch = shText(cn.textContent); }
     }
-    return { q: q, a: a, ch: ch };
+    return { q: q, a: a, ch: ch, qHtml: qHtml, aHtml: aHtml };
   }
   function shWrap(cx, text, maxW) {
     var lines = [];
@@ -1659,6 +1697,53 @@
     cx.fillStyle = '#22242c'; cx.font = '400 30px ' + F;
     al.forEach(function (l) { y += 42; if (y < cv.height - 40) cx.fillText(l, pad + 24, y); });
     return cv;
+  }
+  /* z455: share image/PDF exactly website format -- clone question+
+     answer HTML (table/image/flowchart/Boolean as shown) into an
+     SVG foreignObject with site card CSS, draw to canvas. Pixel-check
+     non-blank; only then canvas-text fallback (never text share). */
+  function shExactNode(d) {
+    var esc = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+    var css = 'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;color:#191b22;background:#fff}'
+      + '.hd{background:#2443b8;color:#fff;padding:22px 48px;font-size:36px;font-weight:600}'
+      + '.ch{display:inline-block;background:#e9ecfa;color:#2443b8;border-radius:999px;padding:6px 18px;margin:22px 48px 0;font-size:26px;font-weight:500}'
+      + '.qt{margin:22px 48px 0;font-size:32px;font-weight:600;line-height:1.45}'
+      + '.al{margin:26px 48px 0;color:#1a7f4b;font-size:28px;font-weight:600}'
+      + '.a{margin:12px 48px 44px;border-left:5px solid #2443b8;padding-left:22px;font-size:29px;line-height:1.6}'
+      + 'table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #9aa;padding:6px 10px}img,svg{max-width:100%;height:auto}'
+      + '*{-webkit-user-select:none;user-select:none}';
+    return '<div xmlns="http://www.w3.org/1999/xhtml"><style>' + css + '</style>'
+      + '<div class="hd">Turing IT Job Solution</div>'
+      + (d.ch ? '<div class="ch">' + esc(d.ch) + '</div>' : '')
+      + '<div class="qt">' + (d.qHtml || esc(d.q)) + '</div>'
+      + '<div class="al">\u0989\u09a4\u09cd\u09a4\u09b0</div>'
+      + '<div class="a">' + (d.aHtml || esc(d.a)) + '</div></div>';
+  }
+  function shExactCanvas(d, done) {
+    try {
+      var node = shExactNode(d);
+      var probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;left:-9999px;top:0;width:900px;background:#fff';
+      probe.innerHTML = node; document.body.appendChild(probe);
+      var H = Math.min(6000, Math.max(400, (probe.scrollHeight || 900) + 10));
+      if (probe.remove) probe.remove();
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="' + H + '">'
+        + '<foreignObject width="100%" height="100%">' + node + '</foreignObject></svg>';
+      var url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var cv = document.createElement('canvas'); cv.width = 900; cv.height = H;
+          var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 900, H);
+          cx.drawImage(img, 0, 0, 900, H); URL.revokeObjectURL(url);
+          var px = cx.getImageData(0, 160, 900, Math.min(400, H - 160)).data, dark = 0;
+          for (var i = 0; i < px.length; i += 16) if (px[i] < 200 || px[i + 1] < 200 || px[i + 2] < 200) dark++;
+          done(dark > 40 ? cv : null);
+        } catch (e) { done(null); }
+      };
+      img.onerror = function () { try { URL.revokeObjectURL(url); } catch (e) {} done(null); };
+      img.src = url;
+    } catch (e) { done(null); }
   }
   function shPdfBlob(cv) {
     var jpg = cv.toDataURL('image/jpeg', 0.92), b64 = jpg.split(',')[1] || '';
@@ -1708,11 +1793,12 @@
   function shareModal(act, id, btn) {
     var d = shareData(act, id, btn); if (!d.q) return;
     var old = document.getElementById('shmod'); if (old && old.remove) old.remove();
-    var cv = shCanvas(d);
+    var cv = null;
     var m = document.createElement('div'); m.id = 'shmod';
     m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
     var box = document.createElement('div');
-    box.style.cssText = 'background:#fff;border-radius:20px;padding:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;box-sizing:border-box;font-family:"Hind Siliguri",sans-serif';
+    box.style.cssText = 'background:#fff;border-radius:20px;padding:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;box-sizing:border-box;font-family:"Hind Siliguri",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none';
+    box.oncontextmenu = function (e) { if (e && e.preventDefault) e.preventDefault(); return false; };
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
     var ttl = document.createElement('b'); ttl.textContent = 'উত্তর শেয়ার করুন'; ttl.style.fontSize = '18px';
@@ -1721,9 +1807,16 @@
     x.addEventListener('click', function () { m.remove(); });
     head.appendChild(ttl); head.appendChild(x); box.appendChild(head);
     var pv = document.createElement('div'); pv.id = 'shpv';
-    if (cv) { var img = document.createElement('img'); img.src = cv.toDataURL('image/png');
-      img.style.cssText = 'width:100%;border:1px solid #dde;border-radius:12px;display:block'; pv.appendChild(img); }
+    pv.style.cssText = '-webkit-user-select:none;user-select:none';
+    pv.oncontextmenu = box.oncontextmenu;
     box.appendChild(pv);
+    shExactCanvas(d, function (exact) {
+      cv = exact || shCanvas(d);
+      if (cv && pv.appendChild) { var img = document.createElement('img'); img.src = cv.toDataURL('image/png');
+        img.draggable = false;
+        img.style.cssText = 'width:100%;border:1px solid #dde;border-radius:12px;display:block;-webkit-user-select:none;user-select:none;pointer-events:none';
+        pv.appendChild(img); }
+    });
     var note = document.createElement('div'); note.id = 'shnote';
     note.style.cssText = 'font-size:13px;color:#555;min-height:18px;margin:8px 2px'; box.appendChild(note);
     var row = document.createElement('div');
@@ -1735,14 +1828,14 @@
       b.addEventListener('click', fn); row.appendChild(b); return b;
     }
     mkBtn('📤 ছবি শেয়ার', true, function () {
-      if (!cv) { note.textContent = 'ছবি বানানো যায়নি, আবার চেষ্টা করো'; return; }
+      if (!cv) { note.textContent = 'ছবি তৈরি হচ্ছে, একটু পরে আবার চাপো'; return; }
       if (cv.toBlob) cv.toBlob(function (b) { if (b) shShareFile(b, 'turing-question.png', note); }, 'image/png');
       else { var bin = atob(cv.toDataURL('image/png').split(',')[1]); var by = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
         shShareFile(new Blob([by], { type: 'image/png' }), 'turing-question.png', note); }
     });
     mkBtn('📤 PDF শেয়ার', true, function () {
-      if (!cv) { note.textContent = 'PDF বানানো যায়নি, আবার চেষ্টা করো'; return; }
+      if (!cv) { note.textContent = 'ছবি তৈরি হচ্ছে, একটু পরে আবার চাপো'; return; }
       try { shShareFile(shPdfBlob(cv), 'turing-question.pdf', note); }
       catch (e) { note.textContent = 'PDF বানানো যায়নি, আবার চেষ্টা করো'; }
     });
@@ -1775,8 +1868,10 @@
       var st453 = document.createElement('style'); st453.id = 'sb453css';
       st453.textContent = [
         'body #list .q.fast::before,body #list .q.slow::before,body #list .q.maxed::before,body #list .q.fast::after,body #list .q.slow::after,body #list .q.maxed::after,body #list .q .qmeta::before,body #list .q .n::before,body #list .q .sb-chname::after{content:none!important;display:none!important}',
-        'body #list .q.fast .qmeta .tm::after{content:" \u0995\u09ae \u09b8\u09ae\u09df"!important;color:rgba(255,255,255,.92)!important;font-weight:700!important}',
-        'body #list .q.slow .qmeta .tm::after{content:" \u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df"!important;color:#ffd54a!important;font-weight:700!important}',
+        'body #list .q.fast .qmeta .tm::before{content:"\u0995\u09ae \u09b8\u09ae\u09df \u0964 "!important;color:rgba(255,255,255,.92)!important;font-weight:700!important}',
+        'body #list .q.slow .qmeta .tm::before{content:"\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df \u0964 "!important;color:#ffd54a!important;font-weight:700!important}',
+        'body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="true"]{background:var(--acc)!important;color:#fff!important;font-weight:800!important}',
+        'body #list .q .sb-exams{order:4!important;margin:4px 16px 0!important;font-size:11.5px!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important}',
         'body #list .q button.sqs,body #list .q .bar>button[data-act="share"]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;top:8px!important;box-sizing:border-box!important}',
         'body #list .q button.sqs{right:48px!important}',
         'body #list .q .bar>button[data-act="share"]{right:8px!important}'

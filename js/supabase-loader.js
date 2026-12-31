@@ -1,3 +1,4 @@
+/* z493 test-only separate-answer keyword fix: fetched answer syncs to EVERY object with same id (DB/MCQ_DB/tag-pick/lab copies are distinct objects; card rendered from pick copy kept ANS_MARK placeholder forever). Answer cache by gate id applied in toItem. Fetch timeout 12s + visible retry note, no infinite placeholder. Cap/share/read unchanged. Rollback rollback-z492. */
 /* z485 test-only unfold font/color exact pre-unfold values + MCQ chip long-name wrap (design only, rollback rollback-z484): section buttons explicit font inherit 15px/600 lh1.25 padding11/8 radius14, selected var(--acc) teal like Written pill (not bright --ok green), unselected var(--card)/var(--fg); chips max-width100% wrap anywhere 13.5px. */
 /* z484 test-only unfold font/color restore: removed unfold font-size/weight/line-height/padding/min-height/radius and selected-color overrides so Written/MCQ/Previous/Custom/Exam/Chapter/MCQ options use exact previous core font and theme-variable selected/unselected colors; side-by-side layout/toggle preserved. Rollback rollback-z483. */
 /* z483 test-only unfold layout fix: force previous side-by-side rows against core CSS (flex nowrap + button width 0, both !important; wrapper-cell fallback if buttons are not siblings). Toggle/speed from z482 preserved. Rollback rollback-z482. */
@@ -356,6 +357,11 @@
     it.__sbAns = (r.answer != null || r.correct_index != null || r.explanation || r.key_points) ? 1 : 0;
     it.__sbHas = r.has_answer ? 1 : 0;
     if (!it.__sbAns && it.__sbHas && r.kind === 'written') it.a = ANS_MARK;
+    try { var ca = window.__sbAnsCached && window.__sbAnsCached(it.__sbId);
+      if (ca) { it.a = ca.answer == null ? '' : ca.answer;
+        if (ca.correct_index != null) it.ans = Number(ca.correct_index);
+        if (ca.explanation) it.exp = ca.explanation;
+        if (ca.key_points) it.key = ca.key_points; it.__sbAns = 1; } } catch (e) {}
     return it;
   }
   async function gatePage(cfg, type, ch, offset, limit, search) {
@@ -450,9 +456,9 @@
     try {
       var web = document.getElementById('subWebsite');
       if (web && !web.hidden) {
-        if (isOn(document.getElementById('subPy'))) return 'previous_year';
         if (isOn(web)) return 'website';
         if (isOn(document.getElementById('subCm'))) return 'custom_made';
+        if (isOn(document.getElementById('subPy'))) return 'previous_year';
       }
     } catch (e) {}
     var p = lsGet('itqa_mpart'); return p === 'py' ? 'previous_year' : p === 'website' ? 'website' : 'custom_made';
@@ -1729,7 +1735,24 @@
 
   /* z480 one-answer fetch. In-memory cache only; inflight dedupe so
      pointerdown prefetch + click share the same single request. */
-  var ansInflight = {};
+  var ansInflight = {}; var ansCache = {}; var ansRegistry = [];
+  function ansApply(item, a) {
+    if (!item || !a) return;
+    item.a = a.answer == null ? '' : a.answer;
+    if (a.correct_index != null && Number.isFinite(Number(a.correct_index))) item.ans = Number(a.correct_index);
+    if (a.explanation) item.exp = a.explanation;
+    if (a.key_points) item.key = a.key_points;
+    item.__sbAns = 1;
+  }
+  function ansSync(item, a) {
+    ansCache[item.__sbId] = a; ansApply(item, a);
+    ['DB','MCQ_DB'].forEach(function (n) { (gvar(n) || []).forEach(function (x) {
+      if (x && x.__sbId === item.__sbId) ansApply(x, a); }); });
+    ansRegistry.forEach(function (arr) { (arr || []).forEach(function (x) {
+      if (x && x.__sbId === item.__sbId) ansApply(x, a); }); });
+  }
+  window.__sbAnsRegister = function (arr) { if (arr && ansRegistry.indexOf(arr) < 0) ansRegistry.push(arr); };
+  window.__sbAnsCached = function (id) { return ansCache[id] || null; };
   function findItem(id) {
     var names = ['DB', 'MCQ_DB'];
     for (var n = 0; n < names.length; n++) {
@@ -1744,14 +1767,11 @@
     if (item.__sbAns) return Promise.resolve(item);
     if (!item.__sbId) return Promise.resolve(item); /* admin/orig item already full */
     if (ansInflight[item.__sbId]) return ansInflight[item.__sbId];
-    var p = gate({ action: 'answer', id: item.__sbId }).then(function (j) {
+    var p = Promise.race([gate({ action: 'answer', id: item.__sbId }),
+      new Promise(function (_, rej) { setTimeout(function () { rej(new Error('answer timeout')); }, 12000); })])
+    .then(function (j) {
       if (!j || j.ok !== true || !j.answer) throw new Error('answer ' + ((j && j.error) || 'not ok'));
-      var a = j.answer;
-      item.a = a.answer == null ? '' : a.answer;
-      if (a.correct_index != null && Number.isFinite(Number(a.correct_index))) item.ans = Number(a.correct_index);
-      if (a.explanation) item.exp = a.explanation;
-      if (a.key_points) item.key = a.key_points;
-      item.__sbAns = 1;
+      ansSync(item, j.answer);
       return item;
     }).catch(function (e) { delete ansInflight[item.__sbId]; throw e; });
     ansInflight[item.__sbId] = p;
@@ -1769,7 +1789,7 @@
       if (act === 'show' || act === 'doubt' || act === 'visualize') {
         var id = btn.getAttribute ? btn.getAttribute('data-id') : (btn.dataset && btn.dataset.id);
         var item = id != null ? findItem(id) : null;
-        if (item && !item.__sbAns && item.__sbId) return { el: btn, item: item, act: act };
+        if (item && item.__sbId) return { el: btn, item: item, act: act };
         return null;
       }
       if (act) return null; /* star/read/rev/share handled elsewhere */
@@ -1783,7 +1803,7 @@
     var mid = card && card.getAttribute ? (card.getAttribute('data-mid') || card.getAttribute('data-id')) : null;
     if (mid == null) return null;
     var mitem = findItem(mid);
-    if (mitem && !mitem.__sbAns && mitem.__sbId && mitem.opts)
+    if (mitem && mitem.__sbId && mitem.opts)
       return { el: opt, item: mitem, act: 'mcqopt' };
     return null;
   }
@@ -1813,8 +1833,11 @@
       if (el.click) el.click();
     }).catch(function () {
       try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
-      if (ansReady) ansReady.add(el);
-      if (el.click) el.click(); /* core path still runs, answer area stays empty */
+      if (hit.act === 'show') {
+        var card2 = el.closest ? el.closest('.q') : null;
+        var ae2 = card2 && card2.querySelector ? card2.querySelector('.a') : null;
+        if (ae2) { ae2.style.display = ''; ae2.innerHTML = '\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be \u09af\u09be\u09af\u09bc\u09a8\u09bf\u0964 \u0986\u09ac\u09be\u09b0 \u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8 \u099a\u09be\u09aa\u09c1\u09a8\u0964'; }
+      }
     });
   }, true);
 
@@ -2516,11 +2539,11 @@
         /* z476 MCQ: each section OWN keyword list from its own
            questions (Previous exam sets / Custom tags / Website
            tags, DB-audited counts); never the Written list. */
-        type = isOn2('subPy') ? 'mpy' : (isOn2(web.id) ? 'mweb' : 'mcm');
+        type = isOn2(web.id) ? 'mweb' : (isOn2('subCm') ? 'mcm' : 'mpy');
         list = (SB_MCHIPS[type] || []).slice();
         var mSel2 = document.getElementById('mcqCh');
         chv2 = mSel2 && mSel2.value ? String(mSel2.value) : '';
-        if (chv2) list = ((SB_MCHIPS[type + 'ch'] || {})[chv2] || []).slice();
+        if (chv2) { var per = ((SB_MCHIPS[type + 'ch'] || {})[chv2] || []); if (per.length) list = per.slice(); } /* z493: chapter without own chips -> section list, never empty */
       } else {
         type = isOn2('subCm') ? 'cm' : (isOn2('secEx') ? 'ex' : 'py');
         list = (SB_CHIPS[type] || []).slice();
@@ -2679,7 +2702,7 @@
           if (pick.seen[k]) return false; pick.seen[k] = 1; return true;
         });
         mergeInto(pick.kind === 'mcq' ? 'MCQ_DB' : 'DB', items, null);
-        pick.items = pick.items.concat(items);
+        pick.items = pick.items.concat(items); try { window.__sbAnsRegister && window.__sbAnsRegister(pick.items); } catch (e) {}
         if (rows.length < sizes[si]) pick.total = pick.items.length;
       } catch (e) {
         if (sbTagPick !== pick) return;

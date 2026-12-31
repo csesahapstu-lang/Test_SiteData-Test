@@ -1,4 +1,3 @@
-/* z478 test-only separate answer delivery: gate list/search/filter/keyword/lab payloads carry NO answer/correct_index/explanation/key_points for normal user (admin exempt). One answer fetched only on উত্তর দেখান / MCQ option pick / share / doubt / visualize tap; pointerdown starts that one fetch early (no bulk prefetch), opened answer cached in memory only. Server: answer only for already-delivered question, new-answer limit 90/10min + 1000/day, repeat free, question cap 180/2000 unchanged. Cache prefix v6 discards old answer-bearing last-good cache; cache writes strip answer fields. Rollback rollback-z477. */
 /* z477 test-only: keyword/tag line inside Written+MCQ question cards hidden (display only; search chips/data unchanged). Rollback rollback-z476. */
 /* z476 test-only MCQ keyword chips: each MCQ section own list (Previous exam sets, Custom tags, Website tags), click fetches exact set 40/page. Rollback rollback-z475. */
 /* z474 test-only keyword 0/112 + duplicate more: startup probe reuse, #tag search-hook skip, cap-shrink 40/20/10/5, tag cache, core #more hidden while tag pick. Cap unchanged. Rollback rollback-z473. */
@@ -84,7 +83,7 @@
   /* z431 uniform cache policy: every cache in this file follows these
      rules and only these. */
   var CACHE = {
-    prefix: 'itqa_sb_cache_v6:', ttl: 7 * 24 * 3600 * 1000,
+    prefix: 'itqa_sb_cache_v5:', ttl: 7 * 24 * 3600 * 1000,
     maxEntry: 900000, maxTotal: 2500000,
     countsTtl: 30 * 60 * 1000, tokenTtl: 300000
   };
@@ -121,15 +120,6 @@
   }
   function cacheWrite(name, data) {
     if (blocked()) return;
-    /* z478: opened answers live in memory only, never in last-good cache */
-    try {
-      var parsed = typeof data === 'string' ? JSON.parse(data) : data;
-      var arr = Array.isArray(parsed) ? parsed : (parsed && parsed.questions);
-      if (arr && arr.length && arr[0] && ('a' in arr[0] || 'ans' in arr[0] || 'exp' in arr[0])) {
-        arr.forEach(function (it) { if (it) { delete it.a; delete it.ans; delete it.exp; delete it.key; it.__sbAns = 0; } });
-        data = JSON.stringify(parsed);
-      }
-    } catch (e) {}
     try {
       if (typeof data !== 'string' || !data || data.length > CACHE.maxEntry) return;
       if (isEmptyData(data)) return; /* empty never cached */
@@ -342,8 +332,6 @@
     if (r.correct_index != null && Number.isFinite(Number(r.correct_index))) it.ans = Number(r.correct_index);
     if (r.explanation) it.exp = r.explanation;
     if (r.key_points) it.key = r.key_points;
-    it.__sbId = String(r.id || '');
-    it.__sbAns = (r.answer != null || r.correct_index != null || r.explanation || r.key_points) ? 1 : 0;
     return it;
   }
   async function gatePage(cfg, type, ch, offset, limit, search) {
@@ -1730,97 +1718,6 @@
     } catch (e) { window.NonIT = api; }
   }
 
-  /* z478 one-answer fetch. In-memory cache only; inflight dedupe so
-     pointerdown prefetch + click share the same single request. */
-  var ansInflight = {};
-  function findItem(id) {
-    var names = ['DB', 'MCQ_DB'];
-    for (var n = 0; n < names.length; n++) {
-      var arr = gvar(names[n]) || [];
-      for (var i = 0; i < arr.length; i++)
-        if (arr[i] && String(arr[i].id) === String(id)) return arr[i];
-    }
-    return null;
-  }
-  function fetchAnswer(item) {
-    if (!item) return Promise.resolve(null);
-    if (item.__sbAns) return Promise.resolve(item);
-    if (!item.__sbId) return Promise.resolve(item); /* admin/orig item already full */
-    if (ansInflight[item.__sbId]) return ansInflight[item.__sbId];
-    var p = gate({ action: 'answer', id: item.__sbId }).then(function (j) {
-      if (!j || j.ok !== true || !j.answer) throw new Error('answer ' + ((j && j.error) || 'not ok'));
-      var a = j.answer;
-      item.a = a.answer == null ? '' : a.answer;
-      if (a.correct_index != null && Number.isFinite(Number(a.correct_index))) item.ans = Number(a.correct_index);
-      if (a.explanation) item.exp = a.explanation;
-      if (a.key_points) item.key = a.key_points;
-      item.__sbAns = 1;
-      return item;
-    }).catch(function (e) { delete ansInflight[item.__sbId]; throw e; });
-    ansInflight[item.__sbId] = p;
-    return p;
-  }
-  window.ITQA_ANSWER = { fetch: fetchAnswer, find: findItem };
-  var ansReady = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
-  function ansTarget(ev) {
-    var t = ev && ev.target;
-    if (!t || !t.closest) return null;
-    if (t.closest('#shmod') || t.closest('.nitov')) return null;
-    var btn = t.closest('button[data-act]');
-    if (btn) {
-      var act = btn.getAttribute ? btn.getAttribute('data-act') : (btn.dataset && btn.dataset.act);
-      if (act === 'show' || act === 'doubt' || act === 'visualize') {
-        var id = btn.getAttribute ? btn.getAttribute('data-id') : (btn.dataset && btn.dataset.id);
-        var item = id != null ? findItem(id) : null;
-        if (item && !item.__sbAns && item.__sbId) return { el: btn, item: item, act: act };
-        return null;
-      }
-      if (act) return null; /* star/read/rev/share handled elsewhere */
-    }
-    /* MCQ option pick (practice list + Self Assessment option rows):
-       option element inside a card carrying the question id. */
-    var opt = t.closest('.opt,[data-opt],[data-optidx]') ||
-      (t.closest('#mcqList') ? t.closest('button') : null);
-    if (!opt) return null;
-    var card = opt.closest('[data-mid],[data-id]') || t.closest('[data-mid]');
-    var mid = card && card.getAttribute ? (card.getAttribute('data-mid') || card.getAttribute('data-id')) : null;
-    if (mid == null) return null;
-    var mitem = findItem(mid);
-    if (mitem && !mitem.__sbAns && mitem.__sbId && mitem.opts)
-      return { el: opt, item: mitem, act: 'mcqopt' };
-    return null;
-  }
-  /* pointerdown: start fetching ONLY the tapped question's answer, so
-     it is usually here by click. No hover/bulk prefetch. */
-  document.addEventListener('pointerdown', function (ev) {
-    var hit = ansTarget(ev);
-    if (hit) fetchAnswer(hit.item).catch(function () {});
-  }, true);
-  document.addEventListener('click', function (ev) {
-    var hit = ansTarget(ev);
-    if (!hit) return;
-    if (ansReady && ansReady.has(hit.el)) { ansReady.delete(hit.el); return; }
-    if (ev.preventDefault) ev.preventDefault();
-    if (ev.stopPropagation) ev.stopPropagation();
-    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    var el = hit.el, item = hit.item;
-    try { el.setAttribute && el.setAttribute('aria-busy', 'true'); el.style.opacity = '0.6'; } catch (e) {}
-    fetchAnswer(item).then(function () {
-      try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
-      if (hit.act === 'show') {
-        var card = el.closest ? el.closest('.q') : null;
-        var ae = card && card.querySelector ? card.querySelector('.a') : null;
-        if (ae && item.a) ae.innerHTML = item.a;
-      }
-      if (ansReady) ansReady.add(el);
-      if (el.click) el.click();
-    }).catch(function () {
-      try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
-      if (ansReady) ansReady.add(el);
-      if (el.click) el.click(); /* core path still runs, answer area stays empty */
-    });
-  }, true);
-
   /* z454 share modal: user ordered NO text share. Share opens modal
      with ছবি শেয়ার / PDF শেয়ার / ছবি দেখুন only. Core rendered
      image was blank on his phone, so image is drawn with canvas 2D
@@ -2202,15 +2099,7 @@
     if (ev.preventDefault) ev.preventDefault();
     if (ev.stopPropagation) ev.stopPropagation();
     if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    var sitem = id != null ? findItem(id) : null;
-    if (sitem && !sitem.__sbAns && sitem.__sbId) {
-      fetchAnswer(sitem).then(function () {
-        var card = btn.closest ? btn.closest('.q') : null;
-        var ae = card && card.querySelector ? card.querySelector('.a') : null;
-        if (ae && sitem.a) ae.innerHTML = sitem.a;
-        shareModal(act, id, btn);
-      }).catch(function () { shareModal(act, id, btn); });
-    } else shareModal(act, id, btn);
+    shareModal(act, id, btn);
   }, true);
 
   /* z453: core payload style injected after head style won equal-specificity

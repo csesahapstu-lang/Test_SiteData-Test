@@ -1,5 +1,6 @@
 /* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
 /* z496 test-only keyword blank list: MCQ pick fetched 40 (count shown) but core renderMcq still chapter-filtered by mcqCh (default chapter), so pick cards never rendered; core mcqMore unhide also lacked tag-pick guard (duplicate আরও দেখুন/আরও MCQ). Fix: pick render clears chapter select (restored on clear), tick+unhide guard hide mcqMore. Rollback rollback-z495. */
+/* z500 test-only MCQ UDP-on-all-cards fix: repair scan treated #mcqList container as one card and replaced every উত্তর: undefined with first card's answer (UDP); real core opts are button.mcq-opt[data-act=mcqpick] (not .opt) and ansTarget returned null for data-act, so tap never intercepted and correct never highlighted. Fix: scan single .mcq-card/[data-mid]/.q only (never container, skip nested), .mcq-opt+.opt DOM opts via .t span, mcqpick/mcqshow intercepted, repair patches own card exp+highlight. Rollback rollback-z499. */
 /* z499 test-only wrong-answer identity fix: bare id collides across Written/MCQ sections (OSPF card showed another question's answer text). Unique key kind|source_type|gate-id on every item; sync/find/cache use it, fallback copies must match src+opts-ness; card item matched by DOM opts first; fetched answer id verified; persisted wrong উত্তর text (not among card opts) repaired. Rollback rollback-z498. */
 /* z498 test-only MCQ tap interception redesign: window-capture pointerdown/mousedown/touchstart/click stopped before core can grade (core may grade on tap-down, click-only interception missed), answer fetched, then click replayed; broader option/card detection + constructed fetch item fallback; persisted undefined repair scans mcqList too. Rollback rollback-z497. */
 /* z497 test-only MCQ undefined whole answer-area audit: findItem prefers opts+__sbId copy (same-id Written copy shadowed MCQ), complete answer syncs to every copy (fetch skipped = rendered copy stayed undefined), repair scans .q AND [data-mid], tries all id attrs, repairing key always released for retry. Rollback rollback-z496. */
@@ -1834,12 +1835,18 @@
   }
   function ansComplete(item) {
     if (!item || !item.__sbAns) return false;
-    if (Array.isArray(item.opts) && item.opts.length)
-      return Number.isFinite(Number(item.ans)) && item.opts[Number(item.ans)] != null;
+    if (Array.isArray(item.opts) && item.opts.length) {
+      if (!(Number.isInteger(Number(item.ans)) && item.opts[Number(item.ans)] != null)) return false;
+      if (item.a && String(item.a).trim() !== String(item.opts[Number(item.ans)]).trim() &&
+          item.opts.indexOf(item.a) < 0) return false;
+      return true;
+    }
     return !!(item.a && item.a !== ANS_MARK);
   }
   function fetchAnswer(item) {
     if (!item) return Promise.resolve(null);
+    var cachedAns = ansCache[item.__sbKey] || ansCache[item.__sbId];
+    if (cachedAns && !ansComplete(item)) ansApply(item, cachedAns);
     if (ansComplete(item)) {
       /* sync the complete answer to every copy; skipping this left the
          rendered keyword/filter copy with ans undefined */
@@ -1856,7 +1863,8 @@
       if (j.answer.id && item.__sbId && String(j.answer.id) !== String(item.__sbId)) throw new Error('answer id mismatch');
       ansSync(item, j.answer);
       return item;
-    }).catch(function (e) { delete ansInflight[item.__sbId]; throw e; });
+    }).then(function (it) { delete ansInflight[item.__sbId]; return it; },
+      function (e) { delete ansInflight[item.__sbId]; throw e; });
     ansInflight[item.__sbId] = p;
     return p;
   }
@@ -1869,9 +1877,13 @@
   }
   function ansDomOpts(card) {
     if (!card || !card.querySelectorAll) return [];
-    var out = [], els = card.querySelectorAll('.opt');
-    for (var i = 0; i < els.length; i++)
-      out.push(String(els[i].textContent || '').replace(/^\s*[A-D]\s+/, '').trim());
+    var out = [], els = card.querySelectorAll('.mcq-opt');
+    if (!els.length) els = card.querySelectorAll('.opt');
+    for (var i = 0; i < els.length; i++) {
+      var tEl = els[i].querySelector ? els[i].querySelector('.t') : null;
+      out.push(String((tEl && tEl.textContent) || els[i].textContent || '')
+        .replace(/^\s*[A-D](?=\s)/, '').trim());
+    }
     return out;
   }
   function ansItemForCard(card, mid) {
@@ -1920,6 +1932,14 @@
     var btn = ansClosest(t, 'button[data-act]');
     if (btn) {
       var act = btn.getAttribute ? btn.getAttribute('data-act') : (btn.dataset && btn.dataset.act);
+      if (act === 'mcqpick' || act === 'mcqshow') {
+        var mcard = ansClosest(btn, '[data-mid]') || ansClosest(btn, '.mcq-card');
+        var mid0 = btn.getAttribute ? btn.getAttribute('data-id') : null;
+        var mitem0 = mcard ? ansItemForCard(mcard, mid0) : (mid0 != null ? findItem(mid0, true) : null);
+        if (mitem0 && mitem0.__sbId && mitem0.opts)
+          return { el: btn, item: mitem0, act: 'mcqopt', card: mcard };
+        return null;
+      }
       if (act === 'show' || act === 'doubt' || act === 'visualize') {
         var id = btn.getAttribute ? btn.getAttribute('data-id') : (btn.dataset && btn.dataset.id);
         var item = id != null ? findItem(id) : null;
@@ -1930,7 +1950,7 @@
     }
     if (ansClosest(t, 'a') || ansClosest(t, 'input') || ansClosest(t, 'select') ||
         ansClosest(t, 'textarea')) return null;
-    var opt = ansClosest(t, '.opt') || ansClosest(t, '[data-opt]') ||
+    var opt = ansClosest(t, '.mcq-opt') || ansClosest(t, '.opt') || ansClosest(t, '[data-opt]') ||
       ansClosest(t, '[data-optidx]');
     var inMcq = ansClosest(t, '#mcqList');
     if (!opt && inMcq) opt = ansClosest(t, 'button');
@@ -1947,7 +1967,7 @@
       }
     }
     if (!opt || !card) return null;
-    if (ansClosest(opt, 'button[data-act]')) return null;
+    if (ansClosest(opt, 'button[data-act]') && opt.tagName !== 'BUTTON') return null;
     var mid = card.getAttribute ? (card.getAttribute('data-mid') || card.getAttribute('data-id')) : null;
     var mitem = ansItemForCard(card, mid);
     if (mitem && mitem.__sbId && mitem.opts)
@@ -2040,7 +2060,7 @@
         }
         if (!wrongAns) return;
       }
-      var wantOpts = !!(card.querySelector && card.querySelector('.opt'));
+      var wantOpts = !!(card.querySelector && (card.querySelector('.mcq-opt') || card.querySelector('.opt')));
       var ids = [];
       if (card.getAttribute) { ids.push(card.getAttribute('data-mid')); ids.push(card.getAttribute('data-id')); }
       var bs = card.querySelectorAll ? card.querySelectorAll('[data-id]') : [];
@@ -2072,7 +2092,7 @@
             e.textContent = 'উত্তর: ' + ansTxt;
         }
         if (Array.isArray(item.opts) && Number.isFinite(Number(item.ans))) {
-          var opts = card.querySelectorAll('.opt');
+          var opts = card.querySelectorAll('.mcq-opt'); if (!opts.length) opts = card.querySelectorAll('.opt');
           var co = opts[Number(item.ans)];
           if (co && co.classList) { co.classList.add('correct'); co.classList.add('on'); }
         }
@@ -2092,12 +2112,18 @@
   function ansRepairScan() {
     try {
       var seen = [], cards = [];
-      ['.q', '[data-mid]', '#mcqList'].forEach(function (sel) {
+      ['.mcq-card', '.q', '[data-mid]'].forEach(function (sel) {
         var found = document.querySelectorAll(sel);
         for (var i = 0; i < found.length; i++)
           if (seen.indexOf(found[i]) < 0) { seen.push(found[i]); cards.push(found[i]); }
       });
-      for (var j = 0; j < cards.length; j++) ansRepairCard(cards[j]);
+      for (var j = 0; j < cards.length; j++) {
+        /* never treat a list container as one card: patching it replaced
+           every card's উত্তর with the first card's answer (z500 UDP) */
+        var inner = cards[j].querySelectorAll ? cards[j].querySelectorAll('.mcq-card') : [];
+        if (inner.length && !(inner.length === 1 && inner[0] === cards[j])) continue;
+        ansRepairCard(cards[j]);
+      }
     } catch (e) {}
   }
   try {

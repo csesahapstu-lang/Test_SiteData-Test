@@ -1,3 +1,4 @@
+/* z471 test-only keyword chip click fetch (gate tag: exact, direct render fetched set). Rollback rollback-z470. */
 /* z470 test-only layout restore: search+Filter same row as z468 (input flex-basis 0 so long placeholder cannot wrap Filter below), chips full page width below, expanded keywords + z469 blink freeze kept. Rollback rollback-z469. */
 /* z469 test-only chapter-selection blink: filter sheet open, tapping chapter select opened native picker while two 700ms intervals + body/select MutationObservers kept repainting/refilling options and cards behind it -> repeated screen blink on phone. Fix: while sheet is open, background repaint/fill/lab-tick/search-move freeze (options painted once before open); close resumes. No behaviour/data/cap change. Rollback rollback-z468. */
 /* z449 test-only Written Actions menu (user: code change ONLY for Actions menu) + theme-var card colours in index CSS. Footer = \u2713 Read + Actions; Revision/Event/Visualize/Doubt existing nodes moved into floating menu, handlers untouched; \u0995\u09ae \u09b8\u09ae\u09df strip tagged into blue header. No data/count/cap/cache change. Rollback rollback-z448. */
@@ -2323,7 +2324,7 @@
        count shown. Chip click = existing core #tag filter unchanged.
        Core render overwrites #chips; observer repaints expanded set,
        sig-guarded, frozen while sheet open (blink fix). */
-    var SB_CHIPS = {"py": [["networking", 180], ["programming", 134], ["data-structures", 122], ["database", 119], ["algorithms", 114], ["security", 112], ["data-communication", 94], ["operating-system", 91], ["architecture", 86], ["software-engineering", 81], ["digital-logic", 71], ["cloud", 70], ["electronics", 63], ["ai-ml", 58], ["tree", 54], ["subnet", 51], ["sql", 44], ["transaction", 42], ["web", 37], ["java", 27], ["compiler", 27], ["stack", 25], ["graph", 25], ["queue", 23], ["fundamentals", 22], ["cache", 19], ["e-commerce", 19], ["tcp", 17], ["testing", 17], ["index", 15], ["hash", 15], ["deadlock", 15], ["osi", 15], ["pointer", 14], ["heap", 13], ["encryption", 13]], "cm": [["security", 105], ["database", 60], ["sql", 42], ["cryptography", 23], ["programming", 23], ["algorithms", 19], ["networking", 18], ["operating-system", 17], ["web", 15], ["cloud", 15], ["group-by", 14], ["java", 14], ["digital-logic", 13], ["data-structures", 12], ["software-engineering", 12], ["ai-ml", 12], ["architecture", 11], ["data-communication", 11], ["compiler", 10], ["window", 9], ["cte", 9], ["electronics", 8], ["aggregate", 7], ["fundamentals", 6]], "ex": [["45th BCS", 38], ["BPSC", 29], ["Combined Bank", 29], ["ICT 2024", 24], ["BPSC AP 2021", 24], ["CSE 2024", 21], ["17th NTRCA(ICT) 2023", 19], ["17th NTRCA(CSE) 2023", 18], ["BPSC AP 2023", 17], ["ADA 2022", 16], ["AP 2022", 15], ["BPSC SAE 2021", 13], ["BCC AP 2023", 12], ["BPSC AME 2021", 12], ["RAKUB NSE 2021", 11], ["Combined Bank SO(IT) 2023", 10], ["Combined Bank Officer(IT) 2023", 10], ["JAM 2022", 9], ["ICT Ministry AP 2017", 9], ["45th BCS (General)", 8], ["38th BCS", 8], ["BTCL", 8], ["SO(IT) 2024", 8], ["BRiCM AME 2024", 8], ["Rupali Bank ANE 2023", 7], ["40th BCS 2021", 7], ["Combined Bank AME/AHE 2023", 7], ["BPSC ANE 2020", 7], ["40th BCS 2020", 7], ["BPSC ME 2021", 7], ["SPCBL AME 2021", 7], ["AME/AE(IT) 2024", 7], ["MM AP 2017", 6], ["RAKUB ANSE 2023", 6], ["Officer(IT) 2020", 6], ["18th NTRCA School 2024", 5]], "ch": {"1": [["fundamentals", 22], ["transaction", 1]], "2": [["architecture", 86], ["cache", 12], ["pipeline", 7], ["raid", 5], ["index", 5], ["transaction", 2], ["stack", 1], ["pointer", 1]], "3": [["programming", 134], ["java", 25], ["pointer", 8], ["stack", 1], ["transaction", 1], ["sorting", 1]], "4": [["data-structures", 122], ["tree", 31], ["queue", 21], ["stack", 20], ["heap", 10], ["bst", 8], ["hash", 5], ["pointer", 4]], "5": [["algorithms", 114], ["graph", 17], ["tree", 12], ["sorting", 7], ["heap", 3], ["stack", 2], ["bst", 2], ["queue", 1]], "6": [["database", 119], ["sql", 39], ["transaction", 15], ["join", 8], ["normalization", 6], ["index", 6], ["hash", 4], ["tree", 4]], "7": [["operating-system", 91], ["deadlock", 13], ["graph", 2], ["index", 2], ["queue", 1], ["transaction", 1], ["virtualization", 1], ["cache", 1]], "8": [["data-communication", 94], ["index", 1]], "9": [["networking", 180], ["subnet", 51], ["tcp", 17], ["osi", 14], ["dhcp", 8], ["dns", 8], ["udp", 5], ["firewall", 3]], "10": [["digital-logic", 71]], "11": [["electronics", 63]], "12": [["security", 112], ["encryption", 11], ["hash", 6], ["rsa", 6], ["firewall", 5], ["sql", 5], ["transaction", 3], ["dhcp", 2]], "13": [["software-engineering", 81], ["testing", 14], ["agile", 6], ["pipeline", 2], ["transaction", 2], ["graph", 1]], "14": [["web", 37], ["dns", 2], ["java", 2], ["firewall", 1], ["testing", 1], ["tree", 1]], "15": [["cloud", 70], ["raid", 6], ["virtualization", 6], ["pipeline", 2], ["cache", 2], ["transaction", 2], ["osi", 1], ["encryption", 1]], "16": [["ai-ml", 58], ["transaction", 9], ["tree", 2], ["graph", 2], ["testing", 1], ["pipeline", 1]], "17": [["e-commerce", 19], ["transaction", 5]], "18": [["compiler", 27], ["tree", 3], ["stack", 1]]}};
+    var SB_CHIPS = {"py": [["networking", 180], ["programming", 134], ["data-structures", 122], ["database", 119], ["algorithms", 114], ["security", 112], ["data-communication", 94], ["operating-system", 91], ["architecture", 86], ["software-engineering", 81], ["digital-logic", 71], ["cloud", 70], ["electronics", 63], ["ai-ml", 58], ["tree", 54], ["subnet", 51], ["sql", 44], ["transaction", 42], ["web", 37], ["java", 27], ["compiler", 27], ["stack", 25], ["graph", 25], ["queue", 23], ["fundamentals", 22], ["cache", 19], ["e-commerce", 19], ["tcp", 17], ["testing", 17], ["index", 15], ["hash", 15], ["deadlock", 15], ["osi", 15], ["pointer", 14], ["heap", 13], ["encryption", 13]], "cm": [["security", 105], ["database", 60], ["sql", 42], ["cryptography", 23], ["programming", 23], ["algorithms", 19], ["networking", 18], ["operating-system", 17], ["web", 15], ["cloud", 15], ["group-by", 14], ["java", 14], ["digital-logic", 13], ["data-structures", 12], ["software-engineering", 12], ["ai-ml", 12], ["architecture", 11], ["data-communication", 11], ["compiler", 10], ["window", 9], ["cte", 9], ["electronics", 8], ["aggregate", 7], ["fundamentals", 6]], "ex": [["45th BCS", 38], ["BPSC", 29], ["Combined Bank", 29], ["ICT 2024", 24], ["BPSC AP 2021", 24], ["CSE 2024", 21], ["17th NTRCA(ICT) 2023", 19], ["17th NTRCA(CSE) 2023", 18], ["BPSC AP 2023", 17], ["ADA 2022", 16], ["AP 2022", 15], ["BPSC SAE 2021", 13], ["BCC AP 2023", 12], ["BPSC AME 2021", 12], ["RAKUB NSE 2021", 11], ["Combined Bank SO(IT) 2023", 10], ["Combined Bank Officer(IT) 2023", 10], ["JAM 2022", 9], ["ICT Ministry AP 2017", 9], ["45th BCS (General)", 8], ["38th BCS", 8], ["BTCL", 8], ["SO(IT) 2024", 8], ["BRiCM AME 2024", 8], ["Rupali Bank ANE 2023", 7], ["40th BCS 2021", 7], ["Combined Bank AME/AHE 2023", 7], ["BPSC ANE 2020", 7], ["40th BCS 2020", 7], ["BPSC ME 2021", 7], ["SPCBL AME 2021", 7], ["AME/AE(IT) 2024", 7], ["MM AP 2017", 6], ["RAKUB ANSE 2023", 6], ["Officer(IT) 2020", 6], ["18th NTRCA School 2024", 5]], "ch": {"1": [["fundamentals", 22], ["transaction", 1]], "2": [["architecture", 86], ["cache", 12], ["pipeline", 7], ["index", 5], ["raid", 5], ["transaction", 2], ["pointer", 1], ["stack", 1]], "3": [["programming", 134], ["java", 25], ["pointer", 8], ["sorting", 1], ["stack", 1], ["transaction", 1]], "4": [["data-structures", 122], ["tree", 31], ["queue", 21], ["stack", 20], ["heap", 10], ["bst", 8], ["hash", 5], ["pointer", 4], ["graph", 2], ["index", 1]], "5": [["algorithms", 114], ["graph", 17], ["tree", 12], ["sorting", 7], ["heap", 3], ["bst", 2], ["stack", 2], ["queue", 1]], "6": [["database", 119], ["sql", 39], ["transaction", 15], ["join", 8], ["index", 6], ["normalization", 6], ["hash", 4], ["tree", 4], ["deadlock", 2], ["graph", 1], ["pointer", 1], ["raid", 1]], "7": [["operating-system", 91], ["deadlock", 13], ["graph", 2], ["index", 2], ["cache", 1], ["queue", 1], ["transaction", 1], ["virtualization", 1]], "8": [["data-communication", 94], ["index", 1]], "9": [["networking", 180], ["subnet", 51], ["tcp", 17], ["osi", 14], ["dhcp", 8], ["dns", 8], ["udp", 5], ["cache", 3], ["firewall", 3], ["encryption", 1], ["transaction", 1], ["tree", 1]], "10": [["digital-logic", 71]], "11": [["electronics", 63]], "12": [["security", 112], ["encryption", 11], ["hash", 6], ["rsa", 6], ["firewall", 5], ["sql", 5], ["transaction", 3], ["dhcp", 2], ["dns", 2], ["cache", 1], ["join", 1], ["testing", 1]], "13": [["software-engineering", 81], ["testing", 14], ["agile", 6], ["pipeline", 2], ["transaction", 2], ["graph", 1]], "14": [["web", 37], ["dns", 2], ["java", 2], ["firewall", 1], ["testing", 1], ["tree", 1]], "15": [["cloud", 70], ["raid", 6], ["virtualization", 6], ["cache", 2], ["pipeline", 2], ["transaction", 2], ["encryption", 1], ["osi", 1]], "16": [["ai-ml", 58], ["transaction", 9], ["graph", 2], ["tree", 2], ["pipeline", 1], ["testing", 1]], "17": [["e-commerce", 19], ["transaction", 5]], "18": [["compiler", 27], ["tree", 3], ["stack", 1]]}, "cmch": {"19": [["security", 12], ["authentication", 2], ["fundamentals", 2], ["aaa", 1], ["access-control", 1], ["cia", 1], ["digital-signature", 1], ["least-privilege", 1], ["mfa", 1], ["non-repudiation", 1], ["risk", 1]], "20": [["cryptography", 23], ["security", 15], ["hash", 4], ["encryption", 3], ["des", 2], ["digital-signature", 2], ["aes", 1], ["certificate", 1], ["diffie-hellman", 1], ["ecc", 1], ["hmac", 1], ["password", 1], ["pki", 1], ["rsa", 1]], "21": [["security", 24], ["malware", 4], ["dos", 2], ["phishing", 2], ["social-engineering", 2], ["apt", 1], ["arp", 1], ["botnet", 1], ["brute-force", 1], ["ddos", 1], ["dns", 1], ["hacker", 1], ["hijacking", 1], ["insider", 1], ["kill-chain", 1], ["mitm", 1], ["password", 1], ["pentest", 1], ["ransomware", 1], ["replay", 1], ["revision", 1], ["rootkit", 1], ["session", 1], ["sniffing", 1], ["spoofing", 1], ["spyware", 1], ["tcp", 1], ["trojan", 1], ["virus", 1], ["worm", 1], ["zero-day", 1]], "22": [["security", 12], ["tls", 3], ["ipsec", 2], ["ports", 2], ["protocols", 2], ["ssl", 2], ["wifi", 2], ["authentication", 1], ["evil-twin", 1], ["https", 1], ["kerberos", 1], ["network-security", 1], ["ssh", 1], ["telnet", 1], ["vpn", 1], ["web", 1], ["wpa", 1]], "23": [["security", 15], ["web", 14], ["xss", 3], ["csrf", 2], ["sql-injection", 2], ["clickjacking", 1], ["command-injection", 1], ["directory-traversal", 1], ["file-upload", 1], ["idor", 1], ["ldap", 1], ["owasp", 1], ["rce", 1], ["sql", 1], ["ssrf", 1], ["xxe", 1]], "24": [["security", 14], ["firewall", 5], ["ids", 2], ["dmz", 1], ["honeypot", 1], ["ips", 1], ["non-repudiation", 1], ["ports", 1], ["proxy", 1], ["snort", 1], ["tools", 1], ["vpn", 1], ["waf", 1]], "25": [["security", 13], ["session", 3], ["access-control", 2], ["monitoring", 2], ["server", 2], ["audit", 1], ["authentication", 1], ["backup", 1], ["cookie", 1], ["hardening", 1], ["incident-response", 1], ["jwt", 1], ["mfa", 1], ["pam", 1], ["patch", 1], ["pentest", 1], ["siem", 1], ["vulnerability", 1]], "26": [["sql", 41], ["database", 36], ["group-by", 14], ["cte", 9], ["window", 9], ["aggregate", 7], ["date", 6], ["subquery", 6], ["having", 4], ["join", 4], ["lag", 3], ["order-by", 3], ["ntile", 1], ["rank", 1], ["row-number", 1], ["where", 1]], "27": [["fundamentals", 4]], "28": [["architecture", 11]], "29": [["digital-logic", 13]], "30": [["programming", 23]], "31": [["java", 14]], "32": [["compiler", 10]], "33": [["data-structures", 12]], "34": [["algorithms", 19]], "35": [["database", 24]], "36": [["operating-system", 17]], "37": [["networking", 18]], "38": [["data-communication", 11]], "39": [["electronics", 8]], "40": [["software-engineering", 12]], "41": [["cloud", 15]], "42": [["ai-ml", 12]], "43": [["e-commerce", 2]]}, "exch": {"1": [["BPSC", 9], ["ICT 2024", 6], ["ADA 2022", 5], ["45th BCS (General)", 4], ["AP 2022", 4], ["MM AP 2017", 4], ["38th BCS", 3], ["40th BCS 2021", 3], ["BB AME 2016", 3], ["Combined Bank SO(IT) 2023", 3], ["ICT Ministry AP 2017", 3], ["18th NTRCA School 2024", 2], ["45th BCS", 2], ["BITAC AP 2023", 2], ["BKKB AP 2017", 2], ["Combined Bank AME/AHE 2023", 2]], "2": [["17th NTRCA(ICT) 2023", 4], ["BPSC AP", 3], ["17th NTRCA(CSE) 2023", 2], ["45th BCS", 2], ["AP 2022", 2], ["BBL AM (ICT) 2019", 2], ["BCPSC AP 2018", 2], ["BPSC ADA", 2], ["BPSC ANE 2020", 2], ["BPSC AP 2022", 2], ["BPSC AP 2023", 2], ["17th NTRCA(ICT) 2023; BPSC ADA", 1], ["17th NTRCA(ICT) 2023; NU AP 2020", 1], ["40th BCS", 1], ["40th BCS 2020", 1], ["45th BCS ICT 2024", 1]], "3": [["Combined Bank", 4], ["BPSC AP 2021", 3], ["17th NTRCA(CSE) 2023", 2], ["AP 2022", 2], ["AP 2024", 2], ["BCC AP 2023", 2], ["BPSC", 2], ["PBL SO 2018", 2], ["(ICT) 2023", 1], ["17th NTRCA(CSE)", 1], ["17th NTRCA(ICT) 2023", 1], ["17th NTRCA(ICT) 2023; Bank SO(AME)", 1], ["40th BCS 2020", 1], ["40th BCS 2021", 1], ["45th BCS CSE 2024", 1], ["45th BCS CSE 2024; Bank SO(AME) 2021", 1]], "4": [["45th BCS", 9], ["17th NTRCA(CSE) 2023", 7], ["CSE 2024", 7], ["17th NTRCA(ICT) 2023", 4], ["BPSC AP 2021", 4], ["BPSC AP 2023", 4], ["BNPS AP 2017", 3], ["BPSC", 3], ["45th BCS CSE 2024", 2], ["ADA 2022", 2], ["BCC AP 2023", 2], ["BPSC AME 2021", 2], ["BPSC SAE 2021", 2], ["BUET M.Sc. April 2017", 2], ["Combined Bank", 2], ["DBBL PO 2017", 2]], "5": [["ADA 2022", 4], ["Combined Bank", 4], ["17th NTRCA(ICT) 2023", 3], ["BPSC", 3], ["Combined 2 bank", 3], ["45th BCS", 2], ["AP 2022", 2], ["BKKB AP 2017", 2], ["BPSC AP 2021", 2], ["BPSC ME 2021", 2], ["BPSC SAE 2021", 2], ["ICT 2024", 2], ["Officer(IT) 2020", 2], ["17th NTRCA(CSE) 2023", 1], ["17th NTRCA(ICT", 1], ["38th BCS", 1]], "6": [["RAKUB NSE 2021", 11], ["BPSC AP 2021", 9], ["Combined Bank Officer(IT) 2023", 6], ["BPSC", 5], ["BPSC AP 2023", 5], ["Combined Bank", 5], ["RAKUB ANSE 2023", 5], ["BCC AP 2023", 4], ["BRiCM AME 2024", 4], ["BTCL AM (Technical) 2021", 4], ["SPARRSO 2020", 4], ["17th NTRCA(CSE) 2023", 3], ["17th NTRCA(ICT) 2023", 3], ["40th BCS 2021", 3], ["45th BCS", 3], ["AE 2022", 3]], "7": [["17th NTRCA(ICT) 2023", 6], ["Combined Bank", 5], ["45th BCS", 4], ["BPSC AME 2021", 4], ["BPSC AP 2023", 4], ["RAKUB ME 2021", 4], ["17th NTRCA(CSE) 2023", 3], ["BCC Programmer 2019", 3], ["BTCL", 3], ["ICT 2024", 3], ["38th BCS", 2], ["ADBA 2024", 2], ["AM (ICT) 2022", 2], ["AME/AE(IT) 2024", 2], ["BB AME 2019", 2], ["BPSC AP 2021", 2]], "8": [["45th BCS", 7], ["CSE 2024", 4], ["BPSC AP 2021", 3], ["BRiCM AME 2024", 3], ["ICT 2024", 3], ["18th NTRCA School 2024", 2], ["ADA 2022", 2], ["ADBA 2024", 2], ["BPSC", 2], ["BPSC AME 2021", 2], ["DPDC 2020", 2], ["JAM 2022", 2], ["MRA SCO 2023", 2], ["NPCNL", 2], ["38th BCS", 1], ["AME/AE(IT) 2024", 1]], "9": [["45th BCS", 3], ["BUET M.Sc. CSE April 2017", 2], ["Combined Bank", 2], ["CSE 2024", 2], ["SO(IT) 2024", 2], ["SPCBL AME 2021", 2], ["BB AME 2017", 1], ["BUET M.Sc. CSE October 2017", 1], ["BUET M.Sc. CSE October-2015", 1], ["BUET M.Sc. CSE October2017", 1], ["BUET M.Sc. October 2015", 1], ["Combined Bank SO(IT) 2023", 1], ["ICT 2024", 1], ["ICT 2024; BUET M.Sc. CSE April 2017", 1], ["MM AP 2017", 1], ["PGCB SAE (CSE) 2021", 1]], "10": [["40th BCS 2020", 3], ["17th NTRCA(CSE) 2023", 2], ["17th NTRCA(ICT) 2023", 2], ["45th BCS", 2], ["BPSC", 2], ["BPSC AP 2021", 2], ["BUET M.Sc. October 2019", 2], ["ICT 2024", 2], ["PBL SQA 2023", 2], ["ADA 2022", 1], ["AE 2022", 1], ["AP 2022", 1], ["BARC Programmer", 1], ["BARC Programmer 2023", 1], ["BICIC", 1], ["BLPU AP 2018", 1]], "11": [["BPSC ANE 2020", 1], ["Combined 2 Bank", 1], ["Officer(IT) 2024", 1]], "12": [["5 Bank AME 2019", 2], ["17th NTRCA(ICT) 2023", 1], ["ABL Officer (ICT) 2017", 1], ["CB AP 2018", 1], ["ICB AP 2017", 1]], "13": [["45th BCS (General)", 3], ["ICT 2024", 3], ["BEPZA Programmer 2023", 2], ["BPSC SAE 2021", 2], ["Combined Bank AME/AHE", 2], ["Combined Bank Officer(IT) 2023", 2], ["Combined Bank SO(IT) 2023", 2], ["Rupali Bank ANE 2023", 2], ["40th BCS 2020", 1], ["40th BCS 2021", 1], ["45th BCS", 1], ["AP 2022", 1], ["BAPEX AGM(ICT) 2023", 1], ["BB AP 2023", 1], ["BICIC", 1], ["BPSC AE 2022", 1]], "14": [["AME/AE(IT) 2024", 2], ["BB AP 2023", 2], ["Combined Bank", 2], ["ABL SO (IT) 2017", 1], ["AP 2022", 1], ["BPSC", 1], ["Rupali Bank ANE 2023", 1]], "15": [["45th BCS", 3], ["AP 2022", 2], ["BCC AP 2023", 2], ["BPSC", 2], ["CSE 2024", 2], ["BTCL AME 2023", 1], ["Combined Bank", 1], ["ICT 2024", 1], ["SO(IT) 2024", 1]], "16": [["BB", 1], ["CB AP 2018", 1], ["Combined 5 Bank AME 2019", 1], ["Combined Bank", 1], ["Officer (IT) 2020", 1]]}};
     function sbChipsPaint() {
       if (sbFrozen()) return;
       var box = document.getElementById('chips'); if (!box) return;
@@ -2333,14 +2334,15 @@
         return !!(e && e.classList && e.classList.contains('on')); };
       var type = isOn2('subCm') ? 'cm' : (isOn2('secEx') ? 'ex' : 'py');
       var list = (SB_CHIPS[type] || []).slice();
-      if (type === 'py') {
-        var chSel = document.getElementById('ch');
-        var chv = chSel && chSel.value ? String(chSel.value) : '';
-        var per = chv && SB_CHIPS.ch[chv] ? SB_CHIPS.ch[chv] : [];
-        var seen = {}; per.forEach(function (o) { seen[o[0]] = 1; });
-        list = per.concat(list.filter(function (o) { return !seen[o[0]]; }));
+      /* z471: chapter selected -> ONLY that chapter's keyword chips,
+         counts inside that chapter; no chapter -> overall list. */
+      var chSel2 = document.getElementById('ch');
+      var chv2 = chSel2 && chSel2.value ? String(chSel2.value) : '';
+      if (chv2) {
+        var perMap = type === 'cm' ? SB_CHIPS.cmch : type === 'ex' ? SB_CHIPS.exch : SB_CHIPS.ch;
+        if (perMap && perMap[chv2]) list = perMap[chv2].slice();
       }
-      var sig = type + '|' + list.map(function (o) { return o[0]; }).join(',');
+      var sig = type + '|' + chv2 + '|' + list.map(function (o) { return o[0]; }).join(',');
       if (box.__sbChipsSig === sig && box.children && box.children.length === list.length) return;
       box.__sbChipsSig = sig;
       box.innerHTML = list.map(function (o) {
@@ -2354,6 +2356,90 @@
         .observe(document.body, { childList: true, subtree: true });
     }
     setInterval(sbChipsPaint, 700);
+    /* z471 keyword chip click (user: design ok, chip click-এ প্রশ্নের
+       set আসছে না). Cause: core chip click only sets #s='#tag' and
+       renders the LOADED subset (40/chapter); no input event fires, so
+       the gate search hook never runs, and gate text search never
+       matched tags/exams anyway. Fix: gate 'tag:' exact tag/exam-token
+       search (gate-tag.sql, counts = chip counts: networking 180,
+       BPSC 29, fundamentals ch1 22), chip click fetches 40/page
+       through the same cap, merges, and direct-renders exactly the
+       fetched set (core slice/substring match would hide or add
+       cards). Chapter select respected; level/status cleared like
+       lab pick. Clear search/reset/section tab restores core list. */
+    var sbTagPick = null;
+    function sbTagType() {
+      var web = document.getElementById('subWebsite');
+      if (web && !web.hidden) return null; /* MCQ: chips untouched */
+      var on = function (id) { var e = document.getElementById(id);
+        return !!(e && e.classList && e.classList.contains('on')); };
+      if (on('subCm')) return 'custom_made';
+      if (on('secEx')) return 'exam_wise';
+      return 'previous_year';
+    }
+    function sbTagRender() {
+      if (!sbTagPick) return -1;
+      var list = document.getElementById('list');
+      var cardFn = null;
+      try { cardFn = eval('typeof card === "function" ? card : null'); } catch (e) {}
+      if (!list || !cardFn) return -1;
+      var total = sbTagPick.total || sbTagPick.items.length;
+      var note = '<div class="sb-tagnote" style="padding:10px 14px;font-weight:700">#' +
+        sbTagPick.tag.replace(/&/g, '&amp;').replace(/</g, '&lt;') + ': ' +
+        sbTagPick.items.length + '/' + total + '</div>';
+      list.innerHTML = note + sbTagPick.items.map(function (x) { return cardFn(x); }).join('');
+      var more = document.getElementById('more'); if (more) more.hidden = true;
+      return sbTagPick.items.length;
+    }
+    async function sbTagFetch(tag, total) {
+      var type = sbTagType(); if (!type || blocked()) return;
+      var chSel = document.getElementById('ch');
+      var ch = chSel && chSel.value ? Number(chSel.value) || null : null;
+      ['df', 'st'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.value = id === 'df' ? '-1' : 'all';
+      });
+      var pick = sbTagPick = { tag: tag, type: type, ch: ch, items: [], total: total || 0 };
+      var cfg = FILES[type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
+      var seen = {};
+      for (var off = 0; ; off += 40) {
+        var rows;
+        try { rows = await gatePage(cfg, type, ch, off, 40, 'tag:' + tag); }
+        catch (e) { break; } /* cap full: keep what arrived */
+        if (sbTagPick !== pick) return; /* newer pick/clear wins */
+        if (!rows.length) break;
+        var items = rows.map(toItem).filter(function (x) {
+          var k = x.id + '|' + (x.src || '') + '|' + (x.sec || '');
+          if (seen[k]) return false; seen[k] = 1; return true;
+        });
+        mergeInto('DB', items, null);
+        pick.items = pick.items.concat(items);
+        sbTagRender(); /* progressive: visible set per chunk */
+        if (rows.length < 40) break;
+      }
+      if (sbTagPick === pick && !pick.total) pick.total = pick.items.length;
+      if (sbTagPick === pick) sbTagRender();
+    }
+    function sbTagClear() {
+      if (!sbTagPick) return;
+      sbTagPick = null;
+      var r = gvar('render'); if (typeof r === 'function') r();
+    }
+    document.addEventListener('click', function (ev) {
+      var t = ev && ev.target;
+      var b = t && t.closest ? t.closest('button[data-act="tag"]') : null;
+      if (b && b.dataset && b.dataset.id) {
+        var total = Number(b.getAttribute && b.getAttribute('title')) || 0;
+        setTimeout(function () { sbTagFetch(String(b.dataset.id), total); }, 0);
+        return;
+      }
+      var id = t && (t.id || (t.closest && t.closest('[id]') && t.closest('[id]').id)) || '';
+      if (['secEx', 'secCh', 'subPy', 'subCm', 'rf'].indexOf(id) >= 0) sbTagPick = null;
+    });
+    document.addEventListener('input', function (ev) {
+      var el = ev && ev.target;
+      if (el && el.id === 's' && !String(el.value || '').trim()) sbTagClear();
+    }, true);
   } catch (e) {}
   /* z463 test-only Algorithm Lab filter fix (user 2026-12-31: lab portion
      shows no number, nothing works). Cause: visualization.js counts lab

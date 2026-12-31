@@ -2115,15 +2115,26 @@
      Page-top Filter button; tap opens fixed bottom-sheet overlay, homepage
      not pushed down. Sheet MOVES the existing toolbar/reset/time-clear
      nodes in (same ids, same handlers, no clones, no duplicate ids) and
-     returns them to their exact original place on close. Search unchanged. */
+     returns them to their exact original place on close.
+     z468 search step 1 (user order 2026-12-31): the EXISTING keyword
+     search nodes (#s input + suggestion element below it + #chips tag
+     chips, contiguous siblings in the sidebar sp-search panel) are MOVED
+     into the same page-top row beside the Filter button, sticky on
+     scroll. Same nodes/ids/handlers, no new search logic, no duplicate
+     #s, sidebar panel no longer holds the search. Voice search module
+     and module/general search untouched; NO unified search. */
   try {
     var sbFilterMoves = null;
     function sbFilterCss() {
-      if (!document.body || document.getElementById('sb462css')) return;
-      var st = document.createElement('style'); st.id = 'sb462css';
+      if (!document.body || document.getElementById('sb468css')) return;
+      var st = document.createElement('style'); st.id = 'sb468css';
       st.textContent = [
-        '.sb-filter-row{display:flex;justify-content:flex-end;margin:8px 0 2px}',
-        '#sbFilterBtn{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
+        '.sb-filter-row{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;padding:8px 0;position:sticky;top:0;z-index:60;background:var(--bg,var(--card,#fff));box-sizing:border-box;max-width:100%}',
+        '#sbSearchWrap{flex:1 1 auto;min-width:0;max-width:100%}',
+        '#sbSearchWrap>*{max-width:100%;box-sizing:border-box}',
+        '#sbSearchWrap #s{width:100%;min-height:44px;padding:10px 16px;border:1.5px solid var(--acc);border-radius:999px;background:var(--card,#fff);color:var(--fg,#14213d);font-size:16px;box-sizing:border-box}',
+        '#sbSearchWrap #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:70px;overflow:auto}',
+        '#sbFilterBtn{flex:none;min-height:44px;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
         '#sbFilterSheet{position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center}',
         '#sbFilterSheet[hidden]{display:none!important}',
         '#sbFilterSheet .sb-fs-back{position:absolute;inset:0;background:rgba(10,15,35,.45)}',
@@ -2221,8 +2232,50 @@
       });
       btn.textContent = active ? '🎚️ Filter ●' : '🎚️ Filter';
     }
+    /* z468: move existing #s + contiguous suggestion/#chips siblings
+       (stop at iconrow/toolbars/buttons) into the sticky row. Idempotent:
+       once #s lives in the wrap this is a no-op, so the MutationObserver
+       re-checks never duplicate or re-move it. If the payload rebuilds
+       #s in the sidebar later, the observer moves the fresh node again. */
+    function sbSearchMove() {
+      var btn = document.getElementById('sbFilterBtn');
+      var s = document.getElementById('s');
+      if (!btn || !btn.parentElement || !s) return;
+      var wrap = document.getElementById('sbSearchWrap');
+      if (wrap && s.parentElement === wrap) {
+        /* late-created suggestion/#chips left in the sidebar panel by a
+           core repaint still belongs under the moved input */
+        var panel = document.getElementById('sp-search');
+        if (panel && panel.children) [].slice.call(panel.children).forEach(function (el) {
+          if (el.id === 'chips' || /sug|kw/i.test(String(el.id || '') + ' ' + String(el.className || '')))
+            wrap.appendChild(el);
+        });
+        return;
+      }
+      if (!wrap) {
+        wrap = document.createElement('div'); wrap.id = 'sbSearchWrap';
+        btn.parentElement.insertBefore(wrap, btn);
+      }
+      var stopIds = { rf: 1, cleartimes: 1, helpBtn: 1, mcqBtn: 1, bookBtn: 1,
+        bookToolbar: 1, sideFiltersWritten: 1, sideFiltersMcq: 1,
+        sideProgressWritten: 1, sideProgressMcq: 1, sideFilterHint: 1 };
+      var node = s, moved = 0;
+      while (node && moved < 6) {
+        var next = node.nextSibling;
+        var cls = String(node.className || '');
+        if (node !== s && (stopIds[node.id] ||
+            /(^|\s)(iconrow|book-toolbar|mcq-toolbar|sp-title|side-bucket)(\s|$)/.test(cls) ||
+            (node.querySelector && node.querySelector('#rf')))) break;
+        wrap.appendChild(node);
+        moved++;
+        if (node.id === 'chips') break;
+        node = next;
+        if (node && node.nodeType && node.nodeType !== 1) node = node.nextSibling;
+      }
+    }
     function sbFilterEnsureBtn() {
-      if (!document.body || document.getElementById('sbFilterBtn')) return;
+      if (!document.body) return;
+      if (document.getElementById('sbFilterBtn')) { sbSearchMove(); return; }
       var anchor = document.getElementById('secTabs') || document.getElementById('subTabs');
       if (!anchor || !anchor.parentElement) return;
       sbFilterCss();
@@ -2234,6 +2287,7 @@
       if (anchor.nextSibling && anchor.parentElement.insertBefore) anchor.parentElement.insertBefore(row, anchor.nextSibling);
       else anchor.parentElement.appendChild(row);
       sbFilterMark();
+      sbSearchMove();
     }
     document.addEventListener('keydown', function (ev) {
       if (ev && ev.key === 'Escape') sbFilterClose();

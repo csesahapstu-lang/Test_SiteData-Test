@@ -659,6 +659,29 @@
           var open = menu.classList.contains('open');
           sbCloseMenus(null);
           if (!open) { menu.classList.add('open'); actions.textContent = 'Close'; }
+          else {
+            /* z459: Close closes EVERYTHING from Actions -- menu plus
+               expanded revision reason chips (কেন রিভিশন? Deep
+               Concept/Confusing...) opened via Actions. Nothing from
+               Actions stays visible; label back to Actions. */
+            actions.textContent = 'Actions';
+            try {
+              card.querySelectorAll('.rtags').forEach(function (el) {
+                el.style.display = 'none'; el.classList.add('sb-rtags-hidden');
+              });
+              card.querySelectorAll('*').forEach(function (el) {
+                if (!el || el === card) return;
+                if (el.closest && (el.closest('.qt') || el.closest('.a') || el.closest('.bar')
+                    || el.closest('.sb-menu') || el.closest('.qmeta') || el.closest('.sb-chname'))) return;
+                var tx = String(el.textContent || '');
+                if (tx.indexOf('\u0995\u09c7\u09a8 \u09b0\u09bf\u09ad\u09bf\u09b6\u09a8') < 0
+                    && tx.indexOf('Deep Concept') < 0 && tx.indexOf('Confusing') < 0) return;
+                var host = el;
+                while (host && host.parentElement && host.parentElement !== card) host = host.parentElement;
+                if (host && host !== card) { host.style.display = 'none'; host.classList.add('sb-rtags-hidden'); }
+              });
+            } catch (e) {}
+          }
         });
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);

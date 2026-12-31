@@ -1527,22 +1527,7 @@
     return '<div class="rh">' + (back ? '<button type="button" data-nit="back">←</button>' : '') +
       '<b>' + nitEsc(t) + '</b><button type="button" data-nit="x" aria-label="বন্ধ করুন">✕</button></div>';
   }
-  function nitCss() {
-    if (document.getElementById('nitSbCss')) return;
-    var s = document.createElement('style'); s.id = 'nitSbCss';
-    s.textContent = '.nitov{position:fixed;inset:0;z-index:2147482450;background:var(--bg,#0b0f17);color:var(--fg,#e8edf5);overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px))}'
-      + '.nitov .rh{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--bg,#0b0f17);padding:6px 0;z-index:1}'
-      + '.nitov .rh b{flex:1;font-size:16px;min-width:0}.nitov .sub{color:var(--mut,#9aa7ba);font-size:12.5px;line-height:1.6}'
-      + '.nitov button{border:1px solid var(--border,#2a3446);background:var(--card,#141b28);color:var(--fg,#e8edf5);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}'
-      + '.nitov .card{background:var(--card,#141b28);border:1px solid var(--border,#2a3446);border-radius:14px;padding:12px 14px;margin:0 0 9px;box-sizing:border-box}'
-      + '.nitov .tap{cursor:pointer}.nitov h3{margin:0 0 3px;font-size:15px}.nitov .m{color:var(--mut,#9aa7ba);font-size:12.5px;line-height:1.6}'
-      + '.nitov .row{display:flex;justify-content:space-between;gap:10px;align-items:center}'
-      + '.nitov .q{font-size:14.5px;line-height:1.65;overflow-wrap:anywhere}.nitov .opt{display:block;width:100%;text-align:left;margin:6px 0}'
-      + '.nitov .opt.on{border-color:var(--acc,#f5b942)}.nitov .ans{margin-top:8px;background:var(--acc-soft,#1d2738);border-radius:10px;padding:9px 11px;font-size:13.5px;line-height:1.65}'
-      + '.nitov .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.nitov .chips button.on{border-color:var(--acc,#f5b942)}'
-      + '.nitov .empty{text-align:center;color:var(--mut,#9aa7ba);padding:30px 14px;line-height:1.7}';
-    document.head.appendChild(s);
-  }
+    function nitCss() {} /* design: css/design.css */
   function nitWeak() { try { return JSON.parse(localStorage.getItem('itqa_nonit_weak') || '[]'); } catch (e) { return []; } }
   function nitSaveWeak(list) { try { localStorage.setItem('itqa_nonit_weak', JSON.stringify(list.slice(0, 200))); } catch (e) {} }
   function nitQCard(q, i, exam, picked) {
@@ -1552,10 +1537,10 @@
       + opts.map(function (o, j) {
           return exam
             ? '<button type="button" class="opt' + (picked === o ? ' on' : '') + '" data-pick="' + i + '" data-opt="' + nitEsc(o) + '">' + nitEsc(o) + '</button>'
-            : '<div class="m" style="margin-left:14px">' + nitEsc(o) + '</div>';
+            : '<div class="m nit-opt-plain">' + nitEsc(o) + '</div>';
         }).join('')
       + (!exam && (q.answer || q.explain)
-          ? '<div style="margin-top:8px"><button type="button" data-ans="' + i + '">উত্তর দেখুন</button></div><div data-ansbox="' + i + '"></div>' : '')
+          ? '<div class="nit-answrap"><button type="button" data-ans="' + i + '">উত্তর দেখুন</button></div><div data-ansbox="' + i + '"></div>' : '')
       + '</div>';
   }
   function nitWire(backFn) {
@@ -1612,7 +1597,7 @@
           nitBn(st.items.length) + 'টা এসেছে, ৪০টা করে আসবে</p>'
         + st.items.map(function (q, i) { return nitQCard(q, i, false); }).join('')
         + (st.done ? '<div class="empty">সব প্রশ্ন এসে গেছে (' + nitBn(st.items.length) + '/' + nitBn(st.total) + ')</div>'
-          : '<button type="button" data-more="1" style="width:100%">আরো ৪০টা</button>')
+          : '<button type="button" data-more="1" class="nit-wide">আরো ৪০টা</button>')
         + (st.note ? '<p class="sub">' + nitEsc(st.note) + '</p>' : '');
       nitWire(function () { st.view = 'study'; nitRender(); });
       var mb = nitOv.querySelector('[data-more]');
@@ -1666,7 +1651,7 @@
               NIT_DIFF[d] + ' ' + nitBn(n) + '</button>';
           }).join('') + '</div>'
         + '<div class="card"><div class="row"><h3>৪০ প্রশ্নের পরীক্ষা</h3><span>' + nitBn(pool) + ' প্রশ্ন থেকে</span></div>'
-        + '<button type="button" data-start="1" style="width:100%;margin-top:8px">▶ পরীক্ষা শুরু করুন</button></div>'
+        + '<button type="button" data-start="1" class="nit-wide nit-mt8">▶ পরীক্ষা শুরু করুন</button></div>'
         + (st.note ? '<p class="sub">' + nitEsc(st.note) + '</p>' : '');
       nitWire(function () { st.view = 'home'; nitRender(); });
       nitOv.querySelectorAll('[data-es]').forEach(function (el) {
@@ -1689,7 +1674,7 @@
     if (st.view === 'exam') {
       nitOv.innerHTML = nitHead('📝 পরীক্ষা (' + nitBn(st.examItems.length) + ' প্রশ্ন)', true)
         + st.examItems.map(function (q, i) { return nitQCard(q, i, true, st.picks[i]); }).join('')
-        + '<button type="button" data-submit="1" style="width:100%">জমা দিন</button>';
+        + '<button type="button" data-submit="1" class="nit-wide">জমা দিন</button>';
       nitWire(function () { st.view = 'examSetup'; nitRender(); });
       nitOv.querySelectorAll('[data-pick]').forEach(function (el) {
         el.onclick = function () { st.picks[el.getAttribute('data-pick')] = el.getAttribute('data-opt'); nitRender(); }; });
@@ -2071,7 +2056,7 @@
     try {
       var node = shExactNode(d);
       var probe = document.createElement('div');
-      probe.style.cssText = 'position:fixed;left:-9999px;top:0;width:900px;background:#fff';
+      probe.className = 'sb-share-probe';
       probe.innerHTML = node; document.body.appendChild(probe);
       var H = Math.min(6000, Math.max(400, (probe.scrollHeight || 900) + 10));
       if (probe.remove) probe.remove();
@@ -2143,22 +2128,22 @@
     var old = document.getElementById('shmod'); if (old && old.remove) old.remove();
     var cv = null;
     var m = document.createElement('div'); m.id = 'shmod';
-    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+    m.className = 'sb-share-modal';
     var box = document.createElement('div');
-    box.style.cssText = 'background:#fff;border-radius:20px;padding:16px;max-width:520px;width:100%;max-height:92vh;overflow:auto;box-sizing:border-box;font-family:"Hind Siliguri",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none';
+    box.className = 'sb-share-box';
     box.oncontextmenu = function (e) { if (e && e.preventDefault) e.preventDefault(); return false; };
     var head = document.createElement('div');
-    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
+    head.className = 'sb-share-head';
     var ttl = document.createElement('b'); ttl.textContent = 'উত্তর শেয়ার করুন';
-    ttl.style.cssText = 'font-size:18px;color:#14213d';
+    ttl.className = 'sb-share-ttl';
     /* z457: × was invisible (white box) -- core button colour won.
        Explicit dark colour/bg/border so it shows in every theme. */
     var x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'বন্ধ');
-    x.style.cssText = 'width:40px;height:40px;flex:none;border-radius:12px;border:1.5px solid #8ea2d8;background:#eef2ff;color:#14213d;font-size:20px;font-weight:700;line-height:1;cursor:pointer;padding:0';
+    x.className = 'sb-share-x';
     x.addEventListener('click', function () { m.remove(); });
     head.appendChild(ttl); head.appendChild(x); box.appendChild(head);
     var pv = document.createElement('div'); pv.id = 'shpv';
-    pv.style.cssText = '-webkit-user-select:none;user-select:none';
+    pv.className = 'sb-share-pv';
     pv.oncontextmenu = box.oncontextmenu;
     box.appendChild(pv);
     /* z457: table present -> structured cell-by-cell canvas (exact
@@ -2169,19 +2154,18 @@
       cv = exact || shStructuredCanvas(d) || shCanvas(d);
       if (cv && pv.appendChild) { var img = document.createElement('img'); img.src = cv.toDataURL('image/png');
         img.draggable = false;
-        img.style.cssText = 'width:100%;border:1px solid #dde;border-radius:12px;display:block;-webkit-user-select:none;user-select:none;pointer-events:none';
+        img.className = 'sb-share-img';
         pv.appendChild(img); }
     };
     if (hasTable) renderDone(shStructuredCanvas(d));
     else shExactCanvas(d, renderDone);
     var note = document.createElement('div'); note.id = 'shnote';
-    note.style.cssText = 'font-size:13px;color:#555;min-height:18px;margin:8px 2px'; box.appendChild(note);
+    note.className = 'sb-share-note'; box.appendChild(note);
     var row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+    row.className = 'sb-share-row';
     function mkBtn(label, primary, fn) {
       var b = document.createElement('button'); b.textContent = label;
-      b.style.cssText = 'flex:1;min-width:120px;height:46px;border-radius:12px;font-size:15px;font-family:inherit;'
-        + (primary ? 'border:0;background:#0f766e;color:#fff' : 'border:1.5px solid #0f766e;background:#fff;color:#123');
+      b.className = 'sb-share-btn ' + (primary ? 'sb-share-primary' : 'sb-share-ghost');
       b.addEventListener('click', fn); row.appendChild(b); return b;
     }
     mkBtn('📤 ছবি শেয়ার', true, function () {
@@ -2243,28 +2227,7 @@
   /* z453: core payload style injected after head style won equal-specificity
      rules on phone (কম/বেশি সময় white strip pseudo, big star/share circles).
      Re-assert as LAST body style with higher specificity. */
-  try {
-    if (document.body && document.createElement && !document.getElementById('sb453css')) {
-      var st453 = document.createElement('style'); st453.id = 'sb453css';
-      st453.textContent = [
-        'body #list .q.fast::before,body #list .q.slow::before,body #list .q.maxed::before,body #list .q.fast::after,body #list .q.slow::after,body #list .q.maxed::after,body #list .q .qmeta::before,body #list .q .n::before,body #list .q .sb-chname::after{content:none!important;display:none!important}',
-        'body #list .q.fast .qmeta .tm::before{content:"\u0995\u09ae \u09b8\u09ae\u09df \u0964 "!important;color:rgba(255,255,255,.92)!important;font-weight:700!important}',
-        'body #list .q.slow .qmeta .tm::before{content:"\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df \u0964 "!important;color:#ffd54a!important;font-weight:700!important}',
-        'body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="true"]{background:var(--acc)!important;color:#fff!important;font-weight:800!important}',
-        'body #list .q .sb-exams,body #list .q .exm{background:none!important;background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;min-height:0!important;text-align:left!important}',
-        'body #list .q .sb-exams-hidden{display:none!important}',
-        'body #list .q .chips,body #mcqList .chips{display:none!important}',
-        'body #list .q .sb-exams{order:4!important;margin:4px 16px 0!important;font-size:11.5px!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important}',
-        'body #list .q button.sqs,body #list .q .bar>button[data-act="share"]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;top:8px!important;box-sizing:border-box!important}',
-        'body #list .q button.sqs{right:48px!important}',
-        'body #list .q .qmeta .sb-lastread{flex:1 1 100%!important;margin:0!important;padding:0!important;text-align:left!important}',
-        'body #list .q .qmeta .sb-lastread::before{content:""!important}',
-        'body #list .q .qt,body #list .q .qt *{font-weight:700!important}',
-        'body #list .q .bar>button[data-act="share"]{right:8px!important}'
-      ].join('\n');
-      document.body.appendChild(st453);
-    }
-  } catch (e) {}
+  /* design: css/design.css (sb453 rules) */
   /* z461/z462 test-only Filter button + bottom sheet (user order 2026-12-31).
      Page-top Filter button; tap opens fixed bottom-sheet overlay, homepage
      not pushed down. Sheet MOVES the existing toolbar/reset/time-clear
@@ -2279,34 +2242,7 @@
      and module/general search untouched; NO unified search. */
   try {
     var sbFilterMoves = null;
-    function sbFilterCss() {
-      if (!document.body || document.getElementById('sb468css')) return;
-      var st = document.createElement('style'); st.id = 'sb468css';
-      st.textContent = [
-        '.sb-filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:8px 0 2px;padding:8px 0;position:sticky;top:0;z-index:60;background:var(--bg,var(--card,#fff));box-sizing:border-box;max-width:100%}',
-        '#sbSearchWrap{display:contents}', /* z469 chips full page width */
-        '#sbSearchWrap>*{max-width:100%;box-sizing:border-box}',
-        '#sbSearchWrap #s{flex:1 1 0;min-width:0;width:auto;order:0;min-height:44px;padding:10px 16px;border:1.5px solid var(--acc);border-radius:999px;background:var(--card,#fff);color:var(--fg,#14213d);font-size:16px;box-sizing:border-box}',
-        '#sbSearchWrap #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;max-height:70px;overflow:auto;order:3;flex:1 1 100%;width:100%;max-width:100%;box-sizing:border-box}',
-        '#sbSearchWrap #chips>*{max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;text-align:center!important;line-height:1.3!important;font-size:13.5px!important;padding:6px 10px!important;height:auto!important}',
-        '#sbSearchWrap>*:not(#s):not(#chips){order:2;flex:1 1 100%;max-width:100%;box-sizing:border-box}',
-        '#sbFilterBtn{flex:none;order:1;min-height:44px;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
-        '#sbFilterSheet{position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center}',
-        '#sbFilterSheet[hidden]{display:none!important}',
-        '#sbFilterSheet .sb-fs-back{position:absolute;inset:0;background:rgba(10,15,35,.45)}',
-        '#sbFilterSheet .sb-fs-panel{position:relative;width:100%;max-width:560px;max-height:82vh;overflow:auto;background:var(--card,#fff);color:var(--fg,#14213d);border-radius:22px 22px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.28)}',
-        '#sbFilterSheet .sb-fs-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
-        '#sbFilterSheet .sb-fs-head b{font-size:18px}',
-        '#sbFilterClose{background:var(--acc-soft,#e9ecfa);color:var(--fg,#14213d);border:1px solid var(--acc);border-radius:50%;width:36px;height:36px;font-size:16px;font-weight:800;cursor:pointer}',
-        '#sbFilterBody .book-toolbar,#sbFilterBody .mcq-toolbar{display:flex!important;flex-direction:column;gap:8px}',
-        '#sbFilterBody [hidden]{display:none!important}',
-        '#sbFilterBody select{width:100%!important;max-width:100%!important;padding:9px 12px;min-height:44px;border-radius:12px;border:1.5px solid var(--acc);background:var(--card,#fff);color:var(--fg,#14213d);font-size:14px}',
-        '#sbFilterFoot{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}',
-        '#sbFilterFoot button{flex:1;padding:10px;border-radius:12px;font-weight:700;cursor:pointer}',
-        '#sbFilterDone{width:100%;margin-top:12px;padding:11px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:15px;cursor:pointer}'
-      ].join('\n');
-      document.body.appendChild(st);
-    }
+    function sbFilterCss() {} /* design: css/design.css */
     function sbFilterSheet() {
       var sheet = document.getElementById('sbFilterSheet');
       if (sheet) return sheet;
@@ -2467,26 +2403,8 @@
        buttons keep ids/handlers/counts; this only toggles body classes
        that show/hide their existing containers, one level per tap.
        No observer/interval: state changes only on the tap itself. */
-    function sbTreeCss() {
-      if (!document.body || document.getElementById('sb486css')) return;
-      var oldSt = document.getElementById('sb485css') || document.getElementById('sb484css') || document.getElementById('sb483css') || document.getElementById('sb482css'); if (oldSt) oldSt.remove();
-      var st = document.createElement('style'); st.id = 'sb486css';
-      st.textContent = [
-        'body:not(.sb-tree-open) .sb-tree-l1,body:not(.sb-tree-open) .sb-tree-l2{display:none!important}',
-        'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
-        'body.sb-tree-open.sb-tree-prev .sb-tree-l2{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
-        'body.sb-tree-open:not(.sb-tree-prev) .sb-tree-l2{display:none!important}',
-        '.sb-tree-l1[hidden],.sb-tree-l2[hidden],.sb-tree-l1 [hidden],.sb-tree-l2 [hidden]{display:none!important}',
-        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;float:none!important;position:static!important;white-space:normal;overflow-wrap:break-word;box-sizing:border-box;transition:none!important}',
-        '.sb-tree-l1>.sb-tree-cell,.sb-tree-l2>.sb-tree-cell{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;display:flex!important;float:none!important;position:static!important;box-sizing:border-box!important}',
-        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{font-family:system-ui,-apple-system,"Segoe UI","Hind Siliguri","Noto Sans Bengali",sans-serif!important;font-size:13px!important;font-weight:600!important;line-height:1.2!important;padding:12px 4px!important;border-radius:14px!important;background:var(--card,#fff)!important;color:var(--fg,#14213d)!important;border:1.5px solid var(--acc-soft,#d7e6e2)!important;box-shadow:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
-        'body.sb-mode-m .sb-tree-l1>button{white-space:normal!important}',
-        '.sb-tree-l1>button.on,.sb-tree-l2>button.on,.sb-tree-cell>button.on{background:var(--ok,#16a34a)!important;color:#fff!important;border-color:var(--ok,#16a34a)!important}',
-        '.sb-mode-btn::after{content:" \u2304";font-size:.85em;opacity:.85}',
-        'body.sb-mode-w #subPy::after{content:" \u2304";opacity:.85}'
-      ].join('\n');
-      document.body.appendChild(st);
-    }
+        /* z487: unfold design CSS lives in index.html <style id="sb-tree-css"> (design place); loader keeps only toggle wiring. */
+    function sbTreeCss() {}
     function sbTreeMode() {
       var web = document.getElementById('subWebsite');
       return (web && !web.hidden) ? 'mcq' : 'written';
@@ -2653,7 +2571,7 @@
     function sbTagNoteHtml() {
       var total = sbTagPick.total || sbTagPick.items.length;
       var moreBtn = sbTagPick.items.length < total
-        ? ' <button data-sbtagmore="1" style="font-weight:700">\u0986\u09b0\u0993 \u09a6\u09c7\u0996\u09c1\u09a8</button>' : '';
+        ? ' <button data-sbtagmore="1" class="sb-more-btn">\u0986\u09b0\u0993 \u09a6\u09c7\u0996\u09c1\u09a8</button>' : '';
       var err = sbTagPick.err
         ? ' \u2014 \u098f\u0996\u09a8 \u0986\u09a8\u09be \u09af\u09be\u099a\u09cd\u099b\u09c7 \u09a8\u09be, \u0995\u09bf\u099b\u09c1\u0995\u09cd\u09b7\u09a3 \u09aa\u09b0\u09c7 \u0986\u09ac\u09be\u09b0 \u099a\u09be\u09aa\u09c1\u09a8' : '';
       return '#' + sbTagPick.tag.replace(/&/g, '&amp;').replace(/</g, '&lt;') + ': ' +
@@ -2669,7 +2587,7 @@
       if (!note && document.createElement && list.parentElement) {
         note = document.createElement('div'); note.id = 'sbTagNote';
         note.className = 'sb-tagnote';
-        note.style.cssText = 'padding:10px 14px;font-weight:700';
+        note.className = 'sb-tag-note';
         list.parentElement.insertBefore(note, list);
       }
       if (note) { note.hidden = false; note.innerHTML = sbTagNoteHtml(); }
@@ -2702,10 +2620,10 @@
       if (!list || !cardFn) return -1;
       var total = sbTagPick.total || sbTagPick.items.length;
       var moreBtn = sbTagPick.items.length < total
-        ? ' <button data-sbtagmore="1" style="font-weight:700">\u0986\u09b0\u0993 \u09a6\u09c7\u0996\u09c1\u09a8</button>' : '';
+        ? ' <button data-sbtagmore="1" class="sb-more-btn">\u0986\u09b0\u0993 \u09a6\u09c7\u0996\u09c1\u09a8</button>' : '';
       var err = sbTagPick.err
         ? ' \u2014 \u098f\u0996\u09a8 \u0986\u09a8\u09be \u09af\u09be\u099a\u09cd\u099b\u09c7 \u09a8\u09be, \u0995\u09bf\u099b\u09c1\u0995\u09cd\u09b7\u09a3 \u09aa\u09b0\u09c7 \u0986\u09ac\u09be\u09b0 \u099a\u09be\u09aa\u09c1\u09a8' : '';
-      var note = '<div class="sb-tagnote" style="padding:10px 14px;font-weight:700">#' +
+      var note = '<div class="sb-tagnote sb-note-pad">#' +
         sbTagPick.tag.replace(/&/g, '&amp;').replace(/</g, '&lt;') + ': ' +
         sbTagPick.items.length + '/' + total + err + moreBtn + '</div>';
       var html = sbTagPick.items.map(function (x) {
@@ -3022,7 +2940,7 @@
       (gvar('DB') || []).forEach(function (x) { if (x) byId[x.id] = x; });
       var items = pick.ids.map(function (id) { return byId[id]; }).filter(Boolean);
       var note = items.length < pick.ids.length
-        ? '<div class="sb-labnote" style="padding:10px 14px;font-weight:700">\u{1F52C} \u09b2\u09cd\u09af\u09be\u09ac: ' +
+        ? '<div class="sb-labnote sb-note-pad">\u{1F52C} \u09b2\u09cd\u09af\u09be\u09ac: ' +
           items.length + '/' + pick.ids.length + '</div>' : '';
       list.innerHTML = note + items.map(function (x) { return cardFn(x); }).join('');
       var more = document.getElementById('more'); if (more) more.hidden = true;
@@ -3196,17 +3114,7 @@
    rollback-z471. */
 ;(function () { try {
   var sbMerged = null, sbLastVsVal = '';
-  var st = document.createElement('style');
-  st.textContent = '#vsRoot.sb-vs-off{position:fixed!important;left:-9999px!important;top:0!important;width:320px!important;height:10px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;z-index:-1!important}'
-    + '#modSearchOverlay .sb-merged-row{display:flex!important;gap:8px;align-items:stretch;width:100%!important;box-sizing:border-box}'
-    + '#modSearchOverlay .sb-merged-row>input{flex:1 1 0%!important;min-width:0!important;width:auto!important;box-sizing:border-box}'
-    + '#sbMergedMic{flex:0 0 auto;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;font-size:13px;background:var(--acc);color:#fff;cursor:pointer;white-space:nowrap}'
-    + '#sbMergedMic.rec{background:#d94f3d}'
-    + '.sb-vs-merged{display:grid;gap:8px;padding:10px 14px}'
-    + '.sb-vs-merged button.vs-item{display:block;width:100%;text-align:left;border:1px solid var(--border,#ddd);background:var(--acc-soft,rgba(59,130,246,.10));color:var(--fg);border-radius:14px;padding:11px 13px;font:inherit;cursor:pointer}'
-    + '.sb-vs-merged .vs-item b{display:block;font-size:15px}'
-    + '.sb-vs-merged .vs-item span{display:block;opacity:.75;font-size:13px;margin-top:2px}';
-  (document.head || document.body).appendChild(st);
+  /* design: css/design.css (merged search rules) */
   function vsRoot() { return document.getElementById('vsRoot'); }
   function hideVs() {
     var r = vsRoot(); if (!r) return;
@@ -3268,17 +3176,17 @@
       for (var i = 1; i < mics.length; i++) mics[i].remove();
       var mic0 = mics[0];
       var row0 = mic0.parentElement;
-      if (row0) { row0.className = 'sb-merged-row'; row0.style.cssText = 'display:flex;gap:8px;align-items:stretch;width:100%'; }
-      input.style.flex = '1 1 0%'; input.style.minWidth = '0'; input.style.width = 'auto';
+      if (row0) { row0.className = 'sb-merged-row'; row0.className = 'sb-merged-row'; }
+      
       sbMerged = { ov: ov, input: input, mic: mic0 };
       return;
     }
     var head = input.parentElement; if (!head) return;
     var row = document.createElement('div');
     row.className = 'sb-merged-row';
-    row.style.cssText = 'display:flex;gap:8px;align-items:stretch;width:100%';
+    row.className = 'sb-merged-row';
     head.insertBefore(row, input); row.appendChild(input);
-    input.style.flex = '1 1 0%'; input.style.minWidth = '0'; input.style.width = 'auto';
+    
     if (input.placeholder && input.placeholder.indexOf('🎤') < 0)
       input.placeholder = input.placeholder.replace(/…$/, '') + ' — বা 🎤 বলুন…';
     var mic = document.createElement('button');

@@ -1,5 +1,6 @@
 /* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
 /* z496 test-only keyword blank list: MCQ pick fetched 40 (count shown) but core renderMcq still chapter-filtered by mcqCh (default chapter), so pick cards never rendered; core mcqMore unhide also lacked tag-pick guard (duplicate আরও দেখুন/আরও MCQ). Fix: pick render clears chapter select (restored on clear), tick+unhide guard hide mcqMore. Rollback rollback-z495. */
+/* z499 test-only wrong-answer identity fix: bare id collides across Written/MCQ sections (OSPF card showed another question's answer text). Unique key kind|source_type|gate-id on every item; sync/find/cache use it, fallback copies must match src+opts-ness; card item matched by DOM opts first; fetched answer id verified; persisted wrong উত্তর text (not among card opts) repaired. Rollback rollback-z498. */
 /* z498 test-only MCQ tap interception redesign: window-capture pointerdown/mousedown/touchstart/click stopped before core can grade (core may grade on tap-down, click-only interception missed), answer fetched, then click replayed; broader option/card detection + constructed fetch item fallback; persisted undefined repair scans mcqList too. Rollback rollback-z497. */
 /* z497 test-only MCQ undefined whole answer-area audit: findItem prefers opts+__sbId copy (same-id Written copy shadowed MCQ), complete answer syncs to every copy (fetch skipped = rendered copy stayed undefined), repair scans .q AND [data-mid], tries all id attrs, repairing key always released for retry. Rollback rollback-z496. */
 /* z495 test-only persisted-state repair: already-answered MCQ card rendered উত্তর: undefined from pre-fix state; scan+fetch+patch DOM, version guard/queries aligned z495. Rollback rollback-z494. */
@@ -365,10 +366,11 @@
     if (r.explanation) it.exp = r.explanation;
     if (r.key_points) it.key = r.key_points;
     it.__sbId = String(r.id || '');
+    it.__sbKey = (r.kind || '') + '|' + (r.source_type || '') + '|' + it.__sbId;
     it.__sbAns = (r.answer != null || r.correct_index != null || r.explanation || r.key_points) ? 1 : 0;
     it.__sbHas = r.has_answer ? 1 : 0;
     if (!it.__sbAns && it.__sbHas && r.kind === 'written') it.a = ANS_MARK;
-    try { var ca = window.__sbAnsCached && window.__sbAnsCached(it.__sbId);
+    try { var ca = window.__sbAnsCached && window.__sbAnsCached(it.__sbKey);
       if (ca) { it.a = ca.answer == null ? '' : ca.answer;
         if (ca.correct_index != null) it.ans = Number(ca.correct_index);
         if (ca.explanation) it.exp = ca.explanation;
@@ -1794,12 +1796,15 @@
   }
   function ansSameCopy(x, item) {
     if (!x || !item) return false;
+    if (x.__sbKey && item.__sbKey) return x.__sbKey === item.__sbKey;
     if (x.__sbId && item.__sbId) return x.__sbId === item.__sbId;
     if (String(x.id) !== String(item.id)) return false;
+    if (x.src && item.src && x.src !== item.src) return false;
+    if ((x.sec || '') !== (item.sec || '')) return false;
     return (!!x.opts) === (!!item.opts);
   }
   function ansSync(item, a) {
-    ansCache[item.__sbId] = a; ansApply(item, a);
+    ansCache[item.__sbKey || item.__sbId] = a; ansApply(item, a);
     ['DB','MCQ_DB'].forEach(function (n) { (gvar(n) || []).forEach(function (x) {
       if (ansSameCopy(x, item)) ansApply(x, a); }); });
     ansRegistry.forEach(function (arr) { (arr || []).forEach(function (x) {
@@ -1807,18 +1812,21 @@
   }
   window.__sbAnsRegister = function (arr) { if (arr && ansRegistry.indexOf(arr) < 0) ansRegistry.push(arr); };
   window.__sbAnsCached = function (id) { return ansCache[id] || null; };
-  function findItem(id, wantOpts) {
+  function findItem(id, wantOpts, hintSrc) {
     var pools = [gvar('DB') || [], gvar('MCQ_DB') || []].concat(ansRegistry);
     var best = null, bestScore = -1;
     for (var n = 0; n < pools.length; n++) {
       var arr = pools[n] || [];
       for (var i = 0; i < arr.length; i++) {
         var x = arr[i]; if (!x) continue;
-        var hit = String(x.id) === String(id) || (x.__sbId && (x.__sbId === String(id) ||
-          x.__sbId.slice(x.__sbId.indexOf(':') + 1) === String(id)));
+        var exact = x.__sbId && x.__sbId === String(id);
+        var hit = exact || String(x.id) === String(id) ||
+          (x.__sbId && x.__sbId.slice(x.__sbId.indexOf(':') + 1) === String(id));
         if (!hit) continue;
-        var score = (x.__sbId ? 2 : 0) + ((!!x.opts) === (!!wantOpts) ? 4 : 0) +
-          (ansComplete(x) ? 1 : 0);
+        if (wantOpts && !x.opts && !exact) continue;
+        if (hintSrc && x.src && x.src !== hintSrc && !exact) continue;
+        var score = (exact ? 16 : 0) + (x.__sbId ? 2 : 0) +
+          ((!!x.opts) === (!!wantOpts) ? 4 : 0) + (ansComplete(x) ? 1 : 0);
         if (score > bestScore) { bestScore = score; best = x; }
       }
     }
@@ -1845,6 +1853,7 @@
       new Promise(function (_, rej) { setTimeout(function () { rej(new Error('answer timeout')); }, 12000); })])
     .then(function (j) {
       if (!j || j.ok !== true || !j.answer) throw new Error('answer ' + ((j && j.error) || 'not ok'));
+      if (j.answer.id && item.__sbId && String(j.answer.id) !== String(item.__sbId)) throw new Error('answer id mismatch');
       ansSync(item, j.answer);
       return item;
     }).catch(function (e) { delete ansInflight[item.__sbId]; throw e; });
@@ -1866,10 +1875,23 @@
     return out;
   }
   function ansItemForCard(card, mid) {
+    /* DOM opts first: bare id collides across sections, opts are the
+       card's own identity (z499 OSPF wrong-answer screenshot) */
+    var domOpts0 = ansDomOpts(card);
+    if (domOpts0.length >= 2) {
+      var pools0 = [gvar('MCQ_DB') || []].concat(ansRegistry);
+      for (var n0 = 0; n0 < pools0.length; n0++)
+        for (var i0 = 0; i0 < (pools0[n0] || []).length; i0++) {
+          var x0 = pools0[n0][i0];
+          if (x0 && x0.__sbId && Array.isArray(x0.opts) && x0.opts.length === domOpts0.length &&
+              x0.opts.every(function (o, j) { return String(o).trim() === domOpts0[j]; }) &&
+              (mid == null || String(x0.id) === String(mid) || x0.__sbId === String(mid)))
+            return x0;
+        }
+    }
     var item = mid != null ? findItem(mid, true) : null;
     if (item && item.__sbId && item.opts) return item;
-    /* fallback: match pool item by DOM option texts (id attrs may differ) */
-    var domOpts = ansDomOpts(card);
+    var domOpts = domOpts0;
     if (domOpts.length >= 2) {
       var pools = [gvar('MCQ_DB') || []].concat(ansRegistry);
       for (var n = 0; n < pools.length; n++)
@@ -2007,7 +2029,17 @@
     try {
       if (!card || !card.querySelectorAll) return;
       var txt = card.textContent || '';
-      if (txt.indexOf('undefined') < 0) return;
+      var wrongAns = false;
+      if (txt.indexOf('undefined') < 0) {
+        var domO = ansDomOpts(card);
+        var mAns = txt.match(/উত্তর:\s*([^\n]+)/);
+        if (domO.length >= 2 && mAns) {
+          var shown = mAns[1].trim();
+          wrongAns = shown && domO.indexOf(shown) < 0 &&
+            !domO.some(function (o) { return shown.indexOf(o) === 0; });
+        }
+        if (!wrongAns) return;
+      }
       var wantOpts = !!(card.querySelector && card.querySelector('.opt'));
       var ids = [];
       if (card.getAttribute) { ids.push(card.getAttribute('data-mid')); ids.push(card.getAttribute('data-id')); }
@@ -2036,6 +2068,8 @@
           if (e.children && e.children.length) continue;
           if ((e.textContent || '').indexOf('undefined') >= 0)
             e.textContent = e.textContent.replace(/undefined/g, ansTxt);
+          else if (wrongAns && /^\s*উত্তর:/.test(e.textContent || ''))
+            e.textContent = 'উত্তর: ' + ansTxt;
         }
         if (Array.isArray(item.opts) && Number.isFinite(Number(item.ans))) {
           var opts = card.querySelectorAll('.opt');

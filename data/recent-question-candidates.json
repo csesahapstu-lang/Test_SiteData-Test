@@ -1,18 +1,16 @@
 {
-  "updatedAt": "2026-12-30T14:22:18.266Z",
+  "updatedAt": "2026-12-31T04:26:17.966Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
-      "ok": true,
-      "scanned": 39,
-      "newCandidates": 0
+      "ok": false,
+      "error": "HTTP 403"
     },
     {
       "source": "Jobs Test BD",
-      "ok": true,
-      "scanned": 50,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "BD Jobs Career",
@@ -82,9 +80,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -95,14 +92,14 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 9,
+      "scanned": 10,
       "newCandidates": 0
     },
     {
       "source": "Telegram: Job Study with Rashed",
       "ok": true,
       "scanned": 18,
-      "newCandidates": 0
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Career Suggestion",
@@ -113,7 +110,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 330,
+      "scanned": 268,
       "newCandidates": 0
     },
     {
@@ -124,6 +121,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "dfe35ee4eaa3b290",
+      "source": "Telegram: Job Study with Rashed",
+      "sourceId": "tg-jobwithrashed",
+      "title": "10-50 bcs Bangla প্রশ্নব্যাংক https://www.facebook.com/100064002885777/posts/1636394875170593/?app=fbl",
+      "link": "https://t.me/jobwithrashed/388",
+      "examNameGuess": "10-50 bcs Bangla প্রশ্নব্যাংক https://www.facebook.com/100064002885777/posts/1636394875170",
+      "publishedAt": null,
+      "foundAt": "2026-12-31T04:26:17.966Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "10-50 bcs Bangla প্রশ্নব্যাংক https://www.facebook.com/100064002885777/posts/1636394875170593/?app=fbl",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "864efb9cfc1d5b9c",
       "source": "Telegram: Job Study with Rashed",

@@ -2302,13 +2302,39 @@
       });
       return out;
     }
+    /* z464: z463 numbers showed but selecting changed nothing on phone.
+       Whole-area audit found three breaks in the real path (z463 test
+       render was a no-op, card static): (1) core render() knows no lab
+       filter and the chapter select kept lab questions of other
+       chapters out of the DOM, so fetched lab ids never appeared;
+       (2) core refreshWSel/refreshSel rewrites the select options on
+       every list mutation, wiping z463 counts, and the paint signature
+       never repainted; (3) loader wired only getElementById's first
+       select, so a duplicate lab select in the sheet was dead.
+       Fix: wire/paint EVERY lab select, repaint when core overwrites,
+       on lab select clear the chapter restriction, fetch, render with
+       enough limit, and hide non-lab cards by picked id set after
+       every core repaint (MutationObserver), Written and MCQ. */
+    function sbLabSels(id) {
+      var out = [];
+      try { out = Array.prototype.slice.call(document.querySelectorAll('[id="' + id + '"]')); } catch (e) {}
+      if (!out.length) { var one = document.getElementById(id); if (one) out = [one]; }
+      return out;
+    }
+    function sbLabValue(kind) {
+      var sels = sbLabSels(kind === 'written' ? 'vzWFilter' : 'vzFilter');
+      for (var i = 0; i < sels.length; i++) if (sels[i].value) return sels[i].value;
+      return '';
+    }
     function sbLabPaint(sel, kind) {
       if (!sel || !sbLab()) return;
       var opts = sbLabOptions(kind);
       var sig = kind + '|' + (kind === 'written' ? wPart() + wSec() : mPart()) + '|' + sbLabEn() + '|' +
         opts.map(function (o) { return o[0] + ':' + o[1]; }).join(',');
-      if (sel.__sbLabSig === sig) return;
-      var cur = sel.value || '';
+      var coreWiped = !sel.options || sel.options.length !== opts.length ||
+        !sel.options[1] || String(sel.options[1].textContent || '') !== opts[1][1];
+      if (sel.__sbLabSig === sig && !coreWiped) return;
+      var cur = sel.value || sbLabValue(kind);
       sel.innerHTML = opts.map(function (o) {
         return '<option value="' + o[0] + '">' + o[1] + '</option>';
       }).join('');
@@ -2334,40 +2360,87 @@
       }
       return got;
     }
-    function sbLabHideWritten() {
-      var sel = document.getElementById('vzWFilter');
-      var list = document.getElementById('list');
-      if (!sel || !list || !list.children) return;
-      var v = sel.value || '', lab = sbLab();
+    function sbLabPickSet(kind) {
+      var v = sbLabValue(kind);
+      if (!v) return null;
+      var ids = kind === 'written' ? sbLabWrittenPick(v) : sbLabMcqPick(v);
+      var set = {}; ids.forEach(function (id) { set[id] = 1; });
+      return { v: v, ids: ids, set: set };
+    }
+    function sbLabHide(kind) {
+      var pick = sbLabPickSet(kind);
+      var list = document.getElementById(kind === 'written' ? 'list' : 'mcqList');
+      if (!list || !list.children) return 0;
+      var shown = 0;
       Array.prototype.forEach.call(list.children, function (card) {
         if (!card || !card.querySelector) return;
-        var star = card.querySelector('[data-act="star"]') || card.querySelector('button[data-id]');
-        if (!star) return;
-        var id = star.getAttribute('data-id');
-        var show = !v || !lab || lab.passWritten(id);
-        card.style.display = show ? '' : 'none';
+        var id = null;
+        if (kind === 'written') {
+          var star = card.querySelector('[data-act="star"]') || card.querySelector('button[data-id]');
+          if (!star) return;
+          id = star.getAttribute('data-id');
+        } else {
+          id = card.getAttribute && card.getAttribute('data-mid');
+          if (!id) return;
+        }
+        var show = !pick || !!pick.set[id];
+        if (card.style) card.style.display = show ? '' : 'none';
+        if (show && pick) shown++;
       });
+      return shown;
+    }
+    function sbLabApply(kind) {
+      var pick = sbLabPickSet(kind);
+      try {
+        if (kind === 'written') { try { limit = Math.max(typeof limit === 'number' ? limit : 0, 800); } catch (e) {} if (typeof render === 'function') render(); }
+        else { try { mcqLimit = Math.max(typeof mcqLimit === 'number' ? mcqLimit : 0, 800); } catch (e) {} if (typeof renderMcq === 'function') renderMcq(); }
+      } catch (e) {}
+      var shown = sbLabHide(kind);
+      /* lab ids are appended to DB, so a small render limit can cut
+         them off; grow once or twice until the picked count shows */
+      var tries = 0;
+      while (pick && shown < pick.ids.length && tries++ < 3) {
+        try {
+          if (kind === 'written') { limit = (typeof limit === 'number' ? limit : 800) * 3; if (typeof render === 'function') render(); }
+          else { mcqLimit = (typeof mcqLimit === 'number' ? mcqLimit : 800) * 3; if (typeof renderMcq === 'function') renderMcq(); }
+        } catch (e) { break; }
+        var next = sbLabHide(kind);
+        if (next <= shown) { shown = next; break; }
+        shown = next;
+      }
+      return shown;
     }
     function sbLabWire(sel, kind) {
       if (!sel || sel.__sbLabWire) return;
       sel.__sbLabWire = 1;
       sel.addEventListener('change', async function () {
         var v = sel.value || '';
+        sbLabSels(kind === 'written' ? 'vzWFilter' : 'vzFilter').forEach(function (s) { if (s !== sel) s.value = v; });
         if (v) {
+          /* chapter restriction would keep most lab questions out of
+             the DOM; lab view is across chapters, count = fetchable */
+          var chSel = document.getElementById(kind === 'written' ? 'ch' : 'mcqCh');
+          if (chSel && chSel.value) chSel.value = '';
           var ids = kind === 'written' ? sbLabWrittenPick(v) : sbLabMcqPick(v);
           await sbLabFetch(kind, ids);
         }
-        try {
-          if (kind === 'written') { if (typeof render === 'function') render(); sbLabHideWritten(); }
-          else if (typeof renderMcq === 'function') renderMcq();
-        } catch (e) {}
+        sbLabApply(kind);
       });
     }
-    setInterval(function () {
-      var w = document.getElementById('vzWFilter'), m = document.getElementById('vzFilter');
-      if (w) { sbLabPaint(w, 'written'); sbLabWire(w, 'written'); sbLabHideWritten(); }
-      if (m) { sbLabPaint(m, 'mcq'); sbLabWire(m, 'mcq'); }
-    }, 700);
+    function sbLabTick() {
+      sbLabSels('vzWFilter').forEach(function (s) { sbLabPaint(s, 'written'); sbLabWire(s, 'written'); });
+      sbLabSels('vzFilter').forEach(function (s) { sbLabPaint(s, 'mcq'); sbLabWire(s, 'mcq'); });
+      sbLabHide('written'); sbLabHide('mcq');
+    }
+    setInterval(sbLabTick, 700);
+    if (typeof MutationObserver !== 'undefined') {
+      ['list', 'mcqList'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) new MutationObserver(function () {
+          sbLabHide(id === 'list' ? 'written' : 'mcq');
+        }).observe(el, { childList: true });
+      });
+    }
     document.addEventListener('click', function (ev) {
       var el = ev && ev.target, hops = 0;
       while (el && hops++ < 4) {
@@ -2375,10 +2448,9 @@
         if (el.id === 'rf' || (/(filter|ফিল্টার)/i.test(hint) && /(reset|রিসেট)/i.test(hint))) {
           setTimeout(function () {
             ['vzWFilter', 'vzFilter'].forEach(function (id) {
-              var s = document.getElementById(id);
-              if (s && s.value) { s.value = ''; try { s.dispatchEvent(new Event('change')); } catch (e) {} }
+              sbLabSels(id).forEach(function (s) { if (s.value) s.value = ''; });
             });
-            sbLabHideWritten();
+            sbLabHide('written'); sbLabHide('mcq');
           }, 60);
           return;
         }

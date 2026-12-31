@@ -2095,7 +2095,7 @@
       document.body.appendChild(st453);
     }
   } catch (e) {}
-  /* z461 test-only Filter button + bottom sheet (user order 2026-12-31).
+  /* z461/z462 test-only Filter button + bottom sheet (user order 2026-12-31).
      Page-top Filter button; tap opens fixed bottom-sheet overlay, homepage
      not pushed down. Sheet MOVES the existing toolbar/reset/time-clear
      nodes in (same ids, same handlers, no clones, no duplicate ids) and
@@ -2103,23 +2103,24 @@
   try {
     var sbFilterMoves = null;
     function sbFilterCss() {
-      if (!document.body || document.getElementById('sb461css')) return;
-      var st = document.createElement('style'); st.id = 'sb461css';
+      if (!document.body || document.getElementById('sb462css')) return;
+      var st = document.createElement('style'); st.id = 'sb462css';
       st.textContent = [
         '.sb-filter-row{display:flex;justify-content:flex-end;margin:8px 0 2px}',
         '#sbFilterBtn{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
         '#sbFilterSheet{position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center}',
         '#sbFilterSheet[hidden]{display:none!important}',
         '#sbFilterSheet .sb-fs-back{position:absolute;inset:0;background:rgba(10,15,35,.45)}',
-        '#sbFilterSheet .sb-fs-panel{position:relative;width:100%;max-width:560px;max-height:86vh;overflow:auto;background:var(--card,#fff);color:var(--fg,#14213d);border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.28)}',
+        '#sbFilterSheet .sb-fs-panel{position:relative;width:100%;max-width:560px;max-height:82vh;overflow:auto;background:var(--card,#fff);color:var(--fg,#14213d);border-radius:22px 22px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.28)}',
         '#sbFilterSheet .sb-fs-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
         '#sbFilterSheet .sb-fs-head b{font-size:18px}',
         '#sbFilterClose{background:var(--acc-soft,#e9ecfa);color:var(--fg,#14213d);border:1px solid var(--acc);border-radius:50%;width:36px;height:36px;font-size:16px;font-weight:800;cursor:pointer}',
-        '#sbFilterBody .book-toolbar,#sbFilterBody .mcq-toolbar{display:flex!important;flex-direction:column;gap:12px}',
-        '#sbFilterBody select{width:100%!important;max-width:100%!important;padding:12px;border-radius:12px;border:1.5px solid var(--acc);background:var(--card,#fff);color:var(--fg,#14213d);font-size:15px}',
-        '#sbFilterFoot{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}',
-        '#sbFilterFoot button{flex:1;padding:12px;border-radius:12px;font-weight:700;cursor:pointer}',
-        '#sbFilterDone{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:15px;cursor:pointer}'
+        '#sbFilterBody .book-toolbar,#sbFilterBody .mcq-toolbar{display:flex!important;flex-direction:column;gap:8px}',
+        '#sbFilterBody [hidden]{display:none!important}',
+        '#sbFilterBody select{width:100%!important;max-width:100%!important;padding:9px 12px;min-height:44px;border-radius:12px;border:1.5px solid var(--acc);background:var(--card,#fff);color:var(--fg,#14213d);font-size:14px}',
+        '#sbFilterFoot{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}',
+        '#sbFilterFoot button{flex:1;padding:10px;border-radius:12px;font-weight:700;cursor:pointer}',
+        '#sbFilterDone{width:100%;margin-top:12px;padding:11px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:15px;cursor:pointer}'
       ].join('\n');
       document.body.appendChild(st);
     }
@@ -2157,13 +2158,21 @@
       var isMcq = !!(mcqPanel && !mcqPanel.hidden);
       var bookBar = document.getElementById('bookToolbar');
       var mcqBar = (document.querySelectorAll('.mcq-toolbar') || [])[0] || null;
-      [[bookBar, bodyEl, !isMcq], [mcqBar, bodyEl, isMcq],
+      /* z462: move ONLY the active module toolbar. z461 moved both and
+         hid one with [hidden], but the sheet CSS display:flex!important
+         overrode [hidden], so Written+MCQ controls stacked together. */
+      [[isMcq ? mcqBar : bookBar, bodyEl, true],
        [document.getElementById('rf'), foot, true],
        [document.getElementById('cleartimes'), foot, true]].forEach(function (item) {
         var el = item[0]; if (!el || !el.parentElement) return;
         sbFilterMoves.push({ el: el, parent: el.parentElement, next: el.nextSibling || null, hidden: !!el.hidden });
         el.hidden = !item[2];
         item[1].appendChild(el);
+        if (el.querySelectorAll) el.querySelectorAll('select').forEach(function (sel) {
+          var opts = sel.options || [];
+          var blank = !opts.length || ![].some.call(opts, function (o) { return String(o.textContent || o.text || '').trim(); });
+          if (blank && !sel.hidden) { sel.hidden = true; sbFilterMoves.push({ el: sel, parent: null, next: null, hidden: false }); }
+        });
       });
       sheet.hidden = false;
       if (document.body.style) document.body.style.overflow = 'hidden';

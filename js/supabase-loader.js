@@ -1,3 +1,4 @@
+/* z484 test-only unfold font/color restore: removed unfold font-size/weight/line-height/padding/min-height/radius and selected-color overrides so Written/MCQ/Previous/Custom/Exam/Chapter/MCQ options use exact previous core font and theme-variable selected/unselected colors; side-by-side layout/toggle preserved. Rollback rollback-z483. */
 /* z483 test-only unfold layout fix: force previous side-by-side rows against core CSS (flex nowrap + button width 0, both !important; wrapper-cell fallback if buttons are not siblings). Toggle/speed from z482 preserved. Rollback rollback-z482. */
 /* z482 test-only unfold fix (user: design only, other code untouched): unfolded options back to previous side-by-side row layout; no tree MutationObserver/interval (was slow); one tap opens, next tap closes Written/MCQ/Previous. Existing buttons/handlers/counts/data/fetch/separate-answer/share unchanged. Rollback rollback-z481. */
 /* z480 test-only separate answer delivery (user approved preview): gate list/search/filter/keyword/lab payloads carry NO answer/correct_index/explanation/key_points for normal user (admin exempt). ONLY hook vs z479: Written item gets a pending marker in a (core renders show+share buttons only when a truthy) and উত্তর দেখান/MCQ reveal tap fetches that ONE answer. Card/share button/Read-mark share rule/modal exactly z479. Server: answer only for already-delivered question, new-answer limit 90/10min + 1000/day, repeat free, question cap 180/2000 unchanged. Cache v7 discards answer-bearing cache; opened answers memory only. Rollback rollback-z479. */
@@ -2465,18 +2466,17 @@
        that show/hide their existing containers, one level per tap.
        No observer/interval: state changes only on the tap itself. */
     function sbTreeCss() {
-      if (!document.body || document.getElementById('sb483css')) return;
-      var oldSt = document.getElementById('sb482css'); if (oldSt) oldSt.remove();
-      var st = document.createElement('style'); st.id = 'sb483css';
+      if (!document.body || document.getElementById('sb484css')) return;
+      var oldSt = document.getElementById('sb483css') || document.getElementById('sb482css'); if (oldSt) oldSt.remove();
+      var st = document.createElement('style'); st.id = 'sb484css';
       st.textContent = [
         'body:not(.sb-tree-open) .sb-tree-l1,body:not(.sb-tree-open) .sb-tree-l2{display:none!important}',
         'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
         'body.sb-tree-open.sb-tree-prev .sb-tree-l2{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
         'body.sb-tree-open:not(.sb-tree-prev) .sb-tree-l2{display:none!important}',
         '.sb-tree-l1[hidden],.sb-tree-l2[hidden],.sb-tree-l1 [hidden],.sb-tree-l2 [hidden]{display:none!important}',
-        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;float:none!important;position:static!important;min-height:52px;padding:8px 6px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.25;white-space:normal;box-sizing:border-box;transition:none!important}',
+        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;float:none!important;position:static!important;white-space:normal;overflow-wrap:break-word;box-sizing:border-box;transition:none!important}',
         '.sb-tree-l1>.sb-tree-cell,.sb-tree-l2>.sb-tree-cell{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;display:flex!important;float:none!important;position:static!important;box-sizing:border-box!important}',
-        '.sb-tree-l1>button.on,.sb-tree-l2>button.on{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}',
         '.sb-mode-btn::after{content:" \u2304";font-size:.85em;opacity:.85}',
         'body.sb-mode-w #subPy::after{content:" \u2304";opacity:.85}'
       ].join('\n');

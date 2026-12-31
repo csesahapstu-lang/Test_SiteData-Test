@@ -663,30 +663,31 @@
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);
       actions.style.display = menuBtns.length ? '' : 'none';
-      /* z455: exam names NOT in header -- small italic beside/below
-         question, side by side separated '।', wrap at card width. */
-      var exmEl = card.querySelector('.exm'), qtEl = card.querySelector('.qt');
-      if (exmEl && qtEl && !exmEl.__sb455exams) {
+      /* z456: exam names may be MULTIPLE .exm elements (one per exam);
+         z455 took only first, rest rendered as full-width teal bars.
+         Collect all, one small italic line, hide the rest. */
+      var qtEl = card.querySelector('.qt');
+      var exmEls = card.querySelectorAll('.exm');
+      var sbEx = card.querySelector('.sb-exams');
+      if (qtEl && (exmEls.length || sbEx)) {
         var names = [];
-        if (exmEl.children && exmEl.children.length) {
-          for (var ei = 0; ei < exmEl.children.length; ei++) {
-            var et = String(exmEl.children[ei].textContent || '').trim();
-            if (et) names.push(et);
-          }
-        }
-        if (!names.length) names = String(exmEl.textContent || '').split(/[\n।|;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (sbEx && sbEx.textContent) String(sbEx.textContent).split('\u0964').forEach(function (x) { x = x.trim(); if (x && names.indexOf(x) < 0) names.push(x); });
+        exmEls.forEach(function (el) {
+          var parts = [];
+          if (el.children && el.children.length) { for (var ei = 0; ei < el.children.length; ei++) { var et = String(el.children[ei].textContent || '').trim(); if (et) parts.push(et); } }
+          if (!parts.length) parts = String(el.textContent || '').split(/[\n\u0964|;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+          parts.forEach(function (x) { if (names.indexOf(x) < 0) names.push(x); });
+        });
         if (names.length) {
-          exmEl.__sb455exams = 1;
-          exmEl.className = 'sb-exams';
-          exmEl.textContent = names.join(' \u0964 ');
-          if (qtEl.parentElement === card) {
+          var host = sbEx || exmEls[0];
+          exmEls.forEach(function (el) { if (el !== host) { el.className = 'sb-exams-hidden'; el.style.display = 'none'; } });
+          host.className = 'sb-exams'; host.style.display = '';
+          var joined = names.join(' \u0964 ');
+          if (host.textContent !== joined) host.textContent = joined;
+          if (qtEl.parentElement === card && host.parentElement !== card) {
             var after = null, seenQt = false;
-            if (card.children) for (var ci = 0; ci < card.children.length; ci++) {
-              if (seenQt) { after = card.children[ci]; break; }
-              if (card.children[ci] === qtEl) seenQt = true;
-            }
-            if (after && after !== exmEl) card.insertBefore(exmEl, after);
-            else if (!after) card.appendChild(exmEl);
+            if (card.children) for (var ci = 0; ci < card.children.length; ci++) { if (seenQt) { after = card.children[ci]; break; } if (card.children[ci] === qtEl) seenQt = true; }
+            if (after && after !== host) card.insertBefore(host, after); else if (!after) card.appendChild(host);
           }
         }
       }
@@ -1660,7 +1661,7 @@
       if (!a) { var ae = card.querySelector('.a'); if (ae) a = shText(ae.textContent); }
       if (!ch) { var cn = card.querySelector('.sb-chname'); if (cn) ch = shText(cn.textContent); }
     }
-    return { q: q, a: a, ch: ch, qHtml: qHtml, aHtml: aHtml };
+    return { q: q, a: a, ch: ch, qHtml: qHtml, aHtml: aHtml, qEl: card ? card.querySelector('.qt') : null, aEl: (card && act !== 'mcqshare') ? card.querySelector('.a') : null };
   }
   function shWrap(cx, text, maxW) {
     var lines = [];
@@ -1702,6 +1703,23 @@
      answer HTML (table/image/flowchart/Boolean as shown) into an
      SVG foreignObject with site card CSS, draw to canvas. Pixel-check
      non-blank; only then canvas-text fallback (never text share). */
+  /* z456: copy computed styles inline so table/grid/borders render
+     exactly as website (clone CSS classes alone flattened tables). */
+  function shStyledHtml(el) {
+    try {
+      if (!el || !el.cloneNode || typeof getComputedStyle !== 'function' || typeof XMLSerializer === 'undefined') return '';
+      var clone = el.cloneNode(true);
+      var props = ['display','width','max-width','margin','padding','border','border-collapse','border-spacing','background','background-color','color','font-family','font-size','font-weight','font-style','line-height','text-align','vertical-align','white-space','word-break','overflow-wrap','grid-template-columns','gap','flex-direction','align-items','justify-content'];
+      var walk = function (o, c) {
+        try { var cs = getComputedStyle(o), st = ''; props.forEach(function (pr) { var v = cs.getPropertyValue ? cs.getPropertyValue(pr) : cs[pr]; if (v) st += pr + ':' + v + ';'; }); if (st) c.setAttribute('style', st); } catch (e) {}
+        var oc = o.children || [], cc = c.children || [];
+        for (var i = 0; i < oc.length && i < cc.length; i++) walk(oc[i], cc[i]);
+      };
+      walk(el, clone);
+      clone.querySelectorAll && clone.querySelectorAll('script,button').forEach(function (n) { if (n.remove) n.remove(); });
+      return new XMLSerializer().serializeToString(clone);
+    } catch (e) { return ''; }
+  }
   function shExactNode(d) {
     var esc = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
     var css = 'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;color:#191b22;background:#fff}'
@@ -1710,14 +1728,14 @@
       + '.qt{margin:22px 48px 0;font-size:32px;font-weight:600;line-height:1.45}'
       + '.al{margin:26px 48px 0;color:#1a7f4b;font-size:28px;font-weight:600}'
       + '.a{margin:12px 48px 44px;border-left:5px solid #2443b8;padding-left:22px;font-size:29px;line-height:1.6}'
-      + 'table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #9aa;padding:6px 10px}img,svg{max-width:100%;height:auto}'
+      + 'table{border-collapse:collapse;width:100%;max-width:100%;margin:10px 0}td,th{border:1px solid #9aa;padding:6px 10px;vertical-align:top;word-break:break-word}tr{display:table-row}td,th{display:table-cell}p{margin:0 0 10px}ul,ol{margin:0 0 10px;padding-left:26px}li{margin:4px 0}img,svg{max-width:100%;height:auto}'
       + '*{-webkit-user-select:none;user-select:none}';
     return '<div xmlns="http://www.w3.org/1999/xhtml"><style>' + css + '</style>'
       + '<div class="hd">Turing IT Job Solution</div>'
       + (d.ch ? '<div class="ch">' + esc(d.ch) + '</div>' : '')
-      + '<div class="qt">' + (d.qHtml || esc(d.q)) + '</div>'
+      + '<div class="qt">' + (shStyledHtml(d.qEl) || d.qHtml || esc(d.q)) + '</div>'
       + '<div class="al">\u0989\u09a4\u09cd\u09a4\u09b0</div>'
-      + '<div class="a">' + (d.aHtml || esc(d.a)) + '</div></div>';
+      + '<div class="a">' + (shStyledHtml(d.aEl) || d.aHtml || esc(d.a)) + '</div></div>';
   }
   function shExactCanvas(d, done) {
     try {
@@ -1871,6 +1889,9 @@
         'body #list .q.fast .qmeta .tm::before{content:"\u0995\u09ae \u09b8\u09ae\u09df \u0964 "!important;color:rgba(255,255,255,.92)!important;font-weight:700!important}',
         'body #list .q.slow .qmeta .tm::before{content:"\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df \u0964 "!important;color:#ffd54a!important;font-weight:700!important}',
         'body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="true"]{background:var(--acc)!important;color:#fff!important;font-weight:800!important}',
+        'body #list .q .sb-exams,body #list .q .exm{background:none!important;background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;min-height:0!important;text-align:left!important}',
+        'body #list .q .sb-exams-hidden{display:none!important}',
+        'body #list .q .chips>*{background:none!important;background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important}',
         'body #list .q .sb-exams{order:4!important;margin:4px 16px 0!important;font-size:11.5px!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important}',
         'body #list .q button.sqs,body #list .q .bar>button[data-act="share"]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;top:8px!important;box-sizing:border-box!important}',
         'body #list .q button.sqs{right:48px!important}',

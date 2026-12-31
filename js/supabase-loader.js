@@ -947,7 +947,21 @@
   function viewType(kind) {
     return kind === 'mcq' ? mPart() : curWrittenType();
   }
+  /* z467: chapter select blank in reset state. All-chapters option
+     value is '' but core reset/lab clear wrote '0', matching no option,
+     so select showed blank while level/status showed their all-label.
+     Normalize: option0 label + value must exist else back to ''. */
+  function sbChapterNorm(sel) {
+    if (!sel || !sel.options || !sel.options.length) return;
+    if (!String(sel.options[0].textContent || '').trim())
+      sel.options[0].textContent = '\u09b8\u09ac \u0985\u09a7\u09cd\u09af\u09be\u09af\u09bc';
+    var v = String(sel.value == null ? '' : sel.value), found = false;
+    for (var i = 0; i < sel.options.length; i++)
+      if (String(sel.options[i].value) === v) { found = true; break; }
+    if (!found) sel.value = String(sel.options[0].value);
+  }
   function fillChapters(sel, kind, explicitType) {
+    sbChapterNorm(sel);
     var chs = chapterList(kind, explicitType || viewType(kind));
     if (!chs.length || sel.__sbFilling) return;
     /* z428 blink: compare value+count only (title format fight with app
@@ -980,6 +994,7 @@
           if (sel.options[i + 1].textContent !== t) sel.options[i + 1].textContent = t;
         });
         sel.__sbSig = sig;
+        sbChapterNorm(sel);
         return;
       }
       while (sel.options.length > 1) sel.remove(1);
@@ -1021,12 +1036,13 @@
         var hint = String(el.id || '') + ' ' + String(el.className || '') +
           ' ' + String(el.textContent || '').slice(0, 60);
         if (/পাসওয়ার্ড|password/i.test(hint)) return;
-        if (/(filter|ফিল্টার)/i.test(hint) && /(reset|রিসেট|clear|মুছ)/i.test(hint)) {
+        if (el.id === 'rf' || (/(filter|ফিল্টার)/i.test(hint) && /(reset|রিসেট|clear|মুছ)/i.test(hint))) {
           setTimeout(function () {
             ['ch', 'mcqCh'].forEach(function (id) {
               var sel = document.getElementById(id);
-              if (sel && sel.value) {
-                sel.value = '';
+              if (sel) {
+                sbChapterNorm(sel);
+                if (sel.value) sel.value = '';
                 try { sel.dispatchEvent(new Event('change')); } catch (e) {}
               }
             });
@@ -2174,6 +2190,8 @@
           if (blank && !sel.hidden) { sel.hidden = true; sbFilterMoves.push({ el: sel, parent: null, next: null, hidden: false }); }
         });
       });
+      sbChapterNorm(document.getElementById('ch'));
+      sbChapterNorm(document.getElementById('mcqCh'));
       sheet.hidden = false;
       if (document.body.style) document.body.style.overflow = 'hidden';
     }
@@ -2491,7 +2509,7 @@
         var clearIds = kind === 'written' ? ['ch', 'df', 'st'] : ['mcqCh', 'mcqDiff', 'mcqSt'];
         clearIds.forEach(function (id) {
           var el = document.getElementById(id);
-          if (el) el.value = id === 'df' || id === 'mcqDiff' ? '-1' : (id === 'st' || id === 'mcqSt' ? 'all' : '0');
+          if (el) el.value = id === 'df' || id === 'mcqDiff' ? '-1' : (id === 'st' || id === 'mcqSt' ? 'all' : ''); /* z467: chapter all-option value is '' not '0'; '0' matched no option -> blank select */
         });
         var sBox = document.getElementById('s');
         if (sBox && sBox.value) sBox.value = '';

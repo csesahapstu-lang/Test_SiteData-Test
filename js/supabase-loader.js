@@ -1,4 +1,4 @@
-/* z481 test-only Written/MCQ unfold selector (user: design only, other code untouched): only Written/MCQ pill visible; Written tap unfolds Previous Year+Custom Made, Previous tap unfolds Exam Wise+Chapter Wise; MCQ tap unfolds Previous/Custom/Website. Existing buttons/handlers/counts/data/fetch unchanged, leaf tap selects via existing handler then folds. Rollback rollback-z480. */
+/* z482 test-only unfold fix (user: design only, other code untouched): unfolded options back to previous side-by-side row layout; no tree MutationObserver/interval (was slow); one tap opens, next tap closes Written/MCQ/Previous. Existing buttons/handlers/counts/data/fetch/separate-answer/share unchanged. Rollback rollback-z481. */
 /* z480 test-only separate answer delivery (user approved preview): gate list/search/filter/keyword/lab payloads carry NO answer/correct_index/explanation/key_points for normal user (admin exempt). ONLY hook vs z479: Written item gets a pending marker in a (core renders show+share buttons only when a truthy) and উত্তর দেখান/MCQ reveal tap fetches that ONE answer. Card/share button/Read-mark share rule/modal exactly z479. Server: answer only for already-delivered question, new-answer limit 90/10min + 1000/day, repeat free, question cap 180/2000 unchanged. Cache v7 discards answer-bearing cache; opened answers memory only. Rollback rollback-z479. */
 /* z479 test-only: z477 restored exact (z478 separate-answer reverted, gate answers back in payload) + user share rule Read mark না হলে share নয়. No UI/card change. Rollback rollback-z477. */
 /* z477 test-only: keyword/tag line inside Written+MCQ question cards hidden (display only; search chips/data unchanged). Rollback rollback-z476. */
@@ -2459,19 +2459,20 @@
         .observe(document.body, { childList: true, subtree: true });
     }
 
-    /* z481 unfold selector: design/layout only. Existing section
+    /* z482 unfold selector: design/layout only. Existing section
        buttons keep ids/handlers/counts; this only toggles body classes
-       that show/hide their existing containers, one level per tap. */
+       that show/hide their existing containers, one level per tap.
+       No observer/interval: state changes only on the tap itself. */
     function sbTreeCss() {
-      if (!document.body || document.getElementById('sb481css')) return;
-      var st = document.createElement('style'); st.id = 'sb481css';
+      if (!document.body || document.getElementById('sb482css')) return;
+      var st = document.createElement('style'); st.id = 'sb482css';
       st.textContent = [
         'body:not(.sb-tree-open) .sb-tree-l1,body:not(.sb-tree-open) .sb-tree-l2{display:none!important}',
-        'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:column;gap:8px;margin:10px 0 2px}',
-        'body.sb-tree-open.sb-tree-prev .sb-tree-l2{display:flex!important;flex-direction:column;gap:8px;margin:8px 0 2px 18px}',
+        'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:row;gap:10px;margin:10px 0 2px}',
+        'body.sb-tree-open.sb-tree-prev .sb-tree-l2{display:flex!important;flex-direction:row;gap:10px;margin:10px 0 2px}',
         'body.sb-tree-open:not(.sb-tree-prev) .sb-tree-l2{display:none!important}',
         '.sb-tree-l1[hidden],.sb-tree-l2[hidden],.sb-tree-l1 [hidden],.sb-tree-l2 [hidden]{display:none!important}',
-        '.sb-tree-l1>button,.sb-tree-l2>button{width:100%;min-height:48px;border-radius:14px;font-weight:700;font-size:15px;box-sizing:border-box}',
+        '.sb-tree-l1>button,.sb-tree-l2>button{flex:1 1 0;width:auto;min-width:0;min-height:52px;padding:8px 6px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.25;white-space:normal;box-sizing:border-box;transition:none!important}',
         '.sb-tree-l1>button.on,.sb-tree-l2>button.on{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}',
         '.sb-mode-btn::after{content:" \u2304";font-size:.85em;opacity:.85}',
         'body.sb-mode-w #subPy::after{content:" \u2304";opacity:.85}'
@@ -2482,8 +2483,16 @@
       var web = document.getElementById('subWebsite');
       return (web && !web.hidden) ? 'mcq' : 'written';
     }
+    var sbTreeOpenMode = null, sbTreePrevOpen = false;
+    function sbTreeApply() {
+      if (!document.body) return;
+      var b = document.body.classList;
+      if (sbTreeOpenMode) b.add('sb-tree-open'); else b.remove('sb-tree-open');
+      if (sbTreeOpenMode === 'written' && sbTreePrevOpen) b.add('sb-tree-prev');
+      else b.remove('sb-tree-prev');
+    }
     function sbTreeEnsure() {
-      if (!document.body || sbFrozen()) return;
+      if (!document.body) return;
       sbTreeCss();
       var py = document.getElementById('subPy'), ex = document.getElementById('secEx');
       if (py && py.parentElement && !py.parentElement.classList.contains('sb-tree-l1'))
@@ -2508,31 +2517,43 @@
       var t = ev && ev.target;
       var btn = t && t.closest ? t.closest('button') : null;
       if (!btn || !document.body) return;
-      var body = document.body, mode = sbTreeMode();
-      if (btn.classList.contains('sb-mode-wbtn')) {
-        if (mode === 'written' && body.classList.contains('sb-tree-open')) {
-          body.classList.remove('sb-tree-open'); body.classList.remove('sb-tree-prev');
-        } else { body.classList.add('sb-tree-open'); body.classList.remove('sb-tree-prev'); }
-      } else if (btn.id === 'swMcq') {
-        if (mode === 'mcq' && body.classList.contains('sb-tree-open')) {
-          body.classList.remove('sb-tree-open'); body.classList.remove('sb-tree-prev');
-        } else { body.classList.add('sb-tree-open'); body.classList.remove('sb-tree-prev'); }
-      } else if (btn.id === 'subPy' && mode === 'written') {
-        body.classList.add('sb-tree-open');
-        if (body.classList.contains('sb-tree-prev')) body.classList.remove('sb-tree-prev');
-        else body.classList.add('sb-tree-prev');
-      } else if (['subPy', 'subCm', 'subWebsite', 'secEx', 'secCh'].indexOf(btn.id) >= 0) {
-        body.classList.remove('sb-tree-open'); body.classList.remove('sb-tree-prev');
-      }
+      var isW = btn.id === 'swWritten' || btn.classList.contains('sb-mode-wbtn') ||
+                (/written/i.test(String(btn.textContent || '')) && btn.id !== 'swMcq' &&
+                 btn.parentElement && document.getElementById('swMcq') &&
+                 btn.parentElement === document.getElementById('swMcq').parentElement);
+      var isM = btn.id === 'swMcq';
+      if (!isW && !isM && ['subPy', 'subCm', 'subWebsite', 'secEx', 'secCh'].indexOf(btn.id) < 0) return;
       sbTreeEnsure();
+      var mode = sbTreeMode(), stop = false;
+      if (isW) {
+        if (mode === 'written') {
+          /* already Written: tap only toggles the tree, no core
+             re-switch/re-render (that was the slow part) */
+          sbTreeOpenMode = sbTreeOpenMode === 'written' ? null : 'written';
+          sbTreePrevOpen = false; stop = true;
+        } else { sbTreeOpenMode = 'written'; sbTreePrevOpen = false; }
+      } else if (isM) {
+        if (mode === 'mcq') {
+          sbTreeOpenMode = sbTreeOpenMode === 'mcq' ? null : 'mcq';
+          sbTreePrevOpen = false; stop = true;
+        } else { sbTreeOpenMode = 'mcq'; sbTreePrevOpen = false; }
+      } else if (btn.id === 'subPy' && mode === 'written') {
+        sbTreeOpenMode = 'written';
+        sbTreePrevOpen = !sbTreePrevOpen;
+        /* Previous already selected: toggle only, no refetch */
+        if (btn.classList.contains('on')) stop = true;
+      } else {
+        sbTreeOpenMode = null; sbTreePrevOpen = false;
+      }
+      sbTreeApply();
+      if (stop && ev.stopPropagation) ev.stopPropagation();
+      if (stop && ev.preventDefault) ev.preventDefault();
+      /* core may repaint containers on a real switch: retag once,
+         next microtask -- no observer, no interval, no polling */
+      if (typeof queueMicrotask !== 'undefined')
+        queueMicrotask(function () { sbTreeEnsure(); sbTreeApply(); });
     }, true);
     sbTreeEnsure();
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(function () { sbTreeEnsure(); })
-        .observe(document.body, { childList: true, subtree: true });
-    }
-    setInterval(sbTreeEnsure, 700);
-
     /* z469 keyword chips expanded (user: exam/chapter related keyword
        আরও বেশি): core render paints only top-14 tags of the LOADED
        subset. Static count-backed map from the actual dataset

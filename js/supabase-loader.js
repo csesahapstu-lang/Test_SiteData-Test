@@ -1,3 +1,4 @@
+/* z477 test-only: keyword/tag line inside Written+MCQ question cards hidden (display only; search chips/data unchanged). Rollback rollback-z476. */
 /* z476 test-only MCQ keyword chips: each MCQ section own list (Previous exam sets, Custom tags, Website tags), click fetches exact set 40/page. Rollback rollback-z475. */
 /* z474 test-only keyword 0/112 + duplicate more: startup probe reuse, #tag search-hook skip, cap-shrink 40/20/10/5, tag cache, core #more hidden while tag pick. Cap unchanged. Rollback rollback-z473. */
 /* z471 test-only keyword chip click fetch (gate tag: exact, direct render fetched set). Rollback rollback-z470. */
@@ -750,7 +751,7 @@
       var chipsEl = card.querySelector('.chips');
       var chipHas = !!(chipsEl && String(chipsEl.textContent || '').trim());
       var evEl = card.querySelector('.sb-evname');
-      if (evMarked && evName && !chipHas) {
+      if (evMarked && evName) { /* z477 chips hidden, event line own */
         if (!evEl) { evEl = document.createElement('div'); evEl.className = 'sb-evname'; card.appendChild(evEl); }
         var want = '\u{1F4C5} ' + evName;
         if (evEl.textContent !== want) evEl.textContent = want;
@@ -2114,7 +2115,7 @@
         'body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="true"]{background:var(--acc)!important;color:#fff!important;font-weight:800!important}',
         'body #list .q .sb-exams,body #list .q .exm{background:none!important;background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important;min-height:0!important;text-align:left!important}',
         'body #list .q .sb-exams-hidden{display:none!important}',
-        'body #list .q .chips>*{background:none!important;background-color:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:auto!important}',
+        'body #list .q .chips,body #mcqList .chips{display:none!important}',
         'body #list .q .sb-exams{order:4!important;margin:4px 16px 0!important;font-size:11.5px!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important}',
         'body #list .q button.sqs,body #list .q .bar>button[data-act="share"]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;top:8px!important;box-sizing:border-box!important}',
         'body #list .q button.sqs{right:48px!important}',

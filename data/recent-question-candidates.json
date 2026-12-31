@@ -1,16 +1,18 @@
 {
-  "updatedAt": "2026-12-31T04:26:17.966Z",
+  "updatedAt": "2026-12-31T08:27:19.681Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
-      "ok": false,
-      "error": "HTTP 403"
+      "ok": true,
+      "scanned": 36,
+      "newCandidates": 0
     },
     {
       "source": "Jobs Test BD",
-      "ok": false,
-      "error": "fetch failed"
+      "ok": true,
+      "scanned": 50,
+      "newCandidates": 0
     },
     {
       "source": "BD Jobs Career",
@@ -27,7 +29,7 @@
     {
       "source": "ARBS Academy IT Jobs",
       "ok": true,
-      "scanned": 7,
+      "scanned": 6,
       "newCandidates": 0
     },
     {
@@ -92,14 +94,14 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 10,
-      "newCandidates": 0
+      "scanned": 9,
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Job Study with Rashed",
       "ok": true,
       "scanned": 18,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "Telegram: Career Suggestion",
@@ -110,7 +112,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 268,
+      "scanned": 273,
       "newCandidates": 0
     },
     {
@@ -121,6 +123,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "bb8cd01775091cff",
+      "source": "Telegram: Job Guidelines",
+      "sourceId": "tg-jobguidelinesbd",
+      "title": "নতুন ই-বুক: অফিসার (জেনারেল) কম্প্রিহেনশন সাজেশন প্যাসেজ পড়ে বুঝলেও নিজের ভাষায় উত্তর লিখতে আটকে যান? 🤔 ব্য",
+      "link": "https://t.me/jobguidelinesbd/1300",
+      "examNameGuess": "নতুন ই-বুক: অফিসার (জেনারেল) কম্প্রিহেনশন সাজেশন প্যাসেজ পড়ে বুঝলেও নিজের ভাষায় উত্তর লি",
+      "publishedAt": null,
+      "foundAt": "2026-12-31T08:27:19.681Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "নতুন ই-বুক: অফিসার (জেনারেল) কম্প্রিহেনশন সাজেশন প্যাসেজ পড়ে বুঝলেও নিজের ভাষায় উত্তর লিখতে আটকে যান? 🤔 ব্যাংকের লিখিত পরীক্ষার প্রস্তুতিতে Job Guidelines নিয়ে এলো এই সাজেশন। ✅ সাম্প্রতিক ও গুরুত্বপূর্ণ বিষয়ের ৩০টি প্যাসেজ ✅ ১৫০টি প্রশ্নোত্তর, নিজের ভাষায় লেখা মডেল উত্তর ✅ প্যাসেজ ও প্রশ্নোত্ত",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "dfe35ee4eaa3b290",
       "source": "Telegram: Job Study with Rashed",

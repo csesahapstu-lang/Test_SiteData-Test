@@ -601,8 +601,17 @@
       if (!card.querySelector || !card.appendChild) return;
       var bar = card.querySelector('.bar');
       if (!bar) return;
-      /* z451: \u0995\u09ae/\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df label inline on seconds meta line, no strip */
       var metaEl = card.querySelector('.qmeta');
+      /* z460: Last Read own line straight under meta, no separator before it */
+      if (metaEl) metaEl.querySelectorAll('*').forEach(function (el) {
+        if (String(el.textContent || '').indexOf('Last Read') < 0) return;
+        if (el.children && el.children.length) return;
+        el.classList.add('sb-lastread');
+        var tx = String(el.textContent || '');
+        var clean = tx.replace(/^\s*[|\u0964]\s*/, '');
+        if (clean !== tx) el.textContent = clean;
+      });
+      /* z451: \u0995\u09ae/\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df label inline on seconds meta line, no strip */
       if (metaEl) {
         var lowEl = null;
         card.querySelectorAll('*').forEach(function (el) {
@@ -2078,6 +2087,9 @@
         'body #list .q .sb-exams{order:4!important;margin:4px 16px 0!important;font-size:11.5px!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important}',
         'body #list .q button.sqs,body #list .q .bar>button[data-act="share"]{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;padding:0!important;top:8px!important;box-sizing:border-box!important}',
         'body #list .q button.sqs{right:48px!important}',
+        'body #list .q .qmeta .sb-lastread{flex:1 1 100%!important;margin:0!important;padding:0!important;text-align:left!important}',
+        'body #list .q .qmeta .sb-lastread::before{content:""!important}',
+        'body #list .q .qt,body #list .q .qt *{font-weight:700!important}',
         'body #list .q .bar>button[data-act="share"]{right:8px!important}'
       ].join('\n');
       document.body.appendChild(st453);

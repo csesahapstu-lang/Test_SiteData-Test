@@ -2095,5 +2095,131 @@
       document.body.appendChild(st453);
     }
   } catch (e) {}
+  /* z461 test-only Filter button + bottom sheet (user order 2026-12-31).
+     Page-top Filter button; tap opens fixed bottom-sheet overlay, homepage
+     not pushed down. Sheet MOVES the existing toolbar/reset/time-clear
+     nodes in (same ids, same handlers, no clones, no duplicate ids) and
+     returns them to their exact original place on close. Search unchanged. */
+  try {
+    var sbFilterMoves = null;
+    function sbFilterCss() {
+      if (!document.body || document.getElementById('sb461css')) return;
+      var st = document.createElement('style'); st.id = 'sb461css';
+      st.textContent = [
+        '.sb-filter-row{display:flex;justify-content:flex-end;margin:8px 0 2px}',
+        '#sbFilterBtn{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
+        '#sbFilterSheet{position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center}',
+        '#sbFilterSheet[hidden]{display:none!important}',
+        '#sbFilterSheet .sb-fs-back{position:absolute;inset:0;background:rgba(10,15,35,.45)}',
+        '#sbFilterSheet .sb-fs-panel{position:relative;width:100%;max-width:560px;max-height:86vh;overflow:auto;background:var(--card,#fff);color:var(--fg,#14213d);border-radius:22px 22px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.28)}',
+        '#sbFilterSheet .sb-fs-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
+        '#sbFilterSheet .sb-fs-head b{font-size:18px}',
+        '#sbFilterClose{background:var(--acc-soft,#e9ecfa);color:var(--fg,#14213d);border:1px solid var(--acc);border-radius:50%;width:36px;height:36px;font-size:16px;font-weight:800;cursor:pointer}',
+        '#sbFilterBody .book-toolbar,#sbFilterBody .mcq-toolbar{display:flex!important;flex-direction:column;gap:12px}',
+        '#sbFilterBody select{width:100%!important;max-width:100%!important;padding:12px;border-radius:12px;border:1.5px solid var(--acc);background:var(--card,#fff);color:var(--fg,#14213d);font-size:15px}',
+        '#sbFilterFoot{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}',
+        '#sbFilterFoot button{flex:1;padding:12px;border-radius:12px;font-weight:700;cursor:pointer}',
+        '#sbFilterDone{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;font-size:15px;cursor:pointer}'
+      ].join('\n');
+      document.body.appendChild(st);
+    }
+    function sbFilterSheet() {
+      var sheet = document.getElementById('sbFilterSheet');
+      if (sheet) return sheet;
+      sheet = document.createElement('div'); sheet.id = 'sbFilterSheet'; sheet.hidden = true;
+      var back = document.createElement('div'); back.className = 'sb-fs-back';
+      back.addEventListener('click', sbFilterClose);
+      var panel = document.createElement('div'); panel.className = 'sb-fs-panel';
+      var head = document.createElement('div'); head.className = 'sb-fs-head';
+      var title = document.createElement('b'); title.textContent = '🎚️ ফিল্টার';
+      var close = document.createElement('button'); close.id = 'sbFilterClose'; close.type = 'button';
+      close.textContent = '✕'; close.setAttribute('aria-label', 'বন্ধ করুন');
+      close.addEventListener('click', sbFilterClose);
+      head.appendChild(title); head.appendChild(close);
+      var bodyEl = document.createElement('div'); bodyEl.id = 'sbFilterBody';
+      var foot = document.createElement('div'); foot.id = 'sbFilterFoot';
+      var done = document.createElement('button'); done.id = 'sbFilterDone'; done.type = 'button';
+      done.textContent = 'হয়ে গেছে';
+      done.addEventListener('click', sbFilterClose);
+      panel.appendChild(head); panel.appendChild(bodyEl); panel.appendChild(foot); panel.appendChild(done);
+      sheet.appendChild(back); sheet.appendChild(panel);
+      document.body.appendChild(sheet);
+      return sheet;
+    }
+    function sbFilterOpen() {
+      sbFilterCss();
+      var sheet = sbFilterSheet();
+      var bodyEl = document.getElementById('sbFilterBody');
+      var foot = document.getElementById('sbFilterFoot');
+      if (!bodyEl || !foot) return;
+      sbFilterMoves = [];
+      var mcqPanel = document.getElementById('mcqPanel');
+      var isMcq = !!(mcqPanel && !mcqPanel.hidden);
+      var bookBar = document.getElementById('bookToolbar');
+      var mcqBar = (document.querySelectorAll('.mcq-toolbar') || [])[0] || null;
+      [[bookBar, bodyEl, !isMcq], [mcqBar, bodyEl, isMcq],
+       [document.getElementById('rf'), foot, true],
+       [document.getElementById('cleartimes'), foot, true]].forEach(function (item) {
+        var el = item[0]; if (!el || !el.parentElement) return;
+        sbFilterMoves.push({ el: el, parent: el.parentElement, next: el.nextSibling || null, hidden: !!el.hidden });
+        el.hidden = !item[2];
+        item[1].appendChild(el);
+      });
+      sheet.hidden = false;
+      if (document.body.style) document.body.style.overflow = 'hidden';
+    }
+    function sbFilterClose() {
+      var sheet = document.getElementById('sbFilterSheet');
+      if (sbFilterMoves) {
+        sbFilterMoves.forEach(function (m) {
+          m.el.hidden = m.hidden;
+          if (m.parent && m.parent.appendChild) {
+            if (m.next && m.next.parentElement === m.parent && m.parent.insertBefore) m.parent.insertBefore(m.el, m.next);
+            else m.parent.appendChild(m.el);
+          }
+        });
+        sbFilterMoves = null;
+      }
+      if (sheet) sheet.hidden = true;
+      if (document.body && document.body.style) document.body.style.overflow = '';
+      sbFilterMark();
+    }
+    function sbFilterMark() {
+      var btn = document.getElementById('sbFilterBtn'); if (!btn) return;
+      var active = false;
+      ['ch', 'df', 'st', 'mcqCh', 'mcqDiff', 'mcqSt'].forEach(function (id) {
+        var s = document.getElementById(id); if (!s) return;
+        var v = String(s.value == null ? '' : s.value);
+        if (v && v !== '0' && v !== '-1' && v !== 'all') active = true;
+      });
+      btn.textContent = active ? '🎚️ Filter ●' : '🎚️ Filter';
+    }
+    function sbFilterEnsureBtn() {
+      if (!document.body || document.getElementById('sbFilterBtn')) return;
+      var anchor = document.getElementById('secTabs') || document.getElementById('subTabs');
+      if (!anchor || !anchor.parentElement) return;
+      sbFilterCss();
+      var row = document.createElement('div'); row.className = 'sb-filter-row';
+      var btn = document.createElement('button'); btn.id = 'sbFilterBtn'; btn.type = 'button';
+      btn.textContent = '🎚️ Filter';
+      btn.addEventListener('click', sbFilterOpen);
+      row.appendChild(btn);
+      if (anchor.nextSibling && anchor.parentElement.insertBefore) anchor.parentElement.insertBefore(row, anchor.nextSibling);
+      else anchor.parentElement.appendChild(row);
+      sbFilterMark();
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev && ev.key === 'Escape') sbFilterClose();
+    });
+    document.addEventListener('change', function (ev) {
+      var t = ev && ev.target;
+      if (t && ['ch', 'df', 'st', 'mcqCh', 'mcqDiff', 'mcqSt'].indexOf(t.id) >= 0) sbFilterMark();
+    });
+    sbFilterEnsureBtn();
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      new MutationObserver(function () { sbFilterEnsureBtn(); })
+        .observe(document.body, { childList: true, subtree: true });
+    }
+  } catch (e) {}
   nitInstall();
 })();

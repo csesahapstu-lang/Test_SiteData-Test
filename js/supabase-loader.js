@@ -2869,7 +2869,9 @@
   var sbMerged = null, sbLastVsVal = '';
   var st = document.createElement('style');
   st.textContent = '#vsRoot.sb-vs-off{position:fixed!important;left:-9999px!important;top:0!important;width:320px!important;height:10px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;z-index:-1!important}'
-    + '#sbMergedMic{flex:none;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;font-size:13px;background:var(--acc);color:#fff;cursor:pointer;white-space:nowrap}'
+    + '#modSearchOverlay .sb-merged-row{display:flex!important;gap:8px;align-items:stretch;width:100%!important;box-sizing:border-box}'
+    + '#modSearchOverlay .sb-merged-row>input{flex:1 1 0%!important;min-width:0!important;width:auto!important;box-sizing:border-box}'
+    + '#sbMergedMic{flex:0 0 auto;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;font-size:13px;background:var(--acc);color:#fff;cursor:pointer;white-space:nowrap}'
     + '#sbMergedMic.rec{background:#d94f3d}'
     + '.sb-vs-merged{display:grid;gap:8px;padding:10px 14px}'
     + '.sb-vs-merged button.vs-item{display:block;width:100%;text-align:left;border:1px solid var(--border,#ddd);background:var(--acc-soft,rgba(59,130,246,.10));color:var(--fg);border-radius:14px;padding:11px 13px;font:inherit;cursor:pointer}'
@@ -2929,11 +2931,25 @@
   }
   function inject(ov) {
     var input = ov.querySelector('input'); if (!input) return;
+    /* z475: overlay node is reused on reopen with the old row+mic still
+       inside; re-injecting added a second mic and squeezed the input to a
+       tiny pill. Reuse the existing mic, drop any duplicates. */
+    var mics = ov.querySelectorAll('#sbMergedMic');
+    if (mics.length) {
+      for (var i = 1; i < mics.length; i++) mics[i].remove();
+      var mic0 = mics[0];
+      var row0 = mic0.parentElement;
+      if (row0) { row0.className = 'sb-merged-row'; row0.style.cssText = 'display:flex;gap:8px;align-items:stretch;width:100%'; }
+      input.style.flex = '1 1 0%'; input.style.minWidth = '0'; input.style.width = 'auto';
+      sbMerged = { ov: ov, input: input, mic: mic0 };
+      return;
+    }
     var head = input.parentElement; if (!head) return;
     var row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:8px;align-items:stretch';
+    row.className = 'sb-merged-row';
+    row.style.cssText = 'display:flex;gap:8px;align-items:stretch;width:100%';
     head.insertBefore(row, input); row.appendChild(input);
-    input.style.flex = '1'; input.style.minWidth = '0'; input.style.width = '0';
+    input.style.flex = '1 1 0%'; input.style.minWidth = '0'; input.style.width = 'auto';
     if (input.placeholder && input.placeholder.indexOf('🎤') < 0)
       input.placeholder = input.placeholder.replace(/…$/, '') + ' — বা 🎤 বলুন…';
     var mic = document.createElement('button');
@@ -2971,6 +2987,8 @@
     }
     if (!sbMerged || sbMerged.ov !== ov) inject(ov);
     if (!sbMerged) return;
+    var dupMics = ov.querySelectorAll('#sbMergedMic');
+    for (var di = 1; di < dupMics.length; di++) dupMics[di].remove();
     var r = vsRoot(); if (!r) return;
     var vi = r.querySelector('input');
     if (vi && vi.value && vi.value !== sbLastVsVal && vi.value !== sbMerged.input.value) {

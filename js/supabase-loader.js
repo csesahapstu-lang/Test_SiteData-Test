@@ -2230,5 +2230,161 @@
         .observe(document.body, { childList: true, subtree: true });
     }
   } catch (e) {}
+  /* z463 test-only Algorithm Lab filter fix (user 2026-12-31: lab portion
+     shows no number, nothing works). Cause: visualization.js counts lab
+     options over DB/MCQ_DB, but Supabase loader keeps only loaded pages
+     (40/chapter) there, so counts were subset/0; Written passWritten was
+     never wired into core filtered(), and MCQ hook only filtered the
+     loaded subset, so selecting a topic usually showed nothing.
+     Fix: true counts from the static lab map (Written 216 = Chapter 158
+     + Exam Wise 58, verified in DB; MCQ map 310 = Previous 141 +
+     Custom 143 + Website 12, verified in DB), fetch exactly the lab ids
+     for the chosen option through the gate (search 'labids:' prefix,
+     same 180 cap/delivery counting, 40/page), then filter. MCQ
+     auto-detect option removed: it was text-guess over the loaded subset
+     with a wrong count and no fetchable id list. Reset clears lab. */
+  try {
+    var SB_LAB_NAMES = { expr: 'ইনফিক্স/প্রিফিক্স', conv_io: 'Infix→Postfix', acid: 'ACID', network: 'OSI/TCP-IP', bubble: 'বাবল সর্ট', selection: 'সিলেকশন সর্ট', insertion: 'ইনসার্শন সর্ট', merge: 'মার্জ সর্ট', quick: 'কুইক সর্ট', linear: 'লিনিয়ার সার্চ', binary: 'বাইনারি সার্চ', stack: 'স্ট্যাক', queue: 'কিউ', linked: 'লিঙ্কড লিস্ট', bst: 'বাইনারি সার্চ ট্রি', heap: 'হিপ', hash: 'হ্যাশ টেবিল', bfs: 'BFS', dfs: 'DFS', dijkstra: 'ডাইকস্ট্রা', kruskal: 'ক্রুসকাল', prim: 'প্রিম', knapsack: 'ন্যাপস্যাক', tsp: 'TSP' };
+    var SB_LAB_MCQ_PARTS = {"custom_made": ["bbad-046", "bbad-047", "bbad-048", "bbad-051", "bbad-052", "bbad-054", "bbad-055", "bbad-056", "bbad-059", "ln-103", "ln-104", "ln-16", "ln-205", "ln-278", "ln-3", "ln-32", "ln-401", "ln-402", "ln-403", "ln-404", "ln-410", "ln-411", "ln-412", "ln-413", "ln-414", "ln-415", "ln-416", "ln-417", "ln-418", "ln-419", "ln-423", "ln-426", "ln-427", "ln-428", "ln-430", "ln-431", "ln-432", "ln-433", "ln-435", "ln-436", "ln-446", "ln-447", "ln-453", "ln-454", "ln-455", "ln-456", "ln-458", "ln-459", "ln-466", "ln-467", "ln-468", "ln-469", "ln-470", "ln-471", "ln-472", "ln-475", "ln-476", "ln-478", "ln-479", "ln-480", "ln-481", "ln-483", "ln-484", "ln-485", "ln-486", "ln-491", "ln-493", "ln-50", "mcqw-15", "mcqw-16", "mcqw-323", "mcqw-325", "mcqw-327", "mcqw-332", "mcqw-334", "mcqw-335", "mcqw-343", "mcqw-344", "mcqw-349", "pdf-194", "pdf-449", "pdf-450", "pdf-458", "pdf-464", "pdf-497", "pdf-498", "pdf-652", "pdf-654", "pdf-655", "pdf-656", "pdf-658", "pdf-663", "pdf-664", "pdf-665", "pdf-667", "pdf-668", "pdf-669", "pdf-671", "pdf-672", "pdf-673", "pdf-677", "pdf-678", "pdf11-20-154", "pdf11-20-155", "pdf11-20-191", "pdf11-20-195", "pdf11-20-197", "pdf120-2-133", "pdf120-3-134", "pdf120-6-137", "pdf161-algorithms-012", "pdf161-algorithms-013", "pdf161-algorithms-016", "pdf161-algorithms-022", "pdf161-algorithms-029", "pdf161-algorithms-036", "pdf161-algorithms-039", "pdf161-algorithms-040", "pdf161-algorithms-044", "pdf181-algorithms-071", "pdf181-algorithms-072", "pdf181-algorithms-073", "pdf181-algorithms-074", "pdf181-algorithms-077", "pdf181-algorithms-082", "pdf181-algorithms-083", "pdf181-algorithms-084", "pdf181-algorithms-085", "pdf181-algorithms-086", "pdf181-algorithms-087", "pdf181-algorithms-089", "pdf181-algorithms-091", "pdf181-algorithms-092", "pdf201-dbms-062", "pdf201-dbms-063", "pdf201-dbms-064", "pdf21-30-206", "pdf241-network-tail-081", "pdf241-network-tail-082", "pdf241-network-tail-084", "pdf244-networkmcq-026", "pdf244-networkmcq-033", "pdf244-networkmcq-040"], "previous_year": ["prev-1016", "prev-1096", "prev-1098", "prev-1100", "prev-1236", "prev-1249", "prev-1250", "prev-1255", "prev-1256", "prev-1257", "prev-1267", "prev-1277", "prev-1307", "prev-1314", "prev-1330", "prev-1331", "prev-1335", "prev-1340", "prev-1342", "prev-1343", "prev-1347", "prev-1458", "prev-1658", "prev-1679", "prev-1680", "prev-1711", "prev-1725", "prev-194", "prev-195", "prev-196", "prev-197", "prev-198", "prev-199", "prev-201", "prev-203", "prev-204", "prev-205", "prev-206", "prev-207", "prev-208", "prev-209", "prev-210", "prev-211", "prev-212", "prev-214", "prev-216", "prev-217", "prev-218", "prev-220", "prev-221", "prev-233", "prev-234", "prev-235", "prev-238", "prev-239", "prev-241", "prev-242", "prev-244", "prev-247", "prev-250", "prev-252", "prev-255", "prev-258", "prev-260", "prev-261", "prev-262", "prev-263", "prev-265", "prev-268", "prev-276", "prev-278", "prev-279", "prev-280", "prev-284", "prev-287", "prev-289", "prev-292", "prev-293", "prev-294", "prev-296", "prev-298", "prev-299", "prev-301", "prev-302", "prev-304", "prev-305", "prev-306", "prev-310", "prev-311", "prev-312", "prev-313", "prev-317", "prev-318", "prev-324", "prev-332", "prev-335", "prev-338", "prev-343", "prev-344", "prev-346", "prev-348", "prev-349", "prev-350", "prev-365", "prev-390", "prev-399", "prev-406", "prev-412", "prev-413", "prev-415", "prev-416", "prev-417", "prev-418", "prev-420", "prev-421", "prev-422", "prev-423", "prev-427", "prev-438", "prev-450", "prev-455", "prev-459", "prev-460", "prev-461", "prev-462", "prev-463", "prev-464", "prev-465", "prev-467", "prev-470", "prev-472", "prev-520", "prev-522", "prev-523", "prev-524", "prev-526", "prev-528", "prev-529", "prev-530", "prev-531", "prev-981"], "website": ["website-1013", "website-1021", "website-1022", "website-15", "website-288", "website-370", "website-374", "website-57", "website-9", "website-963", "website-988", "website-992"]};
+    function sbLab() { return (typeof window !== 'undefined' && window.VisualizationLab) || null; }
+    function sbLabEn() { try { return typeof LANG !== 'undefined' && LANG === 'en'; } catch (e) { return false; } }
+    function sbLabWrittenIds() {
+      var lab = sbLab(); if (!lab || !lab.writtenIds) return [];
+      var sec = wPart() === 'cm' ? 'cm' : wSec();
+      return lab.writtenIds().filter(function (id) {
+        return sec === 'cm' ? false : (sec === 'ex' ? id.indexOf('ew-') === 0 : id.indexOf('ew-') !== 0);
+      });
+    }
+    function sbLabWrittenPick(v) {
+      var lab = sbLab(); if (!lab) return [];
+      return sbLabWrittenIds().filter(function (id) {
+        var h = lab.hitForWritten(id); if (!h) return false;
+        if (!v || v === 'all') return true;
+        if (v === 'exact') return !h.approx;
+        if (v === 'approx') return !!h.approx;
+        var t = v.slice(2); return h.t === t || (h.m || []).indexOf(t) > -1;
+      });
+    }
+    function sbLabMcqIds() { return SB_LAB_MCQ_PARTS[mPart()] || []; }
+    function sbLabMcqPick(v) {
+      var lab = sbLab(); if (!lab || !lab.hitFor) return sbLabMcqIds().slice();
+      return sbLabMcqIds().filter(function (id) {
+        if (!v || v === 'map') return true;
+        var h = lab.hitFor({ id: id, q: '', opts: [] });
+        return !!h && v === 't:' + h.t;
+      });
+    }
+    function sbLabOptions(kind) {
+      var en = sbLabEn(), out = [], by = {};
+      if (kind === 'written') {
+        var ids = sbLabWrittenIds(), ex = 0, ap = 0, lab = sbLab();
+        ids.forEach(function (id) {
+          var h = lab && lab.hitForWritten(id); if (!h) return;
+          if (h.approx) ap++; else ex++;
+          [h.t].concat(h.m || []).filter(function (t, i, a) { return a.indexOf(t) === i; })
+            .forEach(function (t) { by[t] = (by[t] || 0) + 1; });
+        });
+        out.push(['', (en ? '🔬 Lab: all questions' : '🔬 ল্যাব: সব প্রশ্ন') + ' (' + ids.length + ')']);
+        out.push(['all', (en ? '🔬 Lab-linked (' : '🔬 ল্যাব-লিঙ্কড (') + ids.length + ')']);
+        out.push(['exact', (en ? '✅ Exact match (' : '✅ হুবহু মিল (') + ex + ')']);
+        out.push(['approx', (en ? '💡 Concept only (' : '💡 ধারণা / আনুমানিক (') + ap + ')']);
+      } else {
+        var mids = sbLabMcqIds(), lab2 = sbLab();
+        mids.forEach(function (id) {
+          var h = lab2 && lab2.hitFor({ id: id, q: '', opts: [] });
+          if (h) by[h.t] = (by[h.t] || 0) + 1;
+        });
+        out.push(['', (en ? '🔬 Lab: all questions' : '🔬 ল্যাব: সব প্রশ্ন') + ' (' + mids.length + ')']);
+        out.push(['map', (en ? '🔬 Lab-linked (' : '🔬 ল্যাব-লিঙ্কড (') + mids.length + ')']);
+      }
+      Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).forEach(function (t) {
+        out.push(['t:' + t, (SB_LAB_NAMES[t] || t) + ' (' + by[t] + ')']);
+      });
+      return out;
+    }
+    function sbLabPaint(sel, kind) {
+      if (!sel || !sbLab()) return;
+      var opts = sbLabOptions(kind);
+      var sig = kind + '|' + (kind === 'written' ? wPart() + wSec() : mPart()) + '|' + sbLabEn() + '|' +
+        opts.map(function (o) { return o[0] + ':' + o[1]; }).join(',');
+      if (sel.__sbLabSig === sig) return;
+      var cur = sel.value || '';
+      sel.innerHTML = opts.map(function (o) {
+        return '<option value="' + o[0] + '">' + o[1] + '</option>';
+      }).join('');
+      sel.value = opts.some(function (o) { return o[0] === cur; }) ? cur : '';
+      sel.__sbLabSig = sig;
+    }
+    async function sbLabFetch(kind, ids) {
+      if (blocked() || !ids.length) return 0;
+      var cfg = kind === 'mcq' ? FILES['mcqs.json'] : FILES['questions-py.json'];
+      var type = kind === 'mcq' ? mPart() : (wSec() === 'ex' ? 'exam_wise' : 'previous_year');
+      var arrName = kind === 'mcq' ? 'MCQ_DB' : 'DB';
+      var have = {};
+      (gvar(arrName) || []).forEach(function (x) { if (x) have[x.id] = 1; });
+      var want = ids.filter(function (id) { return !have[id]; });
+      var got = 0;
+      for (var off = 0; off < want.length; off += 40) {
+        var chunk = want.slice(off, off + 40);
+        var rows;
+        try { rows = await gatePage(cfg, type, null, 0, 40, 'labids:' + chunk.join(',')); }
+        catch (e) { break; } /* cap full: keep what arrived, no retry burn */
+        if (!rows.length) break;
+        got += mergeInto(arrName, rows.map(toItem), kind === 'mcq' ? 'renderMcq' : 'render') || 0;
+      }
+      return got;
+    }
+    function sbLabHideWritten() {
+      var sel = document.getElementById('vzWFilter');
+      var list = document.getElementById('list');
+      if (!sel || !list || !list.children) return;
+      var v = sel.value || '', lab = sbLab();
+      Array.prototype.forEach.call(list.children, function (card) {
+        if (!card || !card.querySelector) return;
+        var star = card.querySelector('[data-act="star"]') || card.querySelector('button[data-id]');
+        if (!star) return;
+        var id = star.getAttribute('data-id');
+        var show = !v || !lab || lab.passWritten(id);
+        card.style.display = show ? '' : 'none';
+      });
+    }
+    function sbLabWire(sel, kind) {
+      if (!sel || sel.__sbLabWire) return;
+      sel.__sbLabWire = 1;
+      sel.addEventListener('change', async function () {
+        var v = sel.value || '';
+        if (v) {
+          var ids = kind === 'written' ? sbLabWrittenPick(v) : sbLabMcqPick(v);
+          await sbLabFetch(kind, ids);
+        }
+        try {
+          if (kind === 'written') { if (typeof render === 'function') render(); sbLabHideWritten(); }
+          else if (typeof renderMcq === 'function') renderMcq();
+        } catch (e) {}
+      });
+    }
+    setInterval(function () {
+      var w = document.getElementById('vzWFilter'), m = document.getElementById('vzFilter');
+      if (w) { sbLabPaint(w, 'written'); sbLabWire(w, 'written'); sbLabHideWritten(); }
+      if (m) { sbLabPaint(m, 'mcq'); sbLabWire(m, 'mcq'); }
+    }, 700);
+    document.addEventListener('click', function (ev) {
+      var el = ev && ev.target, hops = 0;
+      while (el && hops++ < 4) {
+        var hint = String(el.id || '') + ' ' + String(el.textContent || '').slice(0, 60);
+        if (el.id === 'rf' || (/(filter|ফিল্টার)/i.test(hint) && /(reset|রিসেট)/i.test(hint))) {
+          setTimeout(function () {
+            ['vzWFilter', 'vzFilter'].forEach(function (id) {
+              var s = document.getElementById(id);
+              if (s && s.value) { s.value = ''; try { s.dispatchEvent(new Event('change')); } catch (e) {} }
+            });
+            sbLabHideWritten();
+          }, 60);
+          return;
+        }
+        el = el.parentElement;
+      }
+    }, true);
+  } catch (e) {}
   nitInstall();
 })();

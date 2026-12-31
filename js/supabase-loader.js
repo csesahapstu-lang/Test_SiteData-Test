@@ -2809,3 +2809,166 @@
   } catch (e) {}
   nitInstall();
 })();
+
+/* z472 test-only merged module+voice search (user approved small wiring
+   only; both engines' internal logic unchanged). One bar: module overlay
+   input (typing = module/settings/topic) + mic beside it. Mic drives the
+   existing voice engine hidden offscreen; transcript lands in the same
+   bar; voice result nodes move into the same list (handlers preserved,
+   title duplicates dropped). Sidebar voice entry now opens this merged
+   bar instead of the separate panel. Written keyword bar untouched, no
+   unified question search. Mic permission only on mic tap (existing
+   engine), AI fallback manual 5/day (existing engine). Rollback
+   rollback-z471. */
+;(function () { try {
+  var sbMerged = null, sbLastVsVal = '';
+  var st = document.createElement('style');
+  st.textContent = '#vsRoot.sb-vs-off{position:fixed!important;left:-9999px!important;top:0!important;width:320px!important;height:10px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;z-index:-1!important}'
+    + '#sbMergedMic{flex:none;border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;font-size:13px;background:var(--acc);color:#fff;cursor:pointer;white-space:nowrap}'
+    + '#sbMergedMic.rec{background:#d94f3d}'
+    + '.sb-vs-merged{display:grid;gap:8px;padding:10px 14px}'
+    + '.sb-vs-merged button.vs-item{display:block;width:100%;text-align:left;border:1px solid var(--border,#ddd);background:var(--acc-soft,rgba(59,130,246,.10));color:var(--fg);border-radius:14px;padding:11px 13px;font:inherit;cursor:pointer}'
+    + '.sb-vs-merged .vs-item b{display:block;font-size:15px}'
+    + '.sb-vs-merged .vs-item span{display:block;opacity:.75;font-size:13px;margin-top:2px}';
+  (document.head || document.body).appendChild(st);
+  function vsRoot() { return document.getElementById('vsRoot'); }
+  function hideVs() {
+    var r = vsRoot(); if (!r) return;
+    r.classList.add('sb-vs-off'); r.style.display = 'block';
+    var nav = document.getElementById('glossyNav');
+    if (nav) nav.classList.remove('vs-takeover');
+  }
+  function ensureVs() {
+    if (window.VoiceSearch && !vsRoot()) {
+      var hadMenu = document.body.classList.contains('menu');
+      try { window.VoiceSearch.open(''); } catch (e) {}
+      if (!hadMenu) document.body.classList.remove('menu');
+      document.querySelectorAll('[data-go="voicesearch"]').forEach(function (el) { el.classList.remove('active'); });
+    }
+    hideVs();
+    return vsRoot();
+  }
+  function fireInput(el) {
+    try { el.dispatchEvent(new Event('input', { bubbles: true })); }
+    catch (e) { try { var ev = document.createEvent('Event'); ev.initEvent('input', true, false); el.dispatchEvent(ev); } catch (e2) {} }
+  }
+  function listElOf(ov) {
+    var card = ov.children && ov.children[0];
+    return card && card.children && card.children[1];
+  }
+  function mergeVoiceResults() {
+    if (!sbMerged) return;
+    var r = vsRoot(); if (!r) return;
+    var vl = r.querySelector('.vs-list'); if (!vl || !vl.children || !vl.children.length) return;
+    var listEl = listElOf(sbMerged.ov); if (!listEl) return;
+    var box = document.getElementById('sbVsMerged');
+    if (!box || box.parentElement !== listEl) {
+      box = document.createElement('div'); box.id = 'sbVsMerged'; box.className = 'sb-vs-merged';
+      listEl.appendChild(box);
+    }
+    var titles = {};
+    Array.prototype.forEach.call(listEl.children, function (b) {
+      if (b !== box) titles[String(b.textContent || '').trim()] = 1;
+    });
+    while (vl.children.length) {
+      var node = vl.children[0];
+      var bEl = node.querySelector && node.querySelector('b');
+      var title = bEl ? String(bEl.textContent || '').trim() : '';
+      var dup = title && Object.keys(titles).some(function (t) { return t.indexOf(title) === 0; });
+      if (dup && node.classList && node.classList.contains('vs-item') &&
+          !node.getAttribute('data-vs-ai') && !node.getAttribute('data-vs-retry')) {
+        node.remove(); continue;
+      }
+      box.appendChild(node);
+    }
+  }
+  function inject(ov) {
+    var input = ov.querySelector('input'); if (!input) return;
+    var head = input.parentElement; if (!head) return;
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;align-items:stretch';
+    head.insertBefore(row, input); row.appendChild(input);
+    input.style.flex = '1'; input.style.minWidth = '0'; input.style.width = '0';
+    if (input.placeholder && input.placeholder.indexOf('🎤') < 0)
+      input.placeholder = input.placeholder.replace(/…$/, '') + ' — বা 🎤 বলুন…';
+    var mic = document.createElement('button');
+    mic.type = 'button'; mic.id = 'sbMergedMic'; mic.textContent = '🎤 বলুন';
+    mic.setAttribute('aria-label', 'ভয়েস সার্চ');
+    row.appendChild(mic);
+    mic.onclick = function (ev) {
+      if (ev) ev.preventDefault();
+      var r = ensureVs();
+      if (!r) { mic.textContent = '🎤 পরে'; return; }
+      var vm = r.querySelector('.vs-mic');
+      if (vm) vm.click();
+    };
+    input.addEventListener('input', function () {
+      var q = input.value;
+      if (!window.VoiceSearch) return;
+      var r = ensureVs(); if (!r) return;
+      var vi = r.querySelector('input');
+      if (vi && vi.value !== q) {
+        sbLastVsVal = q; vi.value = q; fireInput(vi);
+        if (!q) { var vl = r.querySelector('.vs-list'); if (vl) vl.innerHTML = ''; }
+      }
+    });
+    sbMerged = { ov: ov, input: input, mic: mic };
+  }
+  function tick() {
+    var ov = document.getElementById('modSearchOverlay');
+    if (!ov) {
+      if (sbMerged) {
+        sbMerged = null;
+        if (window.VoiceSearch) { try { window.VoiceSearch.close(); } catch (e) {} }
+        var r0 = vsRoot(); if (r0) r0.classList.remove('sb-vs-off');
+      }
+      return;
+    }
+    if (!sbMerged || sbMerged.ov !== ov) inject(ov);
+    if (!sbMerged) return;
+    var r = vsRoot(); if (!r) return;
+    var vi = r.querySelector('input');
+    if (vi && vi.value && vi.value !== sbLastVsVal && vi.value !== sbMerged.input.value) {
+      sbLastVsVal = vi.value;
+      sbMerged.input.value = vi.value;
+      fireInput(sbMerged.input);
+    }
+    var vm = r.querySelector('.vs-mic');
+    if (vm && sbMerged.mic) {
+      var t = String(vm.textContent || '🎤 বলুন');
+      sbMerged.mic.textContent = t.indexOf('🎤') >= 0 ? t : '🎤 ' + t;
+      if (vm.classList.contains('rec')) sbMerged.mic.classList.add('rec'); else sbMerged.mic.classList.remove('rec');
+    }
+    mergeVoiceResults();
+  }
+  /* voice entry opens the merged bar, not the separate panel */
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-go="voicesearch"]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if (window.__turingModuleSearch) window.__turingModuleSearch();
+  }, true);
+  /* shield: voice engine closes its panel on any outside click; while the
+     merged bar is open, hide root during capture so it survives, restore
+     after (keeps recording + AI callback alive) */
+  document.addEventListener('click', function (e) {
+    var ov = document.getElementById('modSearchOverlay');
+    if (!ov || !e.target || !e.target.closest || !e.target.closest('#modSearchOverlay')) return;
+    var r = vsRoot();
+    if (r && r.style.display !== 'none') {
+      r.style.display = 'none';
+      setTimeout(function () { if (document.getElementById('modSearchOverlay')) hideVs(); }, 0);
+    }
+  }, true);
+  /* voice result tap: destination opens via its own handler, then close bar */
+  document.addEventListener('click', function (e) {
+    var item = e.target && e.target.closest && e.target.closest('.sb-vs-merged .vs-item');
+    if (!item || item.getAttribute('data-vs-ai') || item.getAttribute('data-vs-retry')) return;
+    setTimeout(function () {
+      var ov = document.getElementById('modSearchOverlay');
+      if (ov) ov.click();
+    }, 80);
+  }, false);
+  setInterval(tick, 250);
+} catch (e) {} })();

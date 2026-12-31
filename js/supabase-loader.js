@@ -1,3 +1,4 @@
+/* z494 test-only MCQ উত্তর undefined fix: tap interception missed when first same-id copy lacked __sbId (cache/orig copy in MCQ_DB, rendered/pick copy elsewhere) or opt carried own data-id, so core graded with ans undefined. findItem now searches DB/MCQ_DB/registry preferring __sbId+opts copy, matches __sbId suffix; ansSync syncs same id too; MCQ ansApply sets answer text; incomplete __sbAns refetches. Rollback rollback-z493. */
 /* z493 test-only separate-answer keyword fix: fetched answer syncs to EVERY object with same id (DB/MCQ_DB/tag-pick/lab copies are distinct objects; card rendered from pick copy kept ANS_MARK placeholder forever). Answer cache by gate id applied in toItem. Fetch timeout 12s + visible retry note, no infinite placeholder. Cap/share/read unchanged. Rollback rollback-z492. */
 /* z485 test-only unfold font/color exact pre-unfold values + MCQ chip long-name wrap (design only, rollback rollback-z484): section buttons explicit font inherit 15px/600 lh1.25 padding11/8 radius14, selected var(--acc) teal like Written pill (not bright --ok green), unselected var(--card)/var(--fg); chips max-width100% wrap anywhere 13.5px. */
 /* z484 test-only unfold font/color restore: removed unfold font-size/weight/line-height/padding/min-height/radius and selected-color overrides so Written/MCQ/Previous/Custom/Exam/Chapter/MCQ options use exact previous core font and theme-variable selected/unselected colors; side-by-side layout/toggle preserved. Rollback rollback-z483. */
@@ -133,11 +134,16 @@
       var arr = Array.isArray(parsed) ? parsed : (parsed && parsed.questions);
       if (arr && arr.length) {
         var dirty = false;
-        arr.forEach(function (it) {
-          if (it && it.__sbAns) { delete it.ans; delete it.exp; delete it.key; it.__sbAns = 0;
-            if (it.__sbHas) it.a = ANS_MARK; else delete it.a; dirty = true; }
+        /* z494: strip on a COPY only — mutating live items deleted a
+           fetched MCQ ans/exp from the rendered card's object. */
+        var stripped = arr.map(function (it) {
+          if (!it || !it.__sbAns) return it;
+          dirty = true; var c = {}; for (var k in it) c[k] = it[k];
+          delete c.ans; delete c.exp; delete c.key; c.__sbAns = 0;
+          if (c.__sbHas) c.a = ANS_MARK; else delete c.a; return c;
         });
-        if (dirty) data = JSON.stringify(parsed);
+        if (dirty) { if (Array.isArray(parsed)) parsed = stripped; else parsed.questions = stripped;
+          data = JSON.stringify(parsed); }
       }
     } catch (e) {}
     try {
@@ -1739,7 +1745,8 @@
   function ansApply(item, a) {
     if (!item || !a) return;
     item.a = a.answer == null ? '' : a.answer;
-    if (a.correct_index != null && Number.isFinite(Number(a.correct_index))) item.ans = Number(a.correct_index);
+    if (a.correct_index != null && Number.isFinite(Number(a.correct_index))) { item.ans = Number(a.correct_index);
+      if (!item.a && Array.isArray(item.opts) && item.opts[item.ans] != null) item.a = String(item.opts[item.ans]); }
     if (a.explanation) item.exp = a.explanation;
     if (a.key_points) item.key = a.key_points;
     item.__sbAns = 1;
@@ -1747,24 +1754,37 @@
   function ansSync(item, a) {
     ansCache[item.__sbId] = a; ansApply(item, a);
     ['DB','MCQ_DB'].forEach(function (n) { (gvar(n) || []).forEach(function (x) {
-      if (x && x.__sbId === item.__sbId) ansApply(x, a); }); });
+      if (x && (x.__sbId === item.__sbId || String(x.id) === String(item.id))) ansApply(x, a); }); });
     ansRegistry.forEach(function (arr) { (arr || []).forEach(function (x) {
-      if (x && x.__sbId === item.__sbId) ansApply(x, a); }); });
+      if (x && (x.__sbId === item.__sbId || String(x.id) === String(item.id))) ansApply(x, a); }); });
   }
   window.__sbAnsRegister = function (arr) { if (arr && ansRegistry.indexOf(arr) < 0) ansRegistry.push(arr); };
   window.__sbAnsCached = function (id) { return ansCache[id] || null; };
   function findItem(id) {
-    var names = ['DB', 'MCQ_DB'];
-    for (var n = 0; n < names.length; n++) {
-      var arr = gvar(names[n]) || [];
-      for (var i = 0; i < arr.length; i++)
-        if (arr[i] && String(arr[i].id) === String(id)) return arr[i];
+    var pools = [gvar('DB') || [], gvar('MCQ_DB') || []].concat(ansRegistry);
+    var fallback = null;
+    for (var n = 0; n < pools.length; n++) {
+      var arr = pools[n] || [];
+      for (var i = 0; i < arr.length; i++) {
+        var x = arr[i]; if (!x) continue;
+        var hit = String(x.id) === String(id) || (x.__sbId && (x.__sbId === String(id) ||
+          x.__sbId.slice(x.__sbId.indexOf(':') + 1) === String(id)));
+        if (!hit) continue;
+        if (x.__sbId) return x; /* fetchable copy wins over cache/orig copy */
+        if (!fallback) fallback = x;
+      }
     }
-    return null;
+    return fallback;
+  }
+  function ansComplete(item) {
+    if (!item || !item.__sbAns) return false;
+    if (Array.isArray(item.opts) && item.opts.length)
+      return Number.isFinite(Number(item.ans)) && item.opts[Number(item.ans)] != null;
+    return !!(item.a && item.a !== ANS_MARK);
   }
   function fetchAnswer(item) {
     if (!item) return Promise.resolve(null);
-    if (item.__sbAns) return Promise.resolve(item);
+    if (ansComplete(item)) return Promise.resolve(item);
     if (!item.__sbId) return Promise.resolve(item); /* admin/orig item already full */
     if (ansInflight[item.__sbId]) return ansInflight[item.__sbId];
     var p = Promise.race([gate({ action: 'answer', id: item.__sbId }),
@@ -1799,7 +1819,7 @@
     var opt = t.closest('.opt,[data-opt],[data-optidx]') ||
       (t.closest('#mcqList') ? t.closest('button') : null);
     if (!opt) return null;
-    var card = opt.closest('[data-mid],[data-id]') || t.closest('[data-mid]');
+    var card = opt.closest('[data-mid]') || t.closest('[data-mid]') || opt.closest('.q[data-id]');
     var mid = card && card.getAttribute ? (card.getAttribute('data-mid') || card.getAttribute('data-id')) : null;
     if (mid == null) return null;
     var mitem = findItem(mid);
@@ -1852,8 +1872,7 @@
     return t.replace(/\n{3,}/g, '\n\n').trim();
   }
   function shareData(act, id, btn) {
-    var arr = gvar(act === 'mcqshare' ? 'MCQ_DB' : 'DB') || [], x = null;
-    for (var i = 0; i < arr.length; i++) if (arr[i] && String(arr[i].id) === String(id)) { x = arr[i]; break; }
+    var x = findItem(id);
     var q = '', a = '', ch = '', qHtml = '', aHtml = '';
     if (x) {
       q = shText(x.q); qHtml = String(x.q || ''); ch = shText(x.chapter || '');
@@ -2238,7 +2257,7 @@
       return;
     }
     var sitem = id != null ? findItem(id) : null;
-    if (sitem && !sitem.__sbAns && sitem.__sbId) {
+    if (sitem && sitem.__sbId && !(Array.isArray(sitem.opts) ? Number.isFinite(Number(sitem.ans)) : sitem.a)) {
       fetchAnswer(sitem).then(function () {
         var ae = card && card.querySelector ? card.querySelector('.a') : null;
         if (ae && sitem.a) ae.innerHTML = sitem.a;

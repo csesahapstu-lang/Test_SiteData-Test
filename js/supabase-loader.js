@@ -1,3 +1,4 @@
+/* z479 test-only: z477 restored exact (z478 separate-answer reverted, gate answers back in payload) + user share rule Read mark না হলে share নয়. No UI/card change. Rollback rollback-z477. */
 /* z477 test-only: keyword/tag line inside Written+MCQ question cards hidden (display only; search chips/data unchanged). Rollback rollback-z476. */
 /* z476 test-only MCQ keyword chips: each MCQ section own list (Previous exam sets, Custom tags, Website tags), click fetches exact set 40/page. Rollback rollback-z475. */
 /* z474 test-only keyword 0/112 + duplicate more: startup probe reuse, #tag search-hook skip, cap-shrink 40/20/10/5, tag cache, core #more hidden while tag pick. Cap unchanged. Rollback rollback-z473. */
@@ -2099,6 +2100,22 @@
     if (ev.preventDefault) ev.preventDefault();
     if (ev.stopPropagation) ev.stopPropagation();
     if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    /* z479 user rule: Read mark না হলে share করা যাবে না. Written card
+       Read button marked = class on / aria-pressed true. MCQ has no Read
+       button; answered option (on/correct/wrong) is its read state.
+       Blocked: clear message, no modal. Marked: modal as before. */
+    var card = btn.closest ? btn.closest('.q') : null;
+    var readBtn = card && card.querySelector ? card.querySelector('button[data-act="read"]') : null;
+    var marked = false;
+    if (readBtn) marked = !!(readBtn.classList && readBtn.classList.contains('on')) ||
+      (readBtn.getAttribute && readBtn.getAttribute('aria-pressed') === 'true');
+    else if (card && card.querySelector)
+      marked = !!card.querySelector('.opt.on,.opt.correct,.opt.wrong,.opt[aria-pressed="true"]');
+    else marked = true;
+    if (!marked) {
+      try { alert('\u0986\u0997\u09c7 \u2713 Read mark \u0995\u09b0\u09cb, \u09a4\u09be\u09b0\u09aa\u09b0 share \u0995\u09b0\u09be \u09af\u09be\u09ac\u09c7'); } catch (e) {}
+      return;
+    }
     shareModal(act, id, btn);
   }, true);
 

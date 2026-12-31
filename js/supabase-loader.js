@@ -1006,12 +1006,36 @@
     }, true);
     /* z429: app re-render rewrites headings global; renumber on DOM
        change too (childList only, own text writes do not retrigger) */
+    /* z458 star/revision blink: core tap handler re-renders the list
+       (raw cards), browser painted them, THEN the old 60ms timer
+       repainted chapter name/menu/exams -- that gap was the blink.
+       MutationObserver callbacks run as microtasks BEFORE the next
+       paint, so paint synchronously there: raw state never reaches
+       screen. Scroll position captured on star/revision tap and
+       restored after paint, so no scroll jump either. */
+    var sbScrollGuard = null;
+    document.addEventListener('click', function (ev) {
+      var t = ev && ev.target;
+      var btn = t && t.closest ? t.closest('button') : null;
+      if (!btn) return;
+      var isStar = btn.classList && btn.classList.contains('sqs');
+      if (isStar || sbBtnKind(btn) === 'revision')
+        sbScrollGuard = { y: (typeof window !== 'undefined' && window.scrollY) || 0, at: Date.now() };
+    }, true);
+    function sbPaintNow() {
+      renumberHeadings(); paintChapterNames(); paintActionsMenu();
+      if (sbScrollGuard && Date.now() - sbScrollGuard.at < 1500
+          && typeof window !== 'undefined' && window.scrollTo
+          && Math.abs((window.scrollY || 0) - sbScrollGuard.y) > 2)
+        window.scrollTo(0, sbScrollGuard.y);
+    }
     if (typeof MutationObserver !== 'undefined' && document.body) {
-      var renT = null;
+      var sbPainting = false;
       try {
         new MutationObserver(function () {
-          if (renT) return;
-          renT = setTimeout(function () { renT = null; renumberHeadings(); paintChapterNames(); paintActionsMenu(); }, 60);
+          if (sbPainting) return;
+          sbPainting = true;
+          try { sbPaintNow(); } finally { sbPainting = false; }
         }).observe(document.body, { childList: true, subtree: true });
       } catch (e) {}
     }

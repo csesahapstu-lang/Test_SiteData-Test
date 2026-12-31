@@ -1,3 +1,4 @@
+/* z474 test-only keyword 0/112 + duplicate more: startup probe reuse, #tag search-hook skip, cap-shrink 40/20/10/5, tag cache, core #more hidden while tag pick. Cap unchanged. Rollback rollback-z473. */
 /* z471 test-only keyword chip click fetch (gate tag: exact, direct render fetched set). Rollback rollback-z470. */
 /* z470 test-only layout restore: search+Filter same row as z468 (input flex-basis 0 so long placeholder cannot wrap Filter below), chips full page width below, expanded keywords + z469 blink freeze kept. Rollback rollback-z469. */
 /* z469 test-only chapter-selection blink: filter sheet open, tapping chapter select opened native picker while two 700ms intervals + body/select MutationObservers kept repainting/refilling options and cards behind it -> repeated screen blink on phone. Fix: while sheet is open, background repaint/fill/lab-tick/search-move freeze (options painted once before open); close resumes. No behaviour/data/cap change. Rollback rollback-z468. */
@@ -448,7 +449,11 @@
       : (wSec() === 'ex' ? 'exam_wise' : 'previous_year');
     var items = [];
     try {
-      items = (await gatePage(cfg, type, null, 0, 40)).map(toItem);
+      /* z474: probe already delivered this exact first page (50 new);
+         reuse its first 40 instead of a duplicate gate request. */
+      var ptype2 = wPart() === 'cm' ? 'custom_made' : (wSec() === 'ex' ? 'exam_wise' : 'previous_year');
+      if (pr && pr.items && pr.items.length && ptype2 === type) items = pr.items.slice(0, 40).map(toItem);
+      else items = (await gatePage(cfg, type, null, 0, 40)).map(toItem);
     } catch (e) { items = []; }
     if (items.length) {
       chapterState[streamKey(cfg.kind, type, 'all')] =
@@ -764,7 +769,8 @@
       if (m.custom_made) wants.subCm = 'Custom Made \u00b7 ' + m.custom_made;
       if (m.website) wants.subWebsite = 'Website \u00b7 ' + m.website;
     } else if (web) { /* Written mode */
-      if (w.previous_year) wants.subPy = 'Previous Year \u00b7 ' + w.previous_year;
+      /* z474 Previous Year part = Chapter Wise + Exam Wise fetchable */
+      if (w.previous_year) wants.subPy = 'Previous Year \u00b7 ' + (w.previous_year + (w.exam_wise || 0));
       if (w.custom_made) wants.subCm = 'Custom Made \u00b7 ' + w.custom_made;
       var st = document.getElementById('secTabs');
       if (!st || !st.hidden) {
@@ -1181,7 +1187,7 @@
          still has pages so next chapters are reachable (40/click) */
       var web2 = document.getElementById('subWebsite');
       var moreB = document.getElementById('more'), mcqMoreB = document.getElementById('mcqMore');
-      if (web2 && web2.hidden && moreB &&
+      if (web2 && web2.hidden && moreB && !window.__sbTagPickActive &&
           !viewStreamDone('written', curWrittenType(), chSel && chSel.value) && moreB.hidden) moreB.hidden = false;
       if (web2 && !web2.hidden && mcqMoreB &&
           !viewStreamDone('mcq', mPart(), mSel && mSel.value) && mcqMoreB.hidden) mcqMoreB.hidden = false;
@@ -1232,7 +1238,7 @@
       var hint = String(el.placeholder || '') + ' ' + String(el.id || '') + ' ' + String(el.type || '');
       if (!/search|খুঁজ|কীওয়ার্ড|keyword/i.test(hint)) return;
       var q = String(el.value || '').trim();
-      if (q.length < 3 || q === lastQ) return;
+      if (q.length < 3 || q === lastQ || q.charAt(0) === '#') return; /* z474: #tag is chip/tag-fetch, generic hook burned 10+10 new */
       clearTimeout(timer);
       timer = setTimeout(async function () {
         if (blocked() || q === lastQ) return;
@@ -2367,7 +2373,7 @@
        fetched set (core slice/substring match would hide or add
        cards). Chapter select respected; level/status cleared like
        lab pick. Clear search/reset/section tab restores core list. */
-    var sbTagPick = null;
+    var sbTagPick = null; var sbTagCache = {};
     function sbTagType() {
       var web = document.getElementById('subWebsite');
       if (web && !web.hidden) return null; /* MCQ: chips untouched */
@@ -2417,14 +2423,25 @@
           var el = document.getElementById(id);
           if (el) el.value = id === 'df' ? '-1' : 'all';
         });
-        pick = sbTagPick = { tag: tag, type: type, ch: ch, items: [], total: total || 0, seen: {} };
+        var ck = type + '|' + (ch || '') + '|' + tag;
+        pick = sbTagPick = sbTagCache[ck] || (sbTagCache[ck] =
+          { tag: tag, type: type, ch: ch, items: [], total: total || 0, seen: {} });
+        if (total) pick.total = total;
+        window.__sbTagPickActive = 1;
+        if (pick.items.length) { sbTagRender(); return; } /* z474 cache reuse, no refetch */
       }
       if (pick.loading) return;
       pick.loading = true; pick.err = false;
       var cfg = FILES[pick.type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
       var off = pick.items.length;
       try {
-        var rows = await gatePage(cfg, pick.type, pick.ch, off, 40, 'tag:' + pick.tag);
+        /* z474 cap-shrink: gate is all-or-nothing; remaining window
+           under 40 refused the whole page (0/112). Try 40/20/10/5. */
+        var rows = null, sizes = [40, 20, 10, 5];
+        for (var si = 0; si < sizes.length; si++) {
+          try { rows = await gatePage(cfg, pick.type, pick.ch, off, sizes[si], 'tag:' + pick.tag); break; }
+          catch (e2) { if (!(e2 && e2.cap) || si === sizes.length - 1) throw e2; }
+        }
         if (sbTagPick !== pick) return;
         var items = rows.map(toItem).filter(function (x) {
           var k = x.id + '|' + (x.src || '') + '|' + (x.sec || '');
@@ -2432,7 +2449,7 @@
         });
         mergeInto('DB', items, null);
         pick.items = pick.items.concat(items);
-        if (rows.length < 40) pick.total = pick.items.length;
+        if (rows.length < sizes[si]) pick.total = pick.items.length;
       } catch (e) {
         if (sbTagPick !== pick) return;
         pick.err = true;
@@ -2441,12 +2458,13 @@
     }
     setInterval(function () {
       if (!sbTagPick || sbFrozen()) return;
+      var moreEl = document.getElementById('more'); if (moreEl) moreEl.hidden = true; /* z474 one more button */
       var list = document.getElementById('list');
       if (list && !list.querySelector('.sb-tagnote')) sbTagRender();
     }, 700);
     function sbTagClear() {
       if (!sbTagPick) return;
-      sbTagPick = null;
+      sbTagPick = null; window.__sbTagPickActive = 0;
       var r = gvar('render'); if (typeof r === 'function') r();
     }
     document.addEventListener('click', function (ev) {
@@ -2461,7 +2479,7 @@
         return;
       }
       var id = t && (t.id || (t.closest && t.closest('[id]') && t.closest('[id]').id)) || '';
-      if (['secEx', 'secCh', 'subPy', 'subCm', 'rf'].indexOf(id) >= 0) sbTagPick = null;
+      if (['secEx', 'secCh', 'subPy', 'subCm', 'rf'].indexOf(id) >= 0) { sbTagPick = null; window.__sbTagPickActive = 0; }
     });
     document.addEventListener('input', function (ev) {
       var el = ev && ev.target;

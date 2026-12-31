@@ -612,39 +612,7 @@ var JOURNEYS=[
      ['ছোট code মানেই ভালো code',0,'ছোট কিন্তু দুর্বোধ্য code রক্ষণাবেক্ষণে ভোগায়।','পড়া যায় এমন code-ই ভালো।']]}]}
 ];
 
-var CSS='#gmRoot{position:fixed;inset:0;z-index:2147482000;background:radial-gradient(120% 90% at 50% 0%,#12204a 0%,#0a1230 45%,#060b22 100%);color:#f3ead2;overflow:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
-+'#gmRoot .gm-wrap{max-width:720px;margin:0 auto}'
-+'#gmRoot .gm-top{display:flex;align-items:flex-start;gap:10px}'
-+'#gmRoot h2{margin:0;font-size:clamp(22px,6vw,32px);line-height:1.25;color:#fff}'
-+'#gmRoot h2 b{color:#e8c476}'
-+'#gmRoot .gm-sub{color:#b9c4e8;margin:6px 0 0;font-size:14px}'
-+'#gmRoot .gm-x{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;font-size:18px;cursor:pointer}'
-+'#gmRoot .gm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}'
-+'@media(max-width:560px){#gmRoot .gm-grid{grid-template-columns:1fr}}'
-+'#gmRoot button.gm-card{text-align:left;border:1px solid rgba(232,196,118,.35);background:rgba(255,255,255,.045);color:#f3ead2;border-radius:16px;padding:16px;font:inherit;cursor:pointer}'
-+'#gmRoot .gm-card .ic{font-size:30px;display:block;margin-bottom:8px}'
-+'#gmRoot .gm-card b{display:block;font-size:18px;color:#fff}'
-+'#gmRoot .gm-card span{display:block;font-size:13.5px;color:#b9c4e8;margin-top:3px}'
-+'#gmRoot .gm-hud{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px}'
-+'#gmRoot .gm-chip{border:1px solid rgba(185,196,232,.35);border-radius:999px;padding:5px 12px;font-size:13px;color:#dbe4ff;background:rgba(255,255,255,.04)}'
-+'#gmRoot .gm-meter{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}'
-+'#gmRoot .gm-fill{height:100%;border-radius:99px;transition:width .4s;background:linear-gradient(90deg,#a8853f,#e8c476)}'
-+'#gmRoot .gm-scene{border:1px solid rgba(232,196,118,.35);border-radius:16px;background:rgba(255,255,255,.045);padding:16px;margin-top:10px}'
-+'#gmRoot .gm-art{display:flex;justify-content:center;padding:6px 0 12px}'
-+'#gmRoot .gm-q{font-size:17px;line-height:1.65;color:#fff}'
-+'#gmRoot .gm-opts{display:grid;gap:9px;margin-top:14px}'
-+'#gmRoot button.gm-opt{text-align:left;border:1px solid rgba(185,196,232,.35);background:rgba(10,18,48,.65);color:#f3ead2;border-radius:13px;padding:12px 14px;font:inherit;font-size:15px;line-height:1.5;cursor:pointer;word-break:break-word}'
-+'#gmRoot button.gm-opt:active{border-color:#e8c476}'
-+'#gmRoot .gm-cons{border-left:3px solid #e8c476;background:rgba(232,196,118,.08);border-radius:0 12px 12px 0;padding:12px 14px;margin-top:14px;line-height:1.65;font-size:15.5px}'
-+'#gmRoot button.gm-b{border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.1);color:#f3ead2;border-radius:999px;padding:9px 18px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;white-space:nowrap;margin-top:14px}'
-+'#gmRoot button.gm-b.gold{background:linear-gradient(145deg,#e8c476,#b98f3e);color:#231a05;border-color:transparent}'
-+'#gmRoot .gm-trail{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}'
-+'#gmRoot .gm-dot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18);border:1px solid rgba(232,196,118,.4)}'
-+'#gmRoot .gm-dot.done{background:#e8c476}'
-+'#gmRoot .gm-recap{margin-top:14px;display:grid;gap:9px}'
-+'#gmRoot .gm-rrow{border:1px solid rgba(185,196,232,.28);border-radius:13px;padding:11px 13px;background:rgba(10,18,48,.55);font-size:14.5px;line-height:1.6}'
-+'#gmRoot .gm-rrow b{color:#fff}'
-+'.gm-newbadge{position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2}';
+var CSS='';
 
 function art(j,step){
  var c=j.color;
@@ -783,11 +751,7 @@ function render(){
 }
 
 /* cartoon mascot (শুধু Game Section-এর ভিতরে, তার নির্দেশে) */
-var GM_CSS2='@keyframes gmBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}'
-+'@keyframes gmWiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}'
-+'#gmRoot .gm-mascot{display:flex;justify-content:center;padding:4px 0 2px}'
-+'#gmRoot .gm-mascot svg{animation:gmBounce 1.6s ease-in-out infinite}'
-+'#gmRoot .gm-mascot.happy svg{animation:gmWiggle .5s ease-in-out infinite}';
+var GM_CSS2='';
 function mascot(mood){
  var mouth=mood==='happy'?'M44 62 Q60 76 76 62':mood==='sad'?'M46 70 Q60 60 74 70':'M48 66 Q60 70 72 66';
  var eyes=mood==='sad'
@@ -1024,7 +988,7 @@ function renderAct(){
 function open(){
  if(!state&&!act)gmView='home';
  if(root){root.style.display='block';render();return}
- var st=document.createElement('style');st.textContent=CSS+GM_CSS2;document.head.appendChild(st);
+ /* design: css/design.css */
  root=document.createElement('div');root.id='gmRoot';root.setAttribute('role','dialog');
  root.setAttribute('aria-label','Game Section');
  document.body.appendChild(root);render();

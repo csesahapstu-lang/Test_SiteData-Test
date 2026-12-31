@@ -1,14 +1,6 @@
 (function(){if(window.__logoGuard247)return;window.__logoGuard247=1;
 var V='?v=2026.12.25z270',LOGO='logo.svg'+V;
-var st=document.createElement('style');st.id='logoGuard247Style';
-st.textContent=[
- 'img.applogo{content:url('+LOGO+')!important}',
- '#appRail img,#appRail .rail-brand img,.rail-brand img{content:url('+LOGO+')!important;object-fit:cover!important}',
- '#appRail .rail-brand{background-image:url('+LOGO+')!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;color:transparent!important}',
- '#appRail .rail-brand::before,#appRail .rail-brand::after{content:url('+LOGO+')!important}',
- 'header img.applogo,header .brand img,.brand img{content:url('+LOGO+')!important}'
-].join('\n');
-document.head.appendChild(st);
+/* design: css/design.css (logo guard section) */
 function isNew(el){var src=el.getAttribute&&el.getAttribute('src')||'';return /logo\.svg|connect-logo-animated\.svg|favicon\.svg/.test(src)}
 function fixImg(el){el.src=LOGO;try{el.style.setProperty('content','url('+LOGO+')','important')}catch(e){}
  el.alt='Turing IT Job Solution';el.dataset.newlogo=1}

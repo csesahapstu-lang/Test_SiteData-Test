@@ -54,38 +54,7 @@ var STEPS=[
  ['অ্যালগরিদম ল্যাব','ভিজুয়ালাইজেশন দেখে শেখা','VisualizationLab','visual']]}
 ];
 
-var CSS='#rmRoot{position:fixed;inset:0;z-index:2147482000;background:radial-gradient(120% 90% at 50% 0%,#12204a 0%,#0a1230 45%,#060b22 100%);color:#f3ead2;overflow:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
-+'#rmRoot .rm-wrap{max-width:720px;margin:0 auto}'
-+'#rmRoot .rm-top{display:flex;align-items:flex-start;gap:10px}'
-+'#rmRoot h2{margin:0;font-size:clamp(22px,6vw,32px);line-height:1.25;color:#fff}'
-+'#rmRoot h2 b{color:#e8c476}'
-+'#rmRoot .rm-sub{color:#b9c4e8;margin:6px 0 0;font-size:14px}'
-+'#rmRoot .rm-x{margin-left:auto;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;font-size:18px;cursor:pointer}'
-+'#rmRoot .rm-prog{margin:18px 0 6px;border:1px solid rgba(232,196,118,.35);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.04)}'
-+'#rmRoot .rm-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px}'
-+'#rmRoot .rm-fill{height:100%;background:linear-gradient(90deg,#a8853f,#e8c476);border-radius:99px;transition:width .4s}'
-+'#rmRoot .rm-path{position:relative;margin-top:10px}'
-+'#rmRoot .rm-path:before{content:"";position:absolute;left:27px;top:14px;bottom:14px;width:3px;border-radius:3px;background:linear-gradient(180deg,#e8c476,rgba(232,196,118,.25))}'
-+'#rmRoot .rm-step{position:relative;padding:12px 0 12px 68px}'
-+'#rmRoot .rm-node{position:absolute;left:4px;top:14px;width:50px;height:50px;border-radius:50%;border:2px solid #e8c476;background:#0d173c;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 18px rgba(232,196,118,.35)}'
-+'#rmRoot .rm-step.done .rm-node{background:linear-gradient(145deg,#e8c476,#b98f3e);color:#231a05}'
-+'#rmRoot .rm-card{border:1px solid rgba(232,196,118,.35);border-radius:16px;background:rgba(255,255,255,.045);padding:13px 14px}'
-+'#rmRoot .rm-step.open .rm-card{border-color:#e8c476;box-shadow:0 0 22px rgba(232,196,118,.22)}'
-+'#rmRoot .rm-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
-+'#rmRoot .rm-num{color:#e8c476;font-weight:700;font-size:13px}'
-+'#rmRoot .rm-title{font-size:19px;font-weight:700;color:#fff}'
-+'#rmRoot .rm-note{color:#b9c4e8;font-size:13.5px;margin-top:3px}'
-+'#rmRoot .rm-btns{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}'
-+'#rmRoot button.rm-b{border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.1);color:#f3ead2;border-radius:999px;padding:7px 13px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}'
-+'#rmRoot button.rm-b.gold{background:linear-gradient(145deg,#e8c476,#b98f3e);color:#231a05;border-color:transparent}'
-+'#rmRoot .rm-branches{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}'
-+'#rmRoot .rm-step.open .rm-branches{display:grid}'
-+'@media(max-width:560px){#rmRoot .rm-branches{grid-template-columns:1fr}}'
-+'#rmRoot button.rm-branch{text-align:left;border:1px solid rgba(185,196,232,.3);background:rgba(10,18,48,.65);color:#f3ead2;border-radius:13px;padding:10px 12px;font:inherit;cursor:pointer}'
-+'#rmRoot .rm-branch b{display:block;font-size:14.5px;color:#fff}'
-+'#rmRoot .rm-branch span{display:block;font-size:12.5px;color:#b9c4e8;margin-top:2px}'
-+'#rmRoot .rm-branch:active{border-color:#e8c476}'
-+'.rm-newbadge{position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2}';
+var CSS='';
 
 var root=null,openIdx=2;
 function toast(m){
@@ -151,7 +120,7 @@ function render(){
 }
 function open(){
  if(root){root.style.display='block';render();return}
- var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+ /* design: css/design.css */
  root=document.createElement('div');root.id='rmRoot';root.setAttribute('role','dialog');
  root.setAttribute('aria-label','Preparation Roadmap');
  document.body.appendChild(root);render();root.scrollTop=0;

@@ -333,24 +333,7 @@ function toast(m){var t=document.createElement('div');t.textContent=m;
  t.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center';
  document.body.appendChild(t);setTimeout(function(){t.remove()},2800);}
 
-var CSS='#glossyNav.vs-takeover>*:not(#vsRoot){display:none!important}'
-+'#glossyNav.vs-takeover{overflow-y:auto}'
-+'#vsRoot{position:static;width:100%;max-width:100%;box-sizing:border-box;margin:0;background:transparent;min-height:100%;display:none;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}'
-+'#vsRoot .vs-sheet{width:100%;box-sizing:border-box;min-height:calc(100dvh - 24px);max-height:none;overflow:visible;box-shadow:none;background:radial-gradient(120% 90% at 50% 0%,#12204a,#0a1230 60%);color:#f3ead2;border:1px solid rgba(232,196,118,.4);border-radius:18px;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px))}'
-+'#vsRoot h3{margin:0;color:#fff;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vsRoot h3 b{color:#e8c476}'
-+'#vsRoot .vs-sub{color:#b9c4e8;font-size:12.5px;line-height:1.5;margin:5px 0 10px}'
-+'#vsRoot .vs-row{display:flex;gap:8px}'
-+'#vsRoot input{flex:1;min-width:0;width:0;box-sizing:border-box;border:1px solid rgba(232,196,118,.45);background:rgba(255,255,255,.06);color:#fff;border-radius:999px;padding:10px 13px;font:inherit;font-size:14px}'
-+'#vsRoot button.vs-mic{flex:none;border:0;border-radius:999px;padding:10px 13px;font:inherit;font-weight:800;font-size:13px;max-width:46%;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(145deg,#e8c476,#b98f3e);color:#231a05;cursor:pointer;white-space:nowrap}'
-+'#vsRoot button.vs-reset{flex:none;width:40px;border:1px solid rgba(232,196,118,.55);border-radius:999px;background:rgba(255,255,255,.06);color:#f3ead2;font-size:17px;cursor:pointer;padding:0}'
-+'#vsRoot button.vs-mic.rec{background:linear-gradient(145deg,#ff8a7a,#d94f3d);color:#fff}'
-+'#vsRoot .vs-heard{min-height:22px;color:#e8c476;font-size:14.5px;margin:10px 2px 0}'
-+'#vsRoot .vs-list{display:grid;gap:8px;margin-top:10px}'
-+'#vsRoot button.vs-item{text-align:left;border:1px solid rgba(185,196,232,.3);background:rgba(10,18,48,.65);color:#f3ead2;border-radius:14px;padding:11px 13px;font:inherit;cursor:pointer}'
-+'#vsRoot .vs-item b{display:block;color:#fff;font-size:15.5px}'
-+'#vsRoot .vs-item span{display:block;color:#b9c4e8;font-size:13px;margin-top:2px}'
-+'#vsRoot .vs-x{float:right;width:36px;height:36px;border-radius:50%;border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;font-size:16px;cursor:pointer}'
-+'@media (max-width:480px){#vsRoot .vs-sheet{padding:12px;border-radius:14px}#vsRoot h3{font-size:15px}#vsRoot button.vs-mic{padding:10px 10px;font-size:12.5px}#vsRoot input{font-size:13.5px;padding:10px 11px}#vsRoot .vs-item b{font-size:14.5px}}'+'@media (min-width:1024px){#vsRoot .vs-sheet{padding:16px}#vsRoot .vs-list{gap:9px}}'+'.vs-newbadge{position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2}';
+var CSS='';
 
 var root=null,rec=null,recTimer=null,recStart=0,finalText='';
 var vsOpenedAt=0,vsActiveAtOpen='';
@@ -473,7 +456,7 @@ function startRec(){
 }
 function open(prefill){
  if(!root){
-  var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+  /* design: css/design.css */
   root=document.createElement('div');root.id='vsRoot';root.setAttribute('role','dialog');
   root.setAttribute('aria-label','Voice Search');
   root.innerHTML='<div class="vs-sheet"><button class="vs-x" aria-label="বন্ধ করুন">✕</button><button class="vs-back" aria-label="Sidebar-এ ফিরে যান" style="border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">← Sidebar</button>'
@@ -770,7 +753,7 @@ document.addEventListener('click',function(e){
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  if(vsVisiblyOpen())close();else open('');
 },true);
-var st0=document.createElement('style');st0.textContent=CSS;document.head.appendChild(st0);
+/* design: css/design.css */
 close();injectNav();
 if(window.MutationObserver){
  var mo=new MutationObserver(function(){injectNav()});

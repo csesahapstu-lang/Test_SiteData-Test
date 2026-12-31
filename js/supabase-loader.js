@@ -1,5 +1,6 @@
 /* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
 /* z496 test-only keyword blank list: MCQ pick fetched 40 (count shown) but core renderMcq still chapter-filtered by mcqCh (default chapter), so pick cards never rendered; core mcqMore unhide also lacked tag-pick guard (duplicate আরও দেখুন/আরও MCQ). Fix: pick render clears chapter select (restored on clear), tick+unhide guard hide mcqMore. Rollback rollback-z495. */
+/* z497 test-only MCQ undefined whole answer-area audit: findItem prefers opts+__sbId copy (same-id Written copy shadowed MCQ), complete answer syncs to every copy (fetch skipped = rendered copy stayed undefined), repair scans .q AND [data-mid], tries all id attrs, repairing key always released for retry. Rollback rollback-z496. */
 /* z495 test-only persisted-state repair: already-answered MCQ card rendered উত্তর: undefined from pre-fix state; scan+fetch+patch DOM, version guard/queries aligned z495. Rollback rollback-z494. */
 /* z494 test-only MCQ উত্তর undefined fix: tap interception missed when first same-id copy lacked __sbId (cache/orig copy in MCQ_DB, rendered/pick copy elsewhere) or opt carried own data-id, so core graded with ans undefined. findItem now searches DB/MCQ_DB/registry preferring __sbId+opts copy, matches __sbId suffix; ansSync syncs same id too; MCQ ansApply sets answer text; incomplete __sbAns refetches. Rollback rollback-z493. */
 /* z493 test-only separate-answer keyword fix: fetched answer syncs to EVERY object with same id (DB/MCQ_DB/tag-pick/lab copies are distinct objects; card rendered from pick copy kept ANS_MARK placeholder forever). Answer cache by gate id applied in toItem. Fetch timeout 12s + visible retry note, no infinite placeholder. Cap/share/read unchanged. Rollback rollback-z492. */
@@ -1776,25 +1777,38 @@
   var ansInflight = {}; var ansCache = {}; var ansRegistry = [];
   function ansApply(item, a) {
     if (!item || !a) return;
-    item.a = a.answer == null ? '' : a.answer;
-    if (a.correct_index != null && Number.isFinite(Number(a.correct_index))) { item.ans = Number(a.correct_index);
-      if (!item.a && Array.isArray(item.opts) && item.opts[item.ans] != null) item.a = String(item.opts[item.ans]); }
+    if (a.answer != null && a.answer !== '') item.a = a.answer;
+    if (a.correct_index != null && Number.isFinite(Number(a.correct_index))) item.ans = Number(a.correct_index);
+    if (Array.isArray(item.opts) && item.opts.length) {
+      if (!(Number.isFinite(Number(item.ans)) && item.opts[Number(item.ans)] != null) && item.a) {
+        var ai = item.opts.findIndex(function (o) { return String(o).trim() === String(item.a).trim(); });
+        if (ai >= 0) item.ans = ai;
+      }
+      if (Number.isFinite(Number(item.ans)) && item.opts[Number(item.ans)] != null)
+        item.a = String(item.opts[Number(item.ans)]);
+    }
     if (a.explanation) item.exp = a.explanation;
     if (a.key_points) item.key = a.key_points;
     item.__sbAns = 1;
   }
+  function ansSameCopy(x, item) {
+    if (!x || !item) return false;
+    if (x.__sbId && item.__sbId) return x.__sbId === item.__sbId;
+    if (String(x.id) !== String(item.id)) return false;
+    return (!!x.opts) === (!!item.opts);
+  }
   function ansSync(item, a) {
     ansCache[item.__sbId] = a; ansApply(item, a);
     ['DB','MCQ_DB'].forEach(function (n) { (gvar(n) || []).forEach(function (x) {
-      if (x && (x.__sbId === item.__sbId || String(x.id) === String(item.id))) ansApply(x, a); }); });
+      if (ansSameCopy(x, item)) ansApply(x, a); }); });
     ansRegistry.forEach(function (arr) { (arr || []).forEach(function (x) {
-      if (x && (x.__sbId === item.__sbId || String(x.id) === String(item.id))) ansApply(x, a); }); });
+      if (ansSameCopy(x, item)) ansApply(x, a); }); });
   }
   window.__sbAnsRegister = function (arr) { if (arr && ansRegistry.indexOf(arr) < 0) ansRegistry.push(arr); };
   window.__sbAnsCached = function (id) { return ansCache[id] || null; };
-  function findItem(id) {
+  function findItem(id, wantOpts) {
     var pools = [gvar('DB') || [], gvar('MCQ_DB') || []].concat(ansRegistry);
-    var fallback = null;
+    var best = null, bestScore = -1;
     for (var n = 0; n < pools.length; n++) {
       var arr = pools[n] || [];
       for (var i = 0; i < arr.length; i++) {
@@ -1802,11 +1816,12 @@
         var hit = String(x.id) === String(id) || (x.__sbId && (x.__sbId === String(id) ||
           x.__sbId.slice(x.__sbId.indexOf(':') + 1) === String(id)));
         if (!hit) continue;
-        if (x.__sbId) return x; /* fetchable copy wins over cache/orig copy */
-        if (!fallback) fallback = x;
+        var score = (x.__sbId ? 2 : 0) + ((!!x.opts) === (!!wantOpts) ? 4 : 0) +
+          (ansComplete(x) ? 1 : 0);
+        if (score > bestScore) { bestScore = score; best = x; }
       }
     }
-    return fallback;
+    return best;
   }
   function ansComplete(item) {
     if (!item || !item.__sbAns) return false;
@@ -1816,7 +1831,13 @@
   }
   function fetchAnswer(item) {
     if (!item) return Promise.resolve(null);
-    if (ansComplete(item)) return Promise.resolve(item);
+    if (ansComplete(item)) {
+      /* sync the complete answer to every copy; skipping this left the
+         rendered keyword/filter copy with ans undefined */
+      ansSync(item, { answer: item.a, correct_index: item.ans,
+        explanation: item.exp, key_points: item.key });
+      return Promise.resolve(item);
+    }
     if (!item.__sbId) return Promise.resolve(item); /* admin/orig item already full */
     if (ansInflight[item.__sbId]) return ansInflight[item.__sbId];
     var p = Promise.race([gate({ action: 'answer', id: item.__sbId }),
@@ -1854,7 +1875,7 @@
     var card = opt.closest('[data-mid]') || t.closest('[data-mid]') || opt.closest('.q[data-id]');
     var mid = card && card.getAttribute ? (card.getAttribute('data-mid') || card.getAttribute('data-id')) : null;
     if (mid == null) return null;
-    var mitem = findItem(mid);
+    var mitem = findItem(mid, true);
     if (mitem && mitem.__sbId && mitem.opts)
       return { el: opt, item: mitem, act: 'mcqopt' };
     return null;
@@ -1904,10 +1925,19 @@
       if (!card || !card.querySelectorAll) return;
       var txt = card.textContent || '';
       if (txt.indexOf('undefined') < 0) return;
-      var id = card.getAttribute && (card.getAttribute('data-mid') || card.getAttribute('data-id'));
-      if (id == null) { var b = card.querySelector('[data-id]'); id = b && b.getAttribute && b.getAttribute('data-id'); }
-      if (id == null) return;
-      var item = findItem(id);
+      var wantOpts = !!(card.querySelector && card.querySelector('.opt'));
+      var ids = [];
+      if (card.getAttribute) { ids.push(card.getAttribute('data-mid')); ids.push(card.getAttribute('data-id')); }
+      var bs = card.querySelectorAll ? card.querySelectorAll('[data-id]') : [];
+      for (var bi = 0; bi < bs.length; bi++)
+        ids.push(bs[bi].getAttribute && bs[bi].getAttribute('data-id'));
+      var item = null, id = null;
+      for (var ii = 0; ii < ids.length; ii++) {
+        if (ids[ii] == null || ids[ii] === '') continue;
+        var cand = findItem(ids[ii], wantOpts);
+        if (cand && cand.__sbId && (!wantOpts || cand.opts)) { item = cand; id = ids[ii]; break; }
+        if (cand && !item) { item = cand; id = ids[ii]; }
+      }
       if (!item || !item.__sbId) return;
       var key = String(id);
       if (ansRepairing[key]) return;
@@ -1915,7 +1945,8 @@
       fetchAnswer(item).then(function () {
         var ansTxt = (Array.isArray(item.opts) && item.opts[item.ans] != null)
           ? String(item.opts[item.ans]) : String(item.a || '');
-        if (!ansTxt) return;
+        delete ansRepairing[key];
+        if (!ansTxt || ansTxt === 'undefined') return;
         var els = card.querySelectorAll('*');
         for (var i = 0; i < els.length; i++) {
           var e = els[i];
@@ -1943,9 +1974,13 @@
   }
   function ansRepairScan() {
     try {
-      var cards = document.querySelectorAll('.q');
-      if (!cards.length) cards = document.querySelectorAll('[data-mid]');
-      for (var i = 0; i < cards.length; i++) ansRepairCard(cards[i]);
+      var seen = [], cards = [];
+      ['.q', '[data-mid]'].forEach(function (sel) {
+        var found = document.querySelectorAll(sel);
+        for (var i = 0; i < found.length; i++)
+          if (seen.indexOf(found[i]) < 0) { seen.push(found[i]); cards.push(found[i]); }
+      });
+      for (var j = 0; j < cards.length; j++) ansRepairCard(cards[j]);
     } catch (e) {}
   }
   try {

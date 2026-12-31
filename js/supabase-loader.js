@@ -2341,7 +2341,14 @@
       if (!out.length) { var one = document.getElementById(id); if (one) out = [one]; }
       return out;
     }
+    /* z466: pick lives in loader state, not only in the select. On the
+       phone the select value was lost between sheet close / core option
+       rewrite / section-tab repaint, so tick saw no pick and unhid
+       everything: counts right, selecting changed nothing. State is
+       cleared only by choosing '' , Reset, or a real section-tab click. */
+    var sbLabState = { written: null, mcq: null };
     function sbLabValue(kind) {
+      if (sbLabState[kind]) return sbLabState[kind].v;
       var sels = sbLabSels(kind === 'written' ? 'vzWFilter' : 'vzFilter');
       for (var i = 0; i < sels.length; i++) if (sels[i].value) return sels[i].value;
       return '';
@@ -2363,7 +2370,8 @@
     }
     async function sbLabFetch(kind, ids) {
       if (blocked() || !ids.length) return 0;
-      var type = kind === 'mcq' ? mPart() : sbLabWrittenType();
+      var type = (sbLabState[kind] && sbLabState[kind].type) ||
+        (kind === 'mcq' ? mPart() : sbLabWrittenType());
       var cfg = kind === 'mcq' ? FILES['mcqs.json']
         : FILES[type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
       var arrName = kind === 'mcq' ? 'MCQ_DB' : 'DB';
@@ -2378,15 +2386,17 @@
         catch (e) { break; } /* cap full: keep what arrived, no retry burn */
         if (!rows.length) break;
         got += mergeInto(arrName, rows.map(toItem), kind === 'mcq' ? 'renderMcq' : 'render') || 0;
+        sbLabApply(kind); /* z466 progressive: visible change per chunk */
       }
       return got;
     }
     function sbLabPickSet(kind) {
+      if (sbLabState[kind]) return sbLabState[kind];
       var v = sbLabValue(kind);
       if (!v) return null;
       var ids = kind === 'written' ? sbLabWrittenPick(v) : sbLabMcqPick(v);
       var set = {}; ids.forEach(function (id) { set[id] = 1; });
-      return { v: v, ids: ids, set: set };
+      return { v: v, ids: ids, set: set, type: kind === 'written' ? sbLabWrittenType() : mPart() };
     }
     function sbLabHide(kind) {
       var pick = sbLabPickSet(kind);
@@ -2414,8 +2424,38 @@
       });
       return shown;
     }
+    function sbLabDirectWritten(pick) {
+      /* z466: core render slices DB order (lab appended at end) and
+         applies part/sec/chapter/level/status; hide-after-render never
+         brought lab cards into the DOM on the phone. Render exactly
+         the picked lab items with the core card() instead. */
+      var list = document.getElementById('list');
+      var cardFn = null;
+      try { cardFn = eval('typeof card === "function" ? card : null'); } catch (e) {}
+      if (!list || !cardFn) return -1;
+      var byId = {};
+      (gvar('DB') || []).forEach(function (x) { if (x) byId[x.id] = x; });
+      var items = pick.ids.map(function (id) { return byId[id]; }).filter(Boolean);
+      var note = items.length < pick.ids.length
+        ? '<div class="sb-labnote" style="padding:10px 14px;font-weight:700">\u{1F52C} \u09b2\u09cd\u09af\u09be\u09ac: ' +
+          items.length + '/' + pick.ids.length + '</div>' : '';
+      list.innerHTML = note + items.map(function (x) { return cardFn(x); }).join('');
+      var more = document.getElementById('more'); if (more) more.hidden = true;
+      return items.length;
+    }
     function sbLabApply(kind) {
       var pick = sbLabPickSet(kind);
+      if (!pick) {
+        try {
+          if (kind === 'written') { limit = 100; if (typeof render === 'function') render(); }
+          else { mcqLimit = 20; if (typeof renderMcq === 'function') renderMcq(); }
+        } catch (e) {}
+        return 0;
+      }
+      if (kind === 'written' && pick) {
+        var direct = sbLabDirectWritten(pick);
+        if (direct >= 0) return direct;
+      }
       try {
         if (kind === 'written') { try { limit = Math.max(typeof limit === 'number' ? limit : 0, 800); } catch (e) {} if (typeof render === 'function') render(); }
         else { try { mcqLimit = Math.max(typeof mcqLimit === 'number' ? mcqLimit : 0, 800); } catch (e) {} if (typeof renderMcq === 'function') renderMcq(); }
@@ -2438,6 +2478,11 @@
     async function sbLabOnChange(sel, kind) {
       var v = sel.value || '';
       sbLabSels(kind === 'written' ? 'vzWFilter' : 'vzFilter').forEach(function (s) { if (s !== sel) s.value = v; });
+      if (!v) { sbLabState[kind] = null; sbLabApply(kind); return; }
+      var pickIds = kind === 'written' ? sbLabWrittenPick(v) : sbLabMcqPick(v);
+      var pickSet = {}; pickIds.forEach(function (id) { pickSet[id] = 1; });
+      sbLabState[kind] = { v: v, ids: pickIds, set: pickSet,
+        type: kind === 'written' ? sbLabWrittenType() : mPart() };
       if (v) {
         /* z465: core render() also applies chapter/level/status/search;
            with any set (e.g. সহজ + পড়া হয়েছে from same sheet) fetched
@@ -2446,12 +2491,12 @@
         var clearIds = kind === 'written' ? ['ch', 'df', 'st'] : ['mcqCh', 'mcqDiff', 'mcqSt'];
         clearIds.forEach(function (id) {
           var el = document.getElementById(id);
-          if (el) el.value = id === 'df' || id === 'mcqDiff' ? '-1' : (id === 'st' || id === 'mcqSt' ? 'all' : '');
+          if (el) el.value = id === 'df' || id === 'mcqDiff' ? '-1' : (id === 'st' || id === 'mcqSt' ? 'all' : '0');
         });
         var sBox = document.getElementById('s');
         if (sBox && sBox.value) sBox.value = '';
-        var ids = kind === 'written' ? sbLabWrittenPick(v) : sbLabMcqPick(v);
-        await sbLabFetch(kind, ids);
+        sbLabApply(kind); /* already-loaded lab cards show at once */
+        await sbLabFetch(kind, pickIds);
       }
       sbLabApply(kind);
     }
@@ -2479,13 +2524,14 @@
       /* z465: section/part switch updates count and clears the old
          section's lab pick (its ids do not render in the new section;
          keeping it blanked/truncated the list until re-select) */
+      /* z466: no clear on detected section change -- tab repaint made
+         the detected section flip and wiped the pick before it applied.
+         Real section-tab clicks clear it (listener below). */
       [['written', 'vzWFilter', sbLabWrittenType()], ['mcq', 'vzFilter', mPart()]].forEach(function (row) {
-        var kind = row[0], sec = row[2];
-        if (sbLabSection[kind] !== null && sbLabSection[kind] !== sec) {
-          sbLabSels(row[1]).forEach(function (s) { s.value = ''; s.__sbLabSig = null; });
-          sbLabHide(kind);
-        }
-        sbLabSection[kind] = sec;
+        sbLabSection[row[0]] = row[2];
+        if (sbLabState[row[0]]) sbLabSels(row[1]).forEach(function (s) {
+          if (s.value !== sbLabState[row[0]].v) s.value = sbLabState[row[0]].v;
+        });
       });
       sbLabSels('vzWFilter').forEach(function (s) { sbLabPaint(s, 'written'); sbLabWire(s, 'written'); });
       sbLabSels('vzFilter').forEach(function (s) { sbLabPaint(s, 'mcq'); sbLabWire(s, 'mcq'); });
@@ -2507,18 +2553,37 @@
          re-apply (grow+render) while a pick is active and truncated */
       ['written', 'mcq'].forEach(function (kind) {
         var pick = sbLabPickSet(kind);
-        if (!pick) { sbLabHide(kind); return; }
+        if (!pick) return;
         var shown = sbLabHide(kind);
-        if (shown < pick.ids.length) sbLabApply(kind);
+        var dbSet = {};
+        (gvar(kind === 'written' ? 'DB' : 'MCQ_DB') || []).forEach(function (x) { if (x) dbSet[x.id] = 1; });
+        var inDb = pick.ids.filter(function (id) { return dbSet[id]; }).length;
+        if (shown < inDb) sbLabApply(kind);
       });
     }
     setInterval(sbLabTick, 700);
+    /* z466: real section/part tab click clears that kind's lab pick;
+       sheet close re-applies it (close restores toolbar nodes). */
+    document.addEventListener('click', function (ev) {
+      var t = ev && ev.target; if (!t) return;
+      var id = t.id || (t.closest && t.closest('[id]') && t.closest('[id]').id) || '';
+      if (['secEx', 'secCh', 'subPy', 'subCm'].indexOf(id) >= 0) {
+        var web = document.getElementById('subWebsite');
+        if (web && !web.hidden) sbLabState.mcq = null; else sbLabState.written = null;
+      }
+      if (id === 'subWebsite') sbLabState.mcq = null;
+      if (id === 'sbFilterClose' || id === 'sbFilterDone' ||
+          (t.className && String(t.className).indexOf('sb-fs-back') >= 0)) {
+        setTimeout(function () { sbLabApply('written'); sbLabApply('mcq'); }, 80);
+      }
+    }, true);
     document.addEventListener('click', function (ev) {
       var el = ev && ev.target, hops = 0;
       while (el && hops++ < 4) {
         var hint = String(el.id || '') + ' ' + String(el.textContent || '').slice(0, 60);
         if (el.id === 'rf' || (/(filter|ফিল্টার)/i.test(hint) && /(reset|রিসেট)/i.test(hint))) {
           setTimeout(function () {
+            sbLabState.written = null; sbLabState.mcq = null;
             ['vzWFilter', 'vzFilter'].forEach(function (id) {
               sbLabSels(id).forEach(function (s) { if (s.value) s.value = ''; });
             });

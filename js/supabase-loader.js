@@ -1,3 +1,4 @@
+/* z469 test-only chapter-selection blink: filter sheet open, tapping chapter select opened native picker while two 700ms intervals + body/select MutationObservers kept repainting/refilling options and cards behind it -> repeated screen blink on phone. Fix: while sheet is open, background repaint/fill/lab-tick/search-move freeze (options painted once before open); close resumes. No behaviour/data/cap change. Rollback rollback-z468. */
 /* z449 test-only Written Actions menu (user: code change ONLY for Actions menu) + theme-var card colours in index CSS. Footer = \u2713 Read + Actions; Revision/Event/Visualize/Doubt existing nodes moved into floating menu, handlers untouched; \u0995\u09ae \u09b8\u09ae\u09df strip tagged into blue header. No data/count/cap/cache change. Rollback rollback-z448. */
 /* z444 test-only Written card chapter name: user ordered the real chapter name in the card header, dynamic per question. Name from the loaded item's chapter (gate chapter_name, same live source as dropdown titles), fallback counts-store title by chapter no, else header unchanged (অধ্যায় নম্বর line). Paint only; no data/count/cap/cache/handler change. Rollback rollback-z443. */
 /* z441 test-only filter reset held chapter: app filter reset clears other filters but not the chapter select, so Exam Wise stayed on the last chapter (user: chapter 3) and loaded it. Loader now hears a filter-reset click (filter+reset in label/id, password reset excluded) and after the app handler clears ch/mcqCh to default/all and fires change so the default view streams. No data/count/cap/cache change. Rollback rollback-z440. */
@@ -62,6 +63,8 @@
   var SRC = { previous_year: 'py', custom_made: 'cm', website: 'website', exam_wise: 'py' };
   var orig = { loader: null, meta: null };
   var countsP = null, countsStore = null, countsStoreAt = 0, countsRetryAt = 0, countsModeSig = '';
+  var sbSheetOpen = false; /* z469 blink freeze while filter sheet open */
+  function sbFrozen() { return sbSheetOpen; }
 
   /* z421 one rule set, separate modules: every load (gate files and
      orig-source files alike) goes through moduleLoad: per-module
@@ -781,6 +784,7 @@
         el.__sbCountObs = 1;
         try {
           new MutationObserver(function () {
+            if (sbFrozen()) return; /* z469 */
             var w2 = countWants();
             if (w2 && w2[id]) setText(el, w2[id]);
           }).observe(el, { childList: true, characterData: true, subtree: true });
@@ -1013,13 +1017,14 @@
     sel.__sbNav = 1;
     sel.addEventListener('change', onChange);
     sel.addEventListener('focus', function () {
-      counts().then(function () { fillChapters(sel, kind); }).catch(function () {});
+      if (sbFrozen()) return; /* z469: no refill while picker/sheet open */
+      counts().then(function () { if (!sbFrozen()) fillChapters(sel, kind); }).catch(function () {});
     });
     if (typeof MutationObserver !== 'undefined') {
       try {
         new MutationObserver(function () {
-          if (sel.__sbFilling) return;
-          counts().then(function () { fillChapters(sel, kind); }).catch(function () {});
+          if (sel.__sbFilling || sbFrozen()) return;
+          counts().then(function () { if (!sbFrozen()) fillChapters(sel, kind); }).catch(function () {});
         }).observe(sel, { childList: true });
       } catch (e) {}
     }
@@ -1081,7 +1086,7 @@
       var sbPainting = false;
       try {
         new MutationObserver(function () {
-          if (sbPainting) return;
+          if (sbPainting || sbFrozen()) return; /* z469 */
           sbPainting = true;
           try { sbPaintNow(); } finally { sbPainting = false; }
         }).observe(document.body, { childList: true, subtree: true });
@@ -1100,6 +1105,7 @@
         if (blocked()) return;
         await streamView('mcq', mPart(), mSel.value);
       });
+      if (sbFrozen()) return; /* z469: no background repaint behind open sheet/picker */
       renumberHeadings(); paintChapterNames(); paintActionsMenu(); /* z429: never gate numbering on counts */
       try { await counts(); } catch (e) { return; }
       var web0 = document.getElementById('subWebsite');
@@ -2129,12 +2135,13 @@
       if (!document.body || document.getElementById('sb468css')) return;
       var st = document.createElement('style'); st.id = 'sb468css';
       st.textContent = [
-        '.sb-filter-row{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;padding:8px 0;position:sticky;top:0;z-index:60;background:var(--bg,var(--card,#fff));box-sizing:border-box;max-width:100%}',
-        '#sbSearchWrap{flex:1 1 auto;min-width:0;max-width:100%}',
+        '.sb-filter-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:8px 0 2px;padding:8px 0;position:sticky;top:0;z-index:60;background:var(--bg,var(--card,#fff));box-sizing:border-box;max-width:100%}',
+        '#sbSearchWrap{display:contents}', /* z469 chips full page width */
         '#sbSearchWrap>*{max-width:100%;box-sizing:border-box}',
-        '#sbSearchWrap #s{width:100%;min-height:44px;padding:10px 16px;border:1.5px solid var(--acc);border-radius:999px;background:var(--card,#fff);color:var(--fg,#14213d);font-size:16px;box-sizing:border-box}',
-        '#sbSearchWrap #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:70px;overflow:auto}',
-        '#sbFilterBtn{flex:none;min-height:44px;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
+        '#sbSearchWrap #s{flex:1 1 auto;min-width:0;width:auto;order:0;min-height:44px;padding:10px 16px;border:1.5px solid var(--acc);border-radius:999px;background:var(--card,#fff);color:var(--fg,#14213d);font-size:16px;box-sizing:border-box}',
+        '#sbSearchWrap #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;max-height:70px;overflow:auto;order:3;flex:1 1 100%;width:100%;max-width:100%;box-sizing:border-box}',
+        '#sbSearchWrap>*:not(#s):not(#chips){order:2;flex:1 1 100%;max-width:100%;box-sizing:border-box}',
+        '#sbFilterBtn{flex:none;order:1;min-height:44px;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
         '#sbFilterSheet{position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center}',
         '#sbFilterSheet[hidden]{display:none!important}',
         '#sbFilterSheet .sb-fs-back{position:absolute;inset:0;background:rgba(10,15,35,.45)}',
@@ -2203,6 +2210,10 @@
       });
       sbChapterNorm(document.getElementById('ch'));
       sbChapterNorm(document.getElementById('mcqCh'));
+      /* z469: paint chapter options ONCE before sheet shows, then freeze */
+      try { fillChapters(document.getElementById('ch'), 'written'); } catch (e) {}
+      try { fillChapters(document.getElementById('mcqCh'), 'mcq'); } catch (e) {}
+      sbSheetOpen = true;
       sheet.hidden = false;
       if (document.body.style) document.body.style.overflow = 'hidden';
     }
@@ -2219,6 +2230,7 @@
         sbFilterMoves = null;
       }
       if (sheet) sheet.hidden = true;
+      sbSheetOpen = false; /* z469: background repaint resumes */
       if (document.body && document.body.style) document.body.style.overflow = '';
       sbFilterMark();
     }
@@ -2298,9 +2310,49 @@
     });
     sbFilterEnsureBtn();
     if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(function () { sbFilterEnsureBtn(); })
+      new MutationObserver(function () { if (!sbFrozen()) sbFilterEnsureBtn(); }) /* z469 */
         .observe(document.body, { childList: true, subtree: true });
     }
+
+    /* z469 keyword chips expanded (user: exam/chapter related keyword
+       আরও বেশি): core render paints only top-14 tags of the LOADED
+       subset. Static count-backed map from the actual dataset
+       (Written tags 49 distinct, Exam Wise exam names, per-chapter
+       tags, Custom tags) -- every chip has real questions behind it,
+       count shown. Chip click = existing core #tag filter unchanged.
+       Core render overwrites #chips; observer repaints expanded set,
+       sig-guarded, frozen while sheet open (blink fix). */
+    var SB_CHIPS = {"py": [["networking", 180], ["programming", 134], ["data-structures", 122], ["database", 119], ["algorithms", 114], ["security", 112], ["data-communication", 94], ["operating-system", 91], ["architecture", 86], ["software-engineering", 81], ["digital-logic", 71], ["cloud", 70], ["electronics", 63], ["ai-ml", 58], ["tree", 54], ["subnet", 51], ["sql", 44], ["transaction", 42], ["web", 37], ["java", 27], ["compiler", 27], ["stack", 25], ["graph", 25], ["queue", 23], ["fundamentals", 22], ["cache", 19], ["e-commerce", 19], ["tcp", 17], ["testing", 17], ["index", 15], ["hash", 15], ["deadlock", 15], ["osi", 15], ["pointer", 14], ["heap", 13], ["encryption", 13]], "cm": [["security", 105], ["database", 60], ["sql", 42], ["cryptography", 23], ["programming", 23], ["algorithms", 19], ["networking", 18], ["operating-system", 17], ["web", 15], ["cloud", 15], ["group-by", 14], ["java", 14], ["digital-logic", 13], ["data-structures", 12], ["software-engineering", 12], ["ai-ml", 12], ["architecture", 11], ["data-communication", 11], ["compiler", 10], ["window", 9], ["cte", 9], ["electronics", 8], ["aggregate", 7], ["fundamentals", 6]], "ex": [["45th BCS", 38], ["BPSC", 29], ["Combined Bank", 29], ["ICT 2024", 24], ["BPSC AP 2021", 24], ["CSE 2024", 21], ["17th NTRCA(ICT) 2023", 19], ["17th NTRCA(CSE) 2023", 18], ["BPSC AP 2023", 17], ["ADA 2022", 16], ["AP 2022", 15], ["BPSC SAE 2021", 13], ["BCC AP 2023", 12], ["BPSC AME 2021", 12], ["RAKUB NSE 2021", 11], ["Combined Bank SO(IT) 2023", 10], ["Combined Bank Officer(IT) 2023", 10], ["JAM 2022", 9], ["ICT Ministry AP 2017", 9], ["45th BCS (General)", 8], ["38th BCS", 8], ["BTCL", 8], ["SO(IT) 2024", 8], ["BRiCM AME 2024", 8], ["Rupali Bank ANE 2023", 7], ["40th BCS 2021", 7], ["Combined Bank AME/AHE 2023", 7], ["BPSC ANE 2020", 7], ["40th BCS 2020", 7], ["BPSC ME 2021", 7], ["SPCBL AME 2021", 7], ["AME/AE(IT) 2024", 7], ["MM AP 2017", 6], ["RAKUB ANSE 2023", 6], ["Officer(IT) 2020", 6], ["18th NTRCA School 2024", 5]], "ch": {"1": [["fundamentals", 22], ["transaction", 1]], "2": [["architecture", 86], ["cache", 12], ["pipeline", 7], ["raid", 5], ["index", 5], ["transaction", 2], ["stack", 1], ["pointer", 1]], "3": [["programming", 134], ["java", 25], ["pointer", 8], ["stack", 1], ["transaction", 1], ["sorting", 1]], "4": [["data-structures", 122], ["tree", 31], ["queue", 21], ["stack", 20], ["heap", 10], ["bst", 8], ["hash", 5], ["pointer", 4]], "5": [["algorithms", 114], ["graph", 17], ["tree", 12], ["sorting", 7], ["heap", 3], ["stack", 2], ["bst", 2], ["queue", 1]], "6": [["database", 119], ["sql", 39], ["transaction", 15], ["join", 8], ["normalization", 6], ["index", 6], ["hash", 4], ["tree", 4]], "7": [["operating-system", 91], ["deadlock", 13], ["graph", 2], ["index", 2], ["queue", 1], ["transaction", 1], ["virtualization", 1], ["cache", 1]], "8": [["data-communication", 94], ["index", 1]], "9": [["networking", 180], ["subnet", 51], ["tcp", 17], ["osi", 14], ["dhcp", 8], ["dns", 8], ["udp", 5], ["firewall", 3]], "10": [["digital-logic", 71]], "11": [["electronics", 63]], "12": [["security", 112], ["encryption", 11], ["hash", 6], ["rsa", 6], ["firewall", 5], ["sql", 5], ["transaction", 3], ["dhcp", 2]], "13": [["software-engineering", 81], ["testing", 14], ["agile", 6], ["pipeline", 2], ["transaction", 2], ["graph", 1]], "14": [["web", 37], ["dns", 2], ["java", 2], ["firewall", 1], ["testing", 1], ["tree", 1]], "15": [["cloud", 70], ["raid", 6], ["virtualization", 6], ["pipeline", 2], ["cache", 2], ["transaction", 2], ["osi", 1], ["encryption", 1]], "16": [["ai-ml", 58], ["transaction", 9], ["tree", 2], ["graph", 2], ["testing", 1], ["pipeline", 1]], "17": [["e-commerce", 19], ["transaction", 5]], "18": [["compiler", 27], ["tree", 3], ["stack", 1]]}};
+    function sbChipsPaint() {
+      if (sbFrozen()) return;
+      var box = document.getElementById('chips'); if (!box) return;
+      var web = document.getElementById('subWebsite');
+      if (web && !web.hidden) return; /* MCQ mode: Written chips untouched */
+      var isOn2 = function (id) { var e = document.getElementById(id);
+        return !!(e && e.classList && e.classList.contains('on')); };
+      var type = isOn2('subCm') ? 'cm' : (isOn2('secEx') ? 'ex' : 'py');
+      var list = (SB_CHIPS[type] || []).slice();
+      if (type === 'py') {
+        var chSel = document.getElementById('ch');
+        var chv = chSel && chSel.value ? String(chSel.value) : '';
+        var per = chv && SB_CHIPS.ch[chv] ? SB_CHIPS.ch[chv] : [];
+        var seen = {}; per.forEach(function (o) { seen[o[0]] = 1; });
+        list = per.concat(list.filter(function (o) { return !seen[o[0]]; }));
+      }
+      var sig = type + '|' + list.map(function (o) { return o[0]; }).join(',');
+      if (box.__sbChipsSig === sig && box.children && box.children.length === list.length) return;
+      box.__sbChipsSig = sig;
+      box.innerHTML = list.map(function (o) {
+        var t = String(o[0]).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        return '<button class="tag" data-act="tag" data-id="' + t + '" title="' + o[1] + '">#' + t + ' \u00b7 ' + o[1] + '</button>';
+      }).join('');
+    }
+    sbChipsPaint();
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      new MutationObserver(function () { sbChipsPaint(); })
+        .observe(document.body, { childList: true, subtree: true });
+    }
+    setInterval(sbChipsPaint, 700);
   } catch (e) {}
   /* z463 test-only Algorithm Lab filter fix (user 2026-12-31: lab portion
      shows no number, nothing works). Cause: visualization.js counts lab
@@ -2593,6 +2645,7 @@
     var sbLabSection = { written: null, mcq: null };
     var sbLabObserved = {};
     function sbLabTick() {
+      if (sbFrozen()) return; /* z469: no lab repaint behind open sheet */
       /* z465: section/part switch updates count and clears the old
          section's lab pick (its ids do not render in the new section;
          keeping it blanked/truncated the list until re-select) */
@@ -2615,7 +2668,7 @@
           if (el && !sbLabObserved[id]) {
             sbLabObserved[id] = 1;
             new MutationObserver(function () {
-              sbLabHide(id === 'list' ? 'written' : 'mcq');
+              if (!sbFrozen()) sbLabHide(id === 'list' ? 'written' : 'mcq'); /* z469 */
             }).observe(el, { childList: true });
           }
         });

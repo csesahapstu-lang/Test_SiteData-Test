@@ -1,3 +1,4 @@
+/* z485 test-only unfold font/color exact pre-unfold values + MCQ chip long-name wrap (design only, rollback rollback-z484): section buttons explicit font inherit 15px/600 lh1.25 padding11/8 radius14, selected var(--acc) teal like Written pill (not bright --ok green), unselected var(--card)/var(--fg); chips max-width100% wrap anywhere 13.5px. */
 /* z484 test-only unfold font/color restore: removed unfold font-size/weight/line-height/padding/min-height/radius and selected-color overrides so Written/MCQ/Previous/Custom/Exam/Chapter/MCQ options use exact previous core font and theme-variable selected/unselected colors; side-by-side layout/toggle preserved. Rollback rollback-z483. */
 /* z483 test-only unfold layout fix: force previous side-by-side rows against core CSS (flex nowrap + button width 0, both !important; wrapper-cell fallback if buttons are not siblings). Toggle/speed from z482 preserved. Rollback rollback-z482. */
 /* z482 test-only unfold fix (user: design only, other code untouched): unfolded options back to previous side-by-side row layout; no tree MutationObserver/interval (was slow); one tap opens, next tap closes Written/MCQ/Previous. Existing buttons/handlers/counts/data/fetch/separate-answer/share unchanged. Rollback rollback-z481. */
@@ -2287,6 +2288,7 @@
         '#sbSearchWrap>*{max-width:100%;box-sizing:border-box}',
         '#sbSearchWrap #s{flex:1 1 0;min-width:0;width:auto;order:0;min-height:44px;padding:10px 16px;border:1.5px solid var(--acc);border-radius:999px;background:var(--card,#fff);color:var(--fg,#14213d);font-size:16px;box-sizing:border-box}',
         '#sbSearchWrap #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;max-height:70px;overflow:auto;order:3;flex:1 1 100%;width:100%;max-width:100%;box-sizing:border-box}',
+        '#sbSearchWrap #chips>*{max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;text-align:center!important;line-height:1.3!important;font-size:13.5px!important;padding:6px 10px!important;height:auto!important}',
         '#sbSearchWrap>*:not(#s):not(#chips){order:2;flex:1 1 100%;max-width:100%;box-sizing:border-box}',
         '#sbFilterBtn{flex:none;order:1;min-height:44px;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}',
         '#sbFilterSheet{position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center}',
@@ -2466,9 +2468,9 @@
        that show/hide their existing containers, one level per tap.
        No observer/interval: state changes only on the tap itself. */
     function sbTreeCss() {
-      if (!document.body || document.getElementById('sb484css')) return;
-      var oldSt = document.getElementById('sb483css') || document.getElementById('sb482css'); if (oldSt) oldSt.remove();
-      var st = document.createElement('style'); st.id = 'sb484css';
+      if (!document.body || document.getElementById('sb485css')) return;
+      var oldSt = document.getElementById('sb484css') || document.getElementById('sb483css') || document.getElementById('sb482css'); if (oldSt) oldSt.remove();
+      var st = document.createElement('style'); st.id = 'sb485css';
       st.textContent = [
         'body:not(.sb-tree-open) .sb-tree-l1,body:not(.sb-tree-open) .sb-tree-l2{display:none!important}',
         'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
@@ -2477,6 +2479,8 @@
         '.sb-tree-l1[hidden],.sb-tree-l2[hidden],.sb-tree-l1 [hidden],.sb-tree-l2 [hidden]{display:none!important}',
         '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;float:none!important;position:static!important;white-space:normal;overflow-wrap:break-word;box-sizing:border-box;transition:none!important}',
         '.sb-tree-l1>.sb-tree-cell,.sb-tree-l2>.sb-tree-cell{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;display:flex!important;float:none!important;position:static!important;box-sizing:border-box!important}',
+        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{font-family:inherit!important;font-size:15px!important;font-weight:600!important;line-height:1.25!important;padding:11px 8px!important;border-radius:14px!important;background:var(--card,#fff)!important;color:var(--fg,#14213d)!important;border:1.5px solid var(--acc-soft,#d7e6e2)!important;box-shadow:none!important}',
+        '.sb-tree-l1>button.on,.sb-tree-l2>button.on,.sb-tree-cell>button.on{background:var(--acc,#0f766e)!important;color:#fff!important;border-color:var(--acc,#0f766e)!important}',
         '.sb-mode-btn::after{content:" \u2304";font-size:.85em;opacity:.85}',
         'body.sb-mode-w #subPy::after{content:" \u2304";opacity:.85}'
       ].join('\n');

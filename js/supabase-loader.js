@@ -1,3 +1,4 @@
+/* z483 test-only unfold layout fix: force previous side-by-side rows against core CSS (flex nowrap + button width 0, both !important; wrapper-cell fallback if buttons are not siblings). Toggle/speed from z482 preserved. Rollback rollback-z482. */
 /* z482 test-only unfold fix (user: design only, other code untouched): unfolded options back to previous side-by-side row layout; no tree MutationObserver/interval (was slow); one tap opens, next tap closes Written/MCQ/Previous. Existing buttons/handlers/counts/data/fetch/separate-answer/share unchanged. Rollback rollback-z481. */
 /* z480 test-only separate answer delivery (user approved preview): gate list/search/filter/keyword/lab payloads carry NO answer/correct_index/explanation/key_points for normal user (admin exempt). ONLY hook vs z479: Written item gets a pending marker in a (core renders show+share buttons only when a truthy) and উত্তর দেখান/MCQ reveal tap fetches that ONE answer. Card/share button/Read-mark share rule/modal exactly z479. Server: answer only for already-delivered question, new-answer limit 90/10min + 1000/day, repeat free, question cap 180/2000 unchanged. Cache v7 discards answer-bearing cache; opened answers memory only. Rollback rollback-z479. */
 /* z479 test-only: z477 restored exact (z478 separate-answer reverted, gate answers back in payload) + user share rule Read mark না হলে share নয়. No UI/card change. Rollback rollback-z477. */
@@ -2464,15 +2465,17 @@
        that show/hide their existing containers, one level per tap.
        No observer/interval: state changes only on the tap itself. */
     function sbTreeCss() {
-      if (!document.body || document.getElementById('sb482css')) return;
-      var st = document.createElement('style'); st.id = 'sb482css';
+      if (!document.body || document.getElementById('sb483css')) return;
+      var oldSt = document.getElementById('sb482css'); if (oldSt) oldSt.remove();
+      var st = document.createElement('style'); st.id = 'sb483css';
       st.textContent = [
         'body:not(.sb-tree-open) .sb-tree-l1,body:not(.sb-tree-open) .sb-tree-l2{display:none!important}',
-        'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:row;gap:10px;margin:10px 0 2px}',
-        'body.sb-tree-open.sb-tree-prev .sb-tree-l2{display:flex!important;flex-direction:row;gap:10px;margin:10px 0 2px}',
+        'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
+        'body.sb-tree-open.sb-tree-prev .sb-tree-l2{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
         'body.sb-tree-open:not(.sb-tree-prev) .sb-tree-l2{display:none!important}',
         '.sb-tree-l1[hidden],.sb-tree-l2[hidden],.sb-tree-l1 [hidden],.sb-tree-l2 [hidden]{display:none!important}',
-        '.sb-tree-l1>button,.sb-tree-l2>button{flex:1 1 0;width:auto;min-width:0;min-height:52px;padding:8px 6px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.25;white-space:normal;box-sizing:border-box;transition:none!important}',
+        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;float:none!important;position:static!important;min-height:52px;padding:8px 6px;border-radius:14px;font-weight:700;font-size:15px;line-height:1.25;white-space:normal;box-sizing:border-box;transition:none!important}',
+        '.sb-tree-l1>.sb-tree-cell,.sb-tree-l2>.sb-tree-cell{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;display:flex!important;float:none!important;position:static!important;box-sizing:border-box!important}',
         '.sb-tree-l1>button.on,.sb-tree-l2>button.on{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}',
         '.sb-mode-btn::after{content:" \u2304";font-size:.85em;opacity:.85}',
         'body.sb-mode-w #subPy::after{content:" \u2304";opacity:.85}'
@@ -2494,11 +2497,26 @@
     function sbTreeEnsure() {
       if (!document.body) return;
       sbTreeCss();
-      var py = document.getElementById('subPy'), ex = document.getElementById('secEx');
-      if (py && py.parentElement && !py.parentElement.classList.contains('sb-tree-l1'))
-        py.parentElement.classList.add('sb-tree-l1');
-      if (ex && ex.parentElement && !ex.parentElement.classList.contains('sb-tree-l2'))
-        ex.parentElement.classList.add('sb-tree-l2');
+      /* z483: tag the real row container. Buttons may be siblings in
+         one container, or each wrapped in its own cell under a common
+         parent -- handle both, else each wrapper stays full-width. */
+      function sbTagRow(ids, cls) {
+        var btns = ids.map(function (id) { return document.getElementById(id); })
+                      .filter(function (b) { return b && b.parentElement; });
+        if (!btns.length) return;
+        var parents = [];
+        btns.forEach(function (b) { if (parents.indexOf(b.parentElement) < 0) parents.push(b.parentElement); });
+        if (parents.length === 1) { parents[0].classList.add(cls); return; }
+        var gp = parents[0].parentElement;
+        if (gp && parents.every(function (p) { return p.parentElement === gp; })) {
+          gp.classList.add(cls);
+          parents.forEach(function (p) { p.classList.add('sb-tree-cell'); });
+        } else {
+          parents.forEach(function (p) { p.classList.add(cls); });
+        }
+      }
+      sbTagRow(['subPy', 'subCm', 'subWebsite'], 'sb-tree-l1');
+      sbTagRow(['secEx', 'secCh'], 'sb-tree-l2');
       var swM = document.getElementById('swMcq');
       if (swM && swM.parentElement) {
         [].slice.call(swM.parentElement.children || []).forEach(function (b) {

@@ -1,3 +1,4 @@
+/* z476 test-only MCQ keyword chips: each MCQ section own list (Previous exam sets, Custom tags, Website tags), click fetches exact set 40/page. Rollback rollback-z475. */
 /* z474 test-only keyword 0/112 + duplicate more: startup probe reuse, #tag search-hook skip, cap-shrink 40/20/10/5, tag cache, core #more hidden while tag pick. Cap unchanged. Rollback rollback-z473. */
 /* z471 test-only keyword chip click fetch (gate tag: exact, direct render fetched set). Rollback rollback-z470. */
 /* z470 test-only layout restore: search+Filter same row as z468 (input flex-basis 0 so long placeholder cannot wrap Filter below), chips full page width below, expanded keywords + z469 blink freeze kept. Rollback rollback-z469. */
@@ -2331,22 +2332,34 @@
        Core render overwrites #chips; observer repaints expanded set,
        sig-guarded, frozen while sheet open (blink fix). */
     var SB_CHIPS = {"py": [["networking", 180], ["programming", 134], ["data-structures", 122], ["database", 119], ["algorithms", 114], ["security", 112], ["data-communication", 94], ["operating-system", 91], ["architecture", 86], ["software-engineering", 81], ["digital-logic", 71], ["cloud", 70], ["electronics", 63], ["ai-ml", 58], ["tree", 54], ["subnet", 51], ["sql", 44], ["transaction", 42], ["web", 37], ["java", 27], ["compiler", 27], ["stack", 25], ["graph", 25], ["queue", 23], ["fundamentals", 22], ["cache", 19], ["e-commerce", 19], ["tcp", 17], ["testing", 17], ["index", 15], ["hash", 15], ["deadlock", 15], ["osi", 15], ["pointer", 14], ["heap", 13], ["encryption", 13]], "cm": [["security", 105], ["database", 60], ["sql", 42], ["cryptography", 23], ["programming", 23], ["algorithms", 19], ["networking", 18], ["operating-system", 17], ["web", 15], ["cloud", 15], ["group-by", 14], ["java", 14], ["digital-logic", 13], ["data-structures", 12], ["software-engineering", 12], ["ai-ml", 12], ["architecture", 11], ["data-communication", 11], ["compiler", 10], ["window", 9], ["cte", 9], ["electronics", 8], ["aggregate", 7], ["fundamentals", 6]], "ex": [["45th BCS", 38], ["BPSC", 29], ["Combined Bank", 29], ["ICT 2024", 25], ["BPSC AP 2021", 25], ["CSE 2024", 21], ["17th NTRCA(ICT) 2023", 24], ["17th NTRCA(CSE) 2023", 20], ["BPSC AP 2023", 19], ["ADA 2022", 17], ["AP 2022", 17], ["BPSC SAE 2021", 13], ["BCC AP 2023", 12], ["BPSC AME 2021", 14], ["RAKUB NSE 2021", 11], ["Combined Bank SO(IT) 2023", 10], ["Combined Bank Officer(IT) 2023", 10], ["JAM 2022", 9], ["ICT Ministry AP 2017", 9], ["45th BCS (General)", 8], ["38th BCS", 8], ["BTCL", 8], ["SO(IT) 2024", 8], ["BRiCM AME 2024", 8], ["Rupali Bank ANE 2023", 7], ["40th BCS 2021", 8], ["Combined Bank AME/AHE 2023", 7], ["BPSC ANE 2020", 7], ["40th BCS 2020", 8], ["BPSC ME 2021", 7], ["SPCBL AME 2021", 8], ["AME/AE(IT) 2024", 7], ["MM AP 2017", 6], ["RAKUB ANSE 2023", 6], ["Officer(IT) 2020", 6], ["18th NTRCA School 2024", 5]], "ch": {"1": [["fundamentals", 22], ["transaction", 1]], "2": [["architecture", 86], ["cache", 12], ["pipeline", 7], ["index", 5], ["raid", 5], ["transaction", 2], ["pointer", 1], ["stack", 1]], "3": [["programming", 134], ["java", 25], ["pointer", 8], ["sorting", 1], ["stack", 1], ["transaction", 1]], "4": [["data-structures", 122], ["tree", 31], ["queue", 21], ["stack", 20], ["heap", 10], ["bst", 8], ["hash", 5], ["pointer", 4], ["graph", 2], ["index", 1]], "5": [["algorithms", 114], ["graph", 17], ["tree", 12], ["sorting", 7], ["heap", 3], ["bst", 2], ["stack", 2], ["queue", 1]], "6": [["database", 119], ["sql", 39], ["transaction", 15], ["join", 8], ["index", 6], ["normalization", 6], ["hash", 4], ["tree", 4], ["deadlock", 2], ["graph", 1], ["pointer", 1], ["raid", 1]], "7": [["operating-system", 91], ["deadlock", 13], ["graph", 2], ["index", 2], ["cache", 1], ["queue", 1], ["transaction", 1], ["virtualization", 1]], "8": [["data-communication", 94], ["index", 1]], "9": [["networking", 180], ["subnet", 51], ["tcp", 17], ["osi", 14], ["dhcp", 8], ["dns", 8], ["udp", 5], ["cache", 3], ["firewall", 3], ["encryption", 1], ["transaction", 1], ["tree", 1]], "10": [["digital-logic", 71]], "11": [["electronics", 63]], "12": [["security", 112], ["encryption", 11], ["hash", 6], ["rsa", 6], ["firewall", 5], ["sql", 5], ["transaction", 3], ["dhcp", 2], ["dns", 2], ["cache", 1], ["join", 1], ["testing", 1]], "13": [["software-engineering", 81], ["testing", 14], ["agile", 6], ["pipeline", 2], ["transaction", 2], ["graph", 1]], "14": [["web", 37], ["dns", 2], ["java", 2], ["firewall", 1], ["testing", 1], ["tree", 1]], "15": [["cloud", 70], ["raid", 6], ["virtualization", 6], ["cache", 2], ["pipeline", 2], ["transaction", 2], ["encryption", 1], ["osi", 1]], "16": [["ai-ml", 58], ["transaction", 9], ["graph", 2], ["tree", 2], ["pipeline", 1], ["testing", 1]], "17": [["e-commerce", 19], ["transaction", 5]], "18": [["compiler", 27], ["tree", 3], ["stack", 1]]}, "cmch": {"19": [["security", 12], ["authentication", 2], ["fundamentals", 2], ["aaa", 1], ["access-control", 1], ["cia", 1], ["digital-signature", 1], ["least-privilege", 1], ["mfa", 1], ["non-repudiation", 1], ["risk", 1]], "20": [["cryptography", 23], ["security", 15], ["hash", 4], ["encryption", 3], ["des", 2], ["digital-signature", 2], ["aes", 1], ["certificate", 1], ["diffie-hellman", 1], ["ecc", 1], ["hmac", 1], ["password", 1], ["pki", 1], ["rsa", 1]], "21": [["security", 24], ["malware", 4], ["dos", 2], ["phishing", 2], ["social-engineering", 2], ["apt", 1], ["arp", 1], ["botnet", 1], ["brute-force", 1], ["ddos", 1], ["dns", 1], ["hacker", 1], ["hijacking", 1], ["insider", 1], ["kill-chain", 1], ["mitm", 1], ["password", 1], ["pentest", 1], ["ransomware", 1], ["replay", 1], ["revision", 1], ["rootkit", 1], ["session", 1], ["sniffing", 1], ["spoofing", 1], ["spyware", 1], ["tcp", 1], ["trojan", 1], ["virus", 1], ["worm", 1], ["zero-day", 1]], "22": [["security", 12], ["tls", 3], ["ipsec", 2], ["ports", 2], ["protocols", 2], ["ssl", 2], ["wifi", 2], ["authentication", 1], ["evil-twin", 1], ["https", 1], ["kerberos", 1], ["network-security", 1], ["ssh", 1], ["telnet", 1], ["vpn", 1], ["web", 1], ["wpa", 1]], "23": [["security", 15], ["web", 14], ["xss", 3], ["csrf", 2], ["sql-injection", 2], ["clickjacking", 1], ["command-injection", 1], ["directory-traversal", 1], ["file-upload", 1], ["idor", 1], ["ldap", 1], ["owasp", 1], ["rce", 1], ["sql", 1], ["ssrf", 1], ["xxe", 1]], "24": [["security", 14], ["firewall", 5], ["ids", 2], ["dmz", 1], ["honeypot", 1], ["ips", 1], ["non-repudiation", 1], ["ports", 1], ["proxy", 1], ["snort", 1], ["tools", 1], ["vpn", 1], ["waf", 1]], "25": [["security", 13], ["session", 3], ["access-control", 2], ["monitoring", 2], ["server", 2], ["audit", 1], ["authentication", 1], ["backup", 1], ["cookie", 1], ["hardening", 1], ["incident-response", 1], ["jwt", 1], ["mfa", 1], ["pam", 1], ["patch", 1], ["pentest", 1], ["siem", 1], ["vulnerability", 1]], "26": [["sql", 41], ["database", 36], ["group-by", 14], ["cte", 9], ["window", 9], ["aggregate", 7], ["date", 6], ["subquery", 6], ["having", 4], ["join", 4], ["lag", 3], ["order-by", 3], ["ntile", 1], ["rank", 1], ["row-number", 1], ["where", 1]], "27": [["fundamentals", 4]], "28": [["architecture", 11]], "29": [["digital-logic", 13]], "30": [["programming", 23]], "31": [["java", 14]], "32": [["compiler", 10]], "33": [["data-structures", 12]], "34": [["algorithms", 19]], "35": [["database", 24]], "36": [["operating-system", 17]], "37": [["networking", 18]], "38": [["data-communication", 11]], "39": [["electronics", 8]], "40": [["software-engineering", 12]], "41": [["cloud", 15]], "42": [["ai-ml", 12]], "43": [["e-commerce", 2]]}, "exch": {"1": [["BPSC", 9], ["ICT 2024", 6], ["ADA 2022", 5], ["45th BCS (General)", 4], ["AP 2022", 4], ["MM AP 2017", 4], ["38th BCS", 3], ["40th BCS 2021", 3], ["BB AME 2016", 3], ["Combined Bank SO(IT) 2023", 3], ["ICT Ministry AP 2017", 3], ["18th NTRCA School 2024", 2], ["45th BCS", 2], ["BITAC AP 2023", 2], ["BKKB AP 2017", 2], ["Combined Bank AME/AHE 2023", 2]], "2": [["17th NTRCA(ICT) 2023", 4], ["BPSC AP", 3], ["17th NTRCA(CSE) 2023", 2], ["45th BCS", 2], ["AP 2022", 2], ["BBL AM (ICT) 2019", 2], ["BCPSC AP 2018", 2], ["BPSC ADA", 2], ["BPSC ANE 2020", 2], ["BPSC AP 2022", 2], ["BPSC AP 2023", 2], ["17th NTRCA(ICT) 2023; BPSC ADA", 1], ["17th NTRCA(ICT) 2023; NU AP 2020", 1], ["40th BCS", 1], ["40th BCS 2020", 1], ["45th BCS ICT 2024", 1]], "3": [["Combined Bank", 4], ["BPSC AP 2021", 3], ["17th NTRCA(CSE) 2023", 2], ["AP 2022", 2], ["AP 2024", 2], ["BCC AP 2023", 2], ["BPSC", 2], ["PBL SO 2018", 2], ["(ICT) 2023", 1], ["17th NTRCA(CSE)", 1], ["17th NTRCA(ICT) 2023", 1], ["17th NTRCA(ICT) 2023; Bank SO(AME)", 1], ["40th BCS 2020", 1], ["40th BCS 2021", 1], ["45th BCS CSE 2024", 1], ["45th BCS CSE 2024; Bank SO(AME) 2021", 1]], "4": [["45th BCS", 9], ["17th NTRCA(CSE) 2023", 7], ["CSE 2024", 7], ["17th NTRCA(ICT) 2023", 4], ["BPSC AP 2021", 4], ["BPSC AP 2023", 4], ["BNPS AP 2017", 3], ["BPSC", 3], ["45th BCS CSE 2024", 2], ["ADA 2022", 2], ["BCC AP 2023", 2], ["BPSC AME 2021", 2], ["BPSC SAE 2021", 2], ["BUET M.Sc. April 2017", 2], ["Combined Bank", 2], ["DBBL PO 2017", 2]], "5": [["ADA 2022", 4], ["Combined Bank", 4], ["17th NTRCA(ICT) 2023", 3], ["BPSC", 3], ["Combined 2 bank", 3], ["45th BCS", 2], ["AP 2022", 2], ["BKKB AP 2017", 2], ["BPSC AP 2021", 2], ["BPSC ME 2021", 2], ["BPSC SAE 2021", 2], ["ICT 2024", 2], ["Officer(IT) 2020", 2], ["17th NTRCA(CSE) 2023", 1], ["17th NTRCA(ICT", 1], ["38th BCS", 1]], "6": [["RAKUB NSE 2021", 11], ["BPSC AP 2021", 9], ["Combined Bank Officer(IT) 2023", 6], ["BPSC", 5], ["BPSC AP 2023", 5], ["Combined Bank", 5], ["RAKUB ANSE 2023", 5], ["BCC AP 2023", 4], ["BRiCM AME 2024", 4], ["BTCL AM (Technical) 2021", 4], ["SPARRSO 2020", 4], ["17th NTRCA(CSE) 2023", 3], ["17th NTRCA(ICT) 2023", 3], ["40th BCS 2021", 3], ["45th BCS", 3], ["AE 2022", 3]], "7": [["17th NTRCA(ICT) 2023", 6], ["Combined Bank", 5], ["45th BCS", 4], ["BPSC AME 2021", 4], ["BPSC AP 2023", 4], ["RAKUB ME 2021", 4], ["17th NTRCA(CSE) 2023", 3], ["BCC Programmer 2019", 3], ["BTCL", 3], ["ICT 2024", 3], ["38th BCS", 2], ["ADBA 2024", 2], ["AM (ICT) 2022", 2], ["AME/AE(IT) 2024", 2], ["BB AME 2019", 2], ["BPSC AP 2021", 2]], "8": [["45th BCS", 7], ["CSE 2024", 4], ["BPSC AP 2021", 3], ["BRiCM AME 2024", 3], ["ICT 2024", 3], ["18th NTRCA School 2024", 2], ["ADA 2022", 2], ["ADBA 2024", 2], ["BPSC", 2], ["BPSC AME 2021", 2], ["DPDC 2020", 2], ["JAM 2022", 2], ["MRA SCO 2023", 2], ["NPCNL", 2], ["38th BCS", 1], ["AME/AE(IT) 2024", 1]], "9": [["45th BCS", 3], ["BUET M.Sc. CSE April 2017", 2], ["Combined Bank", 2], ["CSE 2024", 2], ["SO(IT) 2024", 2], ["SPCBL AME 2021", 2], ["BB AME 2017", 1], ["BUET M.Sc. CSE October 2017", 1], ["BUET M.Sc. CSE October-2015", 1], ["BUET M.Sc. CSE October2017", 1], ["BUET M.Sc. October 2015", 1], ["Combined Bank SO(IT) 2023", 1], ["ICT 2024", 1], ["ICT 2024; BUET M.Sc. CSE April 2017", 1], ["MM AP 2017", 1], ["PGCB SAE (CSE) 2021", 1]], "10": [["40th BCS 2020", 3], ["17th NTRCA(CSE) 2023", 2], ["17th NTRCA(ICT) 2023", 2], ["45th BCS", 2], ["BPSC", 2], ["BPSC AP 2021", 2], ["BUET M.Sc. October 2019", 2], ["ICT 2024", 2], ["PBL SQA 2023", 2], ["ADA 2022", 1], ["AE 2022", 1], ["AP 2022", 1], ["BARC Programmer", 1], ["BARC Programmer 2023", 1], ["BICIC", 1], ["BLPU AP 2018", 1]], "11": [["BPSC ANE 2020", 1], ["Combined 2 Bank", 1], ["Officer(IT) 2024", 1]], "12": [["5 Bank AME 2019", 2], ["17th NTRCA(ICT) 2023", 1], ["ABL Officer (ICT) 2017", 1], ["CB AP 2018", 1], ["ICB AP 2017", 1]], "13": [["45th BCS (General)", 3], ["ICT 2024", 3], ["BEPZA Programmer 2023", 2], ["BPSC SAE 2021", 2], ["Combined Bank AME/AHE", 2], ["Combined Bank Officer(IT) 2023", 2], ["Combined Bank SO(IT) 2023", 2], ["Rupali Bank ANE 2023", 2], ["40th BCS 2020", 1], ["40th BCS 2021", 1], ["45th BCS", 1], ["AP 2022", 1], ["BAPEX AGM(ICT) 2023", 1], ["BB AP 2023", 1], ["BICIC", 1], ["BPSC AE 2022", 1]], "14": [["AME/AE(IT) 2024", 2], ["BB AP 2023", 2], ["Combined Bank", 2], ["ABL SO (IT) 2017", 1], ["AP 2022", 1], ["BPSC", 1], ["Rupali Bank ANE 2023", 1]], "15": [["45th BCS", 3], ["AP 2022", 2], ["BCC AP 2023", 2], ["BPSC", 2], ["CSE 2024", 2], ["BTCL AME 2023", 1], ["Combined Bank", 1], ["ICT 2024", 1], ["SO(IT) 2024", 1]], "16": [["BB", 1], ["CB AP 2018", 1], ["Combined 5 Bank AME 2019", 1], ["Combined Bank", 1], ["Officer (IT) 2020", 1]]}};
+    var SB_MCHIPS = {"mpy": [["49 BCS", 99], ["CB, SO(ANE/ANSE), 26", 65], ["CB, ADA, 21", 62], ["CB, AP, 26", 60], ["PBL, O(IT), 12", 42], ["SB, ADA, 20", 41], ["Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 35], ["JB, ANE(SO), 20", 33], ["SB-JB-RAKUB, AE(IT)/AHME/AME, 20", 33], ["BUET MSc Admission Test - Department of ICT (01.07.2021)", 29], ["CB, SO(IT), 25", 27], ["BPSC, AE(Xray), 26", 26], ["Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 25], ["BPSC, AP(Dept. of ICT), 20", 24], ["CB, AME/AE, 21", 24], ["Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 23], ["C4B, AP, 20", 21], ["CB, O(IT)-2, 26", 21], ["CB, O(IT), 26", 20], ["BB, AD(IT), 16", 20], ["6 Banks & Financial Institutions - Assistant Programmer (18.03.2021)", 20], ["BREB - Assistant Programmer (2023)", 19], ["C2B, SO(IT), 20", 19], ["CB, SO(IT), 24 • Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 19], ["CB, O(IT)-2, 26 • CB, O(IT), 26", 18], ["Unspecified Exam (Pages 13-15, Q19-42)", 17], ["BTRC, SAD(Technical), 19", 17], ["SB-JB, O(IT), 20", 17], ["NPCBL - Executive Trainee (Software) (2023)", 17], ["SB, AE(IT), 16", 16], ["Rupali Bank Ltd. - Assistant Network Engineer (2021)", 16], ["Rupali Bank, ANE, 21", 16], ["PKB, AP, 18", 15], ["Bangladesh Bank - Assistant Maintenance Engineer (04.02.2023 (BIBM))", 15], ["BPSC, ANE, 19", 14], ["BB, AP, 23", 14]], "mpych": {"1": [["BREB - Assistant Programmer (2023)", 4], ["BPSC (Ministry) - Assistant Maintenance Engineer (2022)", 2], ["BUET MSc Admission Test - Department of ICT (01.07.2021)", 2], ["Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 2], ["Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 1], ["Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 1], ["Unspecified Exam (Pages 13-15, Q19-42)", 1], ["Bangladesh Bank - Assistant Maintenance Engineer (04.02.2023 (BIBM))", 1]], "2": [["BB, AD(IT), 16", 19], ["49BCS, 25", 9], ["CB, SO(IT), 25", 8], ["BUET(MSc), ICT, 21", 8], ["49 BCS", 7], ["BPSC, AP(Dept. of ICT), 20", 6], ["C2B, SO(IT), 20", 6], ["SB-JB-RB, SO(AHE)/AE(IT)/AME, 21", 5], ["BPSC, AE(Xray), 26", 5], ["BTRC, SAD(Technical), 19", 5], ["CB, O(IT), 26", 4], ["PBL, HE, 23", 4], ["BREB, AGM(IT), 16", 4], ["BREB, AJE(IT), 19", 4], ["CB, AME/AE, 21", 4], ["BUET MSc Admission Test - Department of ICT (01.07.2021)", 4]], "3": [["Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 16], ["6 Banks & Financial Institutions - Assistant Programmer (18.03.2021)", 11], ["Unspecified Exam (Pages 13-15, Q19-42)", 9], ["NPCBL - Executive Trainee (Software) (2023)", 8], ["Bangladesh Bank - Assistant Programmer (03.02.2023 (BIBM))", 6], ["BUET MSc Admission Test - Department of ICT (01.07.2021)", 6], ["Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 4], ["BREB - Assistant Programmer (2023)", 2], ["Rupali Bank Ltd. - Assistant Network Engineer (2021)", 2], ["BPSC (Ministry) - Assistant Maintenance Engineer (2022)", 1], ["Rupali Bank Ltd. - Assistant Network Engineer (2021) • 6 Banks & Financial Institutions - Assistant Programmer (18.03.2021)", 1], ["Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 1]], "4": [["49 BCS", 32], ["CB, AP, 26", 15], ["PKB, AP, 18", 9], ["SB-JB-RAKUB, AE(IT)/AHME/AME, 20", 8], ["SB-JB, O(IT/ICT), 19", 8], ["SB, ADA, 20", 8], ["BB, AP, 23", 7], ["C3B, AP, 18", 7], ["CB, SO(IT), 25", 7], ["CB, AP, 24", 6], ["BB, AP, 23 • Bangladesh Bank - Assistant Programmer (03.02.2023 (BIBM))", 6], ["NPCBL, ET(Software), 23", 6], ["BB, AP, 16", 5], ["BB, AD(ICT), 25 • Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 5], ["CB, AP, 21", 5], ["JB, ANE(SO), 20", 5]], "5": [["Bangladesh Bank - Assistant Programmer (03.02.2023 (BIBM))", 2], ["BREB - Assistant Programmer (2023)", 1], ["NPCBL - Executive Trainee (Software) (2023)", 1], ["BPSC (Ministry) - Assistant Maintenance Engineer (2022)", 1], ["6 Banks & Financial Institutions - Assistant Programmer (18.03.2021)", 1]], "6": [["CB, ADA, 21", 55], ["SB, ADA, 20", 23], ["CB, AP, 26", 11], ["49 BCS", 10], ["JB, ANE(SO), 20", 9], ["CB, AME/AE, 21", 9], ["49BCS, ICT", 7], ["CB, Maintenance Engineer, 18", 7], ["BPSC, AP, 22", 5], ["CB, SO(IT), 24", 5], ["CB, AP, 18", 5], ["PKB, P, 19", 5], ["CB, SO(IT), 24 • Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 4], ["CB, SO(AHE) / AE(IT)/ AME, 21", 4], ["CB, O(IT)-2, 26", 4], ["BB, AD(ICT), 25 • Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 4]], "7": [["CB, AP, 26", 9], ["49th BCS (Special) Written, 25", 9], ["BPSC — AME, 19", 6], ["Sonali & Janata Bank — Officer (IT/ICT), 19", 6], ["Combined 3 Bank — AP, 18", 5], ["49 BCS", 5], ["SB, ADA, 20", 4], ["Sonali Bank — ADBA, 20", 4], ["Sonali Bank — AE (IT), 16", 3], ["BB, AD(ICT), 25", 3], ["Sonali & Janata Bank — Officer (IT), 20 • SB-JB, O(IT), 20", 3], ["CB, O(IT)-2, 26 • Combined Bank — Officer (IT), 26", 3], ["Janata Bank — AE (IT), 15", 3], ["NPCBL — ET (Software), 23 • NPCBL - Executive Trainee (Software) (2023)", 3], ["Combined Bank — Officer (IT), 26 • CB, O(IT)-2, 26", 3], ["CB, AME/AE, 21", 2]], "8": [["49 BCS", 9], ["JB, ANE(SO), 20", 7], ["BPSC, AME, 19", 6], ["CB, SO(ANE/ANSE), 26", 6], ["SB-JB-RAKUB, AE(IT)/AHME/AME, 20", 4], ["BTRC, SAD(Technical), 19", 4], ["Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 4], ["CB, SO(IT), 21", 3], ["BPSC, AP, 22", 2], ["BPSC, AE(Xray), 26", 2], ["BREB - Assistant Programmer (2023)", 2], ["BDCCL, AM(Transmission), 22", 2], ["C4B, AP, 20", 2], ["SB-BDBL, SO(IT), 21", 2], ["CB, O(IT), 26", 1], ["NPCBL - Executive Trainee (Software) (2023)", 1]], "9": [["PBL, O(IT), 12", 40], ["CB, SO(ANE/ANSE), 26", 28], ["49 BCS", 19], ["CB, O(IT)-2, 26 • CB, O(IT), 26", 12], ["Rupali Bank, ANE, 21", 11], ["SB, AE(IT), 16", 11], ["BPSC, ANE, 19", 9], ["BTRC, SAD(Technical), 19", 8], ["Rupali Bank Ltd. - Assistant Network Engineer (2021)", 8], ["Rupali Bank, ANE, 21 • RBL, ANE, 21 • Rupali Bank Ltd. - Assistant Network Engineer (2021)", 7], ["CB, AP, 26", 7], ["PKB, P, 19", 7], ["RBL, ANE, 21", 7], ["BPSC, AP(Dept. of ICT), 20", 6], ["BUET MSc Admission Test - Department of ICT (01.07.2021)", 6], ["BREB, AGM(O&M/E&C), 21", 6]], "10": [["BUET MSc Admission Test - Department of ICT (01.07.2021)", 8], ["CB, SO(IT), 25", 6], ["BPSC, AE(Xray), 26", 5], ["49 BCS", 5], ["SB-JB-RAKUB, AE(IT)/AHME/AME, 20", 5], ["CB, O(IT)-2, 26", 3], ["CB, SO(ANE/ANSE), 26", 3], ["CB, AP, 26", 3], ["JB, ANE(SO), 20", 3], ["CB, SO(IT), 24 • Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 3], ["Rupali Bank, ANE, 21", 2], ["BB, AD(ICT), 25", 2], ["SB, ADA, 20", 2], ["CB, SO(IT), 24", 2], ["Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 2], ["Rupali Bank Ltd. - Assistant Network Engineer (2021)", 2]], "11": [["Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 5], ["BPSC (Ministry) - Assistant Maintenance Engineer (2022)", 3], ["Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 2]], "12": [["CB, SO(ANE/ANSE), 26", 13], ["CB, O(IT)-2, 26", 9], ["SB-JB-RAKUB, AE(IT)/AHME/AME, 20", 7], ["C4B, AP, 20", 5], ["SB-JB, O(IT), 20", 4], ["CB, O(IT), 26", 3], ["C2B, SO(IT), 20", 3], ["BB, AD(ICT), 25 • Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 3], ["Rupali Bank, ANE, 21 • Rupali Bank Ltd. - Assistant Network Engineer (2021)", 2], ["CB, ADA, 21", 2], ["CB, AME/AE, 21", 2], ["BB, AP, 23", 2], ["CB, AP, 26", 2], ["BPSC, AP(Dept. of ICT), 20", 2], ["CB, SO(IT), 21", 2], ["BPSC, AP, 22", 2]], "13": [["CB, AP, 26", 7], ["C4B, AP, 20", 5], ["49 BCS", 4], ["CB, O(IT)-2, 26", 4], ["CB, SO(ANE/ANSE), 26", 3], ["CB, ADA, 21", 3], ["SB-JB, O(IT), 20", 2], ["CB, SO(IT), 21 • Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 2], ["CB, SO(IT), 24 • Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 2], ["BB, AME, 23", 2], ["Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 2], ["BPSC, AME/AP, 26", 1], ["BB, AP, 23", 1], ["BB, AD(ICT), 25 • Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 1], ["CB, O(IT), 26", 1], ["CB, SO(IT), 21", 1]], "14": [["Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 4], ["Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 2], ["Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 1]], "15": [["Bangladesh Bank - Assistant Maintenance Engineer (04.02.2023 (BIBM))", 5], ["BPSC (Ministry) - Assistant Maintenance Engineer (2022)", 1]], "17": [["BREB - Assistant Programmer (2023)", 2]], "18": [["Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 3], ["Rupali Bank Ltd. - Assistant Network Engineer (2021)", 1], ["6 Banks & Financial Institutions - Assistant Programmer (18.03.2021)", 1]], "19": [["Unspecified Exam (Pages 13-15, Q19-42)", 2]], "20": [["49 BCS", 7], ["BPSC, AME/AP, 26", 6], ["CB, SO(IT), 24 • Combined Bank - Senior Officer (IT) (17.05.2024 (BIBM))", 5], ["BPSC, AE(Xray), 26", 4], ["CB, AP, 26", 4], ["CB, SO(ANE/ANSE), 26", 3], ["SB-JB, O(IT), 20", 2], ["C2B, SO(IT), 20", 2], ["CB, O(IT), 26", 2], ["CB, SO(IT), 25", 1], ["CB, SO(IT), 21 • Combined Bank - Senior Officer (IT) (25.09.2021 (AUST))", 1], ["CB, AP, 24", 1], ["BPSC, AP(Dept. of ICT), 20", 1], ["BB, DEO(IT), 20", 1], ["BPSC, ANE, 19", 1], ["CB, O(IT)-2, 26", 1]], "23": [["BREB - Assistant Programmer (2023)", 1]], "29": [["Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 5], ["Unspecified Exam (Pages 13-15, Q19-42)", 4], ["Bangladesh Bank - Assistant Maintenance Engineer (04.02.2023 (BIBM))", 2]], "31": [["Bangladesh Bank - Assistant Director (ICT) (07.02.2025 (DU))", 5], ["Bangladesh Bank - Assistant Maintenance Engineer (04.02.2023 (BIBM))", 3], ["Previous Exam Fragment (Page 5 - Unspecified Exam Title)", 2], ["BPDB - Assistant Engineer (CSE) (24.02.2023 (BUET))", 1]], "32": [["Bangladesh Bank - Assistant Maintenance Engineer (04.02.2023 (BIBM))", 1]]}, "mcm": [["microprocessor", 98], ["interfacing", 52], ["algorithms", 51], ["data-structures", 43], ["computer-organization", 29], ["english", 12]], "mcmch": {"2": [["microprocessor", 98], ["interfacing", 52], ["computer-organization", 29]], "4": [["data-structures", 43]], "5": [["algorithms", 51]], "19": [["english", 12]]}, "mweb": [["database", 1026], ["networking", 275], ["java-programming", 255], ["introduction-to-sql", 67], ["data-modeling-with-the-entity-relationship-model", 40], ["database-redesign", 40], ["managing-multiuser-databases", 40], ["jdbc-java-server-pages-and-mysql", 40], ["managing-databases-with-oracle", 40], ["odbc-ole-db-ado-and-asp", 40], ["xml-and-ado-net", 40], ["threads", 39], ["database-design-using-normalization", 39], ["database-processing-for-business-intelligence-systems", 39], ["managing-databases-with-sql-server-2000", 39], ["sql-for-database-construction-and-application-processing", 39], ["transforming-data-models-into-database-designs", 39], ["the-relational-model-and-normalization", 38], ["java-lang-class", 36], ["introduction-to-database", 34], ["declarations-and-access-control", 33], ["networking-basics", 31], ["the-database-environment", 30], ["data-and-database-administration", 30], ["logical-database-design-and-the-relational-model", 30], ["modeling-data-in-the-organization", 30], ["object-oriented-data-modeling", 30], ["object-oriented-database-development", 30], ["the-enhanced-e-r-model-and-business-rules", 30], ["the-database-development-process", 30], ["objects-and-collections", 29], ["data-warehousing", 29], ["distributed-databases", 29], ["physical-database-design-and-performance", 29], ["the-client-server-database-environment", 29], ["the-internet-database-environment", 29]], "mwebch": {"3": [["java-programming", 255], ["threads", 39], ["java-lang-class", 36], ["declarations-and-access-control", 33], ["objects-and-collections", 29], ["flow-control", 25], ["language-fundamentals", 21], ["operators-and-assignments", 21], ["exceptions", 17], ["garbage-collections", 12], ["assertions", 11], ["inner-classes", 11]], "6": [["database", 1026], ["introduction-to-sql", 67], ["data-modeling-with-the-entity-relationship-model", 40], ["database-redesign", 40], ["managing-multiuser-databases", 40], ["jdbc-java-server-pages-and-mysql", 40], ["managing-databases-with-oracle", 40], ["odbc-ole-db-ado-and-asp", 40], ["xml-and-ado-net", 40], ["database-design-using-normalization", 39], ["database-processing-for-business-intelligence-systems", 39], ["managing-databases-with-sql-server-2000", 39], ["sql-for-database-construction-and-application-processing", 39], ["transforming-data-models-into-database-designs", 39], ["the-relational-model-and-normalization", 38], ["introduction-to-database", 34]], "9": [["networking", 275], ["networking-basics", 31], ["ios-and-security-device-manager", 19], ["wireless-technologies", 19], ["managing-a-cisco-internetwork", 19], ["security", 19], ["eigrp-and-ospf", 18], ["internetworking", 18], ["tcp-ip", 18], ["network-address-translation", 18], ["virtual-lans", 17], ["wide-area-networks", 17], ["spanning-tree-protocol", 16], ["subnetting", 16], ["ip-routing", 15], ["ipv6", 15]]}};
     function sbChipsPaint() {
       if (sbFrozen()) return;
       var box = document.getElementById('chips'); if (!box) return;
       var web = document.getElementById('subWebsite');
-      if (web && !web.hidden) return; /* MCQ mode: Written chips untouched */
       var isOn2 = function (id) { var e = document.getElementById(id);
         return !!(e && e.classList && e.classList.contains('on')); };
-      var type = isOn2('subCm') ? 'cm' : (isOn2('secEx') ? 'ex' : 'py');
-      var list = (SB_CHIPS[type] || []).slice();
-      /* z471: chapter selected -> ONLY that chapter's keyword chips,
-         counts inside that chapter; no chapter -> overall list. */
-      var chSel2 = document.getElementById('ch');
-      var chv2 = chSel2 && chSel2.value ? String(chSel2.value) : '';
-      if (chv2) {
-        var perMap = type === 'cm' ? SB_CHIPS.cmch : type === 'ex' ? SB_CHIPS.exch : SB_CHIPS.ch;
-        if (perMap && perMap[chv2]) list = perMap[chv2].slice();
+      var type, list, chv2 = '';
+      if (web && !web.hidden) {
+        /* z476 MCQ: each section OWN keyword list from its own
+           questions (Previous exam sets / Custom tags / Website
+           tags, DB-audited counts); never the Written list. */
+        type = isOn2('subPy') ? 'mpy' : (isOn2(web.id) ? 'mweb' : 'mcm');
+        list = (SB_MCHIPS[type] || []).slice();
+        var mSel2 = document.getElementById('mcqCh');
+        chv2 = mSel2 && mSel2.value ? String(mSel2.value) : '';
+        if (chv2) list = ((SB_MCHIPS[type + 'ch'] || {})[chv2] || []).slice();
+      } else {
+        type = isOn2('subCm') ? 'cm' : (isOn2('secEx') ? 'ex' : 'py');
+        list = (SB_CHIPS[type] || []).slice();
+        /* z471: chapter selected -> ONLY that chapter's keyword chips,
+           counts inside that chapter; no chapter -> overall list. */
+        var chSel2 = document.getElementById('ch');
+        chv2 = chSel2 && chSel2.value ? String(chSel2.value) : '';
+        if (chv2) {
+          var perMap = type === 'cm' ? SB_CHIPS.cmch : type === 'ex' ? SB_CHIPS.exch : SB_CHIPS.ch;
+          if (perMap && perMap[chv2]) list = perMap[chv2].slice();
+        }
       }
       var sig = type + '|' + chv2 + '|' + list.map(function (o) { return o[0]; }).join(',');
       if (box.__sbChipsSig === sig && box.children && box.children.length === list.length) return;
@@ -2376,15 +2389,59 @@
     var sbTagPick = null; var sbTagCache = {};
     function sbTagType() {
       var web = document.getElementById('subWebsite');
-      if (web && !web.hidden) return null; /* MCQ: chips untouched */
       var on = function (id) { var e = document.getElementById(id);
         return !!(e && e.classList && e.classList.contains('on')); };
-      if (on('subCm')) return 'custom_made';
-      if (on('secEx')) return 'exam_wise';
-      return 'previous_year';
+      if (web && !web.hidden) return { kind: 'mcq', type: mPart() }; /* z476 */
+      if (on('subCm')) return { kind: 'written', type: 'custom_made' };
+      if (on('secEx')) return { kind: 'written', type: 'exam_wise' };
+      return { kind: 'written', type: 'previous_year' };
+    }
+    function sbTagNoteHtml() {
+      var total = sbTagPick.total || sbTagPick.items.length;
+      var moreBtn = sbTagPick.items.length < total
+        ? ' <button data-sbtagmore="1" style="font-weight:700">\u0986\u09b0\u0993 \u09a6\u09c7\u0996\u09c1\u09a8</button>' : '';
+      var err = sbTagPick.err
+        ? ' \u2014 \u098f\u0996\u09a8 \u0986\u09a8\u09be \u09af\u09be\u099a\u09cd\u099b\u09c7 \u09a8\u09be, \u0995\u09bf\u099b\u09c1\u0995\u09cd\u09b7\u09a3 \u09aa\u09b0\u09c7 \u0986\u09ac\u09be\u09b0 \u099a\u09be\u09aa\u09c1\u09a8' : '';
+      return '#' + sbTagPick.tag.replace(/&/g, '&amp;').replace(/</g, '&lt;') + ': ' +
+        sbTagPick.items.length + '/' + total + err + moreBtn;
+    }
+    /* z476 MCQ pick render: core renderMcq + hide non-pick cards
+       (data-mid), note sibling before #mcqList so core repaint of the
+       list cannot wipe it; grow mcqLimit until fetched set shows. */
+    function sbTagRenderMcq() {
+      var list = document.getElementById('mcqList');
+      if (!list) return -1;
+      var note = document.getElementById('sbTagNote');
+      if (!note && document.createElement && list.parentElement) {
+        note = document.createElement('div'); note.id = 'sbTagNote';
+        note.className = 'sb-tagnote';
+        note.style.cssText = 'padding:10px 14px;font-weight:700';
+        list.parentElement.insertBefore(note, list);
+      }
+      if (note) { note.hidden = false; note.innerHTML = sbTagNoteHtml(); }
+      var set = {}; sbTagPick.items.forEach(function (x) { set[x.id] = 1; });
+      var shown = 0, tries = 0;
+      while (true) {
+        try {
+          mcqLimit = Math.max(typeof mcqLimit === 'number' ? mcqLimit : 0, 800) * (tries ? 3 : 1);
+          if (typeof renderMcq === 'function') renderMcq();
+        } catch (e) {}
+        shown = 0;
+        Array.prototype.forEach.call(list.children || [], function (c) {
+          var isHead = c.className && /(mcq-chhead|\bmeta\b)/.test(String(c.className));
+          var id = c.getAttribute && c.getAttribute('data-mid');
+          var show = !isHead && !!id && !!set[id];
+          if (c.style) c.style.display = show ? '' : 'none';
+          if (show) shown++;
+        });
+        if (shown >= sbTagPick.items.length || tries++ >= 3) break;
+      }
+      var mm = document.getElementById('mcqMore'); if (mm) mm.hidden = true;
+      return shown;
     }
     function sbTagRender() {
       if (!sbTagPick) return -1;
+      if (sbTagPick.kind === 'mcq') return sbTagRenderMcq();
       var list = document.getElementById('list');
       var cardFn = null;
       try { cardFn = eval('typeof card === "function" ? card : null'); } catch (e) {}
@@ -2416,23 +2473,25 @@
       var pick;
       if (append && sbTagPick) { pick = sbTagPick; }
       else {
-        var type = sbTagType(); if (!type || blocked()) return;
-        var chSel = document.getElementById('ch');
+        var kt = sbTagType(); if (!kt || blocked()) return;
+        var type = kt.type;
+        var chSel = document.getElementById(kt.kind === 'mcq' ? 'mcqCh' : 'ch');
         var ch = chSel && chSel.value ? Number(chSel.value) || null : null;
-        ['df', 'st'].forEach(function (id) {
+        (kt.kind === 'mcq' ? ['mcqDiff', 'mcqSt'] : ['df', 'st']).forEach(function (id) {
           var el = document.getElementById(id);
-          if (el) el.value = id === 'df' ? '-1' : 'all';
+          if (el) el.value = (id === 'df' || id === 'mcqDiff') ? '-1' : 'all';
         });
-        var ck = type + '|' + (ch || '') + '|' + tag;
+        if (kt.kind === 'mcq') { var sB = document.getElementById('s'); if (sB) sB.value = ''; }
+        var ck = kt.kind + '|' + type + '|' + (ch || '') + '|' + tag;
         pick = sbTagPick = sbTagCache[ck] || (sbTagCache[ck] =
-          { tag: tag, type: type, ch: ch, items: [], total: total || 0, seen: {} });
+          { tag: tag, kind: kt.kind, type: type, ch: ch, items: [], total: total || 0, seen: {} });
         if (total) pick.total = total;
         window.__sbTagPickActive = 1;
         if (pick.items.length) { sbTagRender(); return; } /* z474 cache reuse, no refetch */
       }
       if (pick.loading) return;
       pick.loading = true; pick.err = false;
-      var cfg = FILES[pick.type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
+      var cfg = pick.kind === 'mcq' ? FILES['mcqs.json'] : FILES[pick.type === 'custom_made' ? 'questions-cm.json' : 'questions-py.json'];
       var off = pick.items.length;
       try {
         /* z474 cap-shrink: gate is all-or-nothing; remaining window
@@ -2447,7 +2506,7 @@
           var k = x.id + '|' + (x.src || '') + '|' + (x.sec || '');
           if (pick.seen[k]) return false; pick.seen[k] = 1; return true;
         });
-        mergeInto('DB', items, null);
+        mergeInto(pick.kind === 'mcq' ? 'MCQ_DB' : 'DB', items, null);
         pick.items = pick.items.concat(items);
         if (rows.length < sizes[si]) pick.total = pick.items.length;
       } catch (e) {
@@ -2459,12 +2518,27 @@
     setInterval(function () {
       if (!sbTagPick || sbFrozen()) return;
       var moreEl = document.getElementById('more'); if (moreEl) moreEl.hidden = true; /* z474 one more button */
+      if (sbTagPick.kind === 'mcq') {
+        var ml = document.getElementById('mcqList');
+        var vis = 0;
+        if (ml) Array.prototype.forEach.call(ml.children || [], function (c) {
+          if (c.getAttribute && c.getAttribute('data-mid') && !(c.style && c.style.display === 'none')) vis++;
+        });
+        if (!document.getElementById('sbTagNote') || vis < sbTagPick.items.length) sbTagRender();
+        return;
+      }
       var list = document.getElementById('list');
       if (list && !list.querySelector('.sb-tagnote')) sbTagRender();
     }, 700);
     function sbTagClear() {
       if (!sbTagPick) return;
+      var wasMcq = sbTagPick.kind === 'mcq';
       sbTagPick = null; window.__sbTagPickActive = 0;
+      var note = document.getElementById('sbTagNote'); if (note) note.hidden = true;
+      if (wasMcq) {
+        try { mcqLimit = 20; if (typeof renderMcq === 'function') renderMcq(); } catch (e) {}
+        return;
+      }
       var r = gvar('render'); if (typeof r === 'function') r();
     }
     document.addEventListener('click', function (ev) {
@@ -2479,7 +2553,7 @@
         return;
       }
       var id = t && (t.id || (t.closest && t.closest('[id]') && t.closest('[id]').id)) || '';
-      if (['secEx', 'secCh', 'subPy', 'subCm', 'rf'].indexOf(id) >= 0) { sbTagPick = null; window.__sbTagPickActive = 0; }
+      if (['secEx', 'secCh', 'subPy', 'subCm', 'subWebsite', 'rf'].indexOf(id) >= 0) { sbTagPick = null; window.__sbTagPickActive = 0; var nt = document.getElementById('sbTagNote'); if (nt) nt.hidden = true; }
     });
     document.addEventListener('input', function (ev) {
       var el = ev && ev.target;
@@ -2655,6 +2729,7 @@
       return { v: v, ids: ids, set: set, type: kind === 'written' ? sbLabWrittenType() : mPart() };
     }
     function sbLabHide(kind) {
+      if (window.__sbTagPickActive) return 0; /* z476 tag pick owns list */
       var pick = sbLabPickSet(kind);
       var list = document.getElementById(kind === 'written' ? 'list' : 'mcqList');
       if (!list || !list.children) return 0;
@@ -2777,7 +2852,7 @@
     var sbLabSection = { written: null, mcq: null };
     var sbLabObserved = {};
     function sbLabTick() {
-      if (sbFrozen()) return; /* z469: no lab repaint behind open sheet */
+      if (sbFrozen() || window.__sbTagPickActive) return; /* z476 */ /* z469: no lab repaint behind open sheet */
       /* z465: section/part switch updates count and clears the old
          section's lab pick (its ids do not render in the new section;
          keeping it blanked/truncated the list until re-select) */

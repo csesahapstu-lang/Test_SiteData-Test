@@ -2468,9 +2468,9 @@
        that show/hide their existing containers, one level per tap.
        No observer/interval: state changes only on the tap itself. */
     function sbTreeCss() {
-      if (!document.body || document.getElementById('sb485css')) return;
-      var oldSt = document.getElementById('sb484css') || document.getElementById('sb483css') || document.getElementById('sb482css'); if (oldSt) oldSt.remove();
-      var st = document.createElement('style'); st.id = 'sb485css';
+      if (!document.body || document.getElementById('sb486css')) return;
+      var oldSt = document.getElementById('sb485css') || document.getElementById('sb484css') || document.getElementById('sb483css') || document.getElementById('sb482css'); if (oldSt) oldSt.remove();
+      var st = document.createElement('style'); st.id = 'sb486css';
       st.textContent = [
         'body:not(.sb-tree-open) .sb-tree-l1,body:not(.sb-tree-open) .sb-tree-l2{display:none!important}',
         'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:10px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:10px 0 2px!important}',
@@ -2479,8 +2479,9 @@
         '.sb-tree-l1[hidden],.sb-tree-l2[hidden],.sb-tree-l1 [hidden],.sb-tree-l2 [hidden]{display:none!important}',
         '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;float:none!important;position:static!important;white-space:normal;overflow-wrap:break-word;box-sizing:border-box;transition:none!important}',
         '.sb-tree-l1>.sb-tree-cell,.sb-tree-l2>.sb-tree-cell{flex:1 1 0%!important;width:0!important;max-width:none!important;min-width:0!important;display:flex!important;float:none!important;position:static!important;box-sizing:border-box!important}',
-        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{font-family:inherit!important;font-size:15px!important;font-weight:600!important;line-height:1.25!important;padding:11px 8px!important;border-radius:14px!important;background:var(--card,#fff)!important;color:var(--fg,#14213d)!important;border:1.5px solid var(--acc-soft,#d7e6e2)!important;box-shadow:none!important}',
-        '.sb-tree-l1>button.on,.sb-tree-l2>button.on,.sb-tree-cell>button.on{background:var(--acc,#0f766e)!important;color:#fff!important;border-color:var(--acc,#0f766e)!important}',
+        '.sb-tree-l1>button,.sb-tree-l2>button,.sb-tree-cell>button{font-family:system-ui,-apple-system,"Segoe UI","Hind Siliguri","Noto Sans Bengali",sans-serif!important;font-size:13px!important;font-weight:600!important;line-height:1.2!important;padding:12px 4px!important;border-radius:14px!important;background:var(--card,#fff)!important;color:var(--fg,#14213d)!important;border:1.5px solid var(--acc-soft,#d7e6e2)!important;box-shadow:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+        'body.sb-mode-m .sb-tree-l1>button{white-space:normal!important}',
+        '.sb-tree-l1>button.on,.sb-tree-l2>button.on,.sb-tree-cell>button.on{background:var(--ok,#16a34a)!important;color:#fff!important;border-color:var(--ok,#16a34a)!important}',
         '.sb-mode-btn::after{content:" \u2304";font-size:.85em;opacity:.85}',
         'body.sb-mode-w #subPy::after{content:" \u2304";opacity:.85}'
       ].join('\n');

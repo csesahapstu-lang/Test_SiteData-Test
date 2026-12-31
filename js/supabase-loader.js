@@ -1,5 +1,6 @@
 /* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
 /* z496 test-only keyword blank list: MCQ pick fetched 40 (count shown) but core renderMcq still chapter-filtered by mcqCh (default chapter), so pick cards never rendered; core mcqMore unhide also lacked tag-pick guard (duplicate আরও দেখুন/আরও MCQ). Fix: pick render clears chapter select (restored on clear), tick+unhide guard hide mcqMore. Rollback rollback-z495. */
+/* z501 test-only MCQ auto-correct+hang fix: repair scan fetched/highlighted correct on UNANSWERED cards (hidden undefined render) and rescanned/synced whole pools on every mutation, hanging other-option tap. Fix: repair only already-answered/shown cards, strip auto correct/on when show-button still দেখুন, complete answer returns without re-sync, scan cooldown, registry dedupe. Rollback rollback-z500. */
 /* z500 test-only MCQ UDP-on-all-cards fix: repair scan treated #mcqList container as one card and replaced every উত্তর: undefined with first card's answer (UDP); real core opts are button.mcq-opt[data-act=mcqpick] (not .opt) and ansTarget returned null for data-act, so tap never intercepted and correct never highlighted. Fix: scan single .mcq-card/[data-mid]/.q only (never container, skip nested), .mcq-opt+.opt DOM opts via .t span, mcqpick/mcqshow intercepted, repair patches own card exp+highlight. Rollback rollback-z499. */
 /* z499 test-only wrong-answer identity fix: bare id collides across Written/MCQ sections (OSPF card showed another question's answer text). Unique key kind|source_type|gate-id on every item; sync/find/cache use it, fallback copies must match src+opts-ness; card item matched by DOM opts first; fetched answer id verified; persisted wrong উত্তর text (not among card opts) repaired. Rollback rollback-z498. */
 /* z498 test-only MCQ tap interception redesign: window-capture pointerdown/mousedown/touchstart/click stopped before core can grade (core may grade on tap-down, click-only interception missed), answer fetched, then click replayed; broader option/card detection + constructed fetch item fallback; persisted undefined repair scans mcqList too. Rollback rollback-z497. */
@@ -1778,7 +1779,7 @@
 
   /* z480 one-answer fetch. In-memory cache only; inflight dedupe so
      pointerdown prefetch + click share the same single request. */
-  var ansInflight = {}; var ansCache = {}; var ansRegistry = [];
+  var ansInflight = {}; var ansCache = {}; var ansRegistry = []; var ansSynced = {};
   function ansApply(item, a) {
     if (!item || !a) return;
     if (a.answer != null && a.answer !== '') item.a = a.answer;
@@ -1848,10 +1849,13 @@
     var cachedAns = ansCache[item.__sbKey] || ansCache[item.__sbId];
     if (cachedAns && !ansComplete(item)) ansApply(item, cachedAns);
     if (ansComplete(item)) {
-      /* sync the complete answer to every copy; skipping this left the
-         rendered keyword/filter copy with ans undefined */
-      ansSync(item, { answer: item.a, correct_index: item.ans,
-        explanation: item.exp, key_points: item.key });
+      /* z501: sync whole pools only ONCE per question; re-syncing on
+         every tap/scan hung the page. Incomplete copies apply
+         ansCache above on their own fetchAnswer call. */
+      var syncKey = item.__sbKey || item.__sbId;
+      if (syncKey && !ansSynced[syncKey]) { ansSynced[syncKey] = 1;
+        ansSync(item, { answer: item.a, correct_index: item.ans,
+          explanation: item.exp, key_points: item.key }); }
       return Promise.resolve(item);
     }
     if (!item.__sbId) return Promise.resolve(item); /* admin/orig item already full */
@@ -1861,7 +1865,7 @@
     .then(function (j) {
       if (!j || j.ok !== true || !j.answer) throw new Error('answer ' + ((j && j.error) || 'not ok'));
       if (j.answer.id && item.__sbId && String(j.answer.id) !== String(item.__sbId)) throw new Error('answer id mismatch');
-      ansSync(item, j.answer);
+      ansSynced[item.__sbKey || item.__sbId] = 1; ansSync(item, j.answer);
       return item;
     }).then(function (it) { delete ansInflight[item.__sbId]; return it; },
       function (e) { delete ansInflight[item.__sbId]; throw e; });
@@ -1920,7 +1924,9 @@
       var sid = String(mid).indexOf(':') >= 0 ? String(mid) : 'mcqs:' + mid;
       var made = { id: String(mid).split(':').slice(1).join(':') || String(mid),
         __sbId: sid, __sbAns: 0, opts: domOpts.slice() };
-      ansRegistry.push([made]);
+      var dupMade = ansRegistry.some(function (arr) { return (arr || []).some(function (x) {
+        return x && x.__sbId === sid; }); });
+      if (!dupMade) ansRegistry.push([made]);
       return made;
     }
     return item;
@@ -1988,6 +1994,8 @@
     if (ansSeenEv && ansSeenEv.has(ev)) return;
     var hit = ansTarget(ev);
     if (!hit) return;
+    if (hit.card) ansStripAuto(hit.card);
+    if (hit.act === 'mcqopt' && hit.card && ansCardAnswered(hit.card) && ansComplete(hit.item)) return;
     if (ansReady && ansReady.has(hit.el)) return;
     if (ansSeenEv) ansSeenEv.add(ev);
     ansStop(ev); /* no preventDefault: scrolling stays natural */
@@ -1997,6 +2005,8 @@
     if (ansSeenEv && ansSeenEv.has(ev)) return;
     var hit = ansTarget(ev);
     if (!hit) return;
+    if (hit.card) ansStripAuto(hit.card);
+    if (hit.act === 'mcqopt' && hit.card && ansCardAnswered(hit.card) && ansComplete(hit.item)) return;
     if (ansReady && ansReady.has(hit.el)) { ansReady.delete(hit.el); return; }
     if (ansSeenEv) ansSeenEv.add(ev);
     if (ev.preventDefault) ev.preventDefault();
@@ -2045,10 +2055,33 @@
      saved state and core will not re-grade it. Scan for that exact
      broken render, fetch that one answer, patch the DOM in place. */
   var ansRepairing = {};
+  function ansCardAnswered(card, txt) {
+    txt = txt || (card && card.textContent) || '';
+    if (txt.indexOf('উত্তর লুকাও') >= 0 || txt.indexOf('উত্তর লুকান') >= 0) return true;
+    var opts = card && card.querySelectorAll ? card.querySelectorAll('.mcq-opt') : [];
+    if (!opts.length && card && card.querySelectorAll) opts = card.querySelectorAll('.opt');
+    for (var i = 0; i < opts.length; i++)
+      if (opts[i].classList && opts[i].classList.contains('wrong')) return true;
+    return false;
+  }
+  function ansStripAuto(card) {
+    /* z501: correct/on with উত্তর ও ব্যাখ্যা দেখুন still showing and no
+       wrong pick = auto highlight from repair, not a user answer */
+    try {
+      var txt = card.textContent || '';
+      if (ansCardAnswered(card, txt)) return;
+      if (txt.indexOf('দেখুন') < 0 && txt.indexOf('দেখান') < 0) return;
+      var opts = card.querySelectorAll('.mcq-opt'); if (!opts.length) opts = card.querySelectorAll('.opt');
+      for (var i = 0; i < opts.length; i++)
+        if (opts[i].classList) { opts[i].classList.remove('correct'); opts[i].classList.remove('on'); }
+    } catch (e) {}
+  }
   function ansRepairCard(card) {
     try {
       if (!card || !card.querySelectorAll) return;
       var txt = card.textContent || '';
+      var isMcqCard = !!(card.querySelector && (card.querySelector('.mcq-opt') || card.querySelector('.opt')));
+      if (isMcqCard && !ansCardAnswered(card, txt)) { ansStripAuto(card); return; }
       var wrongAns = false;
       if (txt.indexOf('undefined') < 0) {
         var domO = ansDomOpts(card);
@@ -2109,7 +2142,15 @@
       }).catch(function () { delete ansRepairing[key]; });
     } catch (e) {}
   }
-  function ansRepairScan() {
+  var ansScanAt = 0, ansScanQueued = false;
+  function ansRepairScan(force) {
+    var nowMs = Date.now();
+    if (!force && nowMs - ansScanAt < 1200) {
+      if (!ansScanQueued) { ansScanQueued = true;
+        setTimeout(function () { ansScanQueued = false; ansRepairScan(); }, 1250); }
+      return;
+    }
+    ansScanAt = nowMs;
     try {
       var seen = [], cards = [];
       ['.mcq-card', '.q', '[data-mid]'].forEach(function (sel) {
@@ -2136,7 +2177,7 @@
     }
     setTimeout(ansRepairScan, 1500);
   } catch (e) {}
-  window.__sbAnsRepairScan = ansRepairScan;
+  window.__sbAnsRepairScan = function () { ansRepairScan(true); };
 
   /* z454 share modal: user ordered NO text share. Share opens modal
      with ছবি শেয়ার / PDF শেয়ার / ছবি দেখুন only. Core rendered

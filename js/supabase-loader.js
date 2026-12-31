@@ -1,3 +1,4 @@
+/* z481 test-only Written/MCQ unfold selector (user: design only, other code untouched): only Written/MCQ pill visible; Written tap unfolds Previous Year+Custom Made, Previous tap unfolds Exam Wise+Chapter Wise; MCQ tap unfolds Previous/Custom/Website. Existing buttons/handlers/counts/data/fetch unchanged, leaf tap selects via existing handler then folds. Rollback rollback-z480. */
 /* z480 test-only separate answer delivery (user approved preview): gate list/search/filter/keyword/lab payloads carry NO answer/correct_index/explanation/key_points for normal user (admin exempt). ONLY hook vs z479: Written item gets a pending marker in a (core renders show+share buttons only when a truthy) and উত্তর দেখান/MCQ reveal tap fetches that ONE answer. Card/share button/Read-mark share rule/modal exactly z479. Server: answer only for already-delivered question, new-answer limit 90/10min + 1000/day, repeat free, question cap 180/2000 unchanged. Cache v7 discards answer-bearing cache; opened answers memory only. Rollback rollback-z479. */
 /* z479 test-only: z477 restored exact (z478 separate-answer reverted, gate answers back in payload) + user share rule Read mark না হলে share নয়. No UI/card change. Rollback rollback-z477. */
 /* z477 test-only: keyword/tag line inside Written+MCQ question cards hidden (display only; search chips/data unchanged). Rollback rollback-z476. */
@@ -2457,6 +2458,80 @@
       new MutationObserver(function () { if (!sbFrozen()) sbFilterEnsureBtn(); }) /* z469 */
         .observe(document.body, { childList: true, subtree: true });
     }
+
+    /* z481 unfold selector: design/layout only. Existing section
+       buttons keep ids/handlers/counts; this only toggles body classes
+       that show/hide their existing containers, one level per tap. */
+    function sbTreeCss() {
+      if (!document.body || document.getElementById('sb481css')) return;
+      var st = document.createElement('style'); st.id = 'sb481css';
+      st.textContent = [
+        'body:not(.sb-tree-open) .sb-tree-l1,body:not(.sb-tree-open) .sb-tree-l2{display:none!important}',
+        'body.sb-tree-open .sb-tree-l1{display:flex!important;flex-direction:column;gap:8px;margin:10px 0 2px}',
+        'body.sb-tree-open.sb-tree-prev .sb-tree-l2{display:flex!important;flex-direction:column;gap:8px;margin:8px 0 2px 18px}',
+        'body.sb-tree-open:not(.sb-tree-prev) .sb-tree-l2{display:none!important}',
+        '.sb-tree-l1[hidden],.sb-tree-l2[hidden],.sb-tree-l1 [hidden],.sb-tree-l2 [hidden]{display:none!important}',
+        '.sb-tree-l1>button,.sb-tree-l2>button{width:100%;min-height:48px;border-radius:14px;font-weight:700;font-size:15px;box-sizing:border-box}',
+        '.sb-tree-l1>button.on,.sb-tree-l2>button.on{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}',
+        '.sb-mode-btn::after{content:" \u2304";font-size:.85em;opacity:.85}',
+        'body.sb-mode-w #subPy::after{content:" \u2304";opacity:.85}'
+      ].join('\n');
+      document.body.appendChild(st);
+    }
+    function sbTreeMode() {
+      var web = document.getElementById('subWebsite');
+      return (web && !web.hidden) ? 'mcq' : 'written';
+    }
+    function sbTreeEnsure() {
+      if (!document.body || sbFrozen()) return;
+      sbTreeCss();
+      var py = document.getElementById('subPy'), ex = document.getElementById('secEx');
+      if (py && py.parentElement && !py.parentElement.classList.contains('sb-tree-l1'))
+        py.parentElement.classList.add('sb-tree-l1');
+      if (ex && ex.parentElement && !ex.parentElement.classList.contains('sb-tree-l2'))
+        ex.parentElement.classList.add('sb-tree-l2');
+      var swM = document.getElementById('swMcq');
+      if (swM && swM.parentElement) {
+        [].slice.call(swM.parentElement.children || []).forEach(function (b) {
+          if (b === swM || /written/i.test(String(b.textContent || ''))) {
+            if (!b.classList.contains('sb-mode-btn')) b.classList.add('sb-mode-btn');
+            if (b !== swM && !b.classList.contains('sb-mode-wbtn')) b.classList.add('sb-mode-wbtn');
+          }
+        });
+      }
+      var mode = sbTreeMode(), want = mode === 'mcq' ? 'sb-mode-m' : 'sb-mode-w',
+          drop = mode === 'mcq' ? 'sb-mode-w' : 'sb-mode-m';
+      if (!document.body.classList.contains(want)) document.body.classList.add(want);
+      if (document.body.classList.contains(drop)) document.body.classList.remove(drop);
+    }
+    document.addEventListener('click', function (ev) {
+      var t = ev && ev.target;
+      var btn = t && t.closest ? t.closest('button') : null;
+      if (!btn || !document.body) return;
+      var body = document.body, mode = sbTreeMode();
+      if (btn.classList.contains('sb-mode-wbtn')) {
+        if (mode === 'written' && body.classList.contains('sb-tree-open')) {
+          body.classList.remove('sb-tree-open'); body.classList.remove('sb-tree-prev');
+        } else { body.classList.add('sb-tree-open'); body.classList.remove('sb-tree-prev'); }
+      } else if (btn.id === 'swMcq') {
+        if (mode === 'mcq' && body.classList.contains('sb-tree-open')) {
+          body.classList.remove('sb-tree-open'); body.classList.remove('sb-tree-prev');
+        } else { body.classList.add('sb-tree-open'); body.classList.remove('sb-tree-prev'); }
+      } else if (btn.id === 'subPy' && mode === 'written') {
+        body.classList.add('sb-tree-open');
+        if (body.classList.contains('sb-tree-prev')) body.classList.remove('sb-tree-prev');
+        else body.classList.add('sb-tree-prev');
+      } else if (['subPy', 'subCm', 'subWebsite', 'secEx', 'secCh'].indexOf(btn.id) >= 0) {
+        body.classList.remove('sb-tree-open'); body.classList.remove('sb-tree-prev');
+      }
+      sbTreeEnsure();
+    }, true);
+    sbTreeEnsure();
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      new MutationObserver(function () { sbTreeEnsure(); })
+        .observe(document.body, { childList: true, subtree: true });
+    }
+    setInterval(sbTreeEnsure, 700);
 
     /* z469 keyword chips expanded (user: exam/chapter related keyword
        আরও বেশি): core render paints only top-14 tags of the LOADED

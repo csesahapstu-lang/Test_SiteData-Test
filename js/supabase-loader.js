@@ -1,3 +1,4 @@
+/* z495 test-only persisted-state repair: already-answered MCQ card rendered উত্তর: undefined from pre-fix state; scan+fetch+patch DOM, version guard/queries aligned z495. Rollback rollback-z494. */
 /* z494 test-only MCQ উত্তর undefined fix: tap interception missed when first same-id copy lacked __sbId (cache/orig copy in MCQ_DB, rendered/pick copy elsewhere) or opt carried own data-id, so core graded with ans undefined. findItem now searches DB/MCQ_DB/registry preferring __sbId+opts copy, matches __sbId suffix; ansSync syncs same id too; MCQ ansApply sets answer text; incomplete __sbAns refetches. Rollback rollback-z493. */
 /* z493 test-only separate-answer keyword fix: fetched answer syncs to EVERY object with same id (DB/MCQ_DB/tag-pick/lab copies are distinct objects; card rendered from pick copy kept ANS_MARK placeholder forever). Answer cache by gate id applied in toItem. Fetch timeout 12s + visible retry note, no infinite placeholder. Cap/share/read unchanged. Rollback rollback-z492. */
 /* z485 test-only unfold font/color exact pre-unfold values + MCQ chip long-name wrap (design only, rollback rollback-z484): section buttons explicit font inherit 15px/600 lh1.25 padding11/8 radius14, selected var(--acc) teal like Written pill (not bright --ok green), unselected var(--card)/var(--fg); chips max-width100% wrap anywhere 13.5px. */
@@ -1861,6 +1862,73 @@
     });
   }, true);
 
+
+  /* z495 persisted answered-state repair: a card answered before the
+     answer arrived (or before z494) renders 'উত্তর: undefined' from
+     saved state and core will not re-grade it. Scan for that exact
+     broken render, fetch that one answer, patch the DOM in place. */
+  var ansRepairing = {};
+  function ansRepairCard(card) {
+    try {
+      if (!card || !card.querySelectorAll) return;
+      var txt = card.textContent || '';
+      if (txt.indexOf('undefined') < 0) return;
+      var id = card.getAttribute && (card.getAttribute('data-mid') || card.getAttribute('data-id'));
+      if (id == null) { var b = card.querySelector('[data-id]'); id = b && b.getAttribute && b.getAttribute('data-id'); }
+      if (id == null) return;
+      var item = findItem(id);
+      if (!item || !item.__sbId) return;
+      var key = String(id);
+      if (ansRepairing[key]) return;
+      ansRepairing[key] = 1;
+      fetchAnswer(item).then(function () {
+        var ansTxt = (Array.isArray(item.opts) && item.opts[item.ans] != null)
+          ? String(item.opts[item.ans]) : String(item.a || '');
+        if (!ansTxt) return;
+        var els = card.querySelectorAll('*');
+        for (var i = 0; i < els.length; i++) {
+          var e = els[i];
+          if (e.children && e.children.length) continue;
+          if ((e.textContent || '').indexOf('undefined') >= 0)
+            e.textContent = e.textContent.replace(/undefined/g, ansTxt);
+        }
+        if (Array.isArray(item.opts) && Number.isFinite(Number(item.ans))) {
+          var opts = card.querySelectorAll('.opt');
+          var co = opts[Number(item.ans)];
+          if (co && co.classList) { co.classList.add('correct'); co.classList.add('on'); }
+        }
+        if (item.exp) {
+          var all = card.querySelectorAll('*');
+          for (var j = 0; j < all.length; j++) {
+            var x = all[j];
+            if ((!x.children || !x.children.length) &&
+                (x.textContent || '').indexOf('ব্যাখ্যা এখনো যোগ করা হয়নি') >= 0) {
+              x.textContent = 'ব্যাখ্যা: ' + shText(item.exp); break;
+            }
+          }
+        }
+      }).catch(function () { delete ansRepairing[key]; });
+    } catch (e) {}
+  }
+  function ansRepairScan() {
+    try {
+      var cards = document.querySelectorAll('.q');
+      if (!cards.length) cards = document.querySelectorAll('[data-mid]');
+      for (var i = 0; i < cards.length; i++) ansRepairCard(cards[i]);
+    } catch (e) {}
+  }
+  try {
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      var ansRepairTimer = null;
+      new MutationObserver(function () {
+        if (ansRepairTimer) return;
+        ansRepairTimer = setTimeout(function () { ansRepairTimer = null; ansRepairScan(); }, 600);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    setTimeout(ansRepairScan, 1500);
+  } catch (e) {}
+  window.__sbAnsRepairScan = ansRepairScan;
+
   /* z454 share modal: user ordered NO text share. Share opens modal
      with ছবি শেয়ার / PDF শেয়ার / ছবি দেখুন only. Core rendered
      image was blank on his phone, so image is drawn with canvas 2D
@@ -2691,6 +2759,18 @@
         var type = kt.type;
         var chSel = document.getElementById(kt.kind === 'mcq' ? 'mcqCh' : 'ch');
         var ch = chSel && chSel.value ? Number(chSel.value) || null : null;
+        /* z495: section chip count is overall; chapter select (often
+           chapter 1 by default) must not shrink the tag set to 0/0.
+           Keep chapter only when chip count == in-chapter count. */
+        if (ch) {
+          var perMap2 = null;
+          try {
+            if (kt.kind === 'mcq') perMap2 = (SB_MCHIPS[(type === 'website' ? 'mweb' : type === 'custom_made' ? 'mcm' : 'mpy') + 'ch'] || {})[String(ch)];
+            else perMap2 = (type === 'custom_made' ? SB_CHIPS.cmch : type === 'exam_wise' ? SB_CHIPS.exch : SB_CHIPS.ch || {})[String(ch)];
+          } catch (e) {}
+          var inCh = perMap2 && perMap2.some(function (o) { return o[0] === tag && Number(o[1]) === Number(total); });
+          if (!inCh) ch = null;
+        }
         (kt.kind === 'mcq' ? ['mcqDiff', 'mcqSt'] : ['df', 'st']).forEach(function (id) {
           var el = document.getElementById(id);
           if (el) el.value = (id === 'df' || id === 'mcqDiff') ? '-1' : 'all';
@@ -2722,7 +2802,8 @@
         });
         mergeInto(pick.kind === 'mcq' ? 'MCQ_DB' : 'DB', items, null);
         pick.items = pick.items.concat(items); try { window.__sbAnsRegister && window.__sbAnsRegister(pick.items); } catch (e) {}
-        if (rows.length < sizes[si]) pick.total = pick.items.length;
+        if (rows.length && rows.length < sizes[si]) pick.total = pick.items.length;
+        if (!rows.length && !pick.items.length) pick.err = true; /* z495 never silent 0/0 */
       } catch (e) {
         if (sbTagPick !== pick) return;
         pick.err = true;

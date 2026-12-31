@@ -1699,6 +1699,133 @@
     al.forEach(function (l) { y += 42; if (y < cv.height - 40) cx.fillText(l, pad + 24, y); });
     return cv;
   }
+  /* z457: structured canvas render. On his phone the exact
+     foreignObject render fails (taint/blank), and the old flat-text
+     fallback merged table cells into running text
+     (PointOCROMRFull form...). Parse answer HTML into text/table
+     segments and draw table cells row by row with borders/padding,
+     exactly as the website table. Used whenever a table is present,
+     and as fallback instead of flat text. */
+  function shDecode(t) {
+    return String(t || '').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'").replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); });
+  }
+  function shCellText(html) {
+    return shDecode(String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' '))
+      .replace(/[ \t]+/g, ' ').replace(/\n\s+/g, '\n').trim();
+  }
+  function shSegments(html, plain) {
+    var src = String(html || ''), segs = [];
+    if (!src || src.indexOf('<') < 0) { if (plain) segs.push({ t: 'text', text: plain }); return segs; }
+    var re = /<table[\s\S]*?<\/table>/gi, last = 0, m;
+    function pushText(chunk) {
+      var txt = shDecode(chunk.replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<li[^>]*>/gi, '• ')
+        .replace(/<[^>]+>/g, ' ')).replace(/[ \t]+/g, ' ')
+        .replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (txt) segs.push({ t: 'text', text: txt });
+    }
+    while ((m = re.exec(src))) {
+      pushText(src.slice(last, m.index));
+      var rows = [], rre = /<tr[\s\S]*?<\/tr>/gi, rm;
+      while ((rm = rre.exec(m[0]))) {
+        var cells = [], cre = /<(t[dh])[^>]*>([\s\S]*?)<\/\1>/gi, cm;
+        while ((cm = cre.exec(rm[0]))) cells.push({ text: shCellText(cm[2]), head: cm[1].toLowerCase() === 'th' });
+        if (cells.length) rows.push(cells);
+      }
+      if (rows.length) segs.push({ t: 'table', rows: rows });
+      last = m.index + m[0].length;
+    }
+    pushText(src.slice(last));
+    if (!segs.length && plain) segs.push({ t: 'text', text: plain });
+    return segs;
+  }
+  function shStructuredCanvas(d) {
+    var W = 900, pad = 48, cw = W - pad * 2, F = '"Hind Siliguri",sans-serif';
+    var qSegs = shSegments(d.qHtml, d.q), aSegs = shSegments(d.aHtml, d.a);
+    var cv = document.createElement('canvas'), cx = cv.getContext && cv.getContext('2d');
+    if (!cx) return null;
+    function segHeight(segs, font, lh) {
+      var h = 0;
+      segs.forEach(function (s) {
+        if (s.t === 'text') { cx.font = font; h += shWrap(cx, s.text, cw).length * lh + 12; }
+        else h += shTableLayout(cx, s.rows, cw).height + 16;
+      });
+      return h;
+    }
+    var H = 92 + (d.ch ? 82 : 30) + segHeight(qSegs, '600 34px ' + F, 46)
+      + 58 + segHeight(aSegs, '400 30px ' + F, 42) + 56;
+    cv.width = W; cv.height = Math.min(6000, Math.max(400, H)); cx = cv.getContext('2d');
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, cv.height);
+    cx.fillStyle = '#2443b8'; cx.fillRect(0, 0, W, 92);
+    cx.fillStyle = '#ffffff'; cx.font = '600 36px ' + F;
+    cx.fillText('Turing IT Job Solution', pad, 60);
+    var y = 92;
+    if (d.ch) { cx.font = '500 26px ' + F;
+      cx.fillStyle = '#e9ecfa'; cx.fillRect(pad, y + 18, Math.min(cw, cx.measureText(d.ch).width + 90), 44);
+      cx.fillStyle = '#2443b8'; cx.fillText(d.ch, pad + 18, y + 49); y += 82; } else y += 30;
+    function drawSegs(segs, font, lh, color, x0, width) {
+      segs.forEach(function (s) {
+        if (s.t === 'text') {
+          cx.font = font; cx.fillStyle = color;
+          shWrap(cx, s.text, width).forEach(function (l) { y += lh; if (y < cv.height - 30) cx.fillText(l, x0, y); });
+          y += 12;
+        } else { y += 8; y = shDrawTable(cx, s.rows, x0, y, width, F, cv.height); y += 16; }
+      });
+    }
+    drawSegs(qSegs, '600 34px ' + F, 46, '#191b22', pad, cw);
+    y += 22; cx.fillStyle = '#1a7f4b'; cx.font = '600 28px ' + F;
+    cx.fillText('\u0989\u09a4\u09cd\u09a4\u09b0', pad, y); y += 16;
+    var ansTop = y;
+    drawSegs(aSegs, '400 30px ' + F, 42, '#22242c', pad + 24, cw - 24);
+    cx.strokeStyle = '#2443b8'; cx.lineWidth = 5; cx.beginPath();
+    cx.moveTo(pad, ansTop); cx.lineTo(pad, Math.min(cv.height - 40, y)); cx.stroke();
+    return cv;
+  }
+  function shTableLayout(cx, rows, width) {
+    var cols = 0; rows.forEach(function (r) { cols = Math.max(cols, r.length); });
+    var weights = [];
+    for (var c = 0; c < cols; c++) {
+      var mx = 4;
+      rows.forEach(function (r) { if (r[c]) mx = Math.max(mx, r[c].text.length); });
+      weights.push(Math.max(1, Math.sqrt(mx)));
+    }
+    var sum = weights.reduce(function (s, w) { return s + w; }, 0);
+    var widths = weights.map(function (w) { return Math.max(90, Math.floor(width * w / sum)); });
+    var scale = width / widths.reduce(function (s, w) { return s + w; }, 0);
+    widths = widths.map(function (w) { return Math.floor(w * scale); });
+    var F = '"Hind Siliguri",sans-serif', rowH = [], height = 0;
+    rows.forEach(function (r, ri) {
+      var lines = 1;
+      r.forEach(function (cell, ci) {
+        cx.font = (cell.head || ri === 0 ? '600' : '400') + ' 26px ' + F;
+        lines = Math.max(lines, shWrap(cx, cell.text, widths[ci] - 20).length);
+      });
+      rowH.push(lines * 34 + 18); height += lines * 34 + 18;
+    });
+    return { widths: widths, rowH: rowH, height: height };
+  }
+  function shDrawTable(cx, rows, x0, y0, width, F, maxH) {
+    var lay = shTableLayout(cx, rows, width), y = y0;
+    rows.forEach(function (r, ri) {
+      var x = x0, h = lay.rowH[ri];
+      r.forEach(function (cell, ci) {
+        var w = lay.widths[ci];
+        if (ri === 0 || cell.head) { cx.fillStyle = '#e9ecfa'; cx.fillRect(x, y, w, h); }
+        cx.strokeStyle = '#9aa7c7'; cx.lineWidth = 1.5; cx.strokeRect(x, y, w, h);
+        cx.font = (cell.head || ri === 0 ? '600' : '400') + ' 26px ' + F;
+        cx.fillStyle = '#22242c';
+        shWrap(cx, cell.text, w - 20).forEach(function (l, li) {
+          var ly = y + 34 + li * 34;
+          if (ly < maxH - 20) cx.fillText(l, x + 10, ly);
+        });
+        x += w;
+      });
+      y += h;
+    });
+    return y;
+  }
   /* z455: share image/PDF exactly website format -- clone question+
      answer HTML (table/image/flowchart/Boolean as shown) into an
      SVG foreignObject with site card CSS, draw to canvas. Pixel-check
@@ -1819,22 +1946,31 @@
     box.oncontextmenu = function (e) { if (e && e.preventDefault) e.preventDefault(); return false; };
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:12px';
-    var ttl = document.createElement('b'); ttl.textContent = 'উত্তর শেয়ার করুন'; ttl.style.fontSize = '18px';
+    var ttl = document.createElement('b'); ttl.textContent = 'উত্তর শেয়ার করুন';
+    ttl.style.cssText = 'font-size:18px;color:#14213d';
+    /* z457: × was invisible (white box) -- core button colour won.
+       Explicit dark colour/bg/border so it shows in every theme. */
     var x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'বন্ধ');
-    x.style.cssText = 'width:40px;height:40px;border-radius:12px;border:1px solid #ccd;background:#fff;font-size:16px';
+    x.style.cssText = 'width:40px;height:40px;flex:none;border-radius:12px;border:1.5px solid #8ea2d8;background:#eef2ff;color:#14213d;font-size:20px;font-weight:700;line-height:1;cursor:pointer;padding:0';
     x.addEventListener('click', function () { m.remove(); });
     head.appendChild(ttl); head.appendChild(x); box.appendChild(head);
     var pv = document.createElement('div'); pv.id = 'shpv';
     pv.style.cssText = '-webkit-user-select:none;user-select:none';
     pv.oncontextmenu = box.oncontextmenu;
     box.appendChild(pv);
-    shExactCanvas(d, function (exact) {
-      cv = exact || shCanvas(d);
+    /* z457: table present -> structured cell-by-cell canvas (exact
+       foreignObject fails on his phone and flat fallback merged
+       cells). No table -> exact render, structured fallback. */
+    var hasTable = /<table/i.test(String(d.aHtml || '') + String(d.qHtml || ''));
+    var renderDone = function (exact) {
+      cv = exact || shStructuredCanvas(d) || shCanvas(d);
       if (cv && pv.appendChild) { var img = document.createElement('img'); img.src = cv.toDataURL('image/png');
         img.draggable = false;
         img.style.cssText = 'width:100%;border:1px solid #dde;border-radius:12px;display:block;-webkit-user-select:none;user-select:none;pointer-events:none';
         pv.appendChild(img); }
-    });
+    };
+    if (hasTable) renderDone(shStructuredCanvas(d));
+    else shExactCanvas(d, renderDone);
     var note = document.createElement('div'); note.id = 'shnote';
     note.style.cssText = 'font-size:13px;color:#555;min-height:18px;margin:8px 2px'; box.appendChild(note);
     var row = document.createElement('div');

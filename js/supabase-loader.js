@@ -1,5 +1,6 @@
 /* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
 /* z496 test-only keyword blank list: MCQ pick fetched 40 (count shown) but core renderMcq still chapter-filtered by mcqCh (default chapter), so pick cards never rendered; core mcqMore unhide also lacked tag-pick guard (duplicate আরও দেখুন/আরও MCQ). Fix: pick render clears chapter select (restored on clear), tick+unhide guard hide mcqMore. Rollback rollback-z495. */
+/* z498 test-only MCQ tap interception redesign: window-capture pointerdown/mousedown/touchstart/click stopped before core can grade (core may grade on tap-down, click-only interception missed), answer fetched, then click replayed; broader option/card detection + constructed fetch item fallback; persisted undefined repair scans mcqList too. Rollback rollback-z497. */
 /* z497 test-only MCQ undefined whole answer-area audit: findItem prefers opts+__sbId copy (same-id Written copy shadowed MCQ), complete answer syncs to every copy (fetch skipped = rendered copy stayed undefined), repair scans .q AND [data-mid], tries all id attrs, repairing key always released for retry. Rollback rollback-z496. */
 /* z495 test-only persisted-state repair: already-answered MCQ card rendered উত্তর: undefined from pre-fix state; scan+fetch+patch DOM, version guard/queries aligned z495. Rollback rollback-z494. */
 /* z494 test-only MCQ উত্তর undefined fix: tap interception missed when first same-id copy lacked __sbId (cache/orig copy in MCQ_DB, rendered/pick copy elsewhere) or opt carried own data-id, so core graded with ans undefined. findItem now searches DB/MCQ_DB/registry preferring __sbId+opts copy, matches __sbId suffix; ansSync syncs same id too; MCQ ansApply sets answer text; incomplete __sbAns refetches. Rollback rollback-z493. */
@@ -1852,11 +1853,49 @@
   }
   window.ITQA_ANSWER = { fetch: fetchAnswer, find: findItem };
   var ansReady = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
+  var ansSeenEv = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
+  function ansClosest(el, sel) { try { return el && el.closest ? el.closest(sel) : null; } catch (e) { return null; } }
+  function ansCardOf(t) {
+    return ansClosest(t, '[data-mid]') || ansClosest(t, '.q') || ansClosest(t, '[data-id]');
+  }
+  function ansDomOpts(card) {
+    if (!card || !card.querySelectorAll) return [];
+    var out = [], els = card.querySelectorAll('.opt');
+    for (var i = 0; i < els.length; i++)
+      out.push(String(els[i].textContent || '').replace(/^\s*[A-D]\s+/, '').trim());
+    return out;
+  }
+  function ansItemForCard(card, mid) {
+    var item = mid != null ? findItem(mid, true) : null;
+    if (item && item.__sbId && item.opts) return item;
+    /* fallback: match pool item by DOM option texts (id attrs may differ) */
+    var domOpts = ansDomOpts(card);
+    if (domOpts.length >= 2) {
+      var pools = [gvar('MCQ_DB') || []].concat(ansRegistry);
+      for (var n = 0; n < pools.length; n++)
+        for (var i = 0; i < (pools[n] || []).length; i++) {
+          var x = pools[n][i];
+          if (x && x.__sbId && Array.isArray(x.opts) && x.opts.length === domOpts.length &&
+              x.opts.every(function (o, j) { return String(o).trim() === domOpts[j]; }))
+            return x;
+        }
+    }
+    if (mid != null && domOpts.length >= 2) {
+      /* constructed fetch handle: gate answer id is mcqs:<id>; sync
+         spreads the fetched answer to every real copy by id+opts */
+      var sid = String(mid).indexOf(':') >= 0 ? String(mid) : 'mcqs:' + mid;
+      var made = { id: String(mid).split(':').slice(1).join(':') || String(mid),
+        __sbId: sid, __sbAns: 0, opts: domOpts.slice() };
+      ansRegistry.push([made]);
+      return made;
+    }
+    return item;
+  }
   function ansTarget(ev) {
     var t = ev && ev.target;
     if (!t || !t.closest) return null;
-    if (t.closest('#shmod') || t.closest('.nitov')) return null;
-    var btn = t.closest('button[data-act]');
+    if (ansClosest(t, '#shmod') || ansClosest(t, '.nitov')) return null;
+    var btn = ansClosest(t, 'button[data-act]');
     if (btn) {
       var act = btn.getAttribute ? btn.getAttribute('data-act') : (btn.dataset && btn.dataset.act);
       if (act === 'show' || act === 'doubt' || act === 'visualize') {
@@ -1867,52 +1906,96 @@
       }
       if (act) return null; /* star/read/rev/share handled elsewhere */
     }
-    /* MCQ option pick (practice list + Self Assessment option rows):
-       option element inside a card carrying the question id. */
-    var opt = t.closest('.opt,[data-opt],[data-optidx]') ||
-      (t.closest('#mcqList') ? t.closest('button') : null);
-    if (!opt) return null;
-    var card = opt.closest('[data-mid]') || t.closest('[data-mid]') || opt.closest('.q[data-id]');
-    var mid = card && card.getAttribute ? (card.getAttribute('data-mid') || card.getAttribute('data-id')) : null;
-    if (mid == null) return null;
-    var mitem = findItem(mid, true);
+    if (ansClosest(t, 'a') || ansClosest(t, 'input') || ansClosest(t, 'select') ||
+        ansClosest(t, 'textarea')) return null;
+    var opt = ansClosest(t, '.opt') || ansClosest(t, '[data-opt]') ||
+      ansClosest(t, '[data-optidx]');
+    var inMcq = ansClosest(t, '#mcqList');
+    if (!opt && inMcq) opt = ansClosest(t, 'button');
+    var card = opt ? (ansClosest(opt, '[data-mid]') || ansClosest(t, '[data-mid]') ||
+      ansClosest(opt, '.q')) : null;
+    if (!opt && inMcq) {
+      /* option may be a plain div/li row: branch of the card clicked */
+      card = ansClosest(t, '[data-mid]');
+      if (card && t !== card) {
+        var branch = t;
+        while (branch && branch.parentElement && branch.parentElement !== card)
+          branch = branch.parentElement;
+        if (branch && branch !== card && ansDomOpts(card).length >= 2) opt = branch;
+      }
+    }
+    if (!opt || !card) return null;
+    if (ansClosest(opt, 'button[data-act]')) return null;
+    var mid = card.getAttribute ? (card.getAttribute('data-mid') || card.getAttribute('data-id')) : null;
+    var mitem = ansItemForCard(card, mid);
     if (mitem && mitem.__sbId && mitem.opts)
-      return { el: opt, item: mitem, act: 'mcqopt' };
+      return { el: opt, item: mitem, act: 'mcqopt', card: card };
     return null;
   }
-  /* pointerdown: start fetching ONLY the tapped question's answer, so
-     it is usually here by click. No hover/bulk prefetch. */
-  document.addEventListener('pointerdown', function (ev) {
+  function ansStop(ev) {
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+  }
+  /* z498: core may grade on pointerdown/mousedown/touchstart, before
+     click; click-only capture therefore missed and core graded with
+     ans undefined. Stop every tap phase at window capture (loader is
+     registered before core), fetch the one answer, replay click only
+     after it is complete. Fetch failure: no replay, no undefined
+     grade; user can tap again. */
+  function ansTapDown(ev) {
+    if (ansSeenEv && ansSeenEv.has(ev)) return;
     var hit = ansTarget(ev);
-    if (hit) fetchAnswer(hit.item).catch(function () {});
-  }, true);
-  document.addEventListener('click', function (ev) {
+    if (!hit) return;
+    if (ansReady && ansReady.has(hit.el)) return;
+    if (ansSeenEv) ansSeenEv.add(ev);
+    ansStop(ev); /* no preventDefault: scrolling stays natural */
+    fetchAnswer(hit.item).catch(function () {});
+  }
+  function ansClick(ev) {
+    if (ansSeenEv && ansSeenEv.has(ev)) return;
     var hit = ansTarget(ev);
     if (!hit) return;
     if (ansReady && ansReady.has(hit.el)) { ansReady.delete(hit.el); return; }
+    if (ansSeenEv) ansSeenEv.add(ev);
     if (ev.preventDefault) ev.preventDefault();
-    if (ev.stopPropagation) ev.stopPropagation();
-    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    ansStop(ev);
     var el = hit.el, item = hit.item;
     try { el.setAttribute && el.setAttribute('aria-busy', 'true'); el.style.opacity = '0.6'; } catch (e) {}
     fetchAnswer(item).then(function () {
       try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
+      if (!ansComplete(item) && hit.act === 'mcqopt') throw new Error('answer incomplete');
       if (hit.act === 'show') {
         var card = el.closest ? el.closest('.q') : null;
         var ae = card && card.querySelector ? card.querySelector('.a') : null;
-        if (ae) ae.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
+        if (ae) ae.innerHTML = item.a || 'উত্তর এখনো লেখা হয়নি।';
       }
       if (ansReady) ansReady.add(el);
       if (el.click) el.click();
+      /* synthetic click may not reach delegated core handler if el was
+         re-rendered; repair scan patches any undefined render */
+      setTimeout(ansRepairScan, 700);
     }).catch(function () {
       try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
       if (hit.act === 'show') {
         var card2 = el.closest ? el.closest('.q') : null;
         var ae2 = card2 && card2.querySelector ? card2.querySelector('.a') : null;
-        if (ae2) { ae2.style.display = ''; ae2.innerHTML = '\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be \u09af\u09be\u09af\u09bc\u09a8\u09bf\u0964 \u0986\u09ac\u09be\u09b0 \u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8 \u099a\u09be\u09aa\u09c1\u09a8\u0964'; }
+        if (ae2) { ae2.style.display = ''; ae2.innerHTML = 'উত্তর আনা যায়নি। আবার উত্তর দেখান চাপুন।'; }
+      } else if (hit.card) {
+        var note = hit.card.querySelector ? hit.card.querySelector('.sb-ans-note') : null;
+        if (!note && document.createElement && hit.card.appendChild) {
+          note = document.createElement('div'); note.className = 'sb-ans-note';
+          hit.card.appendChild(note);
+        }
+        if (note) note.textContent = 'উত্তর আনা যায়নি। আবার option-এ চাপুন।';
       }
     });
-  }, true);
+  }
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(function (tp) {
+    try { window.addEventListener(tp, ansTapDown, true); } catch (e) {}
+    document.addEventListener(tp, ansTapDown, true);
+  });
+  try { window.addEventListener('click', ansClick, true); } catch (e) {}
+  document.addEventListener('click', ansClick, true);
 
 
   /* z495 persisted answered-state repair: a card answered before the
@@ -1934,7 +2017,7 @@
       var item = null, id = null;
       for (var ii = 0; ii < ids.length; ii++) {
         if (ids[ii] == null || ids[ii] === '') continue;
-        var cand = findItem(ids[ii], wantOpts);
+        var cand = wantOpts ? ansItemForCard(card, ids[ii]) : findItem(ids[ii], wantOpts);
         if (cand && cand.__sbId && (!wantOpts || cand.opts)) { item = cand; id = ids[ii]; break; }
         if (cand && !item) { item = cand; id = ids[ii]; }
       }
@@ -1975,7 +2058,7 @@
   function ansRepairScan() {
     try {
       var seen = [], cards = [];
-      ['.q', '[data-mid]'].forEach(function (sel) {
+      ['.q', '[data-mid]', '#mcqList'].forEach(function (sel) {
         var found = document.querySelectorAll(sel);
         for (var i = 0; i < found.length; i++)
           if (seen.indexOf(found[i]) < 0) { seen.push(found[i]); cards.push(found[i]); }

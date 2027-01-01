@@ -116,8 +116,8 @@
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) {}
     var msg = due.map(function (e) { var pr = progress(e.id); return e.name + ': ' + countdownText(e) + ', পড়া বাকি ' + pr.left + 'টি'; }).join(' · ');
     if (window.Notification && Notification.permission === 'granted') { try { new Notification('📅 Event reminder', { body: msg }); } catch (e) {} }
-    var bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483001;background:var(--card,#16233a);color:var(--fg,#e8eef7);border:1px solid var(--border,#334);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between';
+    var bar = document.createElement('div'); bar.className='sb-ev-bar';
+    
     bar.innerHTML = '<span>📅 ' + esc(msg) + '</span><button type="button">ঠিক আছে</button>';
     bar.querySelector('button').onclick = function () { bar.remove(); };
     document.body.appendChild(bar);
@@ -190,14 +190,14 @@
     close();
     var ev = get(), L = live();
     var d = document.createElement('div'); d.id = 'evPage';
-    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;overflow:auto;background:var(--bg,#0b1220);color:var(--fg,#e8eef7);padding:18px;font:inherit';
+    
     var rows = ev.list.map(function (e) {
       var isLive = L && e.id === L.id;
-      return '<div style="border:1px solid var(--border,#334);border-radius:14px;padding:14px;margin:10px 0">' +
-        '<b>📅 ' + esc(e.name) + '</b>' + (isLive ? ' <span style="color:#34d399">● Live</span>' : '') +
-        '<div style="opacity:.8;margin:4px 0">' + (e.date ? 'পরীক্ষা: ' + esc(e.date) + ' · ' + countdownText(e) + ' · ' : '') + count(e.id) + 'টি প্রশ্ন mark করা' + (e.topics && e.topics.length ? ' · 🎯 ' + e.topics.length + 'টি টপিক' : '') + '</div>' +
-        (function () { var pr = progress(e.id); return '<div style="margin:8px 0"><div style="height:8px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden"><div style="height:100%;width:' + pr.pct + '%;background:#34d399"></div></div><div style="opacity:.85;margin-top:4px">পড়া ' + pr.done + '/' + pr.total + ' (' + pr.pct + '%) · বাকি ' + pr.left + 'টি' + (pr.perDay ? ' · দিনে অন্তত ' + pr.perDay + 'টি পড়লে শেষ হবে' : '') + '</div></div>'; })() +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+      return '<div class="sb-ev-1">' +
+        '<b>📅 ' + esc(e.name) + '</b>' + (isLive ? ' <span class="sb-ev-2">● Live</span>' : '') +
+        '<div class="sb-ev-3">' + (e.date ? 'পরীক্ষা: ' + esc(e.date) + ' · ' + countdownText(e) + ' · ' : '') + count(e.id) + 'টি প্রশ্ন mark করা' + (e.topics && e.topics.length ? ' · 🎯 ' + e.topics.length + 'টি টপিক' : '') + '</div>' +
+        (function () { var pr = progress(e.id); return '<div class="sb-ev-4"><div class="sb-ev-5"><div class="sb-ev-fill" style="--evw:' + pr.pct + '%"></div></div><div class="sb-ev-6">পড়া ' + pr.done + '/' + pr.total + ' (' + pr.pct + '%) · বাকি ' + pr.left + 'টি' + (pr.perDay ? ' · দিনে অন্তত ' + pr.perDay + 'টি পড়লে শেষ হবে' : '') + '</div></div>'; })() +
+        '<div class="sb-ev-7">' +
         (isLive ? '' : '<button data-evact="live" data-id="' + e.id + '">Live করুন</button>') +
         '<button data-evact="read" data-id="' + e.id + '">▶ পড়ুন</button>' +
         '<button data-evact="topics" data-id="' + e.id + '">🎯 টপিক বাছুন</button>' +
@@ -205,11 +205,11 @@
         '<button data-evact="rename" data-id="' + e.id + '">✏️ নাম/তারিখ</button>' +
         '<button data-evact="del" data-id="' + e.id + '">🗑 মুছুন</button></div></div>';
     }).join('');
-    d.innerHTML = '<button id="evClose" style="float:right">✕ বন্ধ</button><h2>📅 Event</h2>' +
-      '<p style="opacity:.85">নির্দিষ্ট পরীক্ষার জন্য প্রশ্ন গুছিয়ে রাখুন। Live event select থাকলে প্রশ্নের card-এ 📅 চাপলেই সেই event-এ mark হবে। পরে filter-এ event বাছলেই শুধু ওই প্রশ্নগুলো আসবে।</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0"><input id="evName" maxlength="60" placeholder="Event-এর নাম (যেমন: ব্যাংক AD পরীক্ষা)" style="flex:1;min-width:180px;padding:10px;border-radius:10px">' +
-      '<input id="evDate" type="date" style="padding:10px;border-radius:10px"><button id="evCreate">＋ Event বানান</button></div>' +
-      '<p><button id="evRemind">🔔 Reminder চালু করুন</button> <span style="opacity:.8">পরীক্ষার ৭ দিনের মধ্যে দিনে একবার মনে করিয়ে দেবে।</span></p>' +
+    d.innerHTML = '<button id="evClose" class="sb-ev-8">✕ বন্ধ</button><h2>📅 Event</h2>' +
+      '<p class="sb-ev-9">নির্দিষ্ট পরীক্ষার জন্য প্রশ্ন গুছিয়ে রাখুন। Live event select থাকলে প্রশ্নের card-এ 📅 চাপলেই সেই event-এ mark হবে। পরে filter-এ event বাছলেই শুধু ওই প্রশ্নগুলো আসবে।</p>' +
+      '<div class="sb-ev-10"><input id="evName" maxlength="60" placeholder="Event-এর নাম (যেমন: ব্যাংক AD পরীক্ষা)" class="sb-ev-11">' +
+      '<input id="evDate" type="date" class="sb-ev-12"><button id="evCreate">＋ Event বানান</button></div>' +
+      '<p><button id="evRemind">🔔 Reminder চালু করুন</button> <span class="sb-ev-13">পরীক্ষার ৭ দিনের মধ্যে দিনে একবার মনে করিয়ে দেবে।</span></p>' +
       (rows || '<p>এখনো কোনো event নেই। উপরে নাম দিয়ে প্রথমটা বানান।</p>');
     document.body.appendChild(d);
     d.querySelector('#evClose').onclick = close;
@@ -239,11 +239,11 @@
           rename(id, n, dt); open();
         } else if (act === 'topics') {
           var tops = syllabusTopics(), cur2 = (e2.topics || []).slice();
-          var box = document.createElement('div');
-          box.style.cssText = 'border:1px solid var(--border,#334);border-radius:14px;padding:14px;margin:10px 0';
-          box.innerHTML = '<b>🎯 ' + esc(e2.name) + ' — সিলেবাসের টপিক (অধ্যায়) বাছুন</b><p style="opacity:.8">কিছু না বাছলে সব mark করা প্রশ্ন আসবে। বাছলে শুধু ওই টপিকের mark করা প্রশ্ন।</p>' +
-            (tops.length ? tops.map(function (t) { return '<label style="display:block;padding:4px 0"><input type="checkbox" data-evtopic="' + t.ch + '"' + (cur2.indexOf(t.ch) >= 0 ? ' checked' : '') + '> ' + esc(t.name) + '</label>'; }).join('') : '<p>টপিক তালিকা এখনো load হয়নি — আগে Written/MCQ পড়ার জায়গা খুলুন।</p>') +
-            '<button data-evtopic-done="1" style="margin-top:10px">✓ ঠিক আছে</button>';
+          var box = document.createElement('div'); box.className='sb-ev-topicbox';
+          
+          box.innerHTML = '<b>🎯 ' + esc(e2.name) + ' — সিলেবাসের টপিক (অধ্যায়) বাছুন</b><p class="sb-ev-13">কিছু না বাছলে সব mark করা প্রশ্ন আসবে। বাছলে শুধু ওই টপিকের mark করা প্রশ্ন।</p>' +
+            (tops.length ? tops.map(function (t) { return '<label class="sb-ev-14"><input type="checkbox" data-evtopic="' + t.ch + '"' + (cur2.indexOf(t.ch) >= 0 ? ' checked' : '') + '> ' + esc(t.name) + '</label>'; }).join('') : '<p>টপিক তালিকা এখনো load হয়নি — আগে Written/MCQ পড়ার জায়গা খুলুন।</p>') +
+            '<button data-evtopic-done="1" class="sb-ev-15">✓ ঠিক আছে</button>';
           b.parentNode.parentNode.appendChild(box);
           box.querySelector('[data-evtopic-done]').onclick = function () {
             var picked = []; box.querySelectorAll('[data-evtopic]:checked').forEach(function (c) { picked.push(+c.getAttribute('data-evtopic')); });
@@ -288,8 +288,8 @@
      user sidebar/search-এ ছিল না বলেই পাওয়া যাচ্ছিল না ---- */
   function setIcon(el) {
     var old = el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
-    var holder = document.createElement('span'); holder.textContent = '📅';
-    holder.style.cssText = 'display:inline-flex;flex:none;font-size:19px;line-height:1';
+    var holder = document.createElement('span'); holder.textContent = '📅'; holder.className='sb-ev-holder';
+    
     if (old && old.parentNode) old.parentNode.replaceChild(holder, old);
     else el.insertBefore(holder, el.firstChild);
   }
@@ -300,7 +300,7 @@
       if (sample) {
         var item = sample.cloneNode(true);
         item.setAttribute('data-go', 'event-mark');
-        item.removeAttribute('data-sb-hidden'); item.style.display = '';
+        item.removeAttribute('data-sb-hidden'); item.style.display='';item.classList.remove('sb-ev-off');
         item.classList.remove('active');
         var walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT), nodes = [];
         while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -318,7 +318,7 @@
       if (rs) {
         var rb = rs.cloneNode(true);
         rb.setAttribute('data-go', 'event-mark');
-        rb.removeAttribute('data-sb-hidden'); rb.style.display = '';
+        rb.removeAttribute('data-sb-hidden'); rb.style.display='';rb.classList.remove('sb-ev-off');
         rb.classList.remove('active');
         rb.title = 'Event'; rb.setAttribute('aria-label', 'Event');
         var rw = document.createTreeWalker(rb, NodeFilter.SHOW_TEXT), rn = [];

@@ -1,4 +1,4 @@
-/* z506 test-only MCQ Design 3 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
+/* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
 /* z504 test-only Written উত্তর দেখুন hang fix: ansClick/ansTapDown are
    registered on BOTH window capture and document capture. The replay
@@ -942,12 +942,16 @@
           }
         });
       }
-      /* (3) long-option tag: any option text long -> one column */
+      /* (3) long-option tag: option that would wrap awkwardly or break
+         a word in a half-width cell -> one column (z507: threshold was
+         30, UTF-8 options 16-24 chars stayed 2x2 and broke mid-word) */
       var longOpt = false;
       card.querySelectorAll('.mcq-opt').forEach(function (o) {
         var tEl = o.querySelector ? o.querySelector('.t') : null;
         var tx = String((tEl || o).textContent || '').trim();
-        if (tx.length > 30) longOpt = true;
+        var words = tx.split(/\s+/).filter(Boolean);
+        var longest = words.reduce(function (m, w) { return Math.max(m, w.length); }, 0);
+        if (tx.length > 14 || longest > 9 || words.length >= 3) longOpt = true;
       });
       if (card.classList) {
         if (longOpt && !card.classList.contains('sb-mlong')) card.classList.add('sb-mlong');
@@ -1003,18 +1007,12 @@
         if (sbBtnKind(b) === 'visualize') vizBtn = b;
       });
       var doubtBtn = menuBtn('doubt', '❓ Doubt');
-      var closeBtn = menu.querySelector('.sb-mclose');
-      if (!closeBtn) {
-        closeBtn = document.createElement('button');
-        closeBtn.type = 'button'; closeBtn.className = 'sb-mclose';
-        closeBtn.textContent = '✕ Close';
-        closeBtn.addEventListener('click', function () { sbCloseMcqMenus(null); });
-      }
+      /* z507: no duplicate Close row in menu; footer Actions->Close closes */
       var wantMenu = [revBtn, evBtn];
       if (vizBtn) wantMenu.push(vizBtn);
-      wantMenu.push(doubtBtn, closeBtn);
+      wantMenu.push(doubtBtn);
       wantMenu.forEach(function (b) {
-        if (!b.__sb506close && b !== closeBtn && b.addEventListener) {
+        if (!b.__sb506close && b.addEventListener) {
           b.__sb506close = 1;
           b.addEventListener('click', function () { sbCloseMcqMenus(null); });
         }

@@ -4092,7 +4092,7 @@
   function vsRoot() { return document.getElementById('vsRoot'); }
   function hideVs() {
     var r = vsRoot(); if (!r) return;
-    r.classList.add('sb-vs-off'); r.style.display = 'block';
+    r.classList.add('sb-vs-off'); r.classList.add('sb-vs-on');
     var nav = document.getElementById('glossyNav');
     if (nav) nav.classList.remove('vs-takeover');
   }
@@ -4230,8 +4230,8 @@
     var ov = document.getElementById('modSearchOverlay');
     if (!ov || !e.target || !e.target.closest || !e.target.closest('#modSearchOverlay')) return;
     var r = vsRoot();
-    if (r && r.style.display !== 'none') {
-      r.style.display = 'none';
+    if (r && r.classList.contains('sb-vs-on')) {
+      r.classList.remove('sb-vs-on');
       setTimeout(function () { if (document.getElementById('modSearchOverlay')) hideVs(); }, 0);
     }
   }, true);

@@ -646,13 +646,26 @@
       var diffNamesW = ['\u09b8\u09b9\u099c', '\u09ae\u09be\u099d\u09be\u09b0\u09bf', '\u0995\u09a0\u09bf\u09a8'];
       var dvW = it && Number.isInteger(it.d) ? it.d : -1;
       if (dvW < 0) { if (metaTx.indexOf(diffNamesW[0]) >= 0) dvW = 0; else if (metaTx.indexOf(diffNamesW[2]) >= 0) dvW = 2; else dvW = 1; }
-      card.__sbWsubBase = (qNo ? 'Q' + qNo + ' \u00b7 ' : '') + diffNamesW[dvW];
-      var sub = card.querySelector('.sb-wsub');
-      if (!sub) {
-        sub = document.createElement('div'); sub.className = 'sb-wsub';
-        if (el.nextSibling) card.insertBefore(sub, el.nextSibling); else card.appendChild(sub);
+      /* z511: header chapter only; Q left of question same size,
+         difficulty small after question, Event + exam bracket after
+         (paintActionsMenu fills event/exams, order kept there) */
+      var staleSub = card.querySelector('.sb-wsub');
+      if (staleSub && staleSub.parentElement) staleSub.parentElement.removeChild(staleSub);
+      card.__sbDiffW = dvW;
+      var qtW = card.querySelector('.qt');
+      if (qtW) {
+        var qnoEl = qtW.querySelector('.sb-qno');
+        if (!qnoEl) { qnoEl = document.createElement('span'); qnoEl.className = 'sb-qno'; qtW.insertBefore(qnoEl, qtW.firstChild); }
+        var qnoTx = qNo ? 'Q' + qNo + '. ' : '';
+        if (qnoEl.textContent !== qnoTx) qnoEl.textContent = qnoTx;
+        var diffEl = qtW.querySelector('.sb-diff');
+        if (!diffEl) { diffEl = document.createElement('span'); qtW.appendChild(diffEl); }
+        diffEl.className = 'sb-diff d' + dvW;
+        var diffTx = ' ' + diffNamesW[dvW];
+        if (diffEl.textContent !== diffTx) diffEl.textContent = diffTx;
+        var evTag = qtW.querySelector('.sb-evtag');
+        if (!evTag) { evTag = document.createElement('span'); evTag.className = 'sb-evtag'; qtW.appendChild(evTag); }
       }
-      if (sub.textContent.indexOf(card.__sbWsubBase) !== 0) sub.textContent = card.__sbWsubBase;
       if (card.classList && !card.classList.contains('has-chname')) card.classList.add('has-chname');
       var n = card.querySelector('.n'), meta = card.querySelector('.qmeta');
       if (n && meta && n.parentElement !== meta) meta.insertBefore(n, meta.firstChild);
@@ -868,13 +881,12 @@
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);
       actions.style.display = menuBtns.length ? '' : 'none';
-      /* z509 footer slim: Read | show/hide | Actions (node moved,
-         delegated handler + z504 answer intercept unchanged) */
+      /* z511 footer: show/hide leftmost | Read middle | Actions right */
       var showBtn = card.querySelector('button[data-act="show"]');
-      if (showBtn && readBtn && showBtn.previousSibling !== readBtn)
-        bar.insertBefore(showBtn, readBtn.nextSibling);
-      else if (showBtn && !readBtn && showBtn.parentElement !== bar)
-        bar.insertBefore(showBtn, actions);
+      if (showBtn && bar.firstChild !== showBtn) bar.insertBefore(showBtn, bar.firstChild);
+      if (readBtn && showBtn && readBtn.previousSibling !== showBtn)
+        bar.insertBefore(readBtn, showBtn.nextSibling);
+      if (actions && readBtn && actions.previousSibling !== readBtn) bar.insertBefore(actions, readBtn.nextSibling);
       /* z456: exam names may be MULTIPLE .exm elements (one per exam);
          z455 took only first, rest rendered as full-width teal bars.
          Collect all, one small italic line, hide the rest. */
@@ -883,7 +895,7 @@
       var sbEx = card.querySelector('.sb-exams');
       if (qtEl && (exmEls.length || sbEx)) {
         var names = [];
-        if (sbEx && sbEx.textContent) String(sbEx.textContent).split('\u0964').forEach(function (x) { x = x.trim(); if (x && names.indexOf(x) < 0) names.push(x); });
+        if (sbEx && sbEx.textContent) String(sbEx.textContent).replace(/[\[\]]/g, '').split('\u0964').forEach(function (x) { x = x.trim(); if (x && names.indexOf(x) < 0) names.push(x); });
         exmEls.forEach(function (el) {
           var parts = [];
           if (el.children && el.children.length) { for (var ei = 0; ei < el.children.length; ei++) { var et = String(el.children[ei].textContent || '').trim(); if (et) parts.push(et); } }
@@ -896,9 +908,15 @@
           host.className = 'sb-exams'; host.style.display = '';
           /* z509: exam names inline right after question, very small
              italic, wraps naturally (MCQ z508 same) */
-          var joined = ' ' + names.join(' \u0964 ');
+          var joined = ' [' + names.join(' \u0964 ') + ']';
           if (host.textContent !== joined) host.textContent = joined;
-          if (host.parentElement !== qtEl) qtEl.appendChild(host);
+          /* order after question: difficulty, Event, exam bracket */
+          if (qtEl.lastElementChild !== host) {
+            var dEl2 = qtEl.querySelector('.sb-diff'), eEl2 = qtEl.querySelector('.sb-evtag');
+            if (dEl2) qtEl.appendChild(dEl2);
+            if (eEl2) qtEl.appendChild(eEl2);
+            qtEl.appendChild(host);
+          }
         }
       }
       /* z455: standard share icon (three connected dots) via CSS */
@@ -918,10 +936,10 @@
          no event line elsewhere (space saved, MCQ z508 same) */
       var evEl = card.querySelector('.sb-evname');
       if (evEl && evEl.parentElement) evEl.parentElement.removeChild(evEl);
-      var wsub = card.querySelector('.sb-wsub');
-      if (wsub && card.__sbWsubBase) {
-        var subWant = card.__sbWsubBase + (evMarked ? ' \u00b7 \u{1F4C5} ' + (evName || 'Event') : '');
-        if (wsub.textContent !== subWant) wsub.textContent = subWant;
+      var evTagEl = card.querySelector('.qt .sb-evtag');
+      if (evTagEl) {
+        var evTx = evMarked ? ' \u{1F4C5} ' + (evName || 'Event') : '';
+        if (evTagEl.textContent !== evTx) evTagEl.textContent = evTx;
       }
     });
   }
@@ -1007,24 +1025,33 @@
         else if (metaTx.indexOf('কঠিন') >= 0) dv = 2;
         else dv = 1;
       }
-      var subBase = (qNo ? 'Q' + qNo + ' · ' : '') + diffNames[dv];
+      /* z511: header chapter only; Q left of question same size,
+         difficulty small after question, Event + exam bracket after */
       var head = card.querySelector('.sb-mhead');
-      if (!head || !head.querySelector('.sb-msub')) {
+      if (!head || head.querySelector('.sb-msub')) {
         if (head && head.parentElement) head.parentElement.removeChild(head);
         head = document.createElement('div');
         head.className = 'sb-mhead';
-        var hw = document.createElement('span'); hw.className = 'sb-mhwrap';
         var hn = document.createElement('span'); hn.className = 'sb-mchname';
-        var hs = document.createElement('span'); hs.className = 'sb-msub';
-        hw.appendChild(hn); hw.appendChild(hs);
-        head.appendChild(hw);
+        head.appendChild(hn);
         card.insertBefore(head, card.firstChild);
       }
       var hnEl = head.querySelector('.sb-mchname');
-      var subEl = head.querySelector('.sb-msub');
       if (hnEl && hnEl.textContent !== headTx) hnEl.textContent = headTx;
-      if (subEl && subEl.textContent.indexOf(subBase) !== 0)
-        subEl.textContent = subBase;
+      var qEl0 = card.querySelector('.mcq-q');
+      if (qEl0) {
+        var mqno = qEl0.querySelector('.sb-qno');
+        if (!mqno) { mqno = document.createElement('span'); mqno.className = 'sb-qno'; qEl0.insertBefore(mqno, qEl0.firstChild); }
+        var mqnoTx = qNo ? 'Q' + qNo + '. ' : '';
+        if (mqno.textContent !== mqnoTx) mqno.textContent = mqnoTx;
+        var mdiff = qEl0.querySelector('.sb-diff');
+        if (!mdiff) { mdiff = document.createElement('span'); qEl0.appendChild(mdiff); }
+        mdiff.className = 'sb-diff d' + dv;
+        var mdiffTx = ' ' + diffNames[dv];
+        if (mdiff.textContent !== mdiffTx) mdiff.textContent = mdiffTx;
+        var mev = qEl0.querySelector('.sb-evtag');
+        if (!mev) { mev = document.createElement('span'); mev.className = 'sb-evtag'; qEl0.appendChild(mev); }
+      }
       /* exam names: small italic line under header, '।' separated */
       var exmEls = card.querySelectorAll('.exm');
       var names = [];
@@ -1045,9 +1072,14 @@
           exEl = document.createElement('span');
           exEl.className = 'sb-mexams';
         }
-        var joined = ' ' + names.join(' । ');
+        var joined = ' [' + names.join(' । ') + ']';
         if (exEl.textContent !== joined) exEl.textContent = joined;
-        if (exEl.parentElement !== qEl) qEl.appendChild(exEl);
+        if (qEl.lastElementChild !== exEl) {
+          var md2 = qEl.querySelector('.sb-diff'), me2 = qEl.querySelector('.sb-evtag');
+          if (md2) qEl.appendChild(md2);
+          if (me2) qEl.appendChild(me2);
+          qEl.appendChild(exEl);
+        }
         exmEls.forEach(function (el) {
           if (el !== exEl && !(el.classList && el.classList.contains('sb-exams-hidden'))) {
             el.classList.add('sb-exams-hidden'); el.style.display = 'none';
@@ -1167,9 +1199,10 @@
         (evBtn.getAttribute && evBtn.getAttribute('aria-pressed') === 'true');
       var staleEv = card.querySelector('.sb-mevname');
       if (staleEv && staleEv.parentElement) staleEv.parentElement.removeChild(staleEv);
-      if (subEl) {
-        var subWant = subBase + (evMarked ? ' · 📅 ' + (evName || 'Event') : '');
-        if (subEl.textContent !== subWant) subEl.textContent = subWant;
+      var mevEl = card.querySelector('.mcq-q .sb-evtag');
+      if (mevEl) {
+        var mevTx = evMarked ? ' 📅 ' + (evName || 'Event') : '';
+        if (mevEl.textContent !== mevTx) mevEl.textContent = mevTx;
       }
     });
   }

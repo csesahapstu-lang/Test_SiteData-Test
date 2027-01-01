@@ -419,3 +419,27 @@ body #list .q .qmeta .sb-timereset{order:1!important;width:22px!important;height
 #blueprintRoot td,#blueprintRoot th{border:1px solid #334155;padding:6px 8px;text-align:left;vertical-align:top}
 #blueprintRoot .bp-search{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1px solid #334155;background:#0b1226;color:#f3ead2;font-size:15px;margin:12px 0 4px}
 #blueprintRoot .bp-close{display:block;width:100%;margin:14px 0;padding:13px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+
+/* ===== z511 card refinement (preview widget-c07e7a23054f approved):
+   header chapter only; Q left of question same size; difficulty small
+   after question; Event small; exam names [bracket] italic small.
+   Slim buttons/icons (screenshot too thick/big circles). ===== */
+body #list .q .sb-chname{padding:8px 70px 8px 16px!important}
+body #list .q .sb-wsub,body #mcqList .mcq-card .sb-msub{display:none!important}
+body #mcqList .mcq-card .sb-mhead{padding:8px 70px 8px 16px!important}
+body #list .q .qt .sb-qno,body #mcqList .mcq-card .mcq-q .sb-qno{font-size:inherit!important;font-weight:inherit!important}
+body #list .q .qt .sb-diff,body #mcqList .mcq-card .mcq-q .sb-diff{font-size:10.5px!important;font-weight:700!important}
+body #list .q .qt .sb-diff.d0,body #mcqList .mcq-card .mcq-q .sb-diff.d0{color:#16a34a!important}
+body #list .q .qt .sb-diff.d1,body #mcqList .mcq-card .mcq-q .sb-diff.d1{color:#d97706!important}
+body #list .q .qt .sb-diff.d2,body #mcqList .mcq-card .mcq-q .sb-diff.d2{color:#dc2626!important}
+body #list .q .qt .sb-evtag,body #mcqList .mcq-card .mcq-q .sb-evtag{font-size:10.5px!important;font-weight:600!important;color:var(--acc)!important}
+body #list .q .qt .sb-exams,body #mcqList .mcq-card .mcq-q .sb-mexams{display:inline!important;font-size:10.5px!important;font-weight:400!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+body #list .q .bar{gap:7px!important;padding:7px 10px!important}
+body #list .q .bar>button{min-height:34px!important;border-width:1px!important;border-radius:8px!important;padding:4px 8px!important;font-size:12.5px!important}
+body #list .q button.sqs,body #list .q .bar>button[data-act="share"],body #mcqList .mcq-card .mcq-star,body #mcqList .mcq-card button[data-act="mcqshare"]{width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important;max-width:27px!important;max-height:27px!important;border:0!important;background:transparent!important;box-shadow:none!important;filter:none!important;top:7px!important}
+body #list .q button.sqs,body #mcqList .mcq-card .mcq-star{right:40px!important}
+body #list .q .bar>button[data-act="share"],body #mcqList .mcq-card button[data-act="mcqshare"]{right:8px!important}
+body #list .q .sqs svg,body #mcqList .mcq-card .mcq-star svg{width:17px!important;height:17px!important}
+/* z511 strong italic: normal italic invisible to SUBRATA on phone;
+   skew makes slant clearly visible, both cards (preview f8e2ca82) */
+body #list .q .qt .sb-exams,body #mcqList .mcq-card .mcq-q .sb-mexams{display:inline-block!important;font-style:italic!important;transform:skewX(-14deg)!important}

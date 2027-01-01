@@ -1,3 +1,4 @@
+/* z506 test-only MCQ Design 3 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
 /* z504 test-only Written উত্তর দেখুন hang fix: ansClick/ansTapDown are
    registered on BOTH window capture and document capture. The replay
@@ -824,6 +825,227 @@
       } else if (evEl) evEl.style.display = 'none';
     });
   }
+  /* z506 MCQ Design 3 (SUBRATA option A small wiring, 2027-01-01):
+     loader ONLY tags 3 hooks design.css cannot: (1) chapter name +
+     difficulty badge into card header, (2) ✓ Read + Actions footer/menu
+     (existing Event/Visualize nodes moved in, handlers untouched;
+     Show/Hide stays in footer centre), (3) long-option card tag.
+     All design in css/design.css. Idempotent paint: no node moves when
+     already in place, so no blink/repaint loop. */
+  var sbMcqRead = null;
+  function sbMcqReadSet() {
+    if (sbMcqRead) return sbMcqRead;
+    sbMcqRead = {};
+    try {
+      var raw = window.localStorage && window.localStorage.getItem('sbMcqReadV1');
+      if (raw) sbMcqRead = JSON.parse(raw) || {};
+    } catch (e) {}
+    return sbMcqRead;
+  }
+  function sbMcqReadSave() {
+    try {
+      if (window.localStorage)
+        window.localStorage.setItem('sbMcqReadV1', JSON.stringify(sbMcqReadSet()));
+    } catch (e) {}
+  }
+  function sbCloseMcqMenus(except) {
+    try {
+      document.querySelectorAll('#mcqList .mcq-card .sb-mmenu.open').forEach(function (m) {
+        if (m === except) return;
+        m.classList.remove('open');
+        var card = m.parentElement, a = card && card.querySelector('.sb-mactions');
+        if (a) a.textContent = 'Actions';
+      });
+    } catch (e) {}
+  }
+  function paintMcqCards() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    var list = document.getElementById('mcqList');
+    if (!list || list.hidden) return;
+    var cards;
+    try { cards = list.querySelectorAll('.mcq-card'); } catch (e) { return; }
+    if (!cards || !cards.length) return;
+    if (!document.__sb506doc && document.addEventListener) {
+      document.__sb506doc = 1;
+      document.addEventListener('click', function (ev) {
+        var t = ev && ev.target;
+        if (t && t.closest && (t.closest('.sb-mmenu') || t.closest('.sb-mactions'))) return;
+        sbCloseMcqMenus(null);
+      });
+    }
+    var arr = gvar('MCQ_DB') || [], byId = {};
+    for (var i = 0; i < arr.length; i++) if (arr[i]) byId[String(arr[i].id)] = arr[i];
+    var titles = {};
+    if (countsStore && countsStore.byKind && countsStore.byKind.mcq)
+      countsStore.byKind.mcq.forEach(function (c) { if (c.title) titles[c.ch] = c.title; });
+    var diffNames = ['সহজ', 'মাঝারি', 'কঠিন'];
+    cards.forEach(function (card) {
+      if (!card.querySelector || !card.appendChild) return;
+      var mid = card.getAttribute ? card.getAttribute('data-mid') : null;
+      var it = mid != null ? byId[String(mid)] : null;
+      var meta = card.querySelector('.mcq-meta');
+      var metaTx = meta ? String(meta.textContent || '') : '';
+      var chNo = it && it.ch ? it.ch : 0;
+      if (!chNo) {
+        var cm = /অধ্যায়\s*(\d+)/.exec(metaTx);
+        if (cm) chNo = Number(cm[1]);
+      }
+      /* (1) header: chapter name + অধ্যায় N + difficulty badge */
+      var name = (it && it.chapter) || (chNo && titles[chNo]) || '';
+      var headTx = (name ? name + ' · ' : '') + 'অধ্যায় ' + (chNo || '');
+      var dv = it && Number.isInteger(it.d) ? it.d : -1;
+      if (dv < 0) {
+        if (metaTx.indexOf('সহজ') >= 0) dv = 0;
+        else if (metaTx.indexOf('কঠিন') >= 0) dv = 2;
+        else dv = 1;
+      }
+      var head = card.querySelector('.sb-mhead');
+      if (!head) {
+        head = document.createElement('div');
+        head.className = 'sb-mhead';
+        var hn = document.createElement('span'); hn.className = 'sb-mchname';
+        var hd = document.createElement('span'); hd.className = 'sb-mdiff';
+        head.appendChild(hn); head.appendChild(hd);
+        card.insertBefore(head, card.firstChild);
+      }
+      var hnEl = head.querySelector('.sb-mchname'), hdEl = head.querySelector('.sb-mdiff');
+      if (hnEl && hnEl.textContent !== headTx) hnEl.textContent = headTx;
+      if (hdEl) {
+        var dcls = 'sb-mdiff sb-d' + dv;
+        if (hdEl.className !== dcls) hdEl.className = dcls;
+        if (hdEl.textContent !== diffNames[dv]) hdEl.textContent = diffNames[dv];
+      }
+      /* exam names: small italic line under header, '।' separated */
+      var exmEls = card.querySelectorAll('.exm');
+      var names = [];
+      exmEls.forEach(function (el) {
+        if (el.classList && el.classList.contains('sb-mexams')) return;
+        String(el.textContent || '').split(/[\n।|;]+/).forEach(function (x) {
+          x = x.trim(); if (x && names.indexOf(x) < 0) names.push(x);
+        });
+      });
+      if (!names.length && it && Array.isArray(it.exams))
+        it.exams.forEach(function (x) { x = String(x || '').trim(); if (x && names.indexOf(x) < 0) names.push(x); });
+      var exEl = card.querySelector('.sb-mexams');
+      if (names.length) {
+        if (!exEl) {
+          exEl = document.createElement('div');
+          exEl.className = 'sb-mexams';
+          if (head.nextSibling) card.insertBefore(exEl, head.nextSibling);
+          else card.appendChild(exEl);
+        }
+        var joined = names.join(' । ');
+        if (exEl.textContent !== joined) exEl.textContent = joined;
+        exmEls.forEach(function (el) {
+          if (el !== exEl && !(el.classList && el.classList.contains('sb-exams-hidden'))) {
+            el.classList.add('sb-exams-hidden'); el.style.display = 'none';
+          }
+        });
+      }
+      /* (3) long-option tag: any option text long -> one column */
+      var longOpt = false;
+      card.querySelectorAll('.mcq-opt').forEach(function (o) {
+        var tEl = o.querySelector ? o.querySelector('.t') : null;
+        var tx = String((tEl || o).textContent || '').trim();
+        if (tx.length > 30) longOpt = true;
+      });
+      if (card.classList) {
+        if (longOpt && !card.classList.contains('sb-mlong')) card.classList.add('sb-mlong');
+        if (!longOpt && card.classList.contains('sb-mlong')) card.classList.remove('sb-mlong');
+      }
+      /* (2) footer ✓ Read + Show/Hide + Actions, menu below in card */
+      var bar = card.querySelector('.mcq-actions');
+      if (!bar) return;
+      var menu = card.querySelector('.sb-mmenu');
+      if (!menu) {
+        menu = document.createElement('nav');
+        menu.className = 'sb-mmenu';
+        card.appendChild(menu);
+      } else if (menu.parentElement !== card) card.appendChild(menu);
+      var readBtn = bar.querySelector('.sb-mread');
+      if (!readBtn) {
+        readBtn = document.createElement('button');
+        readBtn.type = 'button'; readBtn.className = 'sb-mread';
+        readBtn.textContent = '✓ Read';
+        if (mid != null) readBtn.setAttribute('data-id', mid);
+        readBtn.addEventListener('click', function () {
+          var set = sbMcqReadSet(), k = String(mid);
+          if (set[k]) delete set[k]; else set[k] = 1;
+          sbMcqReadSave();
+          var on = !!set[k];
+          readBtn.classList.toggle('on', on);
+          readBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        bar.insertBefore(readBtn, bar.firstChild);
+      }
+      var answered = !!card.querySelector('.mcq-opt.correct,.mcq-opt.wrong');
+      var readOn = answered || !!(mid != null && sbMcqReadSet()[String(mid)]);
+      if (readBtn.classList.contains('on') !== readOn) readBtn.classList.toggle('on', readOn);
+      var wantPressed = readOn ? 'true' : 'false';
+      if (readBtn.getAttribute('aria-pressed') !== wantPressed)
+        readBtn.setAttribute('aria-pressed', wantPressed);
+      /* menu items in preview order; existing nodes moved, not cloned */
+      function menuBtn(act, label) {
+        var b = menu.querySelector('button[data-act="' + act + '"]');
+        if (b) return b;
+        b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('data-act', act);
+        if (mid != null) b.setAttribute('data-id', mid);
+        b.textContent = label;
+        return b;
+      }
+      var revBtn = menuBtn('revision', '🔁 Revision');
+      var evBtn = card.querySelector('button[data-act="evmark"]') ||
+        menuBtn('evmark', '📅 Event');
+      var vizBtn = null;
+      card.querySelectorAll('button').forEach(function (b) {
+        if (vizBtn || b === revBtn || b === evBtn) return;
+        if (sbBtnKind(b) === 'visualize') vizBtn = b;
+      });
+      var doubtBtn = menuBtn('doubt', '❓ Doubt');
+      var closeBtn = menu.querySelector('.sb-mclose');
+      if (!closeBtn) {
+        closeBtn = document.createElement('button');
+        closeBtn.type = 'button'; closeBtn.className = 'sb-mclose';
+        closeBtn.textContent = '✕ Close';
+        closeBtn.addEventListener('click', function () { sbCloseMcqMenus(null); });
+      }
+      var wantMenu = [revBtn, evBtn];
+      if (vizBtn) wantMenu.push(vizBtn);
+      wantMenu.push(doubtBtn, closeBtn);
+      wantMenu.forEach(function (b) {
+        if (!b.__sb506close && b !== closeBtn && b.addEventListener) {
+          b.__sb506close = 1;
+          b.addEventListener('click', function () { sbCloseMcqMenus(null); });
+        }
+      });
+      var curMenu = [];
+      if (menu.children) for (var mi = 0; mi < menu.children.length; mi++) curMenu.push(menu.children[mi]);
+      var menuOk = curMenu.length === wantMenu.length &&
+        wantMenu.every(function (b, ix) { return curMenu[ix] === b; });
+      if (!menuOk) {
+        curMenu.forEach(function (b) {
+          if (wantMenu.indexOf(b) < 0 && b.parentElement === menu) menu.removeChild(b);
+        });
+        wantMenu.forEach(function (b) { menu.appendChild(b); });
+      }
+      var actions = bar.querySelector('.sb-mactions');
+      if (!actions) {
+        actions = document.createElement('button');
+        actions.type = 'button'; actions.className = 'sb-mactions';
+        actions.textContent = 'Actions';
+        actions.addEventListener('click', function (ev) {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          var open = menu.classList.contains('open');
+          sbCloseMcqMenus(null);
+          if (!open) { menu.classList.add('open'); actions.textContent = 'Close'; }
+        });
+        bar.appendChild(actions);
+      } else if (actions.parentElement !== bar) bar.appendChild(actions);
+      var wantLabel = menu.classList.contains('open') ? 'Close' : 'Actions';
+      if (actions.textContent !== wantLabel) actions.textContent = wantLabel;
+    });
+  }
   /* z430 paint only from store, only on store/mode change; a
      MutationObserver on each count button instantly restores the gate
      value if app render/syncSub overwrites it. No 700ms repaint fight. */
@@ -1151,7 +1373,7 @@
         sbScrollGuard = { y: (typeof window !== 'undefined' && window.scrollY) || 0, at: Date.now() };
     }, true);
     function sbPaintNow() {
-      renumberHeadings(); paintChapterNames(); paintActionsMenu();
+      renumberHeadings(); paintChapterNames(); paintActionsMenu(); paintMcqCards();
       if (sbScrollGuard && Date.now() - sbScrollGuard.at < 1500
           && typeof window !== 'undefined' && window.scrollTo
           && Math.abs((window.scrollY || 0) - sbScrollGuard.y) > 2)
@@ -1188,7 +1410,7 @@
         await streamView('mcq', mPart(), mSel.value);
       });
       if (sbFrozen()) return; /* z469: no background repaint behind open sheet/picker */
-      renumberHeadings(); paintChapterNames(); paintActionsMenu(); /* z429: never gate numbering on counts */
+      renumberHeadings(); paintChapterNames(); paintActionsMenu(); paintMcqCards(); /* z429: never gate numbering on counts */
       try { await counts(); } catch (e) { return; }
       var web0 = document.getElementById('subWebsite');
       var sig0 = (web0 && !web0.hidden ? 'mcq' : 'written') + '|' + wPart();
@@ -2635,13 +2857,13 @@
        Read button marked = class on / aria-pressed true. MCQ has no Read
        button; answered option (on/correct/wrong) is its read state.
        Blocked: clear message, no modal. Marked: modal as before. */
-    var card = btn.closest ? btn.closest('.q') : null;
-    var readBtn = card && card.querySelector ? card.querySelector('button[data-act="read"]') : null;
+    var card = btn.closest ? (btn.closest('.q') || btn.closest('.mcq-card')) : null;
+    var readBtn = card && card.querySelector ? card.querySelector('button[data-act="read"],.sb-mread') : null;
     var marked = false;
     if (readBtn) marked = !!(readBtn.classList && readBtn.classList.contains('on')) ||
       (readBtn.getAttribute && readBtn.getAttribute('aria-pressed') === 'true');
     else if (card && card.querySelector)
-      marked = !!card.querySelector('.opt.on,.opt.correct,.opt.wrong,.opt[aria-pressed="true"]');
+      marked = !!card.querySelector('.opt.on,.opt.correct,.opt.wrong,.opt[aria-pressed="true"],.mcq-opt.correct,.mcq-opt.wrong');
     else marked = true;
     if (!marked) {
       try { alert('\u0986\u0997\u09c7 \u2713 Read mark \u0995\u09b0\u09cb, \u09a4\u09be\u09b0\u09aa\u09b0 share \u0995\u09b0\u09be \u09af\u09be\u09ac\u09c7'); } catch (e) {}

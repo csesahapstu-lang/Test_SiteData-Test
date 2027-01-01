@@ -85,17 +85,14 @@ try{
 function banner(){
   if(!document.body)return;
   var b=document.getElementById('quotaGuardBanner');
-  if(!blocking()){if(b)b.style.display='none';return}
+  if(!blocking()){if(b)b.classList.add('sb-qg-off');return}
   if(!b){
-    b=document.createElement('div');b.id='quotaGuardBanner';
-    b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:2147483643;max-width:78vw;'
-      +'padding:10px 14px;border-radius:12px;border:1px solid #d4af37;background:#14100a;color:#f3ead2;'
-      +'font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45)';
+    b=document.createElement('div');b.id='quotaGuardBanner';/* design: css/design.css #quotaGuardBanner */
     document.body.appendChild(b);
   }
   b.textContent=off()?'🔴 Data OFF — সব data fetch/watch বন্ধ, option খোলা যাবে'
     :'⚠️ Firestore quota শেষ — data বন্ধ, option দেখা যাবে; reset প্রায় দুপুর ২টা (ঢাকা)';
-  b.style.display='block';
+  b.classList.remove('sb-qg-off');
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',banner);else banner();
 setInterval(banner,5000);

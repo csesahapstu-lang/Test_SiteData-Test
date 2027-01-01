@@ -1,3 +1,13 @@
+/* z504 test-only Written উত্তর দেখুন hang fix: ansClick/ansTapDown are
+   registered on BOTH window capture and document capture. The replay
+   click hit the ansReady branch in the window handler, which deleted
+   ansReady and returned WITHOUT marking the event seen, so the document
+   handler treated the same replay event as a fresh tap, fetched again
+   and replayed again — infinite click/fetch/innerHTML loop, page hung
+   on one Written tap (reproduced in real DOM; stub tests had no
+   window+document capture phases). Fix: mark the event seen on every
+   early-return branch after a hit, so one event is processed once.
+   Answer fetch/caps/tables/design unchanged. Rollback rollback-z503. */
 /* z503 test-only split tables: Written/MCQ questions+answers in respective Supabase tables; gate list reads question tables only, answer fetch by exact globally-unique __sbId (dataset:source_id) one at a time. Includes z502 hang fix. Rollback rollback-z501 + old questions table kept. */
 /* z502 test-only MCQ hang performance audit: tap phases reused one cached hit (no pool scan per pointerdown/mousedown/touchstart/click), card->item WeakMap, copy index for ansSync/findItem, body paint observer only for list mutations and Written paint skipped while Written list hidden, renumber walks only visible lists, repair observer patches only mutated cards (no full rescan), chips/filter observers record-filtered, banner tick 700->3000ms, lab tick early-exit when no lab select/state. No auto correct, answer after tap unchanged. Rollback rollback-z501. */
 /* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
@@ -2043,9 +2053,11 @@
     var hit = ansHitFor(ev);
     if (!hit) return;
     if (hit.card) ansStripAuto(hit.card);
+    /* z504: mark seen before ANY return — handler runs on window AND
+       document capture; unmarked return = second handler reprocesses */
+    if (ansSeenEv) ansSeenEv.add(ev);
     if (hit.act === 'mcqopt' && hit.card && ansCardAnswered(hit.card) && ansComplete(hit.item)) return;
     if (ansReady && ansReady.has(hit.el)) return;
-    if (ansSeenEv) ansSeenEv.add(ev);
     ansStop(ev); /* no preventDefault: scrolling stays natural */
     fetchAnswer(hit.item).catch(function () {});
   }
@@ -2054,9 +2066,12 @@
     var hit = ansHitFor(ev);
     if (!hit) return;
     if (hit.card) ansStripAuto(hit.card);
+    /* z504: mark seen BEFORE the ansReady return. Replay click: window
+       handler consumed ansReady unmarked, document handler then saw a
+       fresh tap and replayed forever — the Written-tap hang. */
+    if (ansSeenEv) ansSeenEv.add(ev);
     if (hit.act === 'mcqopt' && hit.card && ansCardAnswered(hit.card) && ansComplete(hit.item)) return;
     if (ansReady && ansReady.has(hit.el)) { ansReady.delete(hit.el); return; }
-    if (ansSeenEv) ansSeenEv.add(ev);
     if (ev.preventDefault) ev.preventDefault();
     ansStop(ev);
     var el = hit.el, item = hit.item;

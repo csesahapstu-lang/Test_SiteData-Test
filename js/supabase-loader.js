@@ -1,5 +1,6 @@
 /* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
+/* z516 test-only: show/hide intent+seq guard (tap label decides show vs hide; latest tap wins, settle enforces body+label match, cached answer click passes straight to core = instant, no refetch); MCQ Read explicit off state overrides answered-default so Read toggles off too, share follows Read state. Rollback z515 4815ada. */
 /* z515 test-only: settle-verify after replay (label লুকান but body hidden/empty -> unhide+fill; never toggles label, core already settled; cap/gate/design unchanged). Rollback z514 966f7f6. */
 /* z514 test-only: z513 force/retry reveal REMOVED (phone screenshot: label উত্তর লুকান, answer body not visible). ansClick restored byte-identical to z504-z512 phone-confirmed path; visual card design (z511/z512) kept. Design-only order: code must not change. Rollback z513 2a499e0. */
 /* z504 test-only Written উত্তর দেখুন hang fix: ansClick/ansTapDown are
@@ -847,6 +848,8 @@
         if (!readBtn.getAttribute('aria-label')) readBtn.setAttribute('aria-label', String(readBtn.textContent || '').trim());
         if (readBtn.textContent !== '\u2713 Read') readBtn.textContent = '\u2713 Read';
         if (readBtn.classList && !readBtn.classList.contains('sb-read')) readBtn.classList.add('sb-read');
+        var _rp = readBtn.classList && readBtn.classList.contains('on') ? 'true' : 'false';
+        if (readBtn.getAttribute('aria-pressed') !== _rp) readBtn.setAttribute('aria-pressed', _rp);
       }
       var actions = bar.querySelector('.sb-actions');
       if (!actions) {
@@ -1123,16 +1126,19 @@
         if (mid != null) readBtn.setAttribute('data-id', mid);
         readBtn.addEventListener('click', function () {
           var set = sbMcqReadSet(), k = String(mid);
-          if (set[k]) delete set[k]; else set[k] = 1;
+          /* z516: toggle from EFFECTIVE state; explicit 0 = unmarked
+             even when answered (answered only defaults Read on) */
+          var on = !readBtn.classList.contains('on');
+          set[k] = on ? 1 : 0;
           sbMcqReadSave();
-          var on = !!set[k];
           readBtn.classList.toggle('on', on);
           readBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
         bar.insertBefore(readBtn, bar.firstChild);
       }
       var answered = !!card.querySelector('.mcq-opt.correct,.mcq-opt.wrong');
-      var readOn = answered || !!(mid != null && sbMcqReadSet()[String(mid)]);
+      var _rs = mid != null ? sbMcqReadSet() : {}, _rk = String(mid);
+      var readOn = Object.prototype.hasOwnProperty.call(_rs, _rk) ? _rs[_rk] === 1 : answered;
       if (readBtn.classList.contains('on') !== readOn) readBtn.classList.toggle('on', readOn);
       var wantPressed = readOn ? 'true' : 'false';
       if (readBtn.getAttribute('aria-pressed') !== wantPressed)
@@ -2447,6 +2453,35 @@
     ansStop(ev); /* no preventDefault: scrolling stays natural */
     fetchAnswer(hit.item).catch(function () {});
   }
+  /* z516: intent from label at tap time; latest tap seq wins.
+     Settle enforces final state idempotently: show -> body visible
+     + label উত্তর লুকান; hide -> body hidden + label উত্তর দেখান.
+     Old timers from an earlier tap are dead (seq mismatch), so a
+     show-settle can never re-unhide after the user hides. */
+  function ansSettle(el, item, intent, seq, fast) {
+    (fast ? [0, 350, 900] : [350, 900, 1800]).forEach(function (ms) { setTimeout(function () {
+      try {
+        if (el.__sbAnsSeq !== seq) return;
+        var card = el.closest ? el.closest('.q') : null;
+        var ae = card && card.querySelector ? card.querySelector('.a') : null;
+        if (!ae) return;
+        if (intent === 'hide') {
+          if (ae.setAttribute) ae.setAttribute('hidden', '');
+          if (ae.style) ae.style.display = 'none';
+          if (String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') >= 0)
+            el.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8';
+        } else {
+          var tx = String(ae.textContent || '').trim();
+          if (ae.hasAttribute && ae.hasAttribute('hidden')) ae.removeAttribute('hidden');
+          if (ae.style && ae.style.display === 'none') ae.style.display = '';
+          if (!tx || tx.indexOf('\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be') >= 0)
+            ae.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
+          if (String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') < 0)
+            el.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c1\u0995\u09be\u09a8';
+        }
+      } catch (e) {}
+    }, ms); });
+  }
   function ansClick(ev) {
     if (ansSeenEv && ansSeenEv.has(ev)) return;
     var hit = ansHitFor(ev);
@@ -2458,9 +2493,23 @@
     if (ansSeenEv) ansSeenEv.add(ev);
     if (hit.act === 'mcqopt' && hit.card && ansCardAnswered(hit.card) && ansComplete(hit.item)) return;
     if (ansReady && ansReady.has(hit.el)) { ansReady.delete(hit.el); return; }
+    var el = hit.el, item = hit.item;
+    var ansIntent = null, ansSeq = 0;
+    if (hit.act === 'show') {
+      ansIntent = String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') >= 0 ? 'hide' : 'show';
+      ansSeq = el.__sbAnsSeq = (el.__sbAnsSeq || 0) + 1;
+      if (ansComplete(item)) {
+        /* z516 cached: fill + let this click reach core NOW (sync
+           toggle, no fetch, no replay delay); settle only verifies */
+        var ccard = el.closest ? el.closest('.q') : null;
+        var cae = ccard && ccard.querySelector ? ccard.querySelector('.a') : null;
+        if (cae && ansIntent === 'show') cae.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
+        ansSettle(el, item, ansIntent, ansSeq, true);
+        return;
+      }
+    }
     if (ev.preventDefault) ev.preventDefault();
     ansStop(ev);
-    var el = hit.el, item = hit.item;
     try { el.setAttribute && el.setAttribute('aria-busy', 'true'); el.style.opacity = '0.6'; } catch (e) {}
     fetchAnswer(item).then(function () {
       try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
@@ -2472,24 +2521,7 @@
       }
       if (ansReady) ansReady.add(el);
       if (el.click) el.click();
-      if (hit.act === 'show') {
-        /* z515: core toggle settled by now; if label says লুকান but
-           body is hidden/empty/pending, unhide+fill only. Label is
-           never touched, so a late core toggle cannot double-flip. */
-        [350, 900].forEach(function (ms) { setTimeout(function () {
-          try {
-            if (String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') < 0) return;
-            var card3 = el.closest ? el.closest('.q') : null;
-            var ae3 = card3 && card3.querySelector ? card3.querySelector('.a') : null;
-            if (!ae3) return;
-            var tx3 = String(ae3.textContent || '').trim();
-            if (ae3.hasAttribute && ae3.hasAttribute('hidden')) ae3.removeAttribute('hidden');
-            if (ae3.style && ae3.style.display === 'none') ae3.style.display = '';
-            if (!tx3 || tx3.indexOf('\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be') >= 0)
-              ae3.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
-          } catch (e) {}
-        }, ms); });
-      }
+      if (hit.act === 'show') ansSettle(el, item, ansIntent, ansSeq);
       /* synthetic click may not reach delegated core handler if el was
          re-rendered; repair scan patches any undefined render */
       setTimeout(ansRepairScan, 700);
@@ -3041,8 +3073,9 @@
     var card = btn.closest ? (btn.closest('.q') || btn.closest('.mcq-card')) : null;
     var readBtn = card && card.querySelector ? card.querySelector('button[data-act="read"],.sb-mread') : null;
     var marked = false;
-    if (readBtn) marked = !!(readBtn.classList && readBtn.classList.contains('on')) ||
-      (readBtn.getAttribute && readBtn.getAttribute('aria-pressed') === 'true');
+    /* z516: on class is truth; aria-pressed can be stale between
+       paints after unmark and wrongly allowed share */
+    if (readBtn) marked = !!(readBtn.classList && readBtn.classList.contains('on'));
     else if (card && card.querySelector)
       marked = !!card.querySelector('.opt.on,.opt.correct,.opt.wrong,.opt[aria-pressed="true"],.mcq-opt.correct,.mcq-opt.wrong');
     else marked = true;

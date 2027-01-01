@@ -1,5 +1,6 @@
 /* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
+/* z517 test-only: Written answer button exactly 2 labels (phone screenshot 18:09: উত্তর লুকান / উত্তর দেখান / লুকান / উত্তর দেখান). Core initial label is combined উত্তর দেখান / লুকান; paint never normalized it, settle show-branch kept it (contains লুকান), intent read it as hide. Fix: normalize every button[data-act=show] by answer-body visibility on each paint sweep (all sections), exact-label intent, settle sets exact label. Rollback z516 4c6d4aa. */
 /* z516 test-only: show/hide intent+seq guard (tap label decides show vs hide; latest tap wins, settle enforces body+label match, cached answer click passes straight to core = instant, no refetch); MCQ Read explicit off state overrides answered-default so Read toggles off too, share follows Read state. Rollback z515 4815ada. */
 /* z515 test-only: settle-verify after replay (label লুকান but body hidden/empty -> unhide+fill; never toggles label, core already settled; cap/gate/design unchanged). Rollback z514 966f7f6. */
 /* z514 test-only: z513 force/retry reveal REMOVED (phone screenshot: label উত্তর লুকান, answer body not visible). ansClick restored byte-identical to z504-z512 phone-confirmed path; visual card design (z511/z512) kept. Design-only order: code must not change. Rollback z513 2a499e0. */
@@ -697,8 +698,32 @@
       });
     } catch (e) {}
   }
+  /* z517: exactly two Written answer labels, matching body state.
+     Core renders combined উত্তর দেখান / লুকান initially; untouched
+     cards kept it (third label on phone). Sweep every show button in
+     the document (Written/keyword/lab/Self Assessment/Weak/repaint/
+     cache all render the same button), set label only when different
+     so idle paint makes zero mutations. */
+  function sbNormalizeShowLabels() {
+    try {
+      document.querySelectorAll('button[data-act="show"]').forEach(function (b) {
+        /* in-flight tap: label/body settle owns it for 2s; sweep
+           flipping label mid-fetch would invert the next tap intent */
+        if (b.__sbAnsTapAt && Date.now() - b.__sbAnsTapAt < 2000) return;
+        var card = b.closest ? b.closest('.q') : null;
+        var ae = card && card.querySelector ? card.querySelector('.a') : null;
+        var open = !!(ae && !(ae.hasAttribute && ae.hasAttribute('hidden'))
+          && !(ae.style && ae.style.display === 'none')
+          && String(ae.textContent || '').trim());
+        var want = open ? '\u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c1\u0995\u09be\u09a8'
+                        : '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8';
+        if (String(b.textContent || '').trim() !== want) b.textContent = want;
+      });
+    } catch (e) {}
+  }
   function paintActionsMenu() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    sbNormalizeShowLabels(); /* z517: even when #list hidden (other sections) */
     var _wl2=document.getElementById('list'); if(_wl2 && ((_wl2.hidden)||(_wl2.getClientRects&&!_wl2.getClientRects().length))) return;
     var cards;
     try { cards = document.querySelectorAll('#list .q'); } catch (e) { return; }
@@ -2468,7 +2493,7 @@
         if (intent === 'hide') {
           if (ae.setAttribute) ae.setAttribute('hidden', '');
           if (ae.style) ae.style.display = 'none';
-          if (String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') >= 0)
+          if (String(el.textContent || '').trim() !== '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8')
             el.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8';
         } else {
           var tx = String(ae.textContent || '').trim();
@@ -2476,7 +2501,7 @@
           if (ae.style && ae.style.display === 'none') ae.style.display = '';
           if (!tx || tx.indexOf('\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be') >= 0)
             ae.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
-          if (String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') < 0)
+          if (String(el.textContent || '').trim() !== '\u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c1\u0995\u09be\u09a8')
             el.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c1\u0995\u09be\u09a8';
         }
       } catch (e) {}
@@ -2496,8 +2521,9 @@
     var el = hit.el, item = hit.item;
     var ansIntent = null, ansSeq = 0;
     if (hit.act === 'show') {
-      ansIntent = String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') >= 0 ? 'hide' : 'show';
+      ansIntent = String(el.textContent || '').trim() === '\u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c1\u0995\u09be\u09a8' ? 'hide' : 'show'; /* z517 exact: combined label = show */
       ansSeq = el.__sbAnsSeq = (el.__sbAnsSeq || 0) + 1;
+      el.__sbAnsTapAt = Date.now(); /* z517 sweep guard */
       if (ansComplete(item)) {
         /* z516 cached: fill + let this click reach core NOW (sync
            toggle, no fetch, no replay delay); settle only verifies */

@@ -505,3 +505,24 @@ img.sb-logo-content-big{content:url(../connect-logo-animated.svg?v=2027.01.01z52
 .sb-share-img li{margin:4px 0}
 .sb-share-img img,.sb-share-img svg{max-width:100%;height:auto}
 .sb-share-img *{-webkit-user-select:none;user-select:none}
+
+/* ===== z522 module design moved one-by-one (quota-meter, quota-options-guard,
+   delete-pin-fix, logo-guard, roadmap) ===== */
+#readMeter{margin:8px;padding:10px;border-radius:10px;background:#10162e;color:#e8ecff;font-size:14px;line-height:1.7}
+#quotaGuardBanner{position:fixed;left:12px;bottom:12px;z-index:2147483643;max-width:78vw;padding:10px 14px;border-radius:12px;border:1px solid #d4af37;background:#14100a;color:#f3ead2;font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#quotaGuardBanner.sb-qg-off{display:none}
+.sb-pin-status{margin-top:8px}
+.sb-pin-box{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.sb-pin-lab{width:100%;font-weight:600}
+.sb-pin-btn{align-self:flex-start}
+.sb-pin-inp{width:100%;box-sizing:border-box}
+img.sb-logo-auth{width:min(200px,55vw);height:auto;aspect-ratio:1/1;display:block;margin:0 auto 14px;border-radius:24px}
+.sb-rail-brand{background-image:url(../logo.svg?v=2027.01.01z522)!important;background-size:cover!important;background-position:center!important;color:transparent!important}
+.sb-rm-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center}
+.sb-rm-hint{color:#b9c4e8;font-size:13px}
+#rmRoot .rm-fill{width:var(--rmw,0%)}
+.sb-rm-done{color:#e8c476;font-size:12.5px;font-weight:700}
+#rmRoot{display:none}
+#rmRoot.sb-rm-on{display:block}
+.sb-rm-icon{flex:none;vertical-align:middle;width:30px!important;height:30px!important;max-width:none!important;max-height:none!important}
+.sb-rm-holder{display:inline-flex;flex:none;width:30px;height:30px;align-items:center;justify-content:center}

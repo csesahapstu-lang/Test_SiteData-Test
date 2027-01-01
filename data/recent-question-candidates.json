@@ -1,23 +1,23 @@
 {
-  "updatedAt": "2026-12-31T14:21:24.408Z",
+  "updatedAt": "2027-01-01T04:27:37.102Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
       "ok": true,
-      "scanned": 37,
+      "scanned": 35,
       "newCandidates": 0
     },
     {
       "source": "Jobs Test BD",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 0
+      "newCandidates": 1
     },
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 9,
+      "scanned": 10,
       "newCandidates": 0
     },
     {
@@ -53,7 +53,7 @@
     {
       "source": "Chakri Bangla",
       "ok": true,
-      "scanned": 22,
+      "scanned": 7,
       "newCandidates": 0
     },
     {
@@ -113,7 +113,7 @@
     {
       "source": "Teletalk Alljobs (official)",
       "ok": true,
-      "scanned": 273,
+      "scanned": 225,
       "newCandidates": 0
     },
     {
@@ -124,6 +124,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "0b39f41c6d2844a9",
+      "source": "Jobs Test BD",
+      "sourceId": "jobstestbd",
+      "title": "National Bank PLC Probationary Officer Job Circular 2027",
+      "link": "https://jobstestbd.com/nbl-po-job-circular-2027/",
+      "examNameGuess": "National Bank PLC Probationary Officer Job Circular 2027",
+      "publishedAt": "2027-01-01T09:29:08",
+      "foundAt": "2027-01-01T04:27:37.102Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "সকল চাকরির পরীক্ষার সময়সূচী ও ফলাফল মোবাইলে Notification পেতে Android apps মোবাইলে রাখেন: Jobs EXam Alert National Bank PLC Probationary Officer Job Circular 2027 has been published. The Authority has published the National Bank Job",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "bb8cd01775091cff",
       "source": "Telegram: Job Guidelines",

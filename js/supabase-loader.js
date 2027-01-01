@@ -1,5 +1,6 @@
 /* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
+/* z515 test-only: settle-verify after replay (label লুকান but body hidden/empty -> unhide+fill; never toggles label, core already settled; cap/gate/design unchanged). Rollback z514 966f7f6. */
 /* z514 test-only: z513 force/retry reveal REMOVED (phone screenshot: label উত্তর লুকান, answer body not visible). ansClick restored byte-identical to z504-z512 phone-confirmed path; visual card design (z511/z512) kept. Design-only order: code must not change. Rollback z513 2a499e0. */
 /* z504 test-only Written উত্তর দেখুন hang fix: ansClick/ansTapDown are
    registered on BOTH window capture and document capture. The replay
@@ -2471,6 +2472,24 @@
       }
       if (ansReady) ansReady.add(el);
       if (el.click) el.click();
+      if (hit.act === 'show') {
+        /* z515: core toggle settled by now; if label says লুকান but
+           body is hidden/empty/pending, unhide+fill only. Label is
+           never touched, so a late core toggle cannot double-flip. */
+        [350, 900].forEach(function (ms) { setTimeout(function () {
+          try {
+            if (String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') < 0) return;
+            var card3 = el.closest ? el.closest('.q') : null;
+            var ae3 = card3 && card3.querySelector ? card3.querySelector('.a') : null;
+            if (!ae3) return;
+            var tx3 = String(ae3.textContent || '').trim();
+            if (ae3.hasAttribute && ae3.hasAttribute('hidden')) ae3.removeAttribute('hidden');
+            if (ae3.style && ae3.style.display === 'none') ae3.style.display = '';
+            if (!tx3 || tx3.indexOf('\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be') >= 0)
+              ae3.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
+          } catch (e) {}
+        }, ms); });
+      }
       /* synthetic click may not reach delegated core handler if el was
          re-rendered; repair scan patches any undefined render */
       setTimeout(ansRepairScan, 700);
@@ -2479,7 +2498,7 @@
       if (hit.act === 'show') {
         var card2 = el.closest ? el.closest('.q') : null;
         var ae2 = card2 && card2.querySelector ? card2.querySelector('.a') : null;
-        if (ae2) { ae2.style.display = ''; ae2.innerHTML = 'উত্তর আনা যায়নি। আবার উত্তর দেখান চাপুন।'; }
+        if (ae2) { if (ae2.removeAttribute) ae2.removeAttribute('hidden'); ae2.style.display = ''; ae2.innerHTML = 'উত্তর আনা যায়নি। আবার উত্তর দেখান চাপুন।'; }
       } else if (hit.card) {
         var note = hit.card.querySelector ? hit.card.querySelector('.sb-ans-note') : null;
         if (!note && document.createElement && hit.card.appendChild) {

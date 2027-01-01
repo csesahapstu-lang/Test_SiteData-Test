@@ -1,3 +1,4 @@
+/* z519 test-only design-one-file step 2: lab/tag card hide + rtags -> design.css classes (sb-card-off, sb-rtags-hidden), logo 44px -> sb-logo44. Answer/voice/authGate inline kept (state, core reads it). Visual unchanged. Rollback z518 d53903c. */
 /* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
 /* z518 test-only: Star/Read tap blinked every timer-reset (phone 18:22). Core re-renders raw cards; raw tmreset/meta had no painted style until loader paint. Fix: design.css styles raw tmreset/lrs/cm/lv/n exactly like painted; paint signature-skip unchanged cards (only clicked card updates); tm diff in place. Design-one-file step: loader static inline styles -> design.css classes (rtags/actions/busy/noscroll/exams-hidden). Rollback z517 51827a5. */
@@ -927,7 +928,7 @@
             actions.textContent = 'Actions';
             try {
               card.querySelectorAll('.rtags').forEach(function (el) {
-                el.style.display = 'none'; el.classList.add('sb-rtags-hidden');
+                el.classList.add('sb-rtags-hidden'); /* z519 design in css */
               });
               card.querySelectorAll('*').forEach(function (el) {
                 if (!el || el === card) return;
@@ -938,7 +939,7 @@
                     && tx.indexOf('Deep Concept') < 0 && tx.indexOf('Confusing') < 0) return;
                 var host = el;
                 while (host && host.parentElement && host.parentElement !== card) host = host.parentElement;
-                if (host && host !== card) { host.style.display = 'none'; host.classList.add('sb-rtags-hidden'); }
+                if (host && host !== card) { host.classList.add('sb-rtags-hidden'); } /* z519 */
               });
             } catch (e) {}
           }
@@ -3551,7 +3552,7 @@
           var isHead = c.className && /(mcq-chhead|\bmeta\b)/.test(String(c.className));
           var id = c.getAttribute && c.getAttribute('data-mid');
           var show = !isHead && !!id && !!set[id];
-          if (c.style) c.style.display = show ? '' : 'none';
+          if (c.classList) c.classList.toggle('sb-card-off', !show); /* z519 design in css */
           if (show) shown++;
         });
         if (shown >= sbTagPick.items.length || tries++ >= 3) break;
@@ -3656,7 +3657,7 @@
         var ml = document.getElementById('mcqList');
         var vis = 0;
         if (ml) Array.prototype.forEach.call(ml.children || [], function (c) {
-          if (c.getAttribute && c.getAttribute('data-mid') && !(c.style && c.style.display === 'none')) vis++;
+          if (c.getAttribute && c.getAttribute('data-mid') && !(c.classList && c.classList.contains('sb-card-off')) && !(c.style && c.style.display === 'none')) vis++;
         });
         if (!document.getElementById('sbTagNote') || vis < sbTagPick.items.length) sbTagRender();
         return;
@@ -3878,7 +3879,7 @@
         /* z465: chapter headings / meta rows have no card id; hide them
            while a lab pick is active so stray headings do not remain */
         var isHead = card.className && /(mcq-chhead|\bmeta\b)/.test(String(card.className));
-        if (isHead) { if (card.style) card.style.display = pick ? 'none' : ''; return; }
+        if (isHead) { if (card.classList) card.classList.toggle('sb-card-off', !!pick); return; } /* z519 */
         var id = null;
         if (kind === 'written') {
           var star = card.querySelector('[data-act="star"]') || card.querySelector('button[data-id]');
@@ -3889,7 +3890,7 @@
           if (!id) return;
         }
         var show = !pick || !!pick.set[id];
-        if (card.style) card.style.display = show ? '' : 'none';
+        if (card.classList) card.classList.toggle('sb-card-off', !show); /* z519 design in css */
         if (show && pick) shown++;
       });
       return shown;

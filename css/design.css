@@ -9,9 +9,20 @@
      5. Merged module/voice search, Share modal
      6. Unfold selector (Written/MCQ)
      7. Game Section, Roadmap, Voice Search, Logo guard
-   NOT here (exact blockers, see README-z490.md):
-     - core app CSS inside encrypted js/p.dat (login-only, key after login)
-     - per-element inline style/cssText in feature JS (inventory in README)
+     8. MCQ card Design 3 (z506-z508) + Written same system (z509)
+     9. Blueprint reader (Admin, z510)
+    10. Card refinement z511/z512 (footer order, exam italic)
+    11. State classes (z518/z519): sb-rtags-hidden, sb-actions-off,
+        sb-busy, sb-noscroll, sb-card-off (lab/tag hide), sb-logo44
+   NOT here (cannot move safely, z519 হিসাব):
+     - core app CSS inside encrypted payload (login-only; এই file
+       !important দিয়ে override করে — সরাতে হলে core খুলতে হবে)
+     - উত্তর show/hide + voice panel display state (core নিজে পড়ে/
+       বদলায়; class করলে উত্তর আসা ভাঙতে পারে — রাখা হয়েছে)
+     - authGate inline display:none (login safety; class !important
+       হলে core login gate খুলতে পারবে না)
+     - splash progress width / --i (প্রতি মুহূর্তে বদলায়, dynamic)
+     - logo content url (version সহ JS থেকে আসে)
    ============================================================ */
 /* ===== core head design (was index.html head <style>) ===== */
 :root {
@@ -463,3 +474,6 @@ body #list .q .qmeta .lrs .lrt{display:none!important}
 .sb-actions-off{display:none!important}
 .sb-busy{opacity:.6!important}
 .sb-noscroll{overflow:hidden!important}
+/* z519 design state classes: card hide (lab/tag), logo size */
+body #list .q.sb-card-off,body #mcqList .sb-card-off,.sb-card-off{display:none!important}
+.sb-logo44{width:44px!important;height:44px!important}

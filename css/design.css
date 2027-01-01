@@ -404,3 +404,18 @@ body #list .q .qmeta .sb-tdiff.down{color:#16a34a!important}
 body #list .q .qmeta .sb-tdiff.eq{color:var(--mut,#64748b)!important}
 body #list .q .qmeta .sb-lowtime-inline{display:none!important}
 body #list .q .qmeta .sb-timereset{order:1!important;width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;border:1px solid var(--border)!important;border-radius:50%!important;background:var(--card)!important;color:var(--mut,#64748b)!important;font-size:12px!important;line-height:1!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important}
+
+/* z510 Blueprint reader (Admin-only) — design only here */
+#blueprintRoot{position:fixed;inset:0;z-index:2147483646;background:#050814;color:#f3ead2;overflow:auto;padding:20px 16px 60px;box-sizing:border-box;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+#blueprintRoot .bp-wrap{max-width:760px;margin:0 auto}
+#blueprintRoot h1{font-size:22px;margin:0 0 6px}
+#blueprintRoot h2{font-size:17px;margin:26px 0 8px;color:#5eead4}
+#blueprintRoot h3{font-size:15px;margin:18px 0 6px}
+#blueprintRoot p,#blueprintRoot li{font-size:14.5px;line-height:1.65}
+#blueprintRoot ul{padding-left:20px;margin:6px 0}
+#blueprintRoot code{background:#1e293b;border-radius:4px;padding:1px 5px;font-size:13px}
+#blueprintRoot blockquote{border-left:3px solid #0f766e;margin:10px 0;padding:4px 12px;opacity:.92}
+#blueprintRoot table{border-collapse:collapse;width:100%;margin:8px 0;font-size:13.5px}
+#blueprintRoot td,#blueprintRoot th{border:1px solid #334155;padding:6px 8px;text-align:left;vertical-align:top}
+#blueprintRoot .bp-search{width:100%;box-sizing:border-box;padding:11px 13px;border-radius:10px;border:1px solid #334155;background:#0b1226;color:#f3ead2;font-size:15px;margin:12px 0 4px}
+#blueprintRoot .bp-close{display:block;width:100%;margin:14px 0;padding:13px;border:0;border-radius:12px;background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer}

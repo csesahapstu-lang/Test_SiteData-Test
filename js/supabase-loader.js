@@ -1,3 +1,5 @@
+/* z503 test-only split tables: Written/MCQ questions+answers in respective Supabase tables; gate list reads question tables only, answer fetch by exact globally-unique __sbId (dataset:source_id) one at a time. Includes z502 hang fix. Rollback rollback-z501 + old questions table kept. */
+/* z502 test-only MCQ hang performance audit: tap phases reused one cached hit (no pool scan per pointerdown/mousedown/touchstart/click), card->item WeakMap, copy index for ansSync/findItem, body paint observer only for list mutations and Written paint skipped while Written list hidden, renumber walks only visible lists, repair observer patches only mutated cards (no full rescan), chips/filter observers record-filtered, banner tick 700->3000ms, lab tick early-exit when no lab select/state. No auto correct, answer after tap unchanged. Rollback rollback-z501. */
 /* z496 test-only load banner: core warns সব প্রশ্ন লোড হয়নি/built-in every login because MCQ subset is intentionally empty at startup (streams on demand) / a file returns empty, while Supabase counts prove data loaded. Guard hides false banner once gate counts present; retry re-streams without reload loop. */
 /* z496 test-only keyword blank list: MCQ pick fetched 40 (count shown) but core renderMcq still chapter-filtered by mcqCh (default chapter), so pick cards never rendered; core mcqMore unhide also lacked tag-pick guard (duplicate আরও দেখুন/আরও MCQ). Fix: pick render clears chapter select (restored on clear), tick+unhide guard hide mcqMore. Rollback rollback-z495. */
 /* z501 test-only MCQ auto-correct+hang fix: repair scan fetched/highlighted correct on UNANSWERED cards (hidden undefined render) and rescanned/synced whole pools on every mutation, hanging other-option tap. Fix: repair only already-answered/shown cards, strip auto correct/on when show-button still দেখুন, complete answer returns without re-sync, scan cooldown, registry dedupe. Rollback rollback-z500. */
@@ -563,9 +565,13 @@
   function renumberHeadings() {
     if (typeof document === 'undefined' || !document.body ||
         !document.createTreeWalker) return;
-    var walker;
-    try { walker = document.createTreeWalker(document.body, 4); } catch (e) { return; }
     var counters = new Map(), node;
+    var roots = ['list','mcqList'].map(function(id){return document.getElementById(id);})
+      .filter(function(el){return el && (!el.getClientRects || el.getClientRects().length);});
+    if (!roots.length) roots = [document.body];
+    for (var ri=0; ri<roots.length; ri++) {
+    var walker;
+    try { walker = document.createTreeWalker(roots[ri], 4); } catch (e) { continue; }
     while ((node = walker.nextNode())) {
       var t = String(node.nodeValue || '').trim();
       if (!/^QUESTION\s+\d+$/.test(t)) continue;
@@ -581,11 +587,13 @@
       var want = 'QUESTION ' + per[ch];
       if (t !== want) node.nodeValue = String(node.nodeValue).replace(/QUESTION\s+\d+/, want);
     }
+    }
   }
 
   /* z444 chapter name in Written card header (see top note). */
   function paintChapterNames() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    var _wl=document.getElementById('list'); if(_wl && ((_wl.hidden)||(_wl.getClientRects&&!_wl.getClientRects().length))) return;
     var cards;
     try { cards = document.querySelectorAll('#list .q'); } catch (e) { return; }
     if (!cards || !cards.length) return;
@@ -643,6 +651,7 @@
   }
   function paintActionsMenu() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    var _wl2=document.getElementById('list'); if(_wl2 && ((_wl2.hidden)||(_wl2.getClientRects&&!_wl2.getClientRects().length))) return;
     var cards;
     try { cards = document.querySelectorAll('#list .q'); } catch (e) { return; }
     if (!cards || !cards.length) return;
@@ -1140,8 +1149,15 @@
     if (typeof MutationObserver !== 'undefined' && document.body) {
       var sbPainting = false;
       try {
-        new MutationObserver(function () {
+        new MutationObserver(function (recs) {
           if (sbPainting || sbFrozen()) return; /* z469 */
+          var need=false;
+          for (var i=0;i<(recs||[]).length;i++){ var t=recs[i].target;
+            if(t && t.closest && (t.closest('#list')||t.closest('#mcqList'))){need=true;break;}
+            var an=recs[i].addedNodes||[]; for(var j=0;j<an.length;j++){var a=an[j];
+              if(a && (a.id==='list'||a.id==='mcqList'||(a.querySelector&&a.querySelector('.q,.mcq-card')))){need=true;break;}}
+            if(need)break; }
+          if(!need && recs && recs.length) return;
           sbPainting = true;
           try { sbPaintNow(); } finally { sbPainting = false; }
         }).observe(document.body, { childList: true, subtree: true });
@@ -1452,7 +1468,7 @@
     } catch (e) {}
   }
   try {
-    setInterval(sbBannerGuard, 700);
+    setInterval(sbBannerGuard, 3000);
     document.addEventListener('click', function (ev) {
       var t = ev && ev.target;
       var b = t && t.closest ? t.closest('[data-ja="retry"]') : null;
@@ -1805,17 +1821,32 @@
     if ((x.sec || '') !== (item.sec || '')) return false;
     return (!!x.opts) === (!!item.opts);
   }
+  var ansIdxSig='', ansIdx={};
+  function ansCopyIndex() {
+    var pools=[gvar('DB')||[],gvar('MCQ_DB')||[]].concat(ansRegistry);
+    var sig=pools.map(function(a){return (a||[]).length;}).join(',');
+    if(sig===ansIdxSig) return ansIdx;
+    ansIdxSig=sig; ansIdx={};
+    pools.forEach(function(arr){(arr||[]).forEach(function(x){ if(!x)return;
+      [x.__sbKey,x.__sbId,x.id!=null?String(x.id):null].forEach(function(k){
+        if(k){ (ansIdx[k]=ansIdx[k]||[]).push(x); }});
+    });});
+    return ansIdx;
+  }
   function ansSync(item, a) {
     ansCache[item.__sbKey || item.__sbId] = a; ansApply(item, a);
-    ['DB','MCQ_DB'].forEach(function (n) { (gvar(n) || []).forEach(function (x) {
-      if (ansSameCopy(x, item)) ansApply(x, a); }); });
-    ansRegistry.forEach(function (arr) { (arr || []).forEach(function (x) {
-      if (ansSameCopy(x, item)) ansApply(x, a); }); });
+    var idx=ansCopyIndex(), seen=[];
+    [item.__sbKey,item.__sbId,item.id!=null?String(item.id):null].forEach(function(k){
+      (idx[k]||[]).forEach(function(x){ if(seen.indexOf(x)<0){seen.push(x);
+        if(ansSameCopy(x,item)) ansApply(x,a); }});});
   }
   window.__sbAnsRegister = function (arr) { if (arr && ansRegistry.indexOf(arr) < 0) ansRegistry.push(arr); };
   window.__sbAnsCached = function (id) { return ansCache[id] || null; };
   function findItem(id, wantOpts, hintSrc) {
-    var pools = [gvar('DB') || [], gvar('MCQ_DB') || []].concat(ansRegistry);
+    var idx = ansCopyIndex();
+    var cand = [].concat(idx[String(id)]||[]);
+    if (!cand.length) { var suf=String(id).split(':').pop(); cand=[].concat(idx[suf]||[]); }
+    var pools = cand.length ? [cand] : [gvar('DB') || [], gvar('MCQ_DB') || []].concat(ansRegistry);
     var best = null, bestScore = -1;
     for (var n = 0; n < pools.length; n++) {
       var arr = pools[n] || [];
@@ -1890,7 +1921,15 @@
     }
     return out;
   }
+  var ansCardCache = (typeof WeakMap!=='undefined') ? new WeakMap() : null;
   function ansItemForCard(card, mid) {
+    if (card && ansCardCache) { var hitC=ansCardCache.get(card);
+      if (hitC && String(hitC.mid)===String(mid) && hitC.item && hitC.item.__sbId) return hitC.item; }
+    var _res = ansItemForCardScan(card, mid);
+    if (card && ansCardCache && _res) ansCardCache.set(card,{mid:mid,item:_res});
+    return _res;
+  }
+  function ansItemForCardScan(card, mid) {
     /* DOM opts first: bare id collides across sections, opts are the
        card's own identity (z499 OSPF wrong-answer screenshot) */
     var domOpts0 = ansDomOpts(card);
@@ -1990,9 +2029,18 @@
      registered before core), fetch the one answer, replay click only
      after it is complete. Fetch failure: no replay, no undefined
      grade; user can tap again. */
+  var ansHitCache=(typeof WeakMap!=='undefined')?new WeakMap():null;
+  function ansHitFor(ev){
+    var t=ev&&ev.target, el=t&&t.closest?t.closest('button[data-act],.mcq-opt,.opt,[data-opt]'):null;
+    if(el&&ansHitCache){var h=ansHitCache.get(el);
+      if(h&&Date.now()-h.at<1500) return h.hit;}
+    var hit=ansTarget(ev);
+    if(el&&ansHitCache&&hit) ansHitCache.set(el,{hit:hit,at:Date.now()});
+    return hit;
+  }
   function ansTapDown(ev) {
     if (ansSeenEv && ansSeenEv.has(ev)) return;
-    var hit = ansTarget(ev);
+    var hit = ansHitFor(ev);
     if (!hit) return;
     if (hit.card) ansStripAuto(hit.card);
     if (hit.act === 'mcqopt' && hit.card && ansCardAnswered(hit.card) && ansComplete(hit.item)) return;
@@ -2003,7 +2051,7 @@
   }
   function ansClick(ev) {
     if (ansSeenEv && ansSeenEv.has(ev)) return;
-    var hit = ansTarget(ev);
+    var hit = ansHitFor(ev);
     if (!hit) return;
     if (hit.card) ansStripAuto(hit.card);
     if (hit.act === 'mcqopt' && hit.card && ansCardAnswered(hit.card) && ansComplete(hit.item)) return;
@@ -2169,10 +2217,19 @@
   }
   try {
     if (typeof MutationObserver !== 'undefined' && document.body) {
-      var ansRepairTimer = null;
-      new MutationObserver(function () {
-        if (ansRepairTimer) return;
-        ansRepairTimer = setTimeout(function () { ansRepairTimer = null; ansRepairScan(); }, 600);
+      var ansRepairTimer = null, ansRepairCards=[];
+      new MutationObserver(function (recs) {
+        var found=false;
+        (recs||[]).forEach(function(r){
+          var nodes=[r.target].concat([].slice.call(r.addedNodes||[]));
+          nodes.forEach(function(n){ if(!n||n.nodeType===3) n=n&&n.parentElement; if(!n||!n.closest)return;
+            var card=n.closest('.mcq-card')||n.closest('[data-mid]')||n.closest('.q');
+            if(card && ansRepairCards.indexOf(card)<0){ansRepairCards.push(card);found=true;} });
+        });
+        if(!found||ansRepairTimer) return;
+        ansRepairTimer = setTimeout(function () { ansRepairTimer = null;
+          var cs=ansRepairCards; ansRepairCards=[];
+          cs.forEach(function(c){ ansRepairCard(c); }); }, 400);
       }).observe(document.body, { childList: true, subtree: true });
     }
     setTimeout(ansRepairScan, 1500);
@@ -2755,7 +2812,9 @@
     });
     sbFilterEnsureBtn();
     if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(function () { if (!sbFrozen()) sbFilterEnsureBtn(); }) /* z469 */
+      new MutationObserver(function (recs) { if (sbFrozen()) return;
+        var need=!recs||!recs.length||recs.some(function(r){return [].slice.call(r.addedNodes||[]).some(function(n){return n&&(n.id==='sbFilterBtn'||(n.querySelector&&n.querySelector('#sbFilterBtn,.mcq-toolbar,.book-toolbar')));});});
+        if(need) sbFilterEnsureBtn(); }) /* z469 */
         .observe(document.body, { childList: true, subtree: true });
     }
 
@@ -2903,7 +2962,10 @@
     }
     sbChipsPaint();
     if (typeof MutationObserver !== 'undefined' && document.body) {
-      new MutationObserver(function () { sbChipsPaint(); })
+      new MutationObserver(function (recs) {
+        var need=!recs||!recs.length||recs.some(function(r){var t=r.target;
+          return t&&(t.id==='chips'||(t.closest&&t.closest('#chips,#subTabs,#secTabs')));});
+        if(need) sbChipsPaint(); })
         .observe(document.body, { childList: true, subtree: true });
     }
     setInterval(sbChipsPaint, 700);
@@ -3411,7 +3473,9 @@
     var sbLabSection = { written: null, mcq: null };
     var sbLabObserved = {};
     function sbLabTick() {
-      if (sbFrozen() || window.__sbTagPickActive) return; /* z476 */ /* z469: no lab repaint behind open sheet */
+      if (sbFrozen() || window.__sbTagPickActive) return;
+      if (!sbLabState.written && !sbLabState.mcq &&
+          !document.getElementById('vzFilter') && !document.getElementById('vzWFilter')) return; /* z476 */ /* z469: no lab repaint behind open sheet */
       /* z465: section/part switch updates count and clears the old
          section's lab pick (its ids do not render in the new section;
          keeping it blanked/truncated the list until re-select) */

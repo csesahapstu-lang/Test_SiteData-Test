@@ -14,19 +14,14 @@
     10. Card refinement z511/z512 (footer order, exam italic)
     11. State classes (z518-z520): sb-rtags-hidden, sb-actions-off,
         sb-busy, sb-noscroll, sb-card-off (lab/tag hide), sb-logo44
-   NOT here (cannot move safely, z520 হিসাব — প্রমাণসহ):
+   z521: Share ছবির CSS, splash --i/width, authGate hide, উত্তর
+   hide — সব এই file-এ (sb-share-img, nth-child --i, --pfw,
+   sb-auth-off, sb-ans-off)। উত্তর/authGate-এ inline শুধু core-এর
+   পড়ার mirror, design মান এই file-এই।
+   NOT here (একটাই বাকি, প্রমাণসহ):
      - core app CSS inside encrypted payload (login-only; এই file
        !important দিয়ে override করে, তাই design বদল শুধু এই file-এই
        হয় — core খুললে login-only সুরক্ষা ভাঙবে)
-     - উত্তর show/hide inline state (core নিজে style.display পড়ে/
-       বদলায় — loader-এর settle-ও ওই inline-ই পড়ে; class করলে
-       উত্তর আসা ভাঙতে পারে, z513/z514-এর শিক্ষা)
-     - authGate inline display:none (core gate খোলে inline বদলে;
-       class হলে core-এর '' reset-এ gate বন্ধই থেকে যেতে পারে)
-     - splash progress width / --i মান (প্রতি মুহূর্তে বদলায়; design
-       নিজে এই file-এই — #tsp .pf / .w span, JS শুধু মান বসায়)
-     - Share ছবির ভিতরের CSS string (SVG foreignObject-এ বাইরের
-       file link হয় না; মান design-এরই mirror)
    ============================================================ */
 /* ===== core head design (was index.html head <style>) ===== */
 :root {
@@ -190,7 +185,7 @@ body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="tru
 #tsp .p.on{opacity:1;transform:none}
 #tsp .pl{color:#5b5344;font:600 14px/1.5 'Hind Siliguri','Noto Sans Bengali',sans-serif;margin-bottom:9px}
 #tsp .pb{height:8px;border-radius:999px;background:rgba(17,19,24,.12);overflow:hidden}
-#tsp .pf{display:block;height:100%;width:1%;border-radius:999px;background:linear-gradient(90deg,#a8853f,#c9a45c);transition:width .3s ease}
+#tsp .pf{display:block;height:100%;width:var(--pfw,1%);border-radius:999px;background:linear-gradient(90deg,#a8853f,#c9a45c);transition:width .3s ease}
 @keyframes tspTrack{from{letter-spacing:.1em;margin-right:-.1em}}
 @keyframes tspFade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#tsp .w,#tsp .w span,#tsp .s{animation:none!important}#tsp,#tsp .p,#tsp .pf{transition:none!important}}
@@ -488,3 +483,25 @@ body #list .q.sb-card-off,body #mcqList .sb-card-off,.sb-card-off{display:none!i
 #vsRoot.sb-vs-on{display:block}
 img.sb-logo-content{content:url(../logo.svg?v=2027.01.01z520)!important}
 img.sb-logo-content-big{content:url(../connect-logo-animated.svg?v=2027.01.01z520)!important}
+
+/* ===== z521 state/design moved one-by-one ===== */
+#tsp .w span:nth-child(1){--i:0}#tsp .w span:nth-child(2){--i:1}#tsp .w span:nth-child(3){--i:2}#tsp .w span:nth-child(4){--i:3}#tsp .w span:nth-child(5){--i:4}#tsp .w span:nth-child(6){--i:5}
+#authGate.sb-auth-off{display:none}
+.sb-ans-off{display:none!important}
+/* Share image design: loader reads these rules from this file and
+   embeds them into the SVG (foreignObject cannot link a file). */
+.sb-share-img{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;color:#191b22;background:#fff}
+.sb-share-img .hd{background:#2443b8;color:#fff;padding:22px 48px;font-size:36px;font-weight:600}
+.sb-share-img .ch{display:inline-block;background:#e9ecfa;color:#2443b8;border-radius:999px;padding:6px 18px;margin:22px 48px 0;font-size:26px;font-weight:500}
+.sb-share-img .qt{margin:22px 48px 0;font-size:32px;font-weight:600;line-height:1.45}
+.sb-share-img .al{margin:26px 48px 0;color:#1a7f4b;font-size:28px;font-weight:600}
+.sb-share-img .a{margin:12px 48px 44px;border-left:5px solid #2443b8;padding-left:22px;font-size:29px;line-height:1.6}
+.sb-share-img table{border-collapse:collapse;width:100%;max-width:100%;margin:10px 0}
+.sb-share-img td,.sb-share-img th{border:1px solid #9aa;padding:6px 10px;vertical-align:top;word-break:break-word}
+.sb-share-img tr{display:table-row}
+.sb-share-img td,.sb-share-img th{display:table-cell}
+.sb-share-img p{margin:0 0 10px}
+.sb-share-img ul,.sb-share-img ol{margin:0 0 10px;padding-left:26px}
+.sb-share-img li{margin:4px 0}
+.sb-share-img img,.sb-share-img svg{max-width:100%;height:auto}
+.sb-share-img *{-webkit-user-select:none;user-select:none}

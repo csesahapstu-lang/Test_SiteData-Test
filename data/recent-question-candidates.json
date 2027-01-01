@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T08:27:11.428Z",
+  "updatedAt": "2027-01-01T14:18:36.175Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
@@ -17,14 +17,14 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 10,
+      "scanned": 11,
       "newCandidates": 0
     },
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 26,
-      "newCandidates": 0
+      "scanned": 27,
+      "newCandidates": 1
     },
     {
       "source": "ARBS Academy IT Jobs",
@@ -82,9 +82,8 @@
     },
     {
       "source": "Duranta Career & Skills Academy",
-      "ok": true,
-      "scanned": 33,
-      "newCandidates": 0
+      "ok": false,
+      "error": "fetch failed"
     },
     {
       "source": "Telegram: IT Jobs Preparation Hub",
@@ -95,8 +94,8 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 10,
-      "newCandidates": 0
+      "scanned": 14,
+      "newCandidates": 1
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -124,6 +123,40 @@
     }
   ],
   "candidates": [
+    {
+      "id": "d94aca0f04d3d56c",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "Bangladesh Bank, AD(ICT), 2026 (MCQ)",
+      "link": "https://it.jobqns.com/bangladesh-bank-adict-2026-mcq/",
+      "examNameGuess": "Bangladesh Bank, AD(ICT), 2026 (MCQ)",
+      "publishedAt": "2027-01-01T16:27:50",
+      "foundAt": "2027-01-01T14:18:36.175Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
+    {
+      "id": "eaea5e1957cf5cac",
+      "source": "Telegram: Job Guidelines",
+      "sourceId": "tg-jobguidelinesbd",
+      "title": "ফ্রি অনুশীলন Bank Preliminary Analysis বইটি যারা সংগ্রহ করেছেন তারা আমাদের Job Guidelines এর মোবাইল এপস থেকে ফ",
+      "link": "https://t.me/jobguidelinesbd/1306",
+      "examNameGuess": "ফ্রি অনুশীলন Bank Preliminary Analysis বইটি যারা সংগ্রহ করেছেন তারা আমাদের Job Guidelines ",
+      "publishedAt": null,
+      "foundAt": "2027-01-01T14:18:36.175Z",
+      "relevanceReason": "question/exam + bank keyword",
+      "excerpt": "ফ্রি অনুশীলন Bank Preliminary Analysis বইটি যারা সংগ্রহ করেছেন তারা আমাদের Job Guidelines এর মোবাইল এপস থেকে ফ্রী অনুশীলন করতে পারবেন। এপস ডাউনলোড লিংক কমেন্টে",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "0b39f41c6d2844a9",
       "source": "Jobs Test BD",

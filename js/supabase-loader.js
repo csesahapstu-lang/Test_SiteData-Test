@@ -2531,13 +2531,13 @@
         if (!ae) return;
         if (intent === 'hide') {
           if (ae.setAttribute) ae.setAttribute('hidden', '');
-          if (ae.classList) ae.classList.add('sb-ans-off'); if (ae.style) ae.style.display = 'none';
+          if (ae.style) ae.style.display = 'none';
           if (String(el.textContent || '').trim() !== '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8')
             el.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8';
         } else {
           var tx = String(ae.textContent || '').trim();
           if (ae.hasAttribute && ae.hasAttribute('hidden')) ae.removeAttribute('hidden');
-          if (ae.style && ae.style.display === 'none') { ae.style.display = ''; if (ae.classList) ae.classList.remove('sb-ans-off'); }
+          if (ae.style && ae.style.display === 'none') ae.style.display = '';
           if (!tx || tx.indexOf('\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be') >= 0)
             ae.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
           if (String(el.textContent || '').trim() !== '\u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c1\u0995\u09be\u09a8')
@@ -2595,7 +2595,7 @@
       if (hit.act === 'show') {
         var card2 = el.closest ? el.closest('.q') : null;
         var ae2 = card2 && card2.querySelector ? card2.querySelector('.a') : null;
-        if (ae2) { if (ae2.removeAttribute) ae2.removeAttribute('hidden'); ae2.style.display = ''; if (ae2.classList) ae2.classList.remove('sb-ans-off'); ae2.innerHTML = 'উত্তর আনা যায়নি। আবার উত্তর দেখান চাপুন।'; }
+        if (ae2) { if (ae2.removeAttribute) ae2.removeAttribute('hidden'); ae2.style.display = ''; ae2.innerHTML = 'উত্তর আনা যায়নি। আবার উত্তর দেখান চাপুন।'; }
       } else if (hit.card) {
         var note = hit.card.querySelector ? hit.card.querySelector('.sb-ans-note') : null;
         if (!note && document.createElement && hit.card.appendChild) {
@@ -2970,17 +2970,14 @@
   }
   function shExactNode(d) {
     var esc = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
-    var css = '';
-    try {
-      for (var si = 0; si < document.styleSheets.length; si++) {
-        var rules; try { rules = document.styleSheets[si].cssRules; } catch (e) { continue; }
-        if (!rules) continue;
-        for (var ri = 0; ri < rules.length; ri++) {
-          var sel = rules[ri].selectorText || '';
-          if (sel.indexOf('.sb-share-img') === 0) css += rules[ri].cssText.replace(/\.sb-share-img ?/g, function (m) { return m.trim() === '.sb-share-img' ? 'body' : ''; }) + '\n';
-        }
-      }
-    } catch (e) {}
+    var css = 'body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;color:#191b22;background:#fff}'
+      + '.hd{background:#2443b8;color:#fff;padding:22px 48px;font-size:36px;font-weight:600}'
+      + '.ch{display:inline-block;background:#e9ecfa;color:#2443b8;border-radius:999px;padding:6px 18px;margin:22px 48px 0;font-size:26px;font-weight:500}'
+      + '.qt{margin:22px 48px 0;font-size:32px;font-weight:600;line-height:1.45}'
+      + '.al{margin:26px 48px 0;color:#1a7f4b;font-size:28px;font-weight:600}'
+      + '.a{margin:12px 48px 44px;border-left:5px solid #2443b8;padding-left:22px;font-size:29px;line-height:1.6}'
+      + 'table{border-collapse:collapse;width:100%;max-width:100%;margin:10px 0}td,th{border:1px solid #9aa;padding:6px 10px;vertical-align:top;word-break:break-word}tr{display:table-row}td,th{display:table-cell}p{margin:0 0 10px}ul,ol{margin:0 0 10px;padding-left:26px}li{margin:4px 0}img,svg{max-width:100%;height:auto}'
+      + '*{-webkit-user-select:none;user-select:none}';
     return '<div xmlns="http://www.w3.org/1999/xhtml"><style>' + css + '</style>'
       + '<div class="hd">Turing IT Job Solution</div>'
       + (d.ch ? '<div class="ch">' + esc(d.ch) + '</div>' : '')
@@ -4095,7 +4092,7 @@
   function vsRoot() { return document.getElementById('vsRoot'); }
   function hideVs() {
     var r = vsRoot(); if (!r) return;
-    r.classList.add('sb-vs-off'); r.classList.add('sb-vs-on');
+    r.classList.add('sb-vs-off'); r.style.display = 'block';
     var nav = document.getElementById('glossyNav');
     if (nav) nav.classList.remove('vs-takeover');
   }
@@ -4233,8 +4230,8 @@
     var ov = document.getElementById('modSearchOverlay');
     if (!ov || !e.target || !e.target.closest || !e.target.closest('#modSearchOverlay')) return;
     var r = vsRoot();
-    if (r && r.classList.contains('sb-vs-on')) {
-      r.classList.remove('sb-vs-on');
+    if (r && r.style.display !== 'none') {
+      r.style.display = 'none';
       setTimeout(function () { if (document.getElementById('modSearchOverlay')) hideVs(); }, 0);
     }
   }, true);

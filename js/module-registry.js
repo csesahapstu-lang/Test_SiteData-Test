@@ -127,7 +127,9 @@ function setIn(obj,path,val){
  else cur[parts[parts.length-1]]=val;
 }
 function btn(label,attr,disabled){
- return '<button '+attr+(disabled?' disabled':'')+' class="'+(disabled?'sb-mr-ctl-dis':'sb-mr-ctl')+'">'+label+'</button>';
+ return '<button '+attr+(disabled?' disabled':'')
+ +' style="padding:8px 13px;border-radius:9px;font:inherit;font-weight:700;'
+ +(disabled?'opacity:.45;cursor:not-allowed':'cursor:pointer')+'">'+label+'</button>';
 }
 function itemPath(c,item){return String(c.path||'').replace('{item}',item?item.key:'')}
 function cellHtml(c,item){
@@ -140,7 +142,7 @@ function cellHtml(c,item){
  if(c.type==='locked')return btn(esc(c.label||'🔒'),'disabled',true);
  if(c.type==='toggle'){
   var off=c.invert?!!v:!v;
-  return (off?'<span class="sb-mr-1">🔒 বন্ধ</span> ':'')
+  return (off?'<span style="color:#ff8fa3">🔒 বন্ধ</span> ':'')
    +btn(off?'▶ চালু করুন':'⏸ বন্ধ করুন','data-mrc="toggle" data-path="'+esc(path)
    +'" data-invert="'+(c.invert?1:0)+'"');
  }
@@ -170,26 +172,27 @@ function controlsHtml(e){
   if(c.group&&c.items){
    var cols=list.filter(function(x){return x.group===c.group&&x.items});
    cols.forEach(function(x){done[list.indexOf(x)]=1});
-   html+='<div class="sb-mr-2"><table class="sb-mr-3"><tr><th class="sb-mr-4">'
+   html+='<div style="overflow:auto;margin:10px 0"><table style="border-collapse:collapse;'
+    +'width:100%;font-size:13.5px"><tr><th style="text-align:left;padding:6px">'
     +esc(c.groupLabel||'Item')+'</th>'
-    +cols.map(function(x){return '<th class="sb-mr-5">'
+    +cols.map(function(x){return '<th style="padding:6px;text-align:left">'
       +esc(x.label||x.type)+'</th>'}).join('')+'</tr>'
     +c.items.map(function(item){
-      return '<tr class="sb-mr-6">'
-       +'<td class="sb-mr-7"><b>'+esc(item.label)+'</b></td>'
-       +cols.map(function(x){return '<td class="sb-mr-7">'+cellHtml(x,item)+'</td>'}).join('')
+      return '<tr style="border-top:1px solid rgba(150,150,180,.3)">'
+       +'<td style="padding:6px"><b>'+esc(item.label)+'</b></td>'
+       +cols.map(function(x){return '<td style="padding:6px">'+cellHtml(x,item)+'</td>'}).join('')
        +'</tr>';}).join('')+'</table></div>';
    return;
   }
   done[idx]=1;
   if(c.items){
-   html+='<p class="sb-mr-8"><b>'+esc(c.label||c.type)+'</b></p>'
+   html+='<p style="margin:10px 0 4px"><b>'+esc(c.label||c.type)+'</b></p>'
     +c.items.map(function(item){
-      return '<div class="sb-mr-9">'+esc(item.label)+': '+cellHtml(c,item)+'</div>'}).join('');
+      return '<div style="padding:5px 0">'+esc(item.label)+': '+cellHtml(c,item)+'</div>'}).join('');
   }else{
-   html+='<p class="sb-mr-10">'+((c.type==='number'||c.type==='view')
+   html+='<p style="margin:10px 0">'+((c.type==='number'||c.type==='view')
      ?'<b>'+esc(c.label||'')+':</b> ':'')+cellHtml(c,null)
-     +(c.note?' <span class="sb-mr-11">'+esc(c.note)+'</span>':'')+'</p>';
+     +(c.note?' <span style="opacity:.8;font-size:13px">'+esc(c.note)+'</span>':'')+'</p>';
   }
  });
  return html;
@@ -197,32 +200,37 @@ function controlsHtml(e){
 function overlay(id){
  var ov=document.getElementById(id);
  if(!ov){
-  ov=document.createElement('div');ov.id=id;ov.className='sb-mr-ov sb-mr-off';
-  
+  ov=document.createElement('div');ov.id=id;
+  ov.style.cssText='position:fixed;inset:0;z-index:2147482700;background:var(--bg,#0a1230);'
+  +'color:var(--fg,#f3ead2);overflow:auto;padding:16px;box-sizing:border-box;'
+  +'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
   document.body.appendChild(ov);
  }
- ov.classList.remove('sb-mr-off');return ov;
+ ov.style.display='block';return ov;
 }
 function drawControls(msg){
  var e=ctl.entry;if(!e)return;
  var ov=overlay('mrcRoot');
- var html='<h3 class="sb-mr-12">'+esc(e.icon)+' '+esc(e.title)
+ var html='<h3 style="margin:0 0 6px">'+esc(e.icon)+' '+esc(e.title)
  +' — User Control (Admin Panel)</h3>'
- +(e.adminGuide?'<p class="sb-mr-13">'
+ +(e.adminGuide?'<p style="opacity:.85;font-size:13.5px;line-height:1.6">'
    +esc(e.adminGuide)+'</p>':'')
  +(msg?'<p><b>'+esc(msg)+'</b></p>':'')
- +'<div class="sb-mr-14">'
+ +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'
  +'<input id="mrcQ" placeholder="Username বা UID লিখে খুঁজুন" '
- +'class="sb-mr-15">'
+ +'style="flex:1;min-width:180px;padding:10px;border-radius:10px;font:inherit">'
  +btn('🔎 User খুঁজুন','id="mrcSearch"')+btn('👥 User তালিকা','id="mrcList"')
  +'</div><div id="mrcUsers"></div>';
  if(ctl.uid){
-  html+='<div class="sb-mr-16"><h4 class="sb-mr-17">👤 '
-  +esc(ctl.name||'User')+'</h4><div class="sb-mr-18">UID: '+esc(ctl.uid)+'</div>'+controlsHtml(e)+'</div>';
+  html+='<div style="border:1px solid rgba(232,196,118,.55);border-radius:14px;'
+  +'padding:13px;margin:12px 0"><h4 style="margin:0 0 4px">👤 '
+  +esc(ctl.name||'User')+'</h4><div style="opacity:.75;font-size:12.5px;'
+  +'word-break:break-all">UID: '+esc(ctl.uid)+'</div>'+controlsHtml(e)+'</div>';
  }
- html+='<p><button id="mrcClose" class="sb-mr-19">✕ বন্ধ করুন</button></p>';
+ html+='<p><button id="mrcClose" style="padding:9px 16px;border-radius:10px;'
+ +'font:inherit">✕ বন্ধ করুন</button></p>';
  ov.innerHTML=html;
- ov.querySelector('#mrcClose').onclick=function(){ov.classList.add('sb-mr-off')};
+ ov.querySelector('#mrcClose').onclick=function(){ov.style.display='none'};
  ov.querySelector('#mrcList').onclick=function(){loadUsers('')};
  ov.querySelector('#mrcSearch').onclick=function(){
   loadUsers(ov.querySelector('#mrcQ').value.trim())};
@@ -245,8 +253,8 @@ function loadUsers(q){
   ctl.users=ctl.users.slice(0,60);
   if(!box)return;
   box.innerHTML=ctl.users.length?ctl.users.map(function(u,i){
-   return '<div class="sb-mr-20">'
-   +'<b>'+esc(u.name||'(নাম নেই)')+'</b> <span class="sb-mr-21">'
+   return '<div style="padding:8px 0;border-bottom:1px solid rgba(150,150,180,.25)">'
+   +'<b>'+esc(u.name||'(নাম নেই)')+'</b> <span style="opacity:.65;font-size:12px">'
    +esc(u.uid.slice(0,10))+'…</span> '+btn('🎛️ Control খুলুন','data-mrc-user="'+i+'"')
    +'</div>';}).join('')
    :'<p>কোনো user পাওয়া গেল না। UID সরাসরি বসিয়েও খুঁজতে পারেন।</p>';
@@ -311,22 +319,23 @@ function openControls(id){
 function openAdminGuide(){
  if(!isAdmin())return;
  var ov=overlay('mrcGuide');
- ov.innerHTML='<h3 class="sb-mr-22">🛠️ Admin Guide — নতুন feature-এর '
+ ov.innerHTML='<h3 style="margin:0 0 8px">🛠️ Admin Guide — নতুন feature-এর '
  +'auto user control</h3>'
- +'<p class="sb-mr-23">নতুন feature/module তৈরি হওয়ার '
+ +'<p style="line-height:1.7;font-size:14px">নতুন feature/module তৈরি হওয়ার '
  +'<b>সাথে সাথেই</b> তার সব user control Admin Panel-এ automatic তৈরি হয়ে যাবে। '
  +'পরে আলাদা করে control panel বানাতে হবে না, ধর্ণা দিতে হবে না।</p>'
- +'<p class="sb-mr-23">Feature-এর code-এ শুধু এক জায়গায় '
+ +'<p style="line-height:1.7;font-size:14px">Feature-এর code-এ শুধু এক জায়গায় '
  +'declare করতে হয়: নাম, সহজ category-র একটা (User/Access ও নিরাপত্তা/Content/যোগাযোগ/আর্থিক/পর্যবেক্ষণ/System/Game), '
  +'bn+en alias, Guide, আর <b>controls</b> তালিকা (state/progress দেখা, সংখ্যা '
  +'বাড়ানো, চালু/বন্ধ, reset, 🔒 locked)। তাহলেই Admin Panel search, category '
  +'chip, voice search, Guide আর per-user control panel — সব তৈরি।</p>'
- +'<p class="sb-mr-23">controls declare না করলে সেই '
+ +'<p style="line-height:1.7;font-size:14px">controls declare না করলে সেই '
  +'user module Admin Panel-এ আসে না — Admin-এ শুধু User control আর admin option থাকে, '
  +'user module-এর কার্ড নয় (z298)। Game Control এই '
  +'generic system দিয়েই চলে — energy শুধু বাড়ানো, life 🔒।</p>'
- +'<p><button id="mrcGuideClose" class="sb-mr-19">✕ বন্ধ করুন</button></p>';
- ov.querySelector('#mrcGuideClose').onclick=function(){ov.classList.add('sb-mr-off')};
+ +'<p><button id="mrcGuideClose" style="padding:9px 16px;border-radius:10px;'
+ +'font:inherit">✕ বন্ধ করুন</button></p>';
+ ov.querySelector('#mrcGuideClose').onclick=function(){ov.style.display='none'};
 }
 
 /* ---- Admin Panel search + category chips ---- */
@@ -366,17 +375,21 @@ function pushRecent(id){var r=recents().filter(function(x){return x!==id});r.uns
    teal দাগ শুধু preview-তে ছিল)। কার্ড tap-এ option/User control
    খোলে, ☆ tap-এ প্রিয়তে থাকে — panel কার্ডের মতোই। Search-এর
    real option কার্ডও একই markup। */
+var MR_TITLE='display:-webkit-box;-webkit-box-orient:vertical;'
+ +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden';
+var MR_HINT='display:-webkit-box;-webkit-box-orient:vertical;'
+ +'-webkit-line-clamp:2;line-clamp:2;overflow:hidden';
 function favBtn(attr,id,on){
- return '<button type="button" class="apstar sb-mr-24" '+attr+'="'+esc(id)+'" '
+ return '<button type="button" class="apstar" style="flex:0 0 auto;width:auto;max-width:44px" '+attr+'="'+esc(id)+'" '
  +'title="প্রিয়তে রাখুন/সরান" aria-label="প্রিয়">'+(on?'⭐':'☆')+'</button>';
 }
 function cardHtml(e){
  var mt=MERGE_TITLE[e.id];
  return '<span class="apitem apcard">'
  +'<button type="button" data-mr-card="'+esc(e.id)+'">'
- +'<span class="sb-mr-clamp">'+esc(mt?mt[0]:(e.icon+' '+e.title))
+ +'<span style="'+MR_TITLE+'">'+esc(mt?mt[0]:(e.icon+' '+e.title))
  +(e.adminOnly?'':' — User control')+'</span>'
- +'<span class="aphint sb-mr-clamp">'
+ +'<span class="aphint" style="'+MR_HINT+'">'
  +esc(mt?mt[1]:(e.desc||''))+'</span></button>'
  +favBtn('data-mr-fav',e.id,favs().indexOf(e.id)>=0)
  +'</span>';
@@ -490,8 +503,8 @@ function realCardHtml(r){
  var fav=r.key&&lsGet('itqa_ap_favs').indexOf(r.key)>=0;
  return '<span class="apitem apcard">'
  +'<button type="button" data-mr-real-card="'+esc(r.id)+'">'
- +'<span class="sb-mr-clamp">'+esc(r.title)+'</span>'
- +'<span class="aphint sb-mr-clamp">'+esc(r.desc)+'</span></button>'
+ +'<span style="'+MR_TITLE+'">'+esc(r.title)+'</span>'
+ +'<span class="aphint" style="'+MR_HINT+'">'+esc(r.desc)+'</span></button>'
  +(r.key?favBtn('data-mr-real-fav',r.key,fav):'')
  +'</span>';
 }
@@ -515,7 +528,7 @@ function renderAdmin(){
  var cr=findChipRow(found.host);if(!cr)return;
  /* বড় forgiving search (preview) — শুধু presentation */
  if(!found.inp.dataset.mrBig){found.inp.dataset.mrBig='1';
-  found.inp.classList.add('sb-mr-biginp');
+  found.inp.style.fontSize='16px';found.inp.style.padding='13px 14px';
   if(!found.inp.placeholder)found.inp.placeholder='কোন control খুঁজছেন? বাংলা/English যেকোনো নামে লিখুন';}
  /* সহজ category: panel-এর নিজের chip + শুধু 🎮 Game chip যোগ।
     System-এর registry option (Voice/Roadmap/Admin guide) System chip tap-এই আসে। */
@@ -537,7 +550,7 @@ function renderAdmin(){
     Game ছাড়লে panel-এর বাছা chip-এ .on ফিরে আসে। আগে Game chip
     System chip-এর className ('on'সহ) copy করায় দুটোই বাছা দেখাত। */
  chip.classList.toggle('on',selectedCat==='🎮 Game');
- chip.style.outline='';chip.classList.remove('sb-vs-hl');
+ chip.style.outline='';
  /* z299: rail-এ একবারে একটাই chip বাছা (teal)। আগে শুধু বাছা
     chip-এ .on যোগ হতো, বাকিগুলো থেকে সরত না — panel প্রিয়/
     সম্প্রতি quick chip আর আগের category (User)-এ .on রেখে
@@ -656,7 +669,7 @@ function renderAdmin(){
   hits.map(function(e){return e.id})]);
  var box=document.getElementById('mrResults');
  if(!box){box=document.createElement('div');box.id='mrResults';}
- 
+ box.style.cssText='width:100%;max-width:100%;box-sizing:border-box;margin:0 0 8px';
  /* z296: registry কার্ড আলাদা section নয় — .apmain-এর ভেতরে সবার
     উপরে, panel-এর নিজের category কার্ডের সঙ্গে একই column-এ।
     z295-এ box .aplayout-এর আগে full width বসায় উপরে registry
@@ -678,7 +691,7 @@ function renderAdmin(){
      আছেই) — কার্ডগুলো category-র বাকি কার্ডের সঙ্গে মিশে থাকে।
      Search-এই শুধু heading, ফলাফল বোঝাতে। */
   box.innerHTML=hits.length
-   ?((q.trim()?'<div class="sb-mr-25">খুঁজে পাওয়া option'
+   ?((q.trim()?'<div style="font-weight:700;margin:2px 0 8px">খুঁজে পাওয়া option'
      +' ('+bn(hits.length)+'টা)</div>':'')
      +'<div class="apgrid">'
      +regHits.map(cardHtml).join('')+realHits.map(realCardHtml).join('')
@@ -720,7 +733,7 @@ function renderAdmin(){
     lastSig='';mrForce=true;renderAdmin();};
   });
  }
- box.classList.toggle('sb-mr-off',!hits.length);
+ box.style.display=hits.length?'block':'none';
  /* z281: duplicate section বন্ধ — বাঁয়ের rail-এ সব category, center-এ
     আবার প্রিয়/সম্প্রতি chip + সব category accordion আসত। এখন বাছা
     category-র option শুধু এক জায়গায়: Game হলে registry card-ই
@@ -735,30 +748,30 @@ function renderAdmin(){
   /* z296: apMain কখনো পুরো লুকানো নয় — registry box এখন এর
      ভেতরেই। Game/search-এ panel-এর নিজের segment/quick/today
      লুকিয়ে শুধু registry কার্ড একই column-এ থাকে। */
-  apMain.classList.remove('sb-mr-off');
+  apMain.style.display='';
   if(selectedCat==='🎮 Game'||searching){
    apMain.querySelectorAll('.apseg,#apQuick,.aptoday').forEach(function(el){
-    el.classList.add('sb-mr-off');});
+    el.style.display='none';});
   }else if(q.trim()&&!hits.length){
    /* registry-তে hit নেই — panel-এর নিজের search filter-ই চলুক */
    apMain.querySelectorAll('.apseg,#apQuick,.aptoday').forEach(function(el){
-    el.classList.remove('sb-mr-off');});
-   apMain.querySelectorAll('.apseghead').forEach(function(h){h.classList.remove('sb-mr-off');});
+    el.style.display='';});
+   apMain.querySelectorAll('.apseghead').forEach(function(h){h.style.display='';});
   }else if(selectedCat){
    var quickEl=apMain.querySelector('#apQuick');
    var todayEl=apMain.querySelector('.aptoday');
    var isQuick=(selectedCat==='প্রিয়'||selectedCat==='সম্প্রতি');
    var isToday=(selectedCat==='আজকের কাজ');
-   if(quickEl)quickEl.classList.toggle('sb-mr-off',!isQuick);
-   if(todayEl)todayEl.classList.toggle('sb-mr-off',!isToday);
+   if(quickEl)quickEl.style.display=isQuick?'':'none';
+   if(todayEl)todayEl.style.display=isToday?'':'none';
    apMain.querySelectorAll('.apseg').forEach(function(seg){
     var head=seg.querySelector('.apseghead');
     var headName=head?norm((head.textContent||'').replace(/\d+\s*টা option.*$/,'')):'';
     var mine=!isQuick&&!isToday&&headName===norm(selectedCat);
-    seg.classList.toggle('sb-mr-off',!mine);
+    seg.style.display=mine?'':'none';
     if(mine){
      seg.classList.add('open');
-     if(head)head.classList.add('sb-mr-off');
+     if(head)head.style.display='none';
     }
    });
   }
@@ -768,8 +781,8 @@ function renderAdmin(){
  (_grp?_grp.querySelectorAll('#apNoHit'):[]).forEach(function(el){
   var t=(el.textContent||'').trim();
   if(t.indexOf('কোনো option পাওয়া যায়নি')===0&&t.length<160){
-   if(hits.length){el.dataset.mrHidden='1';el.classList.add('sb-mr-off');}
-   else if(el.dataset.mrHidden){el.classList.remove('sb-mr-off');delete el.dataset.mrHidden;}
+   if(hits.length){el.dataset.mrHidden='1';el.style.display='none';}
+   else if(el.dataset.mrHidden){el.style.display='';delete el.dataset.mrHidden;}
   }
  });
  /* render-এর ভেতরে selectedCat ঠিক হয়ে গেলে key-ও হালনাগাদ,

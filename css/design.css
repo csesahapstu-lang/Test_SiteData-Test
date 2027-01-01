@@ -12,16 +12,17 @@
      8. MCQ card Design 3 (z506-z508) + Written same system (z509)
      9. Blueprint reader (Admin, z510)
     10. Card refinement z511/z512 (footer order, exam italic)
-    11. State classes (z518-z520): sb-rtags-hidden, sb-actions-off,
+    11. State classes (z518/z519): sb-rtags-hidden, sb-actions-off,
         sb-busy, sb-noscroll, sb-card-off (lab/tag hide), sb-logo44
-   z521: Share ছবির CSS, splash --i/width, authGate hide, উত্তর
-   hide — সব এই file-এ (sb-share-img, nth-child --i, --pfw,
-   sb-auth-off, sb-ans-off)। উত্তর/authGate-এ inline শুধু core-এর
-   পড়ার mirror, design মান এই file-এই।
-   NOT here (একটাই বাকি, প্রমাণসহ):
+   NOT here (cannot move safely, z519 হিসাব):
      - core app CSS inside encrypted payload (login-only; এই file
-       !important দিয়ে override করে, তাই design বদল শুধু এই file-এই
-       হয় — core খুললে login-only সুরক্ষা ভাঙবে)
+       !important দিয়ে override করে — সরাতে হলে core খুলতে হবে)
+     - উত্তর show/hide + voice panel display state (core নিজে পড়ে/
+       বদলায়; class করলে উত্তর আসা ভাঙতে পারে — রাখা হয়েছে)
+     - authGate inline display:none (login safety; class !important
+       হলে core login gate খুলতে পারবে না)
+     - splash progress width / --i (প্রতি মুহূর্তে বদলায়, dynamic)
+     - logo content url (version সহ JS থেকে আসে)
    ============================================================ */
 /* ===== core head design (was index.html head <style>) ===== */
 :root {
@@ -185,7 +186,7 @@ body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="tru
 #tsp .p.on{opacity:1;transform:none}
 #tsp .pl{color:#5b5344;font:600 14px/1.5 'Hind Siliguri','Noto Sans Bengali',sans-serif;margin-bottom:9px}
 #tsp .pb{height:8px;border-radius:999px;background:rgba(17,19,24,.12);overflow:hidden}
-#tsp .pf{display:block;height:100%;width:var(--pfw,1%);border-radius:999px;background:linear-gradient(90deg,#a8853f,#c9a45c);transition:width .3s ease}
+#tsp .pf{display:block;height:100%;width:1%;border-radius:999px;background:linear-gradient(90deg,#a8853f,#c9a45c);transition:width .3s ease}
 @keyframes tspTrack{from{letter-spacing:.1em;margin-right:-.1em}}
 @keyframes tspFade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#tsp .w,#tsp .w span,#tsp .s{animation:none!important}#tsp,#tsp .p,#tsp .pf{transition:none!important}}
@@ -476,204 +477,3 @@ body #list .q .qmeta .lrs .lrt{display:none!important}
 /* z519 design state classes: card hide (lab/tag), logo size */
 body #list .q.sb-card-off,body #mcqList .sb-card-off,.sb-card-off{display:none!important}
 .sb-logo44{width:44px!important;height:44px!important}
-
-/* ===== 12. z520 state classes: blueprint, voice, logo content ===== */
-#blueprintRoot.sb-bp-off{display:none}
-#blueprintRoot .sb-bp-sec-off{display:none}
-#vsRoot.sb-vs-on{display:block}
-img.sb-logo-content{content:url(../logo.svg?v=2027.01.01z520)!important}
-img.sb-logo-content-big{content:url(../connect-logo-animated.svg?v=2027.01.01z520)!important}
-
-/* ===== z521 state/design moved one-by-one ===== */
-#tsp .w span:nth-child(1){--i:0}#tsp .w span:nth-child(2){--i:1}#tsp .w span:nth-child(3){--i:2}#tsp .w span:nth-child(4){--i:3}#tsp .w span:nth-child(5){--i:4}#tsp .w span:nth-child(6){--i:5}
-#authGate.sb-auth-off{display:none}
-.sb-ans-off{display:none!important}
-/* Share image design: loader reads these rules from this file and
-   embeds them into the SVG (foreignObject cannot link a file). */
-.sb-share-img{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif;color:#191b22;background:#fff}
-.sb-share-img .hd{background:#2443b8;color:#fff;padding:22px 48px;font-size:36px;font-weight:600}
-.sb-share-img .ch{display:inline-block;background:#e9ecfa;color:#2443b8;border-radius:999px;padding:6px 18px;margin:22px 48px 0;font-size:26px;font-weight:500}
-.sb-share-img .qt{margin:22px 48px 0;font-size:32px;font-weight:600;line-height:1.45}
-.sb-share-img .al{margin:26px 48px 0;color:#1a7f4b;font-size:28px;font-weight:600}
-.sb-share-img .a{margin:12px 48px 44px;border-left:5px solid #2443b8;padding-left:22px;font-size:29px;line-height:1.6}
-.sb-share-img table{border-collapse:collapse;width:100%;max-width:100%;margin:10px 0}
-.sb-share-img td,.sb-share-img th{border:1px solid #9aa;padding:6px 10px;vertical-align:top;word-break:break-word}
-.sb-share-img tr{display:table-row}
-.sb-share-img td,.sb-share-img th{display:table-cell}
-.sb-share-img p{margin:0 0 10px}
-.sb-share-img ul,.sb-share-img ol{margin:0 0 10px;padding-left:26px}
-.sb-share-img li{margin:4px 0}
-.sb-share-img img,.sb-share-img svg{max-width:100%;height:auto}
-.sb-share-img *{-webkit-user-select:none;user-select:none}
-
-/* ===== z522 module design moved one-by-one (quota-meter, quota-options-guard,
-   delete-pin-fix, logo-guard, roadmap) ===== */
-#readMeter{margin:8px;padding:10px;border-radius:10px;background:#10162e;color:#e8ecff;font-size:14px;line-height:1.7}
-#quotaGuardBanner{position:fixed;left:12px;bottom:12px;z-index:2147483643;max-width:78vw;padding:10px 14px;border-radius:12px;border:1px solid #d4af37;background:#14100a;color:#f3ead2;font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45)}
-#quotaGuardBanner.sb-qg-off{display:none}
-.sb-pin-status{margin-top:8px}
-.sb-pin-box{display:flex;flex-direction:column;align-items:stretch;gap:10px}
-.sb-pin-lab{width:100%;font-weight:600}
-.sb-pin-btn{align-self:flex-start}
-.sb-pin-inp{width:100%;box-sizing:border-box}
-img.sb-logo-auth{width:min(200px,55vw);height:auto;aspect-ratio:1/1;display:block;margin:0 auto 14px;border-radius:24px}
-.sb-rail-brand{background-image:url(../logo.svg?v=2027.01.01z523)!important;background-size:cover!important;background-position:center!important;color:transparent!important}
-.sb-rm-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center}
-.sb-rm-hint{color:#b9c4e8;font-size:13px}
-#rmRoot .rm-fill{width:var(--rmw,0%)}
-.sb-rm-done{color:#e8c476;font-size:12.5px;font-weight:700}
-#rmRoot{display:none}
-#rmRoot.sb-rm-on{display:block}
-.sb-rm-icon{flex:none;vertical-align:middle;width:30px!important;height:30px!important;max-width:none!important;max-height:none!important}
-.sb-rm-holder{display:inline-flex;flex:none;width:30px;height:30px;align-items:center;justify-content:center}
-
-/* ===== z523 module design moved one-by-one (two-factor, admin-data-toggle,
-   event-mark, admin-device, voice-search, module-registry, error-tracking) ===== */
-#twoFactorRoot{position:fixed!important;inset:0!important;z-index:2147483647!important;background:#050814!important;color:#f3ead2!important;overflow:auto!important;padding:20px 16px!important;box-sizing:border-box!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
-.sb-tf-btn-p{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #d4af37!important;background:#d4af37!important;color:#14100a!important}
-.sb-tf-btn{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #556!important;background:transparent!important;color:#f3ead2!important}
-.sb-tf-err{color:#f87171!important}
-.sb-tf-ok{color:#4ade80!important}
-.sb-tf-off{display:none!important}
-.sb-tf-1{display:block!important;margin:12px 0 6px!important}
-.sb-tf-2{width:100%!important;box-sizing:border-box!important;padding:13px!important;border-radius:12px!important;border:1px solid #556!important;background:#0b1020!important;color:#f3ead2!important;font-size:20px!important;letter-spacing:4px!important;text-align:center!important}
-.sb-tf-3{max-width:520px!important;margin:24px auto!important}
-.sb-tf-4{margin:0 0 8px!important}
-.sb-tf-5{border-color:#445!important;margin:20px 0!important}
-.sb-tf-6{width:100%!important;box-sizing:border-box!important;padding:12px!important;border-radius:12px!important;border:1px solid #556!important;background:#0b1020!important;color:#f3ead2!important;font-size:16px!important}
-#adminDataRoot{position:fixed!important;inset:0!important;z-index:2147483645!important;background:rgba(5,8,20,.94)!important;color:#f3ead2!important;overflow:auto!important;padding:20px 16px!important;box-sizing:border-box!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
-#adminDataBadge{position:fixed!important;right:12px!important;bottom:12px!important;z-index:2147483644!important;padding:10px 14px!important;border-radius:999px!important;border:1px solid #d4af37!important;background:#14100a!important;color:#f3ead2!important;font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important;cursor:pointer!important;box-shadow:0 4px 16px rgba(0,0,0,.45)!important}
-.sb-adt-off{display:none!important}
-.sb-adt-tgl-off{display:block!important;width:100%!important;margin:14px 0!important;padding:14px!important;border-radius:12px!important;border:1px solid #d4af37!important;cursor:pointer!important;font-size:16px!important;font-weight:700!important;background:#d4af37!important;color:#14100a!important}
-.sb-adt-tgl-on{display:block!important;width:100%!important;margin:14px 0!important;padding:14px!important;border-radius:12px!important;border:1px solid #d4af37!important;cursor:pointer!important;font-size:16px!important;font-weight:700!important;background:transparent!important;color:#f3ead2!important}
-.sb-adt-sysbtn{white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important;line-height:1.45!important;min-height:52px!important;height:auto!important;text-align:left!important;box-sizing:border-box!important}
-.sb-adt-sysgrid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:10px!important;width:100%!important;box-sizing:border-box!important}
-.sb-adt-1{max-width:520px!important;margin:24px auto!important}
-.sb-adt-2{margin:0 0 8px!important}
-.sb-adt-3{line-height:1.7!important}
-.sb-adt-4{display:block!important;width:100%!important;margin:10px 0!important;padding:12px!important;border-radius:12px!important;border:1px solid #556!important;cursor:pointer!important;font-size:15px!important;background:transparent!important;color:#f3ead2!important}
-.sb-ev-bar{position:fixed!important;left:12px!important;right:12px!important;bottom:12px!important;z-index:2147483001!important;background:var(--card,#16233a)!important;color:var(--fg,#e8eef7)!important;border:1px solid var(--border,#334)!important;border-radius:14px!important;padding:12px 14px!important;display:flex!important;gap:10px!important;align-items:center!important;justify-content:space-between!important}
-#evPage{position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:auto!important;background:var(--bg,#0b1220)!important;color:var(--fg,#e8eef7)!important;padding:18px!important;font:inherit!important}
-.sb-ev-topicbox{border:1px solid var(--border,#334)!important;border-radius:14px!important;padding:14px!important;margin:10px 0!important}
-.sb-ev-holder{display:inline-flex!important;flex:none!important;font-size:19px!important;line-height:1!important}
-.sb-ev-fill{height:100%!important;width:var(--evw,0%)!important;background:#34d399!important}
-.sb-ev-off{display:none!important}
-.sb-ev-1{border:1px solid var(--border,#334)!important;border-radius:14px!important;padding:14px!important;margin:10px 0!important}
-.sb-ev-2{color:#34d399!important}
-.sb-ev-3{opacity:.8!important;margin:4px 0!important}
-.sb-ev-4{margin:8px 0!important}
-.sb-ev-5{height:8px!important;border-radius:99px!important;background:rgba(127,127,127,.25)!important;overflow:hidden!important}
-.sb-ev-6{opacity:.85!important;margin-top:4px!important}
-.sb-ev-7{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin-top:8px!important}
-.sb-ev-8{float:right!important}
-.sb-ev-9{opacity:.85!important}
-.sb-ev-10{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin:14px 0!important}
-.sb-ev-11{flex:1!important;min-width:180px!important;padding:10px!important;border-radius:10px!important}
-.sb-ev-12{padding:10px!important;border-radius:10px!important}
-.sb-ev-13{opacity:.8!important}
-.sb-ev-14{display:block!important;padding:4px 0!important}
-.sb-ev-15{margin-top:10px!important}
-#adminDeviceRoot{position:fixed!important;inset:0!important;z-index:2147483646!important;background:#050814!important;color:#f3ead2!important;overflow:auto!important;padding:20px 16px!important;box-sizing:border-box!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
-.sb-adv-btn-p{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #d4af37!important;background:#d4af37!important;color:#14100a!important}
-.sb-adv-btn{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #556!important;background:transparent!important;color:#f3ead2!important}
-.sb-adv-err{color:#f87171!important}
-.sb-adv-ok{color:#4ade80!important}
-.sb-adv-off{display:none!important}
-.sb-adv-1{border:1px solid #445!important;border-radius:12px!important;padding:12px!important;margin:10px 0!important}
-.sb-adv-2{margin:18px 0 6px!important}
-.sb-adv-3{border-bottom:1px solid #334!important;padding:8px 0!important}
-.sb-adv-4{max-width:520px!important;margin:24px auto!important}
-.sb-adv-5{margin:0 0 8px!important}
-.sb-adv-6{color:#fbbf24!important}
-.sb-adv-7{display:block!important;margin:12px 0 6px!important}
-.sb-adv-8{width:100%!important;box-sizing:border-box!important;padding:13px!important;border-radius:12px!important;border:1px solid #556!important;background:#0b1020!important;color:#f3ead2!important;font-size:20px!important;letter-spacing:4px!important;text-align:center!important}
-.sb-vs-toast{position:fixed!important;left:50%!important;bottom:calc(24px + env(safe-area-inset-bottom,0px))!important;transform:translateX(-50%)!important;background:rgba(20,20,25,.94)!important;color:#fff!important;padding:10px 16px!important;border-radius:999px!important;font-size:14px!important;z-index:2147483000!important;max-width:88vw!important;text-align:center!important}
-.sb-vs-aigrid{display:grid!important;gap:8px!important;margin-top:4px!important}
-.sb-vs-alias{position:fixed!important;inset:0!important;z-index:2147482600!important;background:var(--bg,#0a1230)!important;color:var(--fg,#f3ead2)!important;overflow:auto!important;padding:16px!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
-.sb-vs-holder{display:inline-flex!important;flex:none!important;font-size:19px!important;line-height:1!important}
-.sb-vs-rel{position:relative!important}
-.sb-vs-hl{outline:2px solid #e8c476!important}
-.sb-vs-navoff{display:none!important}
-.sb-vs-1{color:#b9c4e8!important;font-size:13px!important}
-.sb-vs-2{opacity:.55!important}
-.sb-vs-3{border:1px solid rgba(232,196,118,.5)!important;background:rgba(255,255,255,.05)!important;color:#f3ead2!important;border-radius:999px!important;padding:7px 13px!important;font:inherit!important;font-size:13px!important;font-weight:700!important;cursor:pointer!important;margin-bottom:12px!important}
-.sb-vs-4{margin:0 0 8px!important}
-.sb-vs-5{opacity:.8!important;font-size:13.5px!important}
-.sb-vs-6{border:1px solid rgba(232,196,118,.5)!important;border-radius:14px!important;padding:12px!important;margin:10px 0!important}
-.sb-vs-7{margin:0 0 6px!important}
-.sb-vs-8{opacity:.8!important;font-size:13px!important;margin:0 0 8px!important}
-.sb-vs-9{width:100%!important;box-sizing:border-box!important;padding:10px!important;border-radius:10px!important;margin:0 0 8px!important;font:inherit!important}
-.sb-vs-10{padding:10px 18px!important;border-radius:10px!important;font:inherit!important;font-weight:700!important}
-.sb-vs-11{margin:14px 0 6px!important}
-.sb-vs-12{width:100%!important;box-sizing:border-box!important;padding:10px!important;border-radius:10px!important;font:inherit!important}
-.sb-vs-13{padding:10px 18px!important;border-radius:10px!important;font:inherit!important;font-weight:700!important;margin-top:8px!important}
-.sb-vs-14{padding:9px 16px!important;border-radius:10px!important}
-.sb-vs-15{border:1px solid rgba(150,150,180,.4)!important;border-radius:12px!important;padding:10px!important;margin:8px 0!important}
-.sb-vs-16{opacity:.7!important}
-.sb-vs-17{margin-top:8px!important;display:flex!important;gap:8px!important;flex-wrap:wrap!important}
-.sb-vs-18{padding:8px 14px!important;border-radius:9px!important}
-.sb-vs-19{padding:6px 0!important;border-bottom:1px solid rgba(150,150,180,.25)!important}
-.sb-vs-20{margin-left:8px!important;padding:4px 10px!important;border-radius:8px!important}
-.sb-vs-21{margin-left:4px!important;padding:4px 10px!important;border-radius:8px!important}
-.sb-mr-ov{position:fixed!important;inset:0!important;z-index:2147482700!important;background:var(--bg,#0a1230)!important;color:var(--fg,#f3ead2)!important;overflow:auto!important;padding:16px!important;box-sizing:border-box!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
-#mrResults{width:100%!important;max-width:100%!important;box-sizing:border-box!important;margin:0 0 8px!important}
-.sb-mr-off{display:none!important}
-.sb-mr-biginp{font-size:16px!important;padding:13px 14px!important}
-.sb-mr-ctl-dis{padding:8px 13px!important;border-radius:9px!important;font:inherit!important;font-weight:700!important;opacity:.45!important;cursor:not-allowed!important}
-.sb-mr-ctl{padding:8px 13px!important;border-radius:9px!important;font:inherit!important;font-weight:700!important;cursor:pointer!important}
-.sb-mr-clamp{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;line-clamp:2!important;overflow:hidden!important}
-.sb-mr-1{color:#ff8fa3!important}
-.sb-mr-2{overflow:auto!important;margin:10px 0!important}
-.sb-mr-3{border-collapse:collapse!important;width:100%!important;font-size:13.5px!important}
-.sb-mr-4{text-align:left!important;padding:6px!important}
-.sb-mr-5{padding:6px!important;text-align:left!important}
-.sb-mr-6{border-top:1px solid rgba(150,150,180,.3)!important}
-.sb-mr-7{padding:6px!important}
-.sb-mr-8{margin:10px 0 4px!important}
-.sb-mr-9{padding:5px 0!important}
-.sb-mr-10{margin:10px 0!important}
-.sb-mr-11{opacity:.8!important;font-size:13px!important}
-.sb-mr-12{margin:0 0 6px!important}
-.sb-mr-13{opacity:.85!important;font-size:13.5px!important;line-height:1.6!important}
-.sb-mr-14{display:flex!important;gap:8px!important;flex-wrap:wrap!important;margin:10px 0!important}
-.sb-mr-15{flex:1!important;min-width:180px!important;padding:10px!important;border-radius:10px!important;font:inherit!important}
-.sb-mr-16{border:1px solid rgba(232,196,118,.55)!important;border-radius:14px!important;padding:13px!important;margin:12px 0!important}
-.sb-mr-17{margin:0 0 4px!important}
-.sb-mr-18{opacity:.75!important;font-size:12.5px!important;word-break:break-all!important}
-.sb-mr-19{padding:9px 16px!important;border-radius:10px!important;font:inherit!important}
-.sb-mr-20{padding:8px 0!important;border-bottom:1px solid rgba(150,150,180,.25)!important}
-.sb-mr-21{opacity:.65!important;font-size:12px!important}
-.sb-mr-22{margin:0 0 8px!important}
-.sb-mr-23{line-height:1.7!important;font-size:14px!important}
-.sb-mr-24{flex:0 0 auto!important;width:auto!important;max-width:44px!important}
-.sb-mr-25{font-weight:700!important;margin:2px 0 8px!important}
-#errTrackRoot{position:fixed!important;inset:0!important;z-index:2147482700!important;background:var(--bg,#0a1230)!important;color:var(--fg,#f3ead2)!important;overflow:auto!important;padding:16px!important;box-sizing:border-box!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
-.sb-err-off{display:none!important}
-.sb-err-card-p1c{border-radius:12px!important;padding:11px 13px!important;margin:9px 0!important;border:2px solid rgba(255,90,90,.7)!important}
-.sb-err-card-p1{border-radius:12px!important;padding:11px 13px!important;margin:9px 0!important;border:2px solid rgba(232,196,118,.45)!important}
-.sb-err-card-c{border-radius:12px!important;padding:11px 13px!important;margin:9px 0!important;border:1px solid rgba(255,90,90,.7)!important}
-.sb-err-card{border-radius:12px!important;padding:11px 13px!important;margin:9px 0!important;border:1px solid rgba(232,196,118,.45)!important}
-.sb-err-btn{padding:9px 16px!important;border-radius:10px!important;font:inherit!important;cursor:pointer!important}
-.sb-err-1{opacity:.85!important;font-size:13.5px!important}
-.sb-err-2{font-size:13.5px!important}
-.sb-err-3{opacity:.85!important;font-size:13.5px!important;margin:0 0 6px!important}
-.sb-err-4{display:flex!important;gap:8px!important;flex-wrap:wrap!important;align-items:center!important}
-.sb-err-5{opacity:.75!important;font-size:13px!important}
-.sb-err-6{opacity:.9!important;font-size:13.5px!important;margin:0 0 6px!important}
-.sb-err-7{border:1px solid rgba(255,90,90,.6)!important;border-radius:12px!important;padding:11px 13px!important;margin:9px 0!important}
-.sb-err-8{margin:0 0 8px!important}
-.sb-err-9{padding:9px 12px!important;border-radius:10px!important;font:inherit!important;width:min(280px,80%)!important}
-.sb-err-10{margin:8px 0 0!important}
-.sb-err-11{color:#ff7b7b!important}
-.sb-err-12{margin:5px 0!important;padding:7px 10px!important;border-left:3px solid #ff5a5a!important;background:rgba(255,90,90,.12)!important;border-radius:0 8px 8px 0!important;font-size:13px!important;line-height:1.55!important}
-.sb-err-13{margin:5px 0!important;word-break:break-word!important}
-.sb-err-14{opacity:.75!important;font-size:12.5px!important}
-.sb-err-15{opacity:.85!important;font-size:12.5px!important;margin-top:3px!important}
-.sb-err-16{margin:7px 0 0!important;display:flex!important;gap:8px!important;flex-wrap:wrap!important}
-.sb-err-17{padding:6px 12px!important;border-radius:8px!important;font:inherit!important;cursor:pointer!important}
-.sb-err-18{margin-top:7px!important;padding:6px 12px!important;border-radius:8px!important;font:inherit!important;cursor:pointer!important}
-.sb-err-19{margin:22px 0 6px!important}
-.sb-err-20{opacity:.85!important;font-size:13.5px!important;line-height:1.6!important}
-.sb-err-21{margin:0 0 6px!important}
-.sb-err-22{margin:6px 0!important}
-.sb-err-23{padding:9px 16px!important;border-radius:10px!important;font:inherit!important}

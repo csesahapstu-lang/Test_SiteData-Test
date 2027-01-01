@@ -75,7 +75,7 @@
   }).catch(function(e){fetching=false;exactErr='exact usage আনা যায়নি (network)';render()});
  }
  function render(){var host=document.querySelector('.apov');if(!host)return;var el=document.getElementById('readMeter');
-  if(!el){el=document.createElement('div');el.id='readMeter';/* design: css/design.css #readMeter */host.insertBefore(el,host.firstChild)}
+  if(!el){el=document.createElement('div');el.id='readMeter';el.style.cssText='margin:8px;padding:10px;border-radius:10px;background:#10162e;color:#e8ecff;font-size:14px;line-height:1.7';host.insertBefore(el,host.firstChild)}
   fetchExact();
   var c=exactCache();
   if(c&&Date.now()-c.t<30*60*1000){

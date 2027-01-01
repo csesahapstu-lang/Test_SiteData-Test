@@ -443,3 +443,11 @@ body #list .q .sqs svg,body #mcqList .mcq-card .mcq-star svg{width:17px!importan
 /* z511 strong italic: normal italic invisible to SUBRATA on phone;
    skew makes slant clearly visible, both cards (preview f8e2ca82) */
 body #list .q .qt .sb-exams,body #mcqList .mcq-card .mcq-q .sb-mexams{display:inline-block!important;font-style:italic!important;transform:skewX(-14deg)!important}
+
+/* z512 Written footer visual order: z511 DOM reorder was invisible
+   because line ~125 #list .q [data-act="show"]{order:5!important}
+   (card-column order) also applies inside .bar flex, pushing show
+   last. Explicit bar orders: show left, Read middle, Actions right. */
+body #list .q .bar>button[data-act="show"]{order:1!important}
+body #list .q .bar>button.sb-read{order:2!important}
+body #list .q .bar>button.sb-actions{order:3!important}

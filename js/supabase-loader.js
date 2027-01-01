@@ -660,7 +660,7 @@
         if (qnoEl.textContent !== qnoTx) qnoEl.textContent = qnoTx;
         var diffEl = qtW.querySelector('.sb-diff');
         if (!diffEl) { diffEl = document.createElement('span'); qtW.appendChild(diffEl); }
-        diffEl.className = 'sb-diff d' + dvW;
+        if (diffEl.className !== 'sb-diff d' + dvW) diffEl.className = 'sb-diff d' + dvW;
         var diffTx = ' ' + diffNamesW[dvW];
         if (diffEl.textContent !== diffTx) diffEl.textContent = diffTx;
         var evTag = qtW.querySelector('.sb-evtag');
@@ -754,7 +754,7 @@
         if (!rb.getAttribute('aria-label'))
           rb.setAttribute('aria-label', rb.getAttribute('title') || rt.trim());
         if (rb.textContent !== '↺') rb.textContent = '↺';
-        rb.classList.add('sb-timereset'); rb.classList.remove('sb-meta-hide');
+        if (!rb.classList.contains('sb-timereset')) rb.classList.add('sb-timereset'); if (rb.classList.contains('sb-meta-hide')) rb.classList.remove('sb-meta-hide');
       });
       /* z509 meta option 2: Last Read extreme left, actual timestamp
          short. Core: span.lrs > span.lrt label + fmtStamp text
@@ -774,7 +774,7 @@
           }
           lrEl.__sbLrDone = 1;
         }
-        if (lrEl) { lrEl.classList.add('sb-lastread'); lrEl.classList.remove('sb-meta-hide'); }
+        if (lrEl) { if (!lrEl.classList.contains('sb-lastread')) lrEl.classList.add('sb-lastread'); if (lrEl.classList.contains('sb-meta-hide')) lrEl.classList.remove('sb-meta-hide'); }
       }
       /* z509 meta option 2: seconds + signed diff vs average,
          red above, green below, neutral equal. S.time data only. */
@@ -798,7 +798,7 @@
         }
       }
       /* z451: \u0995\u09ae/\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df label inline on seconds meta line, no strip */
-      if (metaEl) {
+      if (metaEl && !(card.__sbLowDone > 2)) {
         var lowEl = null;
         card.querySelectorAll('*').forEach(function (el) {
           if (!el || el === metaEl) return;
@@ -815,6 +815,7 @@
           moveEl.classList.add('sb-lowtime-inline');
           metaEl.appendChild(moveEl);
         } else if (lowEl) lowEl.classList.add('sb-lowtime-inline');
+        card.__sbLowDone = lowEl ? 99 : (card.__sbLowDone || 0) + 1; /* z512: scan max 3 paints, not every 700ms */
       }
       var menu = card.querySelector('.sb-menu');
       if (!menu) { menu = document.createElement('nav'); menu.className = 'sb-menu'; card.appendChild(menu); }
@@ -904,8 +905,8 @@
         });
         if (names.length) {
           var host = sbEx || exmEls[0];
-          exmEls.forEach(function (el) { if (el !== host) { el.className = 'sb-exams-hidden'; el.style.display = 'none'; } });
-          host.className = 'sb-exams'; host.style.display = '';
+          exmEls.forEach(function (el) { if (el !== host) { if (el.className !== 'sb-exams-hidden') el.className = 'sb-exams-hidden'; if (el.style.display !== 'none') el.style.display = 'none'; } });
+          if (host.className !== 'sb-exams') host.className = 'sb-exams'; if (host.style.display) host.style.display = '';
           /* z509: exam names inline right after question, very small
              italic, wraps naturally (MCQ z508 same) */
           var joined = ' [' + names.join(' \u0964 ') + ']';
@@ -1046,7 +1047,7 @@
         if (mqno.textContent !== mqnoTx) mqno.textContent = mqnoTx;
         var mdiff = qEl0.querySelector('.sb-diff');
         if (!mdiff) { mdiff = document.createElement('span'); qEl0.appendChild(mdiff); }
-        mdiff.className = 'sb-diff d' + dv;
+        if (mdiff.className !== 'sb-diff d' + dv) mdiff.className = 'sb-diff d' + dv;
         var mdiffTx = ' ' + diffNames[dv];
         if (mdiff.textContent !== mdiffTx) mdiff.textContent = mdiffTx;
         var mev = qEl0.querySelector('.sb-evtag');

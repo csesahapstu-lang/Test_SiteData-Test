@@ -1,5 +1,6 @@
 /* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
+/* z513 test-only answer reveal verify: pending label, one gate retry, post-replay verify+force show/hide (Written) and correct+explanation (MCQ) so answer appears even if core ignores synthetic replay. Cap/share/design unchanged. Rollback z512 1becf2d. */
 /* z504 test-only Written উত্তর দেখুন hang fix: ansClick/ansTapDown are
    registered on BOTH window capture and document capture. The replay
    click hit the ansReady branch in the window handler, which deleted
@@ -2459,33 +2460,98 @@
     if (ev.preventDefault) ev.preventDefault();
     ansStop(ev);
     var el = hit.el, item = hit.item;
-    try { el.setAttribute && el.setAttribute('aria-busy', 'true'); el.style.opacity = '0.6'; } catch (e) {}
-    fetchAnswer(item).then(function () {
+    /* z513: phone z512 "উত্তর আসে না এখনো". Reveal no longer depends
+       only on core receiving the synthetic replay: pending label on
+       the button while fetching, one gate retry, then verify the
+       card actually shows/hides and force it if core did not. */
+    var showCard0 = (hit.act === 'show' && el.closest) ? el.closest('.q') : null;
+    var ae0 = showCard0 && showCard0.querySelector ? showCard0.querySelector('.a') : null;
+    var wasOpen = !!(ae0 && ae0.style.display !== 'none' &&
+      String(el.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') >= 0);
+    var origLabel = el.textContent;
+    var seq = (el.__sbTapSeq = (el.__sbTapSeq || 0) + 1);
+    try { el.setAttribute && el.setAttribute('aria-busy', 'true'); el.style.opacity = '0.6';
+      if (hit.act === 'show' && !wasOpen)
+        el.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be \u09b9\u099a\u09cd\u099b\u09c7\u2026';
+    } catch (e) {}
+    function fetchRetry() {
+      return fetchAnswer(item).catch(function (e1) {
+        return new Promise(function (res) { setTimeout(res, 800); })
+          .then(function () { return fetchAnswer(item); });
+      });
+    }
+    function verifyShow() {
+      if (el.__sbTapSeq !== seq) return; /* newer tap owns the card */
+      try {
+        var btn = document.querySelector('#list button[data-act="show"][data-id="' +
+          String(item.id).replace(/"/g, '') + '"]') || el;
+        var card = btn.closest ? btn.closest('.q') : showCard0;
+        var ae = card && card.querySelector ? card.querySelector('.a') : null;
+        if (!ae) return;
+        if (wasOpen) {
+          if (ae.style.display !== 'none') ae.style.display = 'none';
+          if (String(btn.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') >= 0)
+            btn.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8';
+        } else {
+          if (!ae.textContent || ae.textContent.indexOf('\u0986\u09a8\u09be \u09b9\u099a\u09cd\u099b\u09c7') >= 0)
+            ae.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
+          if (ae.style.display === 'none') ae.style.display = '';
+          if (String(btn.textContent || '').indexOf('\u09b2\u09c1\u0995\u09be\u09a8') < 0)
+            btn.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09b2\u09c1\u0995\u09be\u09a8';
+        }
+      } catch (e) {}
+    }
+    function verifyMcq() {
+      if (el.__sbTapSeq !== seq) return;
+      try {
+        var card = hit.card; if (!card || !card.querySelectorAll) return;
+        var opts = card.querySelectorAll('.mcq-opt'); if (!opts.length) opts = card.querySelectorAll('.opt');
+        var marked = false;
+        for (var i = 0; i < opts.length; i++)
+          if (opts[i].classList && opts[i].classList.contains('correct')) marked = true;
+        if (!marked && Array.isArray(item.opts) && opts[Number(item.ans)]) {
+          opts[Number(item.ans)].classList.add('correct');
+          opts[Number(item.ans)].classList.add('on');
+          /* tapped wrong option gets wrong, else repair scan reads
+             the card as unanswered and strips the correct mark */
+          for (var k = 0; k < opts.length; k++)
+            if (opts[k] === el && k !== Number(item.ans)) opts[k].classList.add('wrong');
+        }
+        var exp = card.querySelector('.mcq-exp') || card.querySelector('.exp');
+        if (exp && (!exp.textContent || exp.textContent.indexOf('undefined') >= 0)) {
+          var ansTxt = (Array.isArray(item.opts) && item.opts[item.ans] != null)
+            ? String(item.opts[item.ans]) : String(item.a || '');
+          exp.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0: ' + ansTxt +
+            (item.exp ? ' \u09ac\u09cd\u09af\u09be\u0996\u09cd\u09af\u09be: ' + shText(item.exp) : '');
+          if (exp.style && exp.style.display === 'none') exp.style.display = '';
+        }
+      } catch (e) {}
+    }
+    fetchRetry().then(function () {
       try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
       if (!ansComplete(item) && hit.act === 'mcqopt') throw new Error('answer incomplete');
-      if (hit.act === 'show') {
-        var card = el.closest ? el.closest('.q') : null;
-        var ae = card && card.querySelector ? card.querySelector('.a') : null;
-        if (ae) ae.innerHTML = item.a || 'উত্তর এখনো লেখা হয়নি।';
-      }
+      if (hit.act === 'show' && ae0 && !wasOpen)
+        ae0.innerHTML = item.a || '\u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8\u09cb \u09b2\u09c7\u0996\u09be \u09b9\u09af\u09bc\u09a8\u09bf\u0964';
+      if (hit.act === 'show' && !wasOpen) el.textContent = origLabel;
       if (ansReady) ansReady.add(el);
       if (el.click) el.click();
-      /* synthetic click may not reach delegated core handler if el was
-         re-rendered; repair scan patches any undefined render */
+      if (hit.act === 'show') { setTimeout(verifyShow, 60); setTimeout(verifyShow, 400); }
+      if (hit.act === 'mcqopt') { setTimeout(verifyMcq, 60); setTimeout(verifyMcq, 400); }
       setTimeout(ansRepairScan, 700);
     }).catch(function () {
-      try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
+      try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = '';
+        if (hit.act === 'show') el.textContent = origLabel; } catch (e) {}
       if (hit.act === 'show') {
         var card2 = el.closest ? el.closest('.q') : null;
         var ae2 = card2 && card2.querySelector ? card2.querySelector('.a') : null;
-        if (ae2) { ae2.style.display = ''; ae2.innerHTML = 'উত্তর আনা যায়নি। আবার উত্তর দেখান চাপুন।'; }
+        if (ae2) { ae2.style.display = ''; ae2.innerHTML = '\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be \u09af\u09be\u09af\u09bc\u09a8\u09bf\u0964 \u0986\u09ac\u09be\u09b0 \u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8 \u099a\u09be\u09aa\u09c1\u09a8\u0964'; }
       } else if (hit.card) {
         var note = hit.card.querySelector ? hit.card.querySelector('.sb-ans-note') : null;
         if (!note && document.createElement && hit.card.appendChild) {
           note = document.createElement('div'); note.className = 'sb-ans-note';
           hit.card.appendChild(note);
         }
-        if (note) note.textContent = 'উত্তর আনা যায়নি। আবার option-এ চাপুন।';
+        if (note) note.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u0986\u09a8\u09be \u09af\u09be\u09af\u09bc\u09a8\u09bf\u0964 \u0986\u09ac\u09be\u09b0 option-\u098f \u099a\u09be\u09aa\u09c1\u09a8\u0964';
       }
     });
   }

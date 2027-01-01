@@ -1,3 +1,4 @@
+/* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
 /* z504 test-only Written উত্তর দেখুন hang fix: ansClick/ansTapDown are
    registered on BOTH window capture and document capture. The replay
    click hit the ansReady branch in the window handler, which deleted
@@ -3351,8 +3352,10 @@
         try { rows = await gatePage(cfg, type, null, 0, 40, 'labids:' + chunk.join(',')); }
         catch (e) { break; } /* cap full: keep what arrived, no retry burn */
         if (!rows.length) break;
-        got += mergeInto(arrName, rows.map(toItem), kind === 'mcq' ? 'renderMcq' : 'render') || 0;
-        sbLabApply(kind); /* z466 progressive: visible change per chunk */
+        /* z505: merge render-free; caller sbLabApply once after all
+           chunks. Per-chunk full render recreated every card/button
+           (Visualize blink while lab loading). */
+        got += mergeInto(arrName, rows.map(toItem), null) || 0;
       }
       return got;
     }
@@ -3486,6 +3489,7 @@
       if (!t.__sbLabWire) sbLabOnChange(t, kind);
     });
     var sbLabSection = { written: null, mcq: null };
+    var sbLabTickSig = { written: '', mcq: '' }; /* z505 */
     var sbLabObserved = {};
     function sbLabTick() {
       if (sbFrozen() || window.__sbTagPickActive) return;
@@ -3528,7 +3532,10 @@
         var dbSet = {};
         (gvar(kind === 'written' ? 'DB' : 'MCQ_DB') || []).forEach(function (x) { if (x) dbSet[x.id] = 1; });
         var inDb = pick.ids.filter(function (id) { return dbSet[id]; }).length;
-        if (shown < inDb) sbLabApply(kind);
+        /* z505: same truncated signature must not re-render every
+           700ms tick forever (button blink); retry only on change */
+        var sig = pick.v + '|' + shown + '|' + inDb;
+        if (shown < inDb && sbLabTickSig[kind] !== sig) { sbLabTickSig[kind] = sig; sbLabApply(kind); }
       });
     }
     setInterval(sbLabTick, 700);

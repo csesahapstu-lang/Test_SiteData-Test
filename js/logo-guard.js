@@ -40,8 +40,7 @@ function authImg(el){
  return false}
 function fixAuth(el){var A='connect-logo-animated.svg'+V;el.dataset.newlogo=1;el.dataset.anim=1;el.src=A;
  try{el.style.setProperty('content','url('+A+')','important')}catch(e){}
- el.style.width='min(200px,55vw)';el.style.height='auto';el.style.aspectRatio='1/1';
- el.style.display='block';el.style.margin='0 auto 14px';el.style.borderRadius='24px';
+ el.classList.add('sb-logo-auth'); /* design: css/design.css */
  el.alt='Turing IT Job Solution'}
 function scan(){
  document.querySelectorAll('img').forEach(function(el){if(authImg(el))fixAuth(el)});
@@ -50,10 +49,7 @@ function scan(){
   if(/avatar|profile|photo/i.test((el.className||'')+(el.id||'')))return;
   if(!isNew(el)||!/logo\.svg/.test(el.style.content||''))fixImg(el)});
  document.querySelectorAll('#appRail .rail-brand,.rail-brand').forEach(function(el){
-  try{el.style.setProperty('background-image','url('+LOGO+')','important');
-  el.style.setProperty('background-size','cover','important');
-  el.style.setProperty('background-position','center','important');
-  el.style.setProperty('color','transparent','important')}catch(e){}});
+  el.classList.add('sb-rail-brand');}); /* design: css/design.css */
  document.querySelectorAll('canvas.turing-anim,canvas[class*="logo" i]').forEach(function(c){
   if(c.dataset.newlogo)return;c.dataset.newlogo=1;
   var i=document.createElement('img');i.className=c.className;i.id=c.id;

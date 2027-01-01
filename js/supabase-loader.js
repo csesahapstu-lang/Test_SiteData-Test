@@ -626,13 +626,33 @@
         if (m && titles[Number(m[1])]) name = titles[Number(m[1])];
       }
       if (!name) return; /* fallback: header stays as z443 */
+      /* z509 Written = MCQ z508 system: line1 "C2. <chapter>", line2
+         small "Q5 \u00b7 \u09ae\u09be\u099d\u09be\u09b0\u09bf" (Event suffix added in
+         paintActionsMenu). Q number = existing QUESTION number. */
+      var chNo = (it && it.ch) || 0;
+      if (!chNo) { var cm2 = /\u0985\u09a7\u09cd\u09af\u09be\u09df\s*(\d+)/.exec(String(card.textContent || '')); if (cm2) chNo = Number(cm2[1]); }
+      var headTx = (chNo ? 'C' + chNo + '. ' : '') + name;
       var el = card.querySelector('.sb-chname');
       if (!el) {
         el = document.createElement('div');
         el.className = 'sb-chname';
         card.insertBefore(el, card.firstChild);
       }
-      if (el.textContent !== name) el.textContent = name;
+      if (el.textContent !== headTx) el.textContent = headTx;
+      var metaTx = card.querySelector('.qmeta') ? String(card.querySelector('.qmeta').textContent || '') : '';
+      var nEl = card.querySelector('.n');
+      var qm = /(\d+|[\u09e6-\u09ef]+)/.exec(nEl ? String(nEl.textContent || '') : '');
+      var qNo = qm ? qm[1].replace(/[\u09e6-\u09ef]/g, function (d) { return '\u09e6\u09e7\u09e8\u09e9\u09ea\u09eb\u09ec\u09ed\u09ee\u09ef'.indexOf(d); }) : '';
+      var diffNamesW = ['\u09b8\u09b9\u099c', '\u09ae\u09be\u099d\u09be\u09b0\u09bf', '\u0995\u09a0\u09bf\u09a8'];
+      var dvW = it && Number.isInteger(it.d) ? it.d : -1;
+      if (dvW < 0) { if (metaTx.indexOf(diffNamesW[0]) >= 0) dvW = 0; else if (metaTx.indexOf(diffNamesW[2]) >= 0) dvW = 2; else dvW = 1; }
+      card.__sbWsubBase = (qNo ? 'Q' + qNo + ' \u00b7 ' : '') + diffNamesW[dvW];
+      var sub = card.querySelector('.sb-wsub');
+      if (!sub) {
+        sub = document.createElement('div'); sub.className = 'sb-wsub';
+        if (el.nextSibling) card.insertBefore(sub, el.nextSibling); else card.appendChild(sub);
+      }
+      if (sub.textContent.indexOf(card.__sbWsubBase) !== 0) sub.textContent = card.__sbWsubBase;
       if (card.classList && !card.classList.contains('has-chname')) card.classList.add('has-chname');
       var n = card.querySelector('.n'), meta = card.querySelector('.qmeta');
       if (n && meta && n.parentElement !== meta) meta.insertBefore(n, meta.firstChild);
@@ -675,20 +695,95 @@
         sbCloseMenus(null);
       });
     }
+    /* z509 meta option 2: average = core avgReadTime() exactly --
+       mean of every S.time value > 0 (all read questions). */
+    var sbTimes = null, sbAvg = 0;
+    try {
+      var sbS = gvar('S');
+      if (sbS && sbS.time) {
+        sbTimes = sbS.time;
+        var sbVals = Object.values(sbTimes).filter(function (v) { return +v > 0; });
+        if (sbVals.length) sbAvg = sbVals.reduce(function (a, b) { return a + (+b); }, 0) / sbVals.length;
+      }
+    } catch (e) {}
+    var sbBn = function (n) {
+      return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; });
+    };
     cards.forEach(function (card) {
       if (!card.querySelector || !card.appendChild) return;
       var bar = card.querySelector('.bar');
       if (!bar) return;
       var metaEl = card.querySelector('.qmeta');
-      /* z460: Last Read own line straight under meta, no separator before it */
-      if (metaEl) metaEl.querySelectorAll('*').forEach(function (el) {
-        if (String(el.textContent || '').indexOf('Last Read') < 0) return;
-        if (el.children && el.children.length) return;
-        el.classList.add('sb-lastread');
-        var tx = String(el.textContent || '');
-        var clean = tx.replace(/^\s*[|\u0964]\s*/, '');
-        if (clean !== tx) el.textContent = clean;
+      /* z509: qmeta becomes one small meta line under answer (time +
+         Last Read only); QUESTION/chapter/level duplicates hidden --
+         they now live in header line1/line2. */
+      if (metaEl && metaEl.children) for (var mci = 0; mci < metaEl.children.length; mci++) {
+        var mc = metaEl.children[mci];
+        var keep = mc.classList && (mc.classList.contains('tm') || mc.classList.contains('sb-lastread')
+          || mc.classList.contains('lrs') || mc.classList.contains('tmreset')
+          || mc.classList.contains('sb-lowtime-inline') || mc.classList.contains('exm')
+          || mc.classList.contains('sb-exams') || mc.classList.contains('sb-exams-hidden'));
+        if (!keep && String(mc.textContent || '').indexOf('Last Read') >= 0) keep = true;
+        if (mc.classList) {
+          if (keep && mc.classList.contains('sb-meta-hide')) mc.classList.remove('sb-meta-hide');
+          if (!keep && !mc.classList.contains('sb-meta-hide')) mc.classList.add('sb-meta-hide');
+        }
+      }
+      /* z509: core per-card time-reset is button.tmreset (already
+         the reset glyph, data-act=resettimer) -> small icon,
+         handler untouched */
+      if (metaEl) metaEl.querySelectorAll('button').forEach(function (rb) {
+        var rt = String(rb.textContent || '');
+        var isReset = (rb.classList && rb.classList.contains('tmreset'))
+          || rb.getAttribute('data-act') === 'resettimer'
+          || /reset/i.test(rt);
+        if (!isReset) return;
+        if (!rb.getAttribute('aria-label'))
+          rb.setAttribute('aria-label', rb.getAttribute('title') || rt.trim());
+        if (rb.textContent !== '↺') rb.textContent = '↺';
+        rb.classList.add('sb-timereset'); rb.classList.remove('sb-meta-hide');
       });
+      /* z509 meta option 2: Last Read extreme left, actual timestamp
+         short. Core: span.lrs > span.lrt label + fmtStamp text
+         "31 DEC 9.40 PM" (real S.lastRead ms) -> clock icon +
+         "31 Dec, 9:40pm". Unparseable: keep core text, icon only. */
+      if (metaEl) {
+        var lrEl = metaEl.querySelector('.lrs');
+        if (lrEl && !lrEl.__sbLrDone) {
+          var lrTx = String(lrEl.textContent || '').replace(/\s+/g, ' ').trim();
+          var lm = /(\d{1,2})\s+(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+(\d{1,2})\.(\d{2})\s*(AM|PM)/i.exec(lrTx);
+          if (lm) {
+            lrEl.textContent = '\u{1F550} ' + lm[1] + ' '
+              + lm[2].charAt(0).toUpperCase() + lm[2].slice(1).toLowerCase()
+              + ', ' + lm[3] + ':' + lm[4] + lm[5].toLowerCase();
+          } else {
+            lrEl.textContent = lrTx.replace(/^Last Read\s*[:\-]?\s*/i, '\u{1F550} ');
+          }
+          lrEl.__sbLrDone = 1;
+        }
+        if (lrEl) { lrEl.classList.add('sb-lastread'); lrEl.classList.remove('sb-meta-hide'); }
+      }
+      /* z509 meta option 2: seconds + signed diff vs average,
+         red above, green below, neutral equal. S.time data only. */
+      if (metaEl && sbTimes && sbAvg > 0) {
+        var tmEl = metaEl.querySelector('.tm');
+        var idBtn = card.querySelector('button[data-id]');
+        var cid = idBtn && idBtn.getAttribute ? idBtn.getAttribute('data-id') : null;
+        var tSpent = cid != null ? Math.round(+(sbTimes[cid] || 0)) : 0;
+        if (tmEl && tSpent > 0) {
+          var diff = Math.round(tSpent - sbAvg);
+          var key = tSpent + '|' + diff;
+          if (card.__sbTmKey !== key) {
+            card.__sbTmKey = key;
+            tmEl.textContent = '\u23F1 ' + sbBn(tSpent) + 's ';
+            var dSpan = document.createElement('span');
+            dSpan.className = 'sb-tdiff ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'eq');
+            dSpan.textContent = '(' + (diff > 0 ? '+' : diff < 0 ? '\u2212' : '\u00B1')
+              + sbBn(Math.abs(diff)) + 's)';
+            tmEl.appendChild(dSpan);
+          }
+        }
+      }
       /* z451: \u0995\u09ae/\u09ac\u09c7\u09b6\u09bf \u09b8\u09ae\u09df label inline on seconds meta line, no strip */
       if (metaEl) {
         var lowEl = null;
@@ -773,6 +868,13 @@
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);
       actions.style.display = menuBtns.length ? '' : 'none';
+      /* z509 footer slim: Read | show/hide | Actions (node moved,
+         delegated handler + z504 answer intercept unchanged) */
+      var showBtn = card.querySelector('button[data-act="show"]');
+      if (showBtn && readBtn && showBtn.previousSibling !== readBtn)
+        bar.insertBefore(showBtn, readBtn.nextSibling);
+      else if (showBtn && !readBtn && showBtn.parentElement !== bar)
+        bar.insertBefore(showBtn, actions);
       /* z456: exam names may be MULTIPLE .exm elements (one per exam);
          z455 took only first, rest rendered as full-width teal bars.
          Collect all, one small italic line, hide the rest. */
@@ -792,13 +894,11 @@
           var host = sbEx || exmEls[0];
           exmEls.forEach(function (el) { if (el !== host) { el.className = 'sb-exams-hidden'; el.style.display = 'none'; } });
           host.className = 'sb-exams'; host.style.display = '';
-          var joined = names.join(' \u0964 ');
+          /* z509: exam names inline right after question, very small
+             italic, wraps naturally (MCQ z508 same) */
+          var joined = ' ' + names.join(' \u0964 ');
           if (host.textContent !== joined) host.textContent = joined;
-          if (qtEl.parentElement === card && host.parentElement !== card) {
-            var after = null, seenQt = false;
-            if (card.children) for (var ci = 0; ci < card.children.length; ci++) { if (seenQt) { after = card.children[ci]; break; } if (card.children[ci] === qtEl) seenQt = true; }
-            if (after && after !== host) card.insertBefore(host, after); else if (!after) card.appendChild(host);
-          }
+          if (host.parentElement !== qtEl) qtEl.appendChild(host);
         }
       }
       /* z455: standard share icon (three connected dots) via CSS */
@@ -814,15 +914,15 @@
         if (/^(event|\u0987\u09ad\u09c7\u09a8\u09cd\u099f)$/i.test(evName)) evName = '';
         evMarked = !!(evBtn.classList && evBtn.classList.contains('on')) || (evBtn.getAttribute && evBtn.getAttribute('aria-pressed') === 'true'); /* z451: selected/marked only */
       }
-      var chipsEl = card.querySelector('.chips');
-      var chipHas = !!(chipsEl && String(chipsEl.textContent || '').trim());
+      /* z509: Event marked -> header line2 beside difficulty,
+         no event line elsewhere (space saved, MCQ z508 same) */
       var evEl = card.querySelector('.sb-evname');
-      if (evMarked && evName) { /* z477 chips hidden, event line own */
-        if (!evEl) { evEl = document.createElement('div'); evEl.className = 'sb-evname'; card.appendChild(evEl); }
-        var want = '\u{1F4C5} ' + evName;
-        if (evEl.textContent !== want) evEl.textContent = want;
-        evEl.style.display = '';
-      } else if (evEl) evEl.style.display = 'none';
+      if (evEl && evEl.parentElement) evEl.parentElement.removeChild(evEl);
+      var wsub = card.querySelector('.sb-wsub');
+      if (wsub && card.__sbWsubBase) {
+        var subWant = card.__sbWsubBase + (evMarked ? ' \u00b7 \u{1F4C5} ' + (evName || 'Event') : '');
+        if (wsub.textContent !== subWant) wsub.textContent = subWant;
+      }
     });
   }
   /* z506 MCQ Design 3 (SUBRATA option A small wiring, 2027-01-01):

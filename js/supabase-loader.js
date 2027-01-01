@@ -1,5 +1,6 @@
 /* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
+/* z518 test-only: Star/Read tap blinked every timer-reset (phone 18:22). Core re-renders raw cards; raw tmreset/meta had no painted style until loader paint. Fix: design.css styles raw tmreset/lrs/cm/lv/n exactly like painted; paint signature-skip unchanged cards (only clicked card updates); tm diff in place. Design-one-file step: loader static inline styles -> design.css classes (rtags/actions/busy/noscroll/exams-hidden). Rollback z517 51827a5. */
 /* z517 test-only: Written answer button exactly 2 labels (phone screenshot 18:09: উত্তর লুকান / উত্তর দেখান / লুকান / উত্তর দেখান). Core initial label is combined উত্তর দেখান / লুকান; paint never normalized it, settle show-branch kept it (contains লুকান), intent read it as hide. Fix: normalize every button[data-act=show] by answer-body visibility on each paint sweep (all sections), exact-label intent, settle sets exact label. Rollback z516 4c6d4aa. */
 /* z516 test-only: show/hide intent+seq guard (tap label decides show vs hide; latest tap wins, settle enforces body+label match, cached answer click passes straight to core = instant, no refetch); MCQ Read explicit off state overrides answered-default so Read toggles off too, share follows Read state. Rollback z515 4815ada. */
 /* z515 test-only: settle-verify after replay (label লুকান but body hidden/empty -> unhide+fill; never toggles label, core already settled; cap/gate/design unchanged). Rollback z514 966f7f6. */
@@ -721,6 +722,26 @@
       });
     } catch (e) {}
   }
+  /* z518: paint only cards whose inputs changed; Star/Read tap on one
+     card must not repaint/touch every other card */
+  function sbCardSig(card, extra) {
+    try {
+      var parts = [extra || '', card.className || ''];
+      card.querySelectorAll('button').forEach(function (b) {
+        parts.push((b.getAttribute('data-act') || b.className || '') + (b.classList && (b.classList.contains('correct') ? ':correct' : b.classList.contains('wrong') ? ':wrong' : '') ) +
+          (b.classList && b.classList.contains('on') ? ':on' : '') +
+          ':' + String(b.textContent || '').trim().length);
+      });
+      ['.a', '.tm', '.lrs', '.qt', '.rtags'].forEach(function (sel) {
+        var el = card.querySelector(sel);
+        parts.push(sel + '=' + (el ? String(el.textContent || '').length +
+          '/' + (el.style && el.style.display || '') : '-'));
+      });
+      var menu = card.querySelector('.sb-menu,.sb-mmenu');
+      parts.push('menu=' + (menu && menu.classList.contains('open') ? 'open' : ''));
+      return parts.join('|');
+    } catch (e) { return null; }
+  }
   function paintActionsMenu() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
     sbNormalizeShowLabels(); /* z517: even when #list hidden (other sections) */
@@ -752,6 +773,8 @@
     };
     cards.forEach(function (card) {
       if (!card.querySelector || !card.appendChild) return;
+      var sig518 = sbCardSig(card, 'avg' + Math.round(sbAvg * 10));
+      if (sig518 && card.__sbPaintSig === sig518) return; /* z518 unchanged */
       var bar = card.querySelector('.bar');
       if (!bar) return;
       var metaEl = card.querySelector('.qmeta');
@@ -816,12 +839,23 @@
           var key = tSpent + '|' + diff;
           if (card.__sbTmKey !== key) {
             card.__sbTmKey = key;
-            tmEl.textContent = '\u23F1 ' + sbBn(tSpent) + 's ';
-            var dSpan = document.createElement('span');
-            dSpan.className = 'sb-tdiff ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'eq');
-            dSpan.textContent = '(' + (diff > 0 ? '+' : diff < 0 ? '\u2212' : '\u00B1')
+            var dTx = '(' + (diff > 0 ? '+' : diff < 0 ? '\u2212' : '\u00B1')
               + sbBn(Math.abs(diff)) + 's)';
-            tmEl.appendChild(dSpan);
+            var dSpan = tmEl.querySelector('.sb-tdiff');
+            if (dSpan) { /* z518 update in place: no meta rebuild/shift */
+              var dCls = 'sb-tdiff ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'eq');
+              if (dSpan.className !== dCls) dSpan.className = dCls;
+              if (dSpan.textContent !== dTx) dSpan.textContent = dTx;
+              var headTx2 = '\u23F1 ' + sbBn(tSpent) + 's ';
+              if (tmEl.firstChild && tmEl.firstChild.nodeValue !== headTx2)
+                tmEl.firstChild.nodeValue = headTx2;
+            } else {
+              tmEl.textContent = '\u23F1 ' + sbBn(tSpent) + 's ';
+              dSpan = document.createElement('span');
+              dSpan.className = 'sb-tdiff ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'eq');
+              dSpan.textContent = dTx;
+              tmEl.appendChild(dSpan);
+            }
           }
         }
       }
@@ -911,7 +945,7 @@
         });
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);
-      actions.style.display = menuBtns.length ? '' : 'none';
+      if (actions.classList) actions.classList.toggle('sb-actions-off', !menuBtns.length); /* z518 design in css */
       /* z511 footer: show/hide leftmost | Read middle | Actions right */
       var showBtn = card.querySelector('button[data-act="show"]');
       if (showBtn && bar.firstChild !== showBtn) bar.insertBefore(showBtn, bar.firstChild);
@@ -935,8 +969,8 @@
         });
         if (names.length) {
           var host = sbEx || exmEls[0];
-          exmEls.forEach(function (el) { if (el !== host) { if (el.className !== 'sb-exams-hidden') el.className = 'sb-exams-hidden'; if (el.style.display !== 'none') el.style.display = 'none'; } });
-          if (host.className !== 'sb-exams') host.className = 'sb-exams'; if (host.style.display) host.style.display = '';
+          exmEls.forEach(function (el) { if (el !== host) { if (el.className !== 'sb-exams-hidden') el.className = 'sb-exams-hidden'; } });
+          if (host.className !== 'sb-exams') host.className = 'sb-exams';
           /* z509: exam names inline right after question, very small
              italic, wraps naturally (MCQ z508 same) */
           var joined = ' [' + names.join(' \u0964 ') + ']';
@@ -972,6 +1006,7 @@
         var evTx = evMarked ? ' \u{1F4C5} ' + (evName || 'Event') : '';
         if (evTagEl.textContent !== evTx) evTagEl.textContent = evTx;
       }
+      card.__sbPaintSig = sbCardSig(card, 'avg' + Math.round(sbAvg * 10));
     });
   }
   /* z506 MCQ Design 3 (SUBRATA option A small wiring, 2027-01-01):
@@ -1030,6 +1065,8 @@
     var diffNames = ['সহজ', 'মাঝারি', 'কঠিন'];
     cards.forEach(function (card) {
       if (!card.querySelector || !card.appendChild) return;
+      var sig518m = sbCardSig(card, 'mcq');
+      if (sig518m && card.__sbPaintSig === sig518m) return; /* z518 unchanged */
       var mid = card.getAttribute ? card.getAttribute('data-mid') : null;
       var it = mid != null ? byId[String(mid)] : null;
       var meta = card.querySelector('.mcq-meta');
@@ -1113,7 +1150,7 @@
         }
         exmEls.forEach(function (el) {
           if (el !== exEl && !(el.classList && el.classList.contains('sb-exams-hidden'))) {
-            el.classList.add('sb-exams-hidden'); el.style.display = 'none';
+            el.classList.add('sb-exams-hidden');
           }
         });
       } else if (exEl && exEl.parentElement) {
@@ -1238,6 +1275,7 @@
         var mevTx = evMarked ? ' 📅 ' + (evName || 'Event') : '';
         if (mevEl.textContent !== mevTx) mevEl.textContent = mevTx;
       }
+      card.__sbPaintSig = sbCardSig(card, 'mcq');
     });
   }
   /* z430 paint only from store, only on store/mode change; a
@@ -2015,7 +2053,7 @@
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nitBn(n) { return Number(n || 0).toLocaleString('en-US'); }
   function nitClose() { if (nitOv) { nitOv.remove(); nitOv = null; }
-    document.documentElement.style.overflow = ''; }
+    document.documentElement.classList.remove('sb-noscroll'); }
   function nitHead(t, back) {
     return '<div class="rh">' + (back ? '<button type="button" data-nit="back">←</button>' : '') +
       '<b>' + nitEsc(t) + '</b><button type="button" data-nit="x" aria-label="বন্ধ করুন">✕</button></div>';
@@ -2203,7 +2241,7 @@
     nitCss(); nitClose();
     nitOv = document.createElement('div'); nitOv.className = 'nitov'; nitOv.id = 'nonItRoot';
     nitOv.setAttribute('role', 'dialog'); document.body.appendChild(nitOv);
-    document.documentElement.style.overflow = 'hidden';
+    document.documentElement.classList.add('sb-noscroll');
     var rep = ''; try { rep = localStorage.getItem('itqa_nonit_report') || ''; } catch (e) {}
     nitState = { view: arg === 'exam' ? 'examSetup' : arg === 'study' ? 'study' : 'home',
       counts: nonitCounts, items: [], offset: 0, total: null, done: false,
@@ -2536,9 +2574,9 @@
     }
     if (ev.preventDefault) ev.preventDefault();
     ansStop(ev);
-    try { el.setAttribute && el.setAttribute('aria-busy', 'true'); el.style.opacity = '0.6'; } catch (e) {}
+    try { el.setAttribute && el.setAttribute('aria-busy', 'true'); if (el.classList) el.classList.add('sb-busy'); } catch (e) {}
     fetchAnswer(item).then(function () {
-      try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
+      try { el.removeAttribute && el.removeAttribute('aria-busy'); if (el.classList) el.classList.remove('sb-busy'); } catch (e) {}
       if (!ansComplete(item) && hit.act === 'mcqopt') throw new Error('answer incomplete');
       if (hit.act === 'show') {
         var card = el.closest ? el.closest('.q') : null;
@@ -2552,7 +2590,7 @@
          re-rendered; repair scan patches any undefined render */
       setTimeout(ansRepairScan, 700);
     }).catch(function () {
-      try { el.removeAttribute && el.removeAttribute('aria-busy'); el.style.opacity = ''; } catch (e) {}
+      try { el.removeAttribute && el.removeAttribute('aria-busy'); if (el.classList) el.classList.remove('sb-busy'); } catch (e) {}
       if (hit.act === 'show') {
         var card2 = el.closest ? el.closest('.q') : null;
         var ae2 = card2 && card2.querySelector ? card2.querySelector('.a') : null;
@@ -3195,7 +3233,7 @@
       try { fillChapters(document.getElementById('mcqCh'), 'mcq'); } catch (e) {}
       sbSheetOpen = true;
       sheet.hidden = false;
-      if (document.body.style) document.body.style.overflow = 'hidden';
+      if (document.body.classList) document.body.classList.add('sb-noscroll');
     }
     function sbFilterClose() {
       var sheet = document.getElementById('sbFilterSheet');
@@ -3211,7 +3249,7 @@
       }
       if (sheet) sheet.hidden = true;
       sbSheetOpen = false; /* z469: background repaint resumes */
-      if (document.body && document.body.style) document.body.style.overflow = '';
+      if (document.body && document.body.classList) document.body.classList.remove('sb-noscroll');
       sbFilterMark();
     }
     function sbFilterMark() {

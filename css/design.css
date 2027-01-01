@@ -451,3 +451,15 @@ body #list .q .qt .sb-exams,body #mcqList .mcq-card .mcq-q .sb-mexams{display:in
 body #list .q .bar>button[data-act="show"]{order:1!important}
 body #list .q .bar>button.sb-read{order:2!important}
 body #list .q .bar>button.sb-actions{order:3!important}
+
+/* z518 blink + design-one-file: raw core card nodes (before loader paint,
+   e.g. core re-render on Star/Read tap) styled exactly like painted, so
+   no reset/meta blink; loader static inline styles moved here as classes */
+body #list .q .qmeta .tmreset{order:1!important;width:22px!important;height:22px!important;min-width:22px!important;padding:0!important;border:1px solid var(--border)!important;border-radius:50%!important;background:var(--card)!important;color:var(--mut,#64748b)!important;font-size:12px!important;line-height:1!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important}
+body #list .q>.n,body #list .q .qmeta .cm,body #list .q .qmeta .lv{display:none!important}
+body #list .q .qmeta .lrs{order:-1!important;flex:none!important;margin:0!important;padding:0!important;text-align:left!important}
+body #list .q .qmeta .lrs .lrt{display:none!important}
+.sb-rtags-hidden{display:none!important}
+.sb-actions-off{display:none!important}
+.sb-busy{opacity:.6!important}
+.sb-noscroll{overflow:hidden!important}

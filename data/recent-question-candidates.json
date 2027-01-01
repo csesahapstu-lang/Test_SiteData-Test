@@ -1,18 +1,18 @@
 {
-  "updatedAt": "2027-01-01T04:27:37.102Z",
+  "updatedAt": "2027-01-01T08:27:11.428Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
       "ok": true,
-      "scanned": 35,
+      "scanned": 34,
       "newCandidates": 0
     },
     {
       "source": "Jobs Test BD",
       "ok": true,
       "scanned": 50,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "BD Jobs Career",
@@ -95,7 +95,7 @@
     {
       "source": "Telegram: Job Guidelines",
       "ok": true,
-      "scanned": 9,
+      "scanned": 10,
       "newCandidates": 0
     },
     {

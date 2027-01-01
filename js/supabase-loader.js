@@ -890,31 +890,41 @@
         var cm = /অধ্যায়\s*(\d+)/.exec(metaTx);
         if (cm) chNo = Number(cm[1]);
       }
-      /* (1) header: chapter name + অধ্যায় N + difficulty badge */
+      /* (1) header two lines (final, preview widget-07835ae5cb07):
+         line1 "C2. <chapter name>" bigger bold, truncates if long;
+         line2 small "Q5 · মাঝারি" (+ " · 📅 <Event>" when marked,
+         filled below once Event state known). Q number = existing
+         card QUESTION number, accurate under filter/paging. */
       var name = (it && it.chapter) || (chNo && titles[chNo]) || '';
-      var headTx = (name ? name + ' · ' : '') + 'অধ্যায় ' + (chNo || '');
+      var qnEl = card.querySelector('.mcq-qn');
+      var qnTx = qnEl ? String(qnEl.textContent || '') : '';
+      var qm = /(\d+|[০-৯]+)/.exec(qnTx);
+      var qNo = qm ? qm[1].replace(/[০-৯]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.indexOf(d); }) : '';
+      var headTx = (chNo ? 'C' + chNo + '. ' : '') + name;
       var dv = it && Number.isInteger(it.d) ? it.d : -1;
       if (dv < 0) {
         if (metaTx.indexOf('সহজ') >= 0) dv = 0;
         else if (metaTx.indexOf('কঠিন') >= 0) dv = 2;
         else dv = 1;
       }
+      var subBase = (qNo ? 'Q' + qNo + ' · ' : '') + diffNames[dv];
       var head = card.querySelector('.sb-mhead');
-      if (!head) {
+      if (!head || !head.querySelector('.sb-msub')) {
+        if (head && head.parentElement) head.parentElement.removeChild(head);
         head = document.createElement('div');
         head.className = 'sb-mhead';
+        var hw = document.createElement('span'); hw.className = 'sb-mhwrap';
         var hn = document.createElement('span'); hn.className = 'sb-mchname';
-        var hd = document.createElement('span'); hd.className = 'sb-mdiff';
-        head.appendChild(hn); head.appendChild(hd);
+        var hs = document.createElement('span'); hs.className = 'sb-msub';
+        hw.appendChild(hn); hw.appendChild(hs);
+        head.appendChild(hw);
         card.insertBefore(head, card.firstChild);
       }
-      var hnEl = head.querySelector('.sb-mchname'), hdEl = head.querySelector('.sb-mdiff');
+      var hnEl = head.querySelector('.sb-mchname');
+      var subEl = head.querySelector('.sb-msub');
       if (hnEl && hnEl.textContent !== headTx) hnEl.textContent = headTx;
-      if (hdEl) {
-        var dcls = 'sb-mdiff sb-d' + dv;
-        if (hdEl.className !== dcls) hdEl.className = dcls;
-        if (hdEl.textContent !== diffNames[dv]) hdEl.textContent = diffNames[dv];
-      }
+      if (subEl && subEl.textContent.indexOf(subBase) !== 0)
+        subEl.textContent = subBase;
       /* exam names: small italic line under header, '।' separated */
       var exmEls = card.querySelectorAll('.exm');
       var names = [];
@@ -926,21 +936,25 @@
       });
       if (!names.length && it && Array.isArray(it.exams))
         it.exams.forEach(function (x) { x = String(x || '').trim(); if (x && names.indexOf(x) < 0) names.push(x); });
+      /* z508: exam names inline at end of question text, small italic,
+         '।' separated, wraps if no room; saves its own line */
       var exEl = card.querySelector('.sb-mexams');
-      if (names.length) {
+      var qEl = card.querySelector('.mcq-q');
+      if (names.length && qEl) {
         if (!exEl) {
-          exEl = document.createElement('div');
+          exEl = document.createElement('span');
           exEl.className = 'sb-mexams';
-          if (head.nextSibling) card.insertBefore(exEl, head.nextSibling);
-          else card.appendChild(exEl);
         }
-        var joined = names.join(' । ');
+        var joined = ' ' + names.join(' । ');
         if (exEl.textContent !== joined) exEl.textContent = joined;
+        if (exEl.parentElement !== qEl) qEl.appendChild(exEl);
         exmEls.forEach(function (el) {
           if (el !== exEl && !(el.classList && el.classList.contains('sb-exams-hidden'))) {
             el.classList.add('sb-exams-hidden'); el.style.display = 'none';
           }
         });
+      } else if (exEl && exEl.parentElement) {
+        exEl.parentElement.removeChild(exEl);
       }
       /* (3) long-option tag: option that would wrap awkwardly or break
          a word in a half-width cell -> one column (z507: threshold was
@@ -1042,6 +1056,21 @@
       } else if (actions.parentElement !== bar) bar.appendChild(actions);
       var wantLabel = menu.classList.contains('open') ? 'Close' : 'Actions';
       if (actions.textContent !== wantLabel) actions.textContent = wantLabel;
+      /* final: Event marked -> beside difficulty in header line2
+         "Q5 · মাঝারি · 📅 <name>"; NO line under footer (space saved).
+         Nothing extra when unmarked. */
+      var evRaw = String((evBtn.getAttribute && evBtn.getAttribute('data-event')) ||
+        evBtn.textContent || '').trim();
+      var evName = evRaw.replace(/[📅📆✓]/gu, '').replace(/^event\b[:\s-]*/i, '').trim();
+      if (/^(event|ইভেন্ট)$/i.test(evName)) evName = '';
+      var evMarked = !!(evBtn.classList && evBtn.classList.contains('on')) ||
+        (evBtn.getAttribute && evBtn.getAttribute('aria-pressed') === 'true');
+      var staleEv = card.querySelector('.sb-mevname');
+      if (staleEv && staleEv.parentElement) staleEv.parentElement.removeChild(staleEv);
+      if (subEl) {
+        var subWant = subBase + (evMarked ? ' · 📅 ' + (evName || 'Event') : '');
+        if (subEl.textContent !== subWant) subEl.textContent = subWant;
+      }
     });
   }
   /* z430 paint only from store, only on store/mode change; a

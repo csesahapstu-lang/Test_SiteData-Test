@@ -326,16 +326,14 @@ header img.applogo,header .brand img,.brand img{content:url(../logo.svg?v=2026.1
    Star/Share round icons exactly Written. Menu opens BELOW in card. */
 #mcqList .mcq-card{position:relative!important;display:flex!important;flex-direction:column!important;gap:0!important;background:var(--card)!important;border:1px solid var(--border)!important;border-radius:24px!important;padding:0!important;margin:0 0 12px!important;box-shadow:var(--shadow)!important;overflow:hidden!important;box-sizing:border-box!important;max-width:100%!important;height:auto!important;min-height:0!important}
 #mcqList .mcq-card>*{box-sizing:border-box!important;max-width:100%!important}
-#mcqList .mcq-card .sb-mhead{order:0!important;background:var(--acc)!important;color:#fff!important;display:flex!important;align-items:center!important;gap:8px!important;padding:12px 96px 12px 16px!important;min-width:0!important}
-#mcqList .mcq-card .sb-mchname{font-size:15px!important;font-weight:600!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
-#mcqList .mcq-card .sb-mdiff{flex:none!important;font-size:11px!important;font-weight:700!important;line-height:1.4!important;color:#fff!important;border-radius:999px!important;padding:2px 9px!important}
-#mcqList .mcq-card .sb-d0{background:#16a34a!important}
-#mcqList .mcq-card .sb-d1{background:#d97706!important}
-#mcqList .mcq-card .sb-d2{background:#dc2626!important}
+#mcqList .mcq-card .sb-mhead{order:0!important;background:var(--acc)!important;color:#fff!important;display:flex!important;align-items:center!important;gap:8px!important;padding:8px 96px 8px 16px!important;min-width:0!important}
+#mcqList .mcq-card .sb-mhwrap{display:flex!important;flex-direction:column!important;gap:1px!important;min-width:0!important}
+#mcqList .mcq-card .sb-msub{font-size:10.5px!important;font-weight:500!important;line-height:1.35!important;opacity:.92!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
+#mcqList .mcq-card .sb-mchname{font-size:13.5px!important;font-weight:700!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
 #mcqList .mcq-card .mcq-qn,#mcqList .mcq-card .mcq-meta{display:none!important}
-#mcqList .mcq-card .sb-mexams{order:1!important;margin:8px 16px 0!important;font-size:11.5px!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:left!important}
+#mcqList .mcq-card .mcq-q .sb-mexams{font-size:10.5px!important;font-weight:400!important;font-style:italic!important;line-height:1.5!important;color:var(--muted,#666)!important;white-space:normal!important;overflow-wrap:anywhere!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 #mcqList .mcq-card .sb-exams-hidden{display:none!important}
-#mcqList .mcq-card .mcq-q{order:2!important;background:none!important;color:var(--fg)!important;padding:0!important;margin:8px 16px 0!important;font-size:15px!important;font-weight:700!important;line-height:1.45!important;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif!important;overflow-wrap:anywhere!important}
+#mcqList .mcq-card .mcq-q{order:2!important;background:none!important;color:var(--fg)!important;padding:0!important;margin:8px 16px 0!important;font-size:16px!important;font-weight:700!important;line-height:1.45!important;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali",sans-serif!important;overflow-wrap:anywhere!important}
 #mcqList .mcq-card .mcq-q *{font-weight:700!important;color:inherit!important}
 #mcqList .mcq-card .mcq-opts{order:3!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;margin:12px 16px 0!important;padding:0!important}
 #mcqList .mcq-card.sb-mlong .mcq-opts{grid-template-columns:1fr!important}

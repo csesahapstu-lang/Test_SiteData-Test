@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><script src="load-debug.js"></script><script>window.ITQA_CHUNK_GATE_URL='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';</script><script>window.ITQA_SUPABASE_GATE_URL='https://jrlxqbzsyznfunmhubjw.supabase.co/functions/v1/gate';</script><script>/*z262 version guard: cached index self-heals; z414 retry after stale CDN index*/(function(){var E='2027.01.02z531';try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=String(t||'').trim();if(!t||t===E)return;var now=Date.now(),g={};try{g=JSON.parse(sessionStorage.getItem('turingVerGuard2')||'{}')}catch(e){}var n=(g.t===t)?(g.n||0):0;if(g.t===t&&now-(g.at||0)<8000)return;if(n>=60)return;sessionStorage.setItem('turingVerGuard2',JSON.stringify({t:t,at:now,n:n+1}));location.replace(location.pathname+'?_v='+encodeURIComponent(t)+'&ts='+now+location.hash)}).catch(function(){})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Turing IT Job Solution</title>
+<!DOCTYPE html><html lang="bn"><head><script defer src="load-debug.js"></script><script>window.ITQA_CHUNK_GATE_URL='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';</script><script>window.ITQA_SUPABASE_GATE_URL='https://jrlxqbzsyznfunmhubjw.supabase.co/functions/v1/gate';</script><script>/*z262 version guard: cached index self-heals; z414 retry after stale CDN index*/(function(){var E='2027.01.02z532';try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=String(t||'').trim();if(!t||t===E)return;var now=Date.now(),g={};try{g=JSON.parse(sessionStorage.getItem('turingVerGuard2')||'{}')}catch(e){}var n=(g.t===t)?(g.n||0):0;if(g.t===t&&now-(g.at||0)<8000)return;if(n>=60)return;sessionStorage.setItem('turingVerGuard2',JSON.stringify({t:t,at:now,n:n+1}));location.replace(location.pathname+'?_v='+encodeURIComponent(t)+'&ts='+now+location.hash)}).catch(function(){})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Turing IT Job Solution</title>
 <meta name="theme-color" content="#0b1020">
 <meta property="og:type" content="website"><meta property="og:title" content="Turing IT Job Solution"><meta property="og:image" content="https://csesahapstu-lang.github.io/Test_SiteData-Test/logo.svg?v=2026.12.25z249"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://csesahapstu-lang.github.io/Test_SiteData-Test/logo.svg?v=2026.12.25z249"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://csesahapstu-lang-testsitedata-test-omega.vercel.app" crossorigin>
@@ -66,29 +66,31 @@ window.__tsp={
  fail:function(){reached=true;authDone=true;dataDone=true;maybeFinish()}
 };
 
-/*z530 splash failsafe: boot 15s-এ না পৌঁছালে splash চিরকাল আটকে থাকবে না।
-  একবার auto-reload (2min-এ একবারই, loop নয়); তবু আটকালে login gate-এ
-  retry button। Normal path-এ visual বদল নেই, login form core-ই বানায়,
-  duplicate login/quota খরচ নেই (প্রশ্ন fetch login-এর আগে হয় না)।*/
-setTimeout(function(){
- if(finished)return;
- if(reached){authDone=true;dataDone=true;maybeFinish();return}
- var g=document.getElementById('authGate');
- if(g&&g.style.display==='flex')return;
- var KEY='turingSplashRetry',now=Date.now(),last=0;
- try{last=+sessionStorage.getItem(KEY)||0}catch(x){}
- if(now-last>120000){
-  try{sessionStorage.setItem(KEY,String(now))}catch(x){}
-  location.replace(location.pathname+'?_v=splash-retry&ts='+now+location.hash);return;
- }
+/*z532 splash failsafe: splash কখনো চিরকাল আটকে থাকবে না।
+  z530-এর auto-reload বাদ (reload বড় download আবার শুরু করে, guard
+  sessionStorage-এ না থাকলে loop)। 12s-এ boot শেষ না হলে splash
+  সবসময় লুকায় — gate আগেই flex থাকলেও (আগে return করে splash
+  gate-এর ওপর চিরকাল থাকত, z-index splash-ই বেশি)। Gate বন্ধ থাকলে
+  খোলে; core form না বানালে retry button, form থাকলে হাত নয়।
+  Normal path visual একই, duplicate login/quota নেই।*/
+var fsDone=false;
+function failsafe(){
+ if(fsDone||finished)return;fsDone=true;
  authDone=true;dataDone=true;maybeFinish();
- if(g){g.classList.remove('sb-auth-off');g.style.display='flex';
+ var g=document.getElementById('authGate');
+ if(!g)return;
+ var form=g.querySelector('input,button:not(#agRetry)');
+ if(g.style.display!=='flex'){g.classList.remove('sb-auth-off');g.style.display='flex'}
+ if(!form){
   var b=document.getElementById('agBody');
   if(b&&!document.getElementById('agRetry')){
    b.innerHTML='<div class="agsplash"><p>লোড আটকে গেছে। আবার চেষ্টা করো।</p><button type="button" class="agbtn" id="agRetry">আবার লোড করো</button></div>';
-   document.getElementById('agRetry').onclick=function(){try{sessionStorage.removeItem(KEY)}catch(x){}location.reload()};
-  }}
-},15000);
+   document.getElementById('agRetry').onclick=function(){location.replace(location.pathname+'?_v=retry&ts='+Date.now()+location.hash)};
+  }
+ }
+}
+setTimeout(failsafe,12000);
+var fsWatch=setInterval(function(){if(finished){clearInterval(fsWatch);return}if(Date.now()-t0>=12000){clearInterval(fsWatch);failsafe()}},1000);
 })();</script>
 <div id="authGate" class="sb-auth-off" role="dialog" aria-modal="true" aria-label="লগইন"><div class="agcard"><svg class="turing-anim aglogo" data-anim="1" role="img" aria-label="Turing IT Job Solution" id="agLogo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" xmlns:c2pa="http://c2pa.org/manifest">
 
@@ -113,7 +115,29 @@ setTimeout(function(){
   <circle class="node n2" cx="113" cy="338" r="24"/>
 </g>
 </svg><div id="agBody"><div class="agsplash"><div class="agspin"></div><p>লোড হচ্ছে…</p></div></div></div></div>
-<script src="js/quota-options-guard.js?v=2027.01.02z531"></script><script src="js/admin-data-toggle.js?v=2027.01.02z531"></script><link rel="stylesheet" href="css/design.css?v=2027.01.02z531"><script src="js/supabase-loader.js?v=2027.01.02z531"></script><script>(function(){var B='2026.12.25z255';function go(v){var s=document.createElement('script');s.src='js/s.js?v='+encodeURIComponent(v);document.body.appendChild(s);var g=document.createElement('script');g.src='js/logo-guard.js?v='+encodeURIComponent(v);document.body.appendChild(g);}try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():B;}).then(function(t){go(String(t||'').trim()||B);}).catch(function(){go(B);});}catch(e){go(B);}})();</script><script defer src="js/delete-pin-fix.js?v=2026.12.24z233"></script><script>(function(){var V='?v=2027.01.02z531';
+<link rel="preload" as="script" href="js/quota-options-guard.js?v=2027.01.02z531"><link rel="preload" as="script" href="js/admin-data-toggle.js?v=2027.01.02z531"><link rel="preload" as="script" href="js/supabase-loader.js?v=2027.01.02z531"><link rel="preload" as="script" href="js/s.js?v=2027.01.02z531"><script>/*z532 boot: module script parser আটকায় না। Parallel preload,
+  execution order আগের মতোই (quota guard -> admin toggle -> loader -> core),
+  কোনোটা আটকালে timeout-এ পরেরটা চলে, দেরিতে এলে নিজে install হয়।
+  Unchanged file-এর cache tag pin (z531) — প্রতি batch-এ 277KB loader
+  আর design.css আবার download নয়। Core tag-ও pin, s.js বদলালে bump।*/
+(function(){
+var steps=[['js/quota-options-guard.js?v=2027.01.02z531',4000],
+['js/admin-data-toggle.js?v=2027.01.02z531',4000],
+['js/supabase-loader.js?v=2027.01.02z531',8000]];
+function core(){
+ var s=document.createElement('script');s.src='js/s.js?v=2027.01.02z531';document.body.appendChild(s);
+ var g=document.createElement('script');g.src='js/logo-guard.js?v=2027.01.02z531';document.body.appendChild(g);
+}
+function next(i){
+ if(i>=steps.length){core();return}
+ var done=false;
+ function go(){if(done)return;done=true;next(i+1)}
+ var s=document.createElement('script');s.src=steps[i][0];
+ s.onload=go;s.onerror=go;document.body.appendChild(s);
+ setTimeout(go,steps[i][1]);
+}
+next(0);
+})();</script><script defer src="js/delete-pin-fix.js?v=2026.12.24z233"></script><script>(function(){var V='?v=2027.01.02z531';
 function isNew(el){var src=el.getAttribute&&el.getAttribute('src')||'';return /logo\.svg|connect-logo-animated\.svg|favicon\.svg/.test(src)}
 function swap(c){if(c.dataset.newlogo||c.dataset.anim||isNew(c))return;c.dataset.newlogo=1;
 var big=(c.closest&&c.closest('#tsp'))||c.id==='agLogo';
@@ -146,5 +170,5 @@ function visible(el){var r=el.getBoundingClientRect();return r.width>0&&getCompu
 var wasVis=false;
 setInterval(function(){var any=false;syncImgs().forEach(function(el){if(visible(el)){any=true;if(!wasVis)restart(el)}});wasVis=any},400);
 setInterval(function(){syncImgs().forEach(function(el){if(visible(el))restart(el)})},4500);
-scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','class']})})();</script><script defer src="js/admin-device.js?v=2027.01.02z531"></script><script defer src="js/two-factor.js?v=2027.01.02z531"></script><script src="js/quota-meter.js?v=2026.12.25z264"></script><script defer src="src/login-history.js?v=2027.01.02z531"></script><script defer src="js/error-tracking.js?v=2027.01.02z531"></script>
-<script defer src="js/blueprint.js?v=2027.01.02z531"></script><script>(function(){var g=document.getElementById('authGate');if(!g||typeof MutationObserver==='undefined')return;new MutationObserver(function(){if(g.style&&g.style.display==='')g.classList.remove('sb-auth-off')}).observe(g,{attributes:true,attributeFilter:['style']})})();</script></body></html>
+scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','class']})})();</script><script defer src="js/admin-device.js?v=2027.01.02z531"></script><script defer src="js/two-factor.js?v=2027.01.02z531"></script><script defer src="js/quota-meter.js?v=2026.12.25z264"></script><script defer src="src/login-history.js?v=2027.01.02z531"></script><script defer src="js/error-tracking.js?v=2027.01.02z531"></script>
+<script defer src="js/blueprint.js?v=2027.01.02z532"></script><script>(function(){var g=document.getElementById('authGate');if(!g||typeof MutationObserver==='undefined')return;new MutationObserver(function(){if(g.style&&g.style.display==='')g.classList.remove('sb-auth-off')}).observe(g,{attributes:true,attributeFilter:['style']})})();</script></body></html>

@@ -504,3 +504,6 @@ img.sb-logo-content-big{content:url(../connect-logo-animated.svg?v=2027.01.02z52
 .sb-share-img li{margin:4px 0}
 .sb-share-img img,.sb-share-img svg{max-width:100%;height:auto}
 .sb-share-img *{-webkit-user-select:none;user-select:none}
+
+/* ===== z529 quota-meter design (one module only, no cache tag bump) ===== */
+#readMeter{margin:8px;padding:10px;border-radius:10px;background:#10162e;color:#e8ecff;font-size:14px;line-height:1.7}

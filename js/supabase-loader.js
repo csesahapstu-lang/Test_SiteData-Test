@@ -1,3 +1,4 @@
+/* z559 test-only design consolidation: supabase-loader static design already in css/design.css (z518/z519 classes; no style=/cssText/setProperty left). Remaining inline: answer display state mirror core reads + canvas share-image drawing (not CSS). This batch contains-guards unguarded class add/remove/toggle in paint/tick paths so repeated paint emits no class mutation (logo-guard class-observer retrigger, z551 freeze pattern). Observers childList-only. Rollback z558 f32a080. */
 /* z519 test-only design-one-file step 2: lab/tag card hide + rtags -> design.css classes (sb-card-off, sb-rtags-hidden), logo 44px -> sb-logo44. Answer/voice/authGate inline kept (state, core reads it). Visual unchanged. Rollback z518 d53903c. */
 /* z507 test-only MCQ Design 3 fix (long-option threshold, footer fit, no duplicate menu Close); z506 (SUBRATA option A small wiring): loader tags chapter name+difficulty badge, \u2713 Read+Actions footer/menu below card, long-option one-column tag; all design css/design.css; Star/Share icons as Written; Show/Hide stays footer centre; share blocked until answered/Read. Answer fetch/grading/caps/tables/data untouched. Rollback z505 bb62e08. */
 /* z505 test-only MCQ Previous lab Visualize blink: lab fetch merged each 40-chunk with a full list render + sbLabApply render (141 ids = 14 rebuilds, button recreated 5x in real-DOM test; idle 0) -- blink while loading, stops after. Fix: merge chunks render-free, apply once after fetch (caller already does); lab tick re-apply only when shown/inDb signature changes. Rollback z504 commit 49032e9. */
@@ -875,9 +876,9 @@
           var host = lowEl;
           while (host && host.parentElement && host.parentElement !== card && host.parentElement !== metaEl) host = host.parentElement;
           var moveEl = (host && host !== card && String(host.textContent || '').trim().length <= 40) ? host : lowEl;
-          moveEl.classList.add('sb-lowtime-inline');
+          if(!moveEl.classList.contains('sb-lowtime-inline'))moveEl.classList.add('sb-lowtime-inline');
           metaEl.appendChild(moveEl);
-        } else if (lowEl) lowEl.classList.add('sb-lowtime-inline');
+        } else if (lowEl && !lowEl.classList.contains('sb-lowtime-inline')) lowEl.classList.add('sb-lowtime-inline');
         card.__sbLowDone = lowEl ? 99 : (card.__sbLowDone || 0) + 1; /* z512: scan max 3 paints, not every 700ms */
       }
       var menu = card.querySelector('.sb-menu');
@@ -928,7 +929,7 @@
             actions.textContent = 'Actions';
             try {
               card.querySelectorAll('.rtags').forEach(function (el) {
-                el.classList.add('sb-rtags-hidden'); /* z519 design in css */
+                if(!el.classList.contains('sb-rtags-hidden'))el.classList.add('sb-rtags-hidden'); /* z519 design in css */
               });
               card.querySelectorAll('*').forEach(function (el) {
                 if (!el || el === card) return;
@@ -939,14 +940,14 @@
                     && tx.indexOf('Deep Concept') < 0 && tx.indexOf('Confusing') < 0) return;
                 var host = el;
                 while (host && host.parentElement && host.parentElement !== card) host = host.parentElement;
-                if (host && host !== card) { host.classList.add('sb-rtags-hidden'); } /* z519 */
+                if (host && host !== card && !host.classList.contains('sb-rtags-hidden')) { host.classList.add('sb-rtags-hidden'); } /* z519 */
               });
             } catch (e) {}
           }
         });
       }
       if (actions.parentElement !== bar) bar.appendChild(actions);
-      if (actions.classList) actions.classList.toggle('sb-actions-off', !menuBtns.length); /* z518 design in css */
+      if (actions.classList && actions.classList.contains('sb-actions-off')===!!menuBtns.length) actions.classList.toggle('sb-actions-off', !menuBtns.length); /* z518 design in css */
       /* z511 footer: show/hide leftmost | Read middle | Actions right */
       var showBtn = card.querySelector('button[data-act="show"]');
       if (showBtn && bar.firstChild !== showBtn) bar.insertBefore(showBtn, bar.firstChild);
@@ -2054,7 +2055,7 @@
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nitBn(n) { return Number(n || 0).toLocaleString('en-US'); }
   function nitClose() { if (nitOv) { nitOv.remove(); nitOv = null; }
-    document.documentElement.classList.remove('sb-noscroll'); }
+    if(document.documentElement.classList.contains('sb-noscroll'))document.documentElement.classList.remove('sb-noscroll'); }
   function nitHead(t, back) {
     return '<div class="rh">' + (back ? '<button type="button" data-nit="back">←</button>' : '') +
       '<b>' + nitEsc(t) + '</b><button type="button" data-nit="x" aria-label="বন্ধ করুন">✕</button></div>';
@@ -2242,7 +2243,7 @@
     nitCss(); nitClose();
     nitOv = document.createElement('div'); nitOv.className = 'nitov'; nitOv.id = 'nonItRoot';
     nitOv.setAttribute('role', 'dialog'); document.body.appendChild(nitOv);
-    document.documentElement.classList.add('sb-noscroll');
+    if(!document.documentElement.classList.contains('sb-noscroll'))document.documentElement.classList.add('sb-noscroll');
     var rep = ''; try { rep = localStorage.getItem('itqa_nonit_report') || ''; } catch (e) {}
     nitState = { view: arg === 'exam' ? 'examSetup' : arg === 'study' ? 'study' : 'home',
       counts: nonitCounts, items: [], offset: 0, total: null, done: false,
@@ -2531,7 +2532,7 @@
         if (!ae) return;
         if (intent === 'hide') {
           if (ae.setAttribute) ae.setAttribute('hidden', '');
-          if (ae.classList) ae.classList.add('sb-ans-off'); if (ae.style) ae.style.display = 'none';
+          if (ae.classList && !ae.classList.contains('sb-ans-off')) ae.classList.add('sb-ans-off'); if (ae.style && ae.style.display !== 'none') ae.style.display = 'none';
           if (String(el.textContent || '').trim() !== '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8')
             el.textContent = '\u0989\u09a4\u09cd\u09a4\u09b0 \u09a6\u09c7\u0996\u09be\u09a8';
         } else {
@@ -2575,9 +2576,9 @@
     }
     if (ev.preventDefault) ev.preventDefault();
     ansStop(ev);
-    try { el.setAttribute && el.setAttribute('aria-busy', 'true'); if (el.classList) el.classList.add('sb-busy'); } catch (e) {}
+    try { el.setAttribute && el.setAttribute('aria-busy', 'true'); if (el.classList && !el.classList.contains('sb-busy')) el.classList.add('sb-busy'); } catch (e) {}
     fetchAnswer(item).then(function () {
-      try { el.removeAttribute && el.removeAttribute('aria-busy'); if (el.classList) el.classList.remove('sb-busy'); } catch (e) {}
+      try { el.removeAttribute && el.removeAttribute('aria-busy'); if (el.classList && el.classList.contains('sb-busy')) el.classList.remove('sb-busy'); } catch (e) {}
       if (!ansComplete(item) && hit.act === 'mcqopt') throw new Error('answer incomplete');
       if (hit.act === 'show') {
         var card = el.closest ? el.closest('.q') : null;
@@ -2591,7 +2592,7 @@
          re-rendered; repair scan patches any undefined render */
       setTimeout(ansRepairScan, 700);
     }).catch(function () {
-      try { el.removeAttribute && el.removeAttribute('aria-busy'); if (el.classList) el.classList.remove('sb-busy'); } catch (e) {}
+      try { el.removeAttribute && el.removeAttribute('aria-busy'); if (el.classList && el.classList.contains('sb-busy')) el.classList.remove('sb-busy'); } catch (e) {}
       if (hit.act === 'show') {
         var card2 = el.closest ? el.closest('.q') : null;
         var ae2 = card2 && card2.querySelector ? card2.querySelector('.a') : null;
@@ -3237,7 +3238,7 @@
       try { fillChapters(document.getElementById('mcqCh'), 'mcq'); } catch (e) {}
       sbSheetOpen = true;
       sheet.hidden = false;
-      if (document.body.classList) document.body.classList.add('sb-noscroll');
+      if (document.body.classList && !document.body.classList.contains('sb-noscroll')) document.body.classList.add('sb-noscroll');
     }
     function sbFilterClose() {
       var sheet = document.getElementById('sbFilterSheet');
@@ -3253,7 +3254,7 @@
       }
       if (sheet) sheet.hidden = true;
       sbSheetOpen = false; /* z469: background repaint resumes */
-      if (document.body && document.body.classList) document.body.classList.remove('sb-noscroll');
+      if (document.body && document.body.classList && document.body.classList.contains('sb-noscroll')) document.body.classList.remove('sb-noscroll');
       sbFilterMark();
     }
     function sbFilterMark() {
@@ -3368,13 +3369,13 @@
         if (!btns.length) return;
         var parents = [];
         btns.forEach(function (b) { if (parents.indexOf(b.parentElement) < 0) parents.push(b.parentElement); });
-        if (parents.length === 1) { parents[0].classList.add(cls); return; }
+        if (parents.length === 1) { if(!parents[0].classList.contains(cls))parents[0].classList.add(cls); return; }
         var gp = parents[0].parentElement;
         if (gp && parents.every(function (p) { return p.parentElement === gp; })) {
-          gp.classList.add(cls);
-          parents.forEach(function (p) { p.classList.add('sb-tree-cell'); });
+          if(!gp.classList.contains(cls))gp.classList.add(cls);
+          parents.forEach(function (p) { if(!p.classList.contains('sb-tree-cell'))p.classList.add('sb-tree-cell'); });
         } else {
-          parents.forEach(function (p) { p.classList.add(cls); });
+          parents.forEach(function (p) { if(!p.classList.contains(cls))p.classList.add(cls); });
         }
       }
       sbTagRow(['subPy', 'subCm', 'subWebsite'], 'sb-tree-l1');
@@ -3555,7 +3556,7 @@
           var isHead = c.className && /(mcq-chhead|\bmeta\b)/.test(String(c.className));
           var id = c.getAttribute && c.getAttribute('data-mid');
           var show = !isHead && !!id && !!set[id];
-          if (c.classList) c.classList.toggle('sb-card-off', !show); /* z519 design in css */
+          if (c.classList && c.classList.contains('sb-card-off')===!!show) c.classList.toggle('sb-card-off', !show); /* z519 design in css */
           if (show) shown++;
         });
         if (shown >= sbTagPick.items.length || tries++ >= 3) break;
@@ -3882,7 +3883,7 @@
         /* z465: chapter headings / meta rows have no card id; hide them
            while a lab pick is active so stray headings do not remain */
         var isHead = card.className && /(mcq-chhead|\bmeta\b)/.test(String(card.className));
-        if (isHead) { if (card.classList) card.classList.toggle('sb-card-off', !!pick); return; } /* z519 */
+        if (isHead) { if (card.classList && card.classList.contains('sb-card-off')!==!!pick) card.classList.toggle('sb-card-off', !!pick); return; } /* z519 */
         var id = null;
         if (kind === 'written') {
           var star = card.querySelector('[data-act="star"]') || card.querySelector('button[data-id]');
@@ -3893,7 +3894,7 @@
           if (!id) return;
         }
         var show = !pick || !!pick.set[id];
-        if (card.classList) card.classList.toggle('sb-card-off', !show); /* z519 design in css */
+        if (card.classList && card.classList.contains('sb-card-off')===!!show) card.classList.toggle('sb-card-off', !show); /* z519 design in css */
         if (show && pick) shown++;
       });
       return shown;
@@ -4095,9 +4096,9 @@
   function vsRoot() { return document.getElementById('vsRoot'); }
   function hideVs() {
     var r = vsRoot(); if (!r) return;
-    r.classList.add('sb-vs-off'); r.classList.add('sb-vs-on');
+    if(!r.classList.contains('sb-vs-off'))r.classList.add('sb-vs-off'); if(!r.classList.contains('sb-vs-on'))r.classList.add('sb-vs-on');
     var nav = document.getElementById('glossyNav');
-    if (nav) nav.classList.remove('vs-takeover');
+    if (nav && nav.classList.contains('vs-takeover')) nav.classList.remove('vs-takeover');
   }
   function ensureVs() {
     if (window.VoiceSearch && !vsRoot()) {
@@ -4214,7 +4215,7 @@
     if (vm && sbMerged.mic) {
       var t = String(vm.textContent || '🎤 বলুন');
       sbMerged.mic.textContent = t.indexOf('🎤') >= 0 ? t : '🎤 ' + t;
-      if (vm.classList.contains('rec')) sbMerged.mic.classList.add('rec'); else sbMerged.mic.classList.remove('rec');
+      if (vm.classList.contains('rec')) { if(!sbMerged.mic.classList.contains('rec'))sbMerged.mic.classList.add('rec'); } else if (sbMerged.mic.classList.contains('rec')) sbMerged.mic.classList.remove('rec');
     }
     mergeVoiceResults();
   }

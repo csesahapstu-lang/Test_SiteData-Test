@@ -249,7 +249,13 @@
   }
   async function applyPayload(p, designCss) {
     if (p.head) { var h = document.createElement('div'); h.innerHTML = p.head; while (h.firstChild) document.head.appendChild(h.firstChild); }
-    var st = document.createElement('style'); st.id = 'sbCoreDesign'; st.textContent = designCss || p.css || ''; document.head.appendChild(st);
+    var st = document.createElement('style'); st.id = 'sbCoreDesign';
+    /* z567: design.dat success hole shudhu design.dat-i core design
+       source, p.css apply hoy na. design.dat fail holei emergency
+       fallback p.css (old copy ekhono p.dat-e ache, key chara
+       p.dat rebuild kore css sorano jay na). */
+    st.textContent = (designCss && designCss.trim()) ? designCss : (p.css || '');
+    document.head.appendChild(st);
     await yieldNow();
     var wrap = document.createElement('div'); wrap.innerHTML = p.body;
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);

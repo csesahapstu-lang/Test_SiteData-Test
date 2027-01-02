@@ -64,7 +64,7 @@ function gsCloudLoad(){
     (d.seenWritten||[]).forEach(function(id){GS.seenWritten[id]=1});
     GS.baseInit=true;
     try{localStorage.setItem(GS_KEY,JSON.stringify(GS))}catch(e){}
-    if(root&&root.style.display!=='none'&&!state&&!act)render();
+    if(root&&!root.classList.contains('sb-gs-off')&&!state&&!act)render();
    }
   }
  }).catch(function(){})}catch(e){}
@@ -95,7 +95,7 @@ function gsSpend(n){
 function gsToast(m){
  if(window.__lazyToast){window.__lazyToast(m);return}
  var t=document.createElement('div');t.textContent=m;
- t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;z-index:2147482900;max-width:90vw;text-align:center';
+ t.className='sb-gs-toast';
  document.body.appendChild(t);setTimeout(function(){t.remove()},3200);
 }
 /* পড়াশোনা থেকে energy: bundle-এর নিজের mark storage পড়া হয়,
@@ -176,21 +176,17 @@ function gsExamAds(){
    if(old){if(old.textContent!==txt)old.textContent=txt;return old;}
    var ad=document.createElement('div');
    ad.className='gm-exam-ad';
-   ad.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;flex:1 1 100%'
-    +'color:#e8c476;font-size:13px;margin:6px 0 2px;font-weight:700;line-height:1.5';
+   ad.className='gm-exam-ad sb-gs-examad';
    ad.textContent=txt;host.appendChild(ad);return ad;
   }
   function banner(host,before){
    if(host.querySelector(':scope > .gm-exam-ad-banner'))return;
    var b=document.createElement('div');b.className='gm-exam-ad-banner';
-   b.style.cssText='display:block;clear:both;width:100%;box-sizing:border-box;flex:1 1 100%'
-    +'border:1px solid rgba(232,196,118,.55);border-radius:12px;padding:10px 12px;'
-    +'margin:8px 0;color:#f3ead2;font-size:13.5px;line-height:1.65;'
-    +'background:rgba(232,196,118,.08)';
+   b.className='gm-exam-ad-banner sb-gs-exambanner';
    b.innerHTML='<b>🎮 Daily exam pass = game-এ free life!</b><br>'
     +GS_LV_NAME.map(function(n,lv){
       return n+' → <b>'+GS_NAMES[gsExamGameFor(today,lv)]+'</b>';}).join(' · ')
-    +'<br><span style="opacity:.8">প্রতিদিন game ঘুরে যায় — ৫টা game-ই পালা করে আসে। '
+    +'<br><span class="sb-gs-dim">প্রতিদিন game ঘুরে যায় — ৫টা game-ই পালা করে আসে। '
     +'একটা exam থেকে দিনে একবারই life পাওয়া যাবে।</span>';
    host.insertBefore(b,before||host.firstChild);
   }
@@ -233,10 +229,10 @@ function gsExamAds(){
 function gsBatteryHTML(){
  gsRefill();
  var pct=Math.round(GS.energy/GS_MAX*100);
- return '<div style="border:1px solid rgba(232,196,118,.45);border-radius:14px;padding:12px 14px;margin:14px 0 4px;background:rgba(232,196,118,.07)">'
- +'<div style="display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700"><span>⚡ Energy</span><span>'+bn(GS.energy)+' / '+bn(GS_MAX)+'</span></div>'
- +'<div class="gm-meter" style="height:12px"><div class="gm-fill" style="width:'+pct+'%"></div></div>'
- +'<div style="color:#b9c4e8;font-size:13px;margin-top:7px;line-height:1.55">সব game-এর একই energy। ৫টা সঠিক MCQ = ১ ⚡ · ১টা Written পড়া = ১ ⚡ · একই প্রশ্ন আবার দাগালে energy নেই। Game শুরুতে ১ ⚡ লাগে।'
+ return '<div class="sb-gs-batt">'
+ +'<div class="sb-gs-batthead"><span>⚡ Energy</span><span>'+bn(GS.energy)+' / '+bn(GS_MAX)+'</span></div>'
+ +'<div class="gm-meter sb-gs-meter12"><div class="gm-fill" style="width:'+pct+'%"></div></div>'
+ +'<div class="sb-gs-battnote">সব game-এর একই energy। ৫টা সঠিক MCQ = ১ ⚡ · ১টা Written পড়া = ১ ⚡ · একই প্রশ্ন আবার দাগালে energy নেই। Game শুরুতে ১ ⚡ লাগে।'
  +(GS.mcqProg?' পরের energy-র জন্য আর '+bn(5-GS.mcqProg)+'টা সঠিক MCQ।':'')+'</div></div>';
 }
 function gsLifeHTML(g){
@@ -251,16 +247,16 @@ function gsIsAdmin(){
 }
 function gsAdminHTML(){
  if(!gsIsAdmin())return '';
- return '<h3 style="color:#fff;margin:20px 0 2px">🛠️ Admin — Game Control</h3>'
- +'<div class="gm-scene"><div style="color:#dbe4ff;font-size:14px;line-height:1.6">'
+ return '<h3 class="sb-gs-h20">🛠️ Admin — Game Control</h3>'
+ +'<div class="gm-scene"><div class="sb-gs-admtext">'
  +'User-এর UID বসিয়ে energy বাড়ান (কমানো যাবে না 🔒)। Life বাড়ানো/কমানো admin-এর পক্ষেও বন্ধ 🔒 — life ফেরে refill অথবা daily exam pass-এ।</div>'
- +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
- +'<input id="gmAdmUid" placeholder="User UID" style="flex:1;min-width:160px;padding:10px 12px;border-radius:10px;border:1px solid rgba(185,196,232,.4);background:rgba(10,18,48,.7);color:#fff;font:inherit">'
- +'<button class="gm-b gold" data-gm-adm="+10" style="margin-top:0">⚡ +১০</button>'
- +'<button class="gm-b gold" data-gm-adm="+25" style="margin-top:0">⚡ +২৫</button>'
- +'<button class="gm-b" disabled style="margin-top:0;opacity:.5">⚡ কমানো 🔒</button>'
- +'<button class="gm-b" disabled style="margin-top:0;opacity:.5">❤️ Life 🔒</button>'
- +'</div><div id="gmAdmMsg" style="color:#b9c4e8;font-size:13px;margin-top:8px"></div></div>';
+ +'<div class="sb-gs-row10">'
+ +'<input id="gmAdmUid" placeholder="User UID" class="sb-gs-admuid">'
+ +'<button class="gm-b gold sb-gs-mt0" data-gm-adm="+10">⚡ +১০</button>'
+ +'<button class="gm-b gold sb-gs-mt0" data-gm-adm="+25">⚡ +২৫</button>'
+ +'<button class="gm-b sb-gs-mt0dim" disabled>⚡ কমানো 🔒</button>'
+ +'<button class="gm-b sb-gs-mt0dim" disabled>❤️ Life 🔒</button>'
+ +'</div><div id="gmAdmMsg" class="sb-gs-admmsg"></div></div>';
 }
 function gsAdminGrant(amount){
  var inp=document.getElementById('gmAdmUid'),msg=document.getElementById('gmAdmMsg');
@@ -623,7 +619,7 @@ function art(j,step){
   '<path d="M60 10 L92 22 V44 C92 62 78 74 60 80 C42 74 28 62 28 44 V22 Z" fill="none" stroke="'+c+'" stroke-width="3"/><path d="M46 44 l10 10 l20 -22" fill="none" stroke="'+c+'" stroke-width="3.5" stroke-linecap="round"/>',
   '<path d="M14 66 C36 66 36 26 58 26 C80 26 80 52 104 40" fill="none" stroke="'+c+'" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="66" r="6" fill="'+c+'"/><circle cx="104" cy="40" r="6" fill="#e8c476"/>'];
  var idx=JOURNEYS.indexOf(j);
- return '<svg viewBox="0 0 120 88" width="150" height="110" aria-hidden="true" style="max-width:60vw;height:auto">'+shapes[idx<0?0:idx]+'</svg>';
+ return '<svg viewBox="0 0 120 88" width="150" height="110" aria-hidden="true" class="sb-gs-art">'+shapes[idx<0?0:idx]+'</svg>';
 }
 function fill(t,v){return t.replace(/\{(\w+)\}/g,function(m,k){return v[k]||m})}
 
@@ -668,12 +664,12 @@ function render(){
  var body=gsBatteryHTML();
  if(!state&&gmView==='journey'){
   body+=mascot('happy')
-  +'<h3 style="color:#fff;margin:8px 0 2px">🗺️ Scenario Journey</h3>'
-  +'<p style="color:#b9c4e8;font-size:13.5px;margin:4px 0 0">এই একটা game-এর ভেতরেই ৫টা topic journey আর ৫টা action game। Life একটাই: '+'❤️'.repeat(gsLives('journey'))+'</p>'
-  +'<h3 style="color:#fff;margin:18px 0 2px">Topic Journey</h3><div class="gm-grid">'+JOURNEYS.map(function(j,i){
+  +'<h3 class="sb-gs-h8">🗺️ Scenario Journey</h3>'
+  +'<p class="sb-gs-sub135">এই একটা game-এর ভেতরেই ৫টা topic journey আর ৫টা action game। Life একটাই: '+'❤️'.repeat(gsLives('journey'))+'</p>'
+  +'<h3 class="sb-gs-h18">Topic Journey</h3><div class="gm-grid">'+JOURNEYS.map(function(j,i){
    var sv=GS.saves[j.id];return '<button class="gm-card" data-gm-j="'+i+'"><span class="ic">'+j.icon+'</span><b>'+esc(j.title)+'</b><span>'+esc(j.sub)+'</span><span>'+bn(j.steps.length)+' ধাপ'+(sv&&sv.phase!=='end'?' · ▶ ধাপ '+bn((sv.step||0)+1)+' থেকে continue (save আছে)':'')+'</span></button>';
   }).join('')+'</div>'
-  +'<h3 style="color:#fff;margin:20px 0 2px">Action Games</h3><div class="gm-grid">'
+  +'<h3 class="sb-gs-h20">Action Games</h3><div class="gm-grid">'
   +ACT.map(function(a){return '<button class="gm-card" data-gm-act="'+a.id+'"><span class="ic">'+a.icon+'</span><b>'+esc(a.title)+'</b><span>'+esc(a.sub)+'</span><span>Level · timer · streak · ভুলে পয়েন্ট কাটবে</span></button>'}).join('')
   +'</div><button class="gm-b" data-gm-home="1">← ৫টা গেম</button>';
  }else if(!state){
@@ -684,7 +680,7 @@ function render(){
     var sv=GS.saves[c[0]];
     return '<button class="gm-card" data-gm-camp="'+c[0]+'"><span class="ic">'+c[1]+'</span><b>'+c[2]+'</b><span>'+c[3]+'</span><span>'+'❤️'.repeat(gsLives(c[0]))+(sv?' · ▶ continue (save আছে)':'')+'</span></button>';
    }).join('')+'</div>'
-  +(gsIsAdmin()?'<p style="color:#b9c4e8;font-size:13px;margin-top:16px">🛠️ Game Control এখন Admin Panel → 🎮 Game Control section-এ (user ধরে সব control)।</p>':'');
+  +(gsIsAdmin()?'<p class="sb-gs-note16">🛠️ Game Control এখন Admin Panel → 🎮 Game Control section-এ (user ধরে সব control)।</p>':'');
  }else if(state.phase==='q'){
   var st=state.j.steps[state.step];
   var opts=shuf(st.o.map(function(o,i){return{i:i,o:o}}));
@@ -705,13 +701,13 @@ function render(){
         :ratio>=0.5?['🌤️ আংশিক সফল ending','কিছু সিদ্ধান্ত ঠিক, কিছুতে পথ ঘুরেছে — তবু গন্তব্যে পৌঁছেছেন।']
         :['🌱 শিক্ষামূলক ending','পথ অনেক ঘুরেছে, কিন্তু প্রতিটা বাঁকেই শেখার আছে। আবার খেললে অন্য পথ দেখবেন।'];
   body='<div class="gm-scene">'+mascot(ratio>=0.5?'happy':'sad')+'<div class="gm-art">'+art(state.j,0)+'</div>'
-  +'<div class="gm-q" style="text-align:center"><b>'+end[0]+'</b><br>'+end[1]
-  +'<br><span style="color:#e8c476;font-weight:700">পয়েন্ট: '+bn(state.score)+'/'+bn(state.max)+'</span></div></div>'
-  +'<h3 style="color:#fff;margin:18px 0 4px">পুরো পথের হিসাব</h3><div class="gm-recap">'
+  +'<div class="gm-q sb-gs-center"><b>'+end[0]+'</b><br>'+end[1]
+  +'<br><span class="sb-gs-points">পয়েন্ট: '+bn(state.score)+'/'+bn(state.max)+'</span></div></div>'
+  +'<h3 class="sb-gs-h18b">পুরো পথের হিসাব</h3><div class="gm-recap">'
   +state.trail.map(function(t,i){
      var mark=t.val===2?'✅ সেরা সিদ্ধান্ত':t.val===1?'🟡 আংশিক':'🔴 ঝুঁকির সিদ্ধান্ত';
      return '<div class="gm-rrow"><b>ধাপ '+bn(i+1)+' · '+mark+'</b><br>আপনার সিদ্ধান্ত: '+esc(fill(t.choice,state.v))
-     +'<br><span style="color:#b9c4e8">মনে রাখো: '+esc(t.concept)+'</span></div>';
+     +'<br><span class="sb-gs-cast">মনে রাখো: '+esc(t.concept)+'</span></div>';
    }).join('')+'</div>'
   +'<button class="gm-b gold" data-gm-again="1">↻ অন্য পথে আবার খেলি</button> '
   +'<button class="gm-b" data-gm-home="1">Scenario Journey</button>';
@@ -898,40 +894,39 @@ function renderAct(){
  +'<button class="gm-x" id="gmClose" aria-label="বন্ধ করুন">✕</button></div>';
  var body=actHud();
  if(act.phase==='over'){
-  body+='<div class="gm-scene"><div class="gm-q" style="text-align:center"><b>'+esc(act.msg)+'</b>'
-  +'<br><span style="color:#e8c476;font-weight:700">মোট পয়েন্ট: '+bn(act.points)+'</span></div></div>'
+  body+='<div class="gm-scene"><div class="gm-q sb-gs-center"><b>'+esc(act.msg)+'</b>'
+  +'<br><span class="sb-gs-points">মোট পয়েন্ট: '+bn(act.points)+'</span></div></div>'
   +'<button class="gm-b gold" data-act-level="1">Level '+bn(act.level+1)+' — আরো কঠিন →</button> '
   +'<button class="gm-b" data-act-home="1">Scenario Journey</button>';
  }else{
   body+='<div class="gm-scene">'+mascot(act.phase==='fb'?(act.feedback.indexOf('✅')===0?'happy':'sad'):'neutral')+'<div class="gm-q">'+esc(act.q)+'</div>';
   if(act.def.id==='debug'){
    body+='<div class="gm-opts">'+act.lines.map(function(l,i){
-    return '<button class="gm-opt" data-act-line="'+i+'" style="font-family:monospace;white-space:pre-wrap">'+bn(i+1)+'. '+esc(l)+'</button>'}).join('')+'</div>';
+    return '<button class="gm-opt sb-gs-mono-pre" data-act-line="'+i+'">'+bn(i+1)+'. '+esc(l)+'</button>'}).join('')+'</div>';
   }else if(act.def.id==='output'){
-   body+='<pre style="background:rgba(0,0,0,.35);border-radius:12px;padding:13px;overflow:auto;color:#dbe4ff;font-size:15px;line-height:1.6">'+esc(act.code)+'</pre>'
+   body+='<pre class="sb-gs-pre">'+esc(act.code)+'</pre>'
    +'<div class="gm-opts">'+act.opts.map(function(o){
      return '<button class="gm-opt" data-act-out="'+o+'">'+bn(o)+'</button>'}).join('')+'</div>';
   }else if(act.def.id==='terminal'){
-   body+='<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'
+   body+='<div class="sb-gs-row14">'
    +'<input id="gmCmd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="command লিখুন…" '
-   +'style="flex:1;min-width:200px;background:rgba(0,0,0,.4);border:1px solid rgba(185,196,232,.4);border-radius:12px;padding:12px 14px;color:#7dffb0;font-family:monospace;font-size:16px">'
-   +'<button class="gm-b gold" data-act-cmd="1" style="margin-top:0">চালান ▶</button></div>';
+   +'class="sb-gs-cmd">'
+   +'<button class="gm-b gold sb-gs-mt0" data-act-cmd="1">চালান ▶</button></div>';
   }else if(act.def.id==='sql'){
-   body+='<div class="gm-cons" style="min-height:24px;font-family:monospace">'
-   +(act.built.length?esc(act.built.map(function(x){return x.p}).join(' ')):'<span style="color:#b9c4e8">এখানে query তৈরি হবে…</span>')+'</div>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+   body+='<div class="gm-cons sb-gs-cons-mono">'
+   +(act.built.length?esc(act.built.map(function(x){return x.p}).join(' ')):'<span class="sb-gs-cast">এখানে query তৈরি হবে…</span>')+'</div>'
+   +'<div class="sb-gs-row12">'
    +act.pieces.map(function(x,k){
      var used=act.built.indexOf(x)>=0;
-     return '<button class="gm-b" data-act-piece="'+k+'" '+(used?'disabled style="opacity:.35;margin-top:0"':'style="margin-top:0"')+'>'+esc(x.p)+'</button>'}).join('')
+     return '<button class="gm-b '+(used?'sb-gs-used':'sb-gs-mt0')+'" data-act-piece="'+k+'" '+(used?'disabled':'')+'>'+esc(x.p)+'</button>'}).join('')
    +'</div><button class="gm-b" data-act-sqlreset="1">↩ আবার সাজাই</button>';
   }else{
-   body+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">'
+   body+='<div class="sb-gs-grid3">'
    +act.cards.map(function(c,k){
      var open=act.open.indexOf(k)>=0||act.matched[c.id];
-     return '<button class="gm-opt" data-act-card="'+k+'" style="min-height:74px;text-align:center;font-size:13.5px;'
-     +(act.matched[c.id]?'border-color:#2fbf9b;opacity:.75':'')+'">'
+     return '<button class="gm-opt sb-gs-mcard'+(act.matched[c.id]?' sb-gs-matched':'')+'" data-act-card="'+k+'">'
      +(open?esc(c.t):'🂠')+'</button>'}).join('')+'</div>'
-   +'<p style="color:#b9c4e8;font-size:13.5px">চাল: '+bn(act.moves)+'</p>';
+   +'<p class="sb-gs-moves">চাল: '+bn(act.moves)+'</p>';
   }
   if(act.phase==='fb'){
    body+='<div class="gm-cons">'+esc(act.feedback)+'</div>'
@@ -987,20 +982,20 @@ function renderAct(){
 
 function open(){
  if(!state&&!act)gmView='home';
- if(root){root.style.display='block';render();return}
+ if(root){if(root.classList.contains('sb-gs-off'))root.classList.remove('sb-gs-off');render();return}
  /* design: css/design.css */
  root=document.createElement('div');root.id='gmRoot';root.setAttribute('role','dialog');
  root.setAttribute('aria-label','Game Section');
  document.body.appendChild(root);render();
 }
-function close(){if(root)root.style.display='none'}
+function close(){if(root&&!root.classList.contains('sb-gs-off'))root.classList.add('sb-gs-off')}
 window.GameSection={open:open,close:close};
 
-var GM_ICON='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" style="flex:none;vertical-align:middle;width:30px!important;height:30px!important;max-width:none!important;max-height:none!important"><path fill="#7c5cff" d="M14 12h20a10 10 0 0 1 9.8 12.2l-1.6 7A7 7 0 0 1 35.4 37c-2 0-3.9-.9-5.2-2.4L28 32H20l-2.2 2.6A7 7 0 0 1 6.2 31.2l-1.6-7A10 10 0 0 1 14 12z"/><path fill="#fff" d="M15 20h4v-4h4v4h4v4h-4v4h-4v-4h-4z"/><circle cx="34" cy="21" r="2.6" fill="#ffd166"/><circle cx="39" cy="27" r="2.6" fill="#06d6a0"/></svg>';
+var GM_ICON='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" class="sb-gs-icon"><path fill="#7c5cff" d="M14 12h20a10 10 0 0 1 9.8 12.2l-1.6 7A7 7 0 0 1 35.4 37c-2 0-3.9-.9-5.2-2.4L28 32H20l-2.2 2.6A7 7 0 0 1 6.2 31.2l-1.6-7A10 10 0 0 1 14 12z"/><path fill="#fff" d="M15 20h4v-4h4v4h4v4h-4v4h-4v-4h-4z"/><circle cx="34" cy="21" r="2.6" fill="#ffd166"/><circle cx="39" cy="27" r="2.6" fill="#06d6a0"/></svg>';
 function setGmIcon(el){
  var old=el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
  var holder=document.createElement('span');holder.innerHTML=GM_ICON;
- holder.style.cssText='display:inline-flex;flex:none;width:30px;height:30px;align-items:center;justify-content:center';
+ holder.className='sb-gs-holder';
  if(old&&old.parentNode)old.parentNode.replaceChild(holder,old);
  else el.insertBefore(holder,el.firstChild);
 }
@@ -1077,7 +1072,7 @@ try{
  if(!seen){
   document.querySelectorAll('[data-go="help"],#helpBtn').forEach(function(b){
    if(!b.querySelector('.gm-newbadge,.rm-newbadge,.vs-newbadge')){
-    var s=document.createElement('span');s.className='gm-newbadge';s.textContent='NEW';s.style.cssText='position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2';if(getComputedStyle(b).position==='static')b.style.position='relative';
+    var s=document.createElement('span');s.className='gm-newbadge sb-gs-newbadge';s.textContent='NEW';if(getComputedStyle(b).position==='static'&&!b.classList.contains('sb-gs-rel'))b.classList.add('sb-gs-rel');
     b.appendChild(s);
    }
    b.addEventListener('click',function(){

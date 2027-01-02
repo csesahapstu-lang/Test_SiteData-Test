@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2027-01-01T14:18:36.175Z",
+  "updatedAt": "2027-01-02T04:18:07.980Z",
   "note": "Candidates only — admin approve ছাড়া publish নয়। Facebook এখানে নেই (manual)।",
   "sourceReport": [
     {
       "source": "BD Govt Job Circular",
       "ok": true,
-      "scanned": 34,
+      "scanned": 35,
       "newCandidates": 0
     },
     {
@@ -17,13 +17,13 @@
     {
       "source": "BD Jobs Career",
       "ok": true,
-      "scanned": 11,
+      "scanned": 10,
       "newCandidates": 0
     },
     {
       "source": "IT Job QnS",
       "ok": true,
-      "scanned": 27,
+      "scanned": 28,
       "newCandidates": 1
     },
     {
@@ -95,7 +95,7 @@
       "source": "Telegram: Job Guidelines",
       "ok": true,
       "scanned": 14,
-      "newCandidates": 1
+      "newCandidates": 0
     },
     {
       "source": "Telegram: Job Study with Rashed",
@@ -123,6 +123,23 @@
     }
   ],
   "candidates": [
+    {
+      "id": "1d3464fdaf2ae979",
+      "source": "IT Job QnS",
+      "sourceId": "itjobqns",
+      "title": "Written Exam : Datacenter and Web Technology (PW: confirm)",
+      "link": "https://it.jobqns.com/written-exam-datacenter-and-web-technology/",
+      "examNameGuess": "Written Exam : Datacenter and Web Technology (PW: confirm)",
+      "publishedAt": "2027-01-02T00:24:41",
+      "foundAt": "2027-01-02T04:18:07.980Z",
+      "relevanceReason": "question/exam + IT keyword",
+      "excerpt": "",
+      "status": "candidate-pending-review",
+      "contentType": "link-only",
+      "questionMarkers": 0,
+      "sourceCount": 1,
+      "multiSource": false
+    },
     {
       "id": "d94aca0f04d3d56c",
       "source": "IT Job QnS",

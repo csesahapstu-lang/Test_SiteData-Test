@@ -1,6 +1,6 @@
 /* Turing Viva TTS — one multilingual voice (Brian/Ava), plain utterance.
-   z588: 16kHz/32kbps mono MP3 (was 24kHz/48kbps) — same voice, accent and
-   pronunciation, one third smaller download for slow phone networks.
+   z589: 16kHz/32kbps tried in z588, read-aloud endpoint closed the stream
+   (502 verified live) — back to 24kHz/48kbps, same voice as before.
    Long CDN cache: same text+voice always same audio. */
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
@@ -9,7 +9,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 async function synth(text, voice){
   var tts=new MsEdgeTTS({connectionTimeoutMs:8000,synthesisTimeoutMs:20000});
   try{
-    await tts.setMetadata(voice,OUTPUT_FORMAT.AUDIO_16KHZ_32KBITRATE_MONO_MP3||'audio-16khz-32kbitrate-mono-mp3');
+    await tts.setMetadata(voice,OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     var out=tts.toStream(esc(text));
     var chunks=[];
     await new Promise(function(resolve,reject){

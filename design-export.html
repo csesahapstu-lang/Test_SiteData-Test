@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Viva Upload Fix Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z574"></head>
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Viva Upload Fix Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z575"></head>
 <body class="sb-export">
 <main class="sb-export-main">
 <h1 class="sb-export-h1">Viva Upload Fix</h1>
-<p class="sb-export-p">Login করা থাকলে নিচের button চাপলেই <b>viva-fix.zip</b> download হবে (JSON Download/Upload-এর Preview code কোন payload-এ আছে, তার ছোট অংশ)। Download হওয়া zip-টা Muse-কে পাঠিয়ে দাও।</p>
+<p class="sb-export-p">Login করা থাকলে নিচের button চাপলেই <b>viva-fix.zip</b> download হবে (patched admin payload + report)। Download হওয়া zip-টা Muse-কে পাঠিয়ে দাও।</p>
 <form id="sbExportLogin" class="sb-export-form" hidden>
 <label class="sb-export-label">ইমেইল<input id="sbExportEmail" class="sb-export-input" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
 <label class="sb-export-label">পাসওয়ার্ড<input id="sbExportPw" class="sb-export-input" type="password" autocomplete="current-password"></label>
@@ -16,7 +16,7 @@
 'use strict';
 var CFG={apiKey:"AIzaSyAcHlX1loFkNfaPmOL35vsZpKHXrxs7Dy8",authDomain:"turing-a2660.firebaseapp.com",projectId:"turing-a2660",storageBucket:"turing-a2660.firebasestorage.app",messagingSenderId:"182770466112",appId:"1:182770466112:web:96855744ac93d5967fcea5"};
 var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
-var V='2027.01.02z574';
+var V='2027.01.02z575';
 var M=null,auth=null,fdb=null,user=null,busy=false;
 function $(id){return document.getElementById(id);}
 function status(t){$('sbExportStatus').textContent=t;}
@@ -44,19 +44,18 @@ async function sealText(keyB64,text){
 async function sealObject(keyB64,obj){return sealText(keyB64,JSON.stringify(obj));}
 function strBytes(s){return new Blob([s]).size;}
 function countIn(s,re){return (String(s||'').match(re)||[]).length;}
-var MARKERS=['Preview হয়নি','data server-এ পাওয়া যায়নি','কিছুই লেখা হয়নি','Dataset বাছুন','Download/Upload','viva.json','contentV2'];
-function searchSnippets(label,text){
-  var hits=[];
-  MARKERS.forEach(function(mk){
-    var from=0,count=0;
-    while(count<3){
-      var i=text.indexOf(mk,from); if(i<0)break;
-      hits.push({where:label,marker:mk,index:i,
-        snippet:text.slice(Math.max(0,i-3000),Math.min(text.length,i+3000))});
-      from=i+mk.length; count++;
-    }
-  });
-  return hits;
+var PATCH_OLD="if (!meta) throw new Error(sec.file + '-এর data server-এ পাওয়া যায়নি।');";
+var PATCH_NEW="if (!meta) { var ejson = jioAssemble(sec, { groups: [], extra: {} }, {}); return { sec: sec, json: ejson, norm: jioNormalize(sec, ejson), metas: { v2: null, old: null }, coll: null, missing: true, fingerprint: jioFingerprint({ v2: null, old: null }) }; }";
+function patchAdmin(text){
+  var count=text.split(PATCH_OLD).length-1;
+  if(count!==1)throw new Error('patch-count-'+count);
+  var patched=text.replace(PATCH_OLD,PATCH_NEW);
+  new Function(patched); /* syntax check only, not run */
+  return patched;
+}
+function snippetAround(text,marker,rad){
+  var i=text.indexOf(marker); if(i<0)return null;
+  return {marker:marker,index:i,snippet:text.slice(Math.max(0,i-rad),Math.min(text.length,i+rad))};
 }
 var CRC_TABLE=null;
 function crc32(u){
@@ -131,47 +130,33 @@ async function fetchKey(){
 async function doExport(){
   if(busy||!user)return;
   busy=true;$('sbExportBtn').disabled=true;status('viva-fix.zip তৈরি হচ্ছে… অপেক্ষা করো।');
-  var PAYLOADS=[
-    {name:'p',path:'js/p.dat'},{name:'admin',path:'js/admin.dat'},
-    {name:'bundle',path:'js/bundle.dat'},{name:'viva',path:'js/viva.dat'},
-    {name:'lab',path:'js/lab.dat'}
-  ];
   try{
     stage='key';var key=await fetchKey();
-    var reports=[],allHits=[];
-    for(var i=0;i<PAYLOADS.length;i++){
-      var it=PAYLOADS[i];
-      try{
-        stage=it.name+':fetch';
-        var text=await withTimeout(fetch(it.path+'?v='+V).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
-        stage=it.name+':decrypt';
-        var plain=await openPayloadText(key,text);
-        var hits=[];
-        try{
-          var obj=JSON.parse(plain);
-          if(obj&&Array.isArray(obj.scripts))hits=hits.concat(searchSnippets(it.name+':scripts',obj.scripts.join('\n')));
-          if(obj&&typeof obj.body==='string')hits=hits.concat(searchSnippets(it.name+':body',obj.body));
-          if(obj&&typeof obj.head==='string')hits=hits.concat(searchSnippets(it.name+':head',obj.head));
-        }catch(je){hits=searchSnippets(it.name+':text',plain);}
-        allHits=allHits.concat(hits);
-        reports.push({name:it.name,plainBytes:strBytes(plain),hits:hits.length,
-          markers:hits.map(function(h){return h.where+' '+h.marker;})});
-        status(it.name+' হয়ে গেছে ('+(i+1)+'/'+PAYLOADS.length+')…');
-      }catch(e){
-        reports.push({name:it.name,error:stage+': '+String((e&&e.message)||e||'fail')});
-      }
-    }
+    stage='admin:fetch';
+    var text=await withTimeout(fetch('js/admin.dat?v='+V).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
+    stage='admin:decrypt';
+    var plain=await openPayloadText(key,text);
+    stage='admin:patch';
+    var patched=patchAdmin(plain);
+    stage='admin:seal';
+    var sealed=await sealText(key,patched);
+    stage='admin:verify';
+    var back=await openPayloadText(key,sealed);
+    if(back!==patched)throw new Error('roundtrip-mismatch');
+    var snippets=[];
+    ['function jioUpload','function jioWrite','jioState.preview.cur','cur.metas','preview.cur'].forEach(function(mk){
+      var s=snippetAround(plain,mk,8000); if(s)snippets.push(s);
+    });
     stage='zip';
-    var files=[{name:'report.json',text:JSON.stringify({version:V,payloads:reports,hits:allHits},null,2)}];
+    var report={version:V,payload:'admin',plainBytes:strBytes(plain),patchedBytes:strBytes(patched),
+      patchCount:1,syntax:'ok',roundtrip:'ok',snippets:snippets};
+    var files=[{name:'admin-patched.dat',text:sealed},
+      {name:'report.json',text:JSON.stringify(report,null,2)}];
     var blob=makeZip(files);
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='viva-fix.zip';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},4000);
-    var lines=reports.map(function(r){
-      if(r.error)return r.name+': হয়নি ('+r.error+')';
-      return r.name+': '+r.hits+'টা জায়গা মিলেছে';
-    });
-    status('হয়ে গেছে। viva-fix.zip download হয়েছে। '+lines.join(' | ')+'। এবার zip-টা Muse-কে পাঠিয়ে দাও।');
+    status('হয়ে গেছে। viva-fix.zip download হয়েছে। admin patch 1টা, syntax ok। এবার zip-টা Muse-কে পাঠিয়ে দাও।');
   }catch(e){
     status('হয়নি ('+stage+': '+String((e&&e.message)||e||'fail')+')। এই লেখাটা Muse-কে পাঠাও, আবার button চাপো।');
   }

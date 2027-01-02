@@ -182,15 +182,15 @@ body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="tru
 
 /* ===== logo SVG design 1 (was inline <style> in splash svg) ===== */
 /*z273: logo SVG style scoped — unscoped .t MCQ option text-এ pop animation লাগিয়ে ছোট-বড় করছিল*/
-  .tsplogo .ring,#agLogo .ring{stroke-dasharray:100;stroke-dashoffset:100;animation:tspDraw 2.4s ease-in-out infinite alternate}
+  .tsplogo .ring,.tsplogo-svg .ring,#agLogo .ring{stroke-dasharray:100;stroke-dashoffset:100;animation:tspDraw 2.4s ease-in-out infinite alternate}
   .tsplogo .t,.tsplogo .node,.tsplogo .dot,#agLogo .t,#agLogo .node,#agLogo .dot{transform-box:fill-box;transform-origin:center}
-  .tsplogo .t,#agLogo .t{opacity:0;animation:tspPop 2.4s .3s ease-in-out infinite alternate}
-  .tsplogo .node,.tsplogo .dot,#agLogo .node,#agLogo .dot{opacity:0;animation:tspPop 2.4s ease-in-out infinite alternate,tspFlash 3s infinite}
-  .tsplogo .dot,#agLogo .dot{animation-delay:.1s,2s}
-  .tsplogo .n1,#agLogo .n1{animation-delay:.6s,3s}
-  .tsplogo .n2,#agLogo .n2{animation-delay:.9s,4s}
-  .tsplogo .pulse,#agLogo .pulse{opacity:0;stroke-dasharray:8 92;animation:tspRun 3s 2s linear infinite}
-  .tsplogo .glow,#agLogo .glow{animation:tspBreathe 3s 2s ease-in-out infinite;opacity:.6}
+  .tsplogo .t,.tsplogo-svg .t,#agLogo .t{opacity:0;animation:tspPop 2.4s .3s ease-in-out infinite alternate}
+  .tsplogo .node,.tsplogo .dot,.tsplogo-svg .node,.tsplogo-svg .dot,#agLogo .node,#agLogo .dot{opacity:0;animation:tspPop 2.4s ease-in-out infinite alternate,tspFlash 3s infinite}
+  .tsplogo .dot,.tsplogo-svg .dot,#agLogo .dot{animation-delay:.1s,2s}
+  .tsplogo .n1,.tsplogo-svg .n1,#agLogo .n1{animation-delay:.6s,3s}
+  .tsplogo .n2,.tsplogo-svg .n2,#agLogo .n2{animation-delay:.9s,4s}
+  .tsplogo .pulse,.tsplogo-svg .pulse,#agLogo .pulse{opacity:0;stroke-dasharray:8 92;animation:tspRun 3s 2s linear infinite}
+  .tsplogo .glow,.tsplogo-svg .glow,#agLogo .glow{animation:tspBreathe 3s 2s ease-in-out infinite;opacity:.6}
   @keyframes tspDraw{to{stroke-dashoffset:0}}
   @keyframes tspPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
   @keyframes tspFlash{0%{transform:scale(1.3)}20%,100%{transform:scale(1)}}
@@ -199,15 +199,15 @@ body #list .q .sb-menu>button.on,body #list .q .sb-menu>button[aria-pressed="tru
 
 /* ===== logo SVG design 2 (was inline <style> in auth svg) ===== */
 /*z273: logo SVG style scoped — unscoped .t MCQ option text-এ pop animation লাগিয়ে ছোট-বড় করছিল*/
-  .tsplogo .ring,#agLogo .ring{stroke-dasharray:100;stroke-dashoffset:100;animation:tspDraw 2.4s ease-in-out infinite alternate}
+  .tsplogo .ring,.tsplogo-svg .ring,#agLogo .ring{stroke-dasharray:100;stroke-dashoffset:100;animation:tspDraw 2.4s ease-in-out infinite alternate}
   .tsplogo .t,.tsplogo .node,.tsplogo .dot,#agLogo .t,#agLogo .node,#agLogo .dot{transform-box:fill-box;transform-origin:center}
-  .tsplogo .t,#agLogo .t{opacity:0;animation:tspPop 2.4s .3s ease-in-out infinite alternate}
-  .tsplogo .node,.tsplogo .dot,#agLogo .node,#agLogo .dot{opacity:0;animation:tspPop 2.4s ease-in-out infinite alternate,tspFlash 3s infinite}
-  .tsplogo .dot,#agLogo .dot{animation-delay:.1s,2s}
-  .tsplogo .n1,#agLogo .n1{animation-delay:.6s,3s}
-  .tsplogo .n2,#agLogo .n2{animation-delay:.9s,4s}
-  .tsplogo .pulse,#agLogo .pulse{opacity:0;stroke-dasharray:8 92;animation:tspRun 3s 2s linear infinite}
-  .tsplogo .glow,#agLogo .glow{animation:tspBreathe 3s 2s ease-in-out infinite;opacity:.6}
+  .tsplogo .t,.tsplogo-svg .t,#agLogo .t{opacity:0;animation:tspPop 2.4s .3s ease-in-out infinite alternate}
+  .tsplogo .node,.tsplogo .dot,.tsplogo-svg .node,.tsplogo-svg .dot,#agLogo .node,#agLogo .dot{opacity:0;animation:tspPop 2.4s ease-in-out infinite alternate,tspFlash 3s infinite}
+  .tsplogo .dot,.tsplogo-svg .dot,#agLogo .dot{animation-delay:.1s,2s}
+  .tsplogo .n1,.tsplogo-svg .n1,#agLogo .n1{animation-delay:.6s,3s}
+  .tsplogo .n2,.tsplogo-svg .n2,#agLogo .n2{animation-delay:.9s,4s}
+  .tsplogo .pulse,.tsplogo-svg .pulse,#agLogo .pulse{opacity:0;stroke-dasharray:8 92;animation:tspRun 3s 2s linear infinite}
+  .tsplogo .glow,.tsplogo-svg .glow,#agLogo .glow{animation:tspBreathe 3s 2s ease-in-out infinite;opacity:.6}
   @keyframes tspDraw{to{stroke-dashoffset:0}}
   @keyframes tspPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
   @keyframes tspFlash{0%{transform:scale(1.3)}20%,100%{transform:scale(1)}}
@@ -473,7 +473,7 @@ body #list .q.sb-card-off,body #mcqList .sb-card-off,.sb-card-off{display:none!i
 #blueprintRoot .sb-bp-sec-off{display:none}
 #vsRoot.sb-vs-on{display:block}
 img.sb-logo-content{content:url(../logo.svg?v=2027.01.02z526)!important}
-img.sb-logo-content-big{content:url(../connect-logo-animated.svg?v=2027.01.02z526)!important}
+svg.sb-logo-content-big{width:min(360px,78vw);height:auto;aspect-ratio:1/1;display:block}
 /* ===== z521 state/design moved one-by-one ===== */
 #tsp .w span:nth-child(1){--i:0}#tsp .w span:nth-child(2){--i:1}#tsp .w span:nth-child(3){--i:2}#tsp .w span:nth-child(4){--i:3}#tsp .w span:nth-child(5){--i:4}#tsp .w span:nth-child(6){--i:5}
 #authGate.sb-auth-off{display:none}

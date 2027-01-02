@@ -1,3 +1,4 @@
+/* z595: chunk gate FILES allowlist-এ viva_json যোগ — viva meta/part gate দিয়ে আসবে, আগে 400 হতো বলে প্রশ্ন আসত না। */
 /* z510 Blueprint (Admin-only) — SUBRATA order 2027-01-01: system
    blueprint in Admin Panel. adminOnly register: user Guide/search-e
    ashe na; open()-eo isAdmin check, normal user khulte pare na.

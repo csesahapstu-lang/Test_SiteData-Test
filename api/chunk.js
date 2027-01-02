@@ -11,7 +11,7 @@ import crypto from 'crypto';
 export const config={maxDuration:60}; /* z208: 10s default valid path কাটত */
 
 const PROJECT = process.env.FIREBASE_PROJECT_ID || 'turing-83b2b';
-const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json','syllabus-explorer_json'];
+const FILES = ['questions_json','questions-py_json','questions-cm_json','mcqs_json','flashcards_json','syllabus-explorer_json','viva_json']; /* z595: viva প্রশ্ন gate দিয়ে আসবে — আগে allowlist-এ না থাকায় 400 হতো */
 const ADMIN_EMAIL = 'cse.saha.pstu@gmail.com';
 let hits = {}; // uid -> [timestamps] loop guard only
 let qEvents = {}; // uid -> [{t,n}] delivered questions, best-effort + Firestore counter

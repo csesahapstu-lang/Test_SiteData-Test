@@ -52,10 +52,10 @@ function xhrOnce(body){
 function formOnce(body){
   return new Promise(function(res){
     var name='adForm'+Date.now();
-    var ifr=document.createElement('iframe');ifr.name=name;ifr.className='sb-tf-off';
+    var ifr=document.createElement('iframe');ifr.name=name;ifr.style.display='none';
     var form=document.createElement('form');
     form.method='POST';form.action=URL_;form.target=name;
-    form.enctype='application/x-www-form-urlencoded';form.className='sb-tf-off';
+    form.enctype='application/x-www-form-urlencoded';form.style.display='none';
     var inp=document.createElement('input');inp.type='hidden';inp.name='payload';
     inp.value=JSON.stringify(body);form.appendChild(inp);
     var done=false;
@@ -95,25 +95,30 @@ function sessSet(){try{sessionStorage.setItem(sessKey(),'1')}catch(e){}}
 function overlay(){
   var ov=document.getElementById('twoFactorRoot');
   if(!ov){
-    ov=document.createElement('div');ov.id='twoFactorRoot';ov.classList.add('sb-tf-off');
-    
+    ov=document.createElement('div');ov.id='twoFactorRoot';
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#050814;'
+      +'color:#f3ead2;overflow:auto;padding:20px 16px;box-sizing:border-box;'
+      +'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
     document.body.appendChild(ov);
   }
   return ov;
 }
-function hide(){var ov=document.getElementById('twoFactorRoot');if(ov)ov.classList.add('sb-tf-off');gateShown=false;}
+function hide(){var ov=document.getElementById('twoFactorRoot');if(ov)ov.style.display='none';gateShown=false;}
 function btn(label,id,primary){
-  return '<button type="button" id="'+id+'" class="'+(primary?'sb-tf-btn-p':'sb-tf-btn')+'">'+esc(label)+'</button>';
+  return '<button type="button" id="'+id+'" style="display:block;width:100%;margin:10px 0;padding:13px;'
+    +'border-radius:12px;border:1px solid '+(primary?'#d4af37':'#556')+';cursor:pointer;font-size:16px;'
+    +'background:'+(primary?'#d4af37':'transparent')+';color:'+(primary?'#14100a':'#f3ead2')+'">'+esc(label)+'</button>';
 }
 function otpBox(){
-  return '<div id="tfOtpBox" class="sb-tf-off">'
-    +'<label class="sb-tf-1">মেইলে পাঠানো ৬ সংখ্যার OTP</label>'
+  return '<div id="tfOtpBox" style="display:none">'
+    +'<label style="display:block;margin:12px 0 6px">মেইলে পাঠানো ৬ সংখ্যার OTP</label>'
     +'<input id="tfOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" '
-    +'class="sb-tf-2">'
+    +'style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #556;'
+    +'background:#0b1020;color:#f3ead2;font-size:20px;letter-spacing:4px;text-align:center">'
     +btn('✅ OTP যাচাই করুন','tfVerify',true)+'</div>';
 }
 function showOtp(){var b=document.getElementById('tfOtpBox');
-  if(b){b.classList.remove('sb-tf-off');var i=document.getElementById('tfOtp');if(i)i.focus();}}
+  if(b){b.style.display='block';var i=document.getElementById('tfOtp');if(i)i.focus();}}
 function sendFlow(purpose,status,onVerified){
   var t0=Date.now(),done=false;
   status('⏳ OTP পাঠানো হচ্ছে… 0s',false);
@@ -142,12 +147,12 @@ function sendFlow(purpose,status,onVerified){
 }
 function drawGate(msg,isErr){
   gateShown=true;
-  var ov=overlay();ov.classList.remove('sb-tf-off');
-  ov.innerHTML='<div class="sb-tf-3">'
-    +'<h2 class="sb-tf-4">🔐 দুই ধাপ যাচাই (2FA)</h2>'
+  var ov=overlay();ov.style.display='block';
+  ov.innerHTML='<div style="max-width:520px;margin:24px auto">'
+    +'<h2 style="margin:0 0 8px">🔐 দুই ধাপ যাচাই (2FA)</h2>'
     +'<p>আপনার অ্যাকাউন্টে 2FA চালু আছে। Login সম্পূর্ণ করতে মেইলে পাঠানো OTP বসান।</p>'
     +btn('📧 মেইলে OTP পাঠান','tfSend',true)+otpBox()
-    +(msg?'<p data-tf-status="1" class="'+(isErr?'sb-tf-err':'sb-tf-ok')+'">'+esc(msg)+'</p>':'')
+    +(msg?'<p data-tf-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>':'')
     +btn('লগআউট','tfOut',false)
     +'<p><small>OTP আপনার নিজের মেইলে যাবে, ১০ মিনিটের মধ্যে একবারই ব্যবহার করা যাবে।</small></p></div>';
   function status(m,e){drawGate(m,e)}
@@ -188,10 +193,10 @@ function checkGate(){
 }
 setInterval(checkGate,2000);
 function drawPanel(msg,isErr,st){
-  var ov=overlay();ov.classList.remove('sb-tf-off');
+  var ov=overlay();ov.style.display='block';
   var on=st&&st.enabled, own=st&&st.ownEnabled;
-  ov.innerHTML='<div class="sb-tf-3">'
-    +'<h2 class="sb-tf-4">🔐 দুই ধাপ যাচাই (2FA) 🆕</h2>'
+  ov.innerHTML='<div style="max-width:520px;margin:24px auto">'
+    +'<h2 style="margin:0 0 8px">🔐 দুই ধাপ যাচাই (2FA) 🆕</h2>'
     +'<p>'+(st?('এখন 2FA <b>'+(on?'চালু':'বন্ধ')+'</b> আছে।'
       +(st.adminOverride&&st.adminOverride!=='none'?' (Admin setting অনুযায়ী)':''))
       :'আনা হচ্ছে…')+'</p>'
@@ -200,11 +205,12 @@ function drawPanel(msg,isErr,st){
     +(st&&!own?btn('✅ 2FA চালু করুন (OTP লাগবে)','tfEnable',true):'')
     +(st&&own?btn('⛔ 2FA বন্ধ করুন (OTP লাগবে)','tfDisable',false):'')
     +otpBox()
-    +(msg?'<p data-tf-status="1" class="'+(isErr?'sb-tf-err':'sb-tf-ok')+'">'+esc(msg)+'</p>':'')
+    +(msg?'<p data-tf-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>':'')
     +(isAdmin()
-      ?'<hr class="sb-tf-5"><h3>Admin: per-user 2FA control</h3>'
+      ?'<hr style="border-color:#445;margin:20px 0"><h3>Admin: per-user 2FA control</h3>'
        +'<input id="tfAdminEmail" type="email" placeholder="user email" '
-       +'class="sb-tf-6">'
+       +'style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #556;'
+       +'background:#0b1020;color:#f3ead2;font-size:16px">'
        +btn('Force ON','tfForceOn',false)+btn('Force OFF','tfForceOff',false)
        +btn('Admin setting সরান (user-এর নিজের setting)','tfForceNone',false)
        +btn('Reset (2FA বন্ধ + OTP বাতিল)','tfReset',false)

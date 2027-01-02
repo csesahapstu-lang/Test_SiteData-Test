@@ -144,12 +144,12 @@ if(origFetch){
 function killOldLogo(root){
   try{
     (root||document).querySelectorAll('canvas.turing-anim').forEach(function(c){
-      c.classList.add('sb-adt-off');
+      c.style.setProperty('display','none','important');
       if(c.dataset.newlogo)return;c.dataset.newlogo=1;
       var i=document.createElement('img');
       i.src=(c.closest&&c.closest('#tsp')||c.id==='agLogo')?'connect-logo-animated.svg?v=2026.12.25z270':'logo.svg?v=2026.12.24z233';
       i.alt='Turing IT Job Solution';i.className=c.className;i.id=c.id;
-      if(!(c.closest&&c.closest('#tsp'))&&c.id!=='agLogo'){i.classList.add('sb-logo44')}
+      if(!(c.closest&&c.closest('#tsp'))&&c.id!=='agLogo'){i.style.width='44px';i.style.height='44px'}
       if(c.parentNode)c.replaceWith(i);
     });
     (root||document).querySelectorAll('img').forEach(function(im){
@@ -166,37 +166,45 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 function draw(){
   var ov=document.getElementById('adminDataRoot');
   if(!ov){
-    ov=document.createElement('div');ov.id='adminDataRoot';ov.classList.add('sb-adt-off');
-    
+    ov=document.createElement('div');ov.id='adminDataRoot';
+    ov.style.cssText='position:fixed;inset:0;z-index:2147483645;background:rgba(5,8,20,.94);'
+      +'color:#f3ead2;overflow:auto;padding:20px 16px;box-sizing:border-box;'
+      +'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
     document.body.appendChild(ov);
   }
   var isOff=off();
-  ov.classList.remove('sb-adt-off');
-  ov.innerHTML='<div class="sb-adt-1">'
-    +'<h2 class="sb-adt-2">📦 প্রশ্নের Data load '+(isOff?'🔴 OFF':'🟢 ON')+'</h2>'
-    +'<p class="sb-adt-3">OFF থাকলে এই device-এ প্রশ্নের data (Written/MCQ/Non-IT/Viva) '
+  ov.style.display='block';
+  ov.innerHTML='<div style="max-width:520px;margin:24px auto">'
+    +'<h2 style="margin:0 0 8px">📦 প্রশ্নের Data load '+(isOff?'🔴 OFF':'🟢 ON')+'</h2>'
+    +'<p style="line-height:1.7">OFF থাকলে এই device-এ প্রশ্নের data (Written/MCQ/Non-IT/Viva) '
     +'load হবে না — bandwidth আর quota বাঁচবে, অন্য সব feature test করা যাবে। '
     +'শুধু আপনার (admin) জন্য; normal user-দের কিছুই বদলাবে না। Logout/login করলেও এই অবস্থা সেভ থাকবে।</p>'
-    +'<p class="sb-adt-3">বদলালে page reload হবে। Data দরকার হলে আবার ON করে দিন।</p>'
-    +'<button type="button" id="adtToggle" class="'+(isOff?'sb-adt-tgl-off':'sb-adt-tgl-on')+'">'
+    +'<p style="line-height:1.7">বদলালে page reload হবে। Data দরকার হলে আবার ON করে দিন।</p>'
+    +'<button type="button" id="adtToggle" style="display:block;width:100%;margin:14px 0;padding:14px;'
+    +'border-radius:12px;border:1px solid #d4af37;cursor:pointer;font-size:16px;font-weight:700;'
+    +'background:'+(isOff?'#d4af37':'transparent')+';color:'+(isOff?'#14100a':'#f3ead2')+'">'
     +(isOff?'🟢 Data load ON করুন':'🔴 Data load OFF করুন')+'</button>'
-    +'<button type="button" id="adtClose" class="sb-adt-4">✕ বন্ধ করুন</button>'
+    +'<button type="button" id="adtClose" style="display:block;width:100%;margin:10px 0;padding:12px;'
+    +'border-radius:12px;border:1px solid #556;cursor:pointer;font-size:15px;background:transparent;color:#f3ead2">✕ বন্ধ করুন</button>'
     +'</div>';
   ov.querySelector('#adtToggle').onclick=function(){this.disabled=true;this.textContent='সেভ হচ্ছে…';applyAndReload(!off())};
-  ov.querySelector('#adtClose').onclick=function(){ov.classList.add('sb-adt-off')};
+  ov.querySelector('#adtClose').onclick=function(){ov.style.display='none'};
 }
 function badge(){
   var b=document.getElementById('adminDataBadge');
   var show=off()&&isAdmin();
-  if(!show){if(b)b.classList.add('sb-adt-off');return}
+  if(!show){if(b)b.style.display='none';return}
   if(!b){
     b=document.createElement('button');b.id='adminDataBadge';b.type='button';
     b.textContent='🔴 Data OFF — ON করুন';
-    
+    b.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483644;padding:10px 14px;'
+      +'border-radius:999px;border:1px solid #d4af37;background:#14100a;color:#f3ead2;'
+      +'font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;cursor:pointer;'
+      +'box-shadow:0 4px 16px rgba(0,0,0,.45)';
     b.onclick=function(){b.disabled=true;b.textContent='সেভ হচ্ছে…';applyAndReload(false)};
     document.body.appendChild(b);
   }
-  b.classList.remove('sb-adt-off');
+  b.style.display='block';
 }
 
 /* ---- Admin Panel System option: desktop layout (text ভাঙবে না) ---- */
@@ -220,13 +228,24 @@ function fixSystemLayout(){
       if(b.closest&&b.closest('#mrResults'))return;
       var p=b.parentElement;if(!p||p===host)return;
       parents[p]=parents[p]||[];parents[p].push(b);
-      b.classList.add('sb-adt-sysbtn');
+      b.style.whiteSpace='normal';
+      b.style.wordBreak='keep-all';
+      b.style.overflowWrap='break-word';
+      b.style.lineHeight='1.45';
+      b.style.minHeight='52px';
+      b.style.height='auto';
+      b.style.textAlign='left';
+      b.style.boxSizing='border-box';
     });
     Object.keys(parents).forEach(function(k){});
     for(var p in parents){
       if(parents[p].length>=4){
         var el=parents[p][0].parentElement;
-        el.classList.add('sb-adt-sysgrid');
+        el.style.display='grid';
+        el.style.gridTemplateColumns='repeat(auto-fill,minmax(230px,1fr))';
+        el.style.gap='10px';
+        el.style.width='100%';
+        el.style.boxSizing='border-box';
       }
     }
     break;

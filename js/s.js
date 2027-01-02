@@ -266,10 +266,10 @@
         p = await openPayload(res[0], res[1]);
       }
       await applyPayload(p);
-      try{var mr=document.createElement('script');mr.src='js/module-registry.js?v=2027.01.02z542';document.body.appendChild(mr);}catch(e){}
-      try{var ev=document.createElement('script');ev.src='js/event-mark.js?v=2027.01.02z542';document.body.appendChild(ev);}catch(e){}
+      try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
+      try{var ev=document.createElement('script');ev.src='js/event-mark.js?v='+VER;document.body.appendChild(ev);}catch(e){}
       try{var rs=document.createElement('script');rs.src='js/roadmap.js?v=2027.01.02z541';document.body.appendChild(rs);}catch(e){}
-      try{var vs=document.createElement('script');vs.src='js/voice-search.js?v=2027.01.02z542';document.body.appendChild(vs);}catch(e){}
+      try{var vs=document.createElement('script');vs.src='js/voice-search.js?v='+VER;document.body.appendChild(vs);}catch(e){}
       try{var gs=document.createElement('script');gs.src='js/game-section.js?v='+VER;document.body.appendChild(gs);}catch(e){}
       try{var ag=document.createElement('script');ag.src='js/admin-game-control.js?v='+VER;document.body.appendChild(ag);}catch(e){}
       loaded = true; loading = false;

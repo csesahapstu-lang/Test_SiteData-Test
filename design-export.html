@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Design Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z568"></head>
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Design Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z569"></head>
 <body class="sb-export">
 <main class="sb-export-main">
 <h1 class="sb-export-h1">Design Export</h1>
@@ -24,24 +24,31 @@ function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){se
 function b64buf(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 function bufB64(u){var s='';for(var i=0;i<u.length;i+=32768){s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));}return btoa(s);}
 /*EXPORT-CORE-START*/
-async function openPayload(keyB64,blobText){
+async function openPayloadText(keyB64,blobText){
   var raw=b64buf(String(blobText).trim());
   var ck=await crypto.subtle.importKey('raw',b64buf(keyB64),{name:'AES-GCM'},false,['decrypt','encrypt']);
   var gz=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},ck,raw.slice(12));
   var stream=new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return JSON.parse(await new Response(stream).text());
+  return await new Response(stream).text();
 }
-async function sealObject(keyB64,obj){
+async function openPayload(keyB64,blobText){return JSON.parse(await openPayloadText(keyB64,blobText));}
+async function sealText(keyB64,text){
   var ck=await crypto.subtle.importKey('raw',b64buf(keyB64),{name:'AES-GCM'},false,['encrypt']);
-  var plain=new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('gzip'));
+  var plain=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
   var gz=await new Response(plain).arrayBuffer();
   var iv=crypto.getRandomValues(new Uint8Array(12));
   var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},ck,gz));
   var out=new Uint8Array(12+ct.length);out.set(iv,0);out.set(ct,12);
   return bufB64(out);
 }
+async function sealObject(keyB64,obj){return sealText(keyB64,JSON.stringify(obj));}
 function strBytes(s){return new Blob([s]).size;}
 function countIn(s,re){return (String(s||'').match(re)||[]).length;}
+function cssLike(s){
+  if(!s||s.indexOf('<')>=0)return false;
+  var open=countIn(s,/\{/g),close=countIn(s,/\}/g);
+  return open>0&&open===close&&/[.#:@\w\]*]\s*\{/.test(s);
+}
 function structureOf(p){
   var st={keys:[],fields:{}};
   if(!p||typeof p!=='object'||Array.isArray(p))return {type:Array.isArray(p)?'array':typeof p};
@@ -65,19 +72,78 @@ function structureOf(p){
   return st;
 }
 async function transformPayload(keyB64,name,p){
-  var report={name:name,structure:structureOf(p),cssBytes:0,cssRules:0,extracted:false,rebuilt:false,note:''};
+  var report={name:name,kind:'json',structure:structureOf(p),cssBytes:0,cssRules:0,blocks:0,extracted:false,rebuilt:false,note:''};
   var files=[];
   if(!p||typeof p!=='object'||Array.isArray(p)){report.note='payload object নয় — structure only';return {files:files,report:report};}
   var css=(typeof p.css==='string')?p.css:'';
-  report.cssBytes=strBytes(css);report.cssRules=countIn(css,/\{/g);
-  if(!css){report.note='css field নেই/খালি — structure only, rebuild নয়';return {files:files,report:report};}
-  if(report.structure.inlineCounts.headStyleTags>0){report.note='head-এ <style> আছে — order বদলের ঝুঁকিতে rebuild নয়, structure only';return {files:files,report:report};}
+  /* order-safe: s.js আগে head বসায়, তারপর css style — তাই merged
+     design-এ head style আগে, css পরে, হুবহু আগের cascade order */
+  var headParts=[];
+  var headClean=String(p.head||'').replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi,function(m,inner){headParts.push(inner);return '';});
+  var merged=headParts.join('\n')+(headParts.length&&css?'\n':'')+css;
+  report.cssBytes=strBytes(merged);report.cssRules=countIn(merged,/\{/g);report.blocks=headParts.length+(css?1:0);
+  report.headStyleBytes=strBytes(headParts.join('\n'));
+  if(!merged){report.note='css/head style নেই — structure only, rebuild নয়';return {files:files,report:report};}
   var designName=(name==='p')?'design.dat':('design-'+name+'.dat');
-  files.push({name:designName,text:await sealObject(keyB64,{css:css,v:1})});
+  files.push({name:designName,text:await sealObject(keyB64,{css:merged,v:1})});
   report.extracted=true;report.designFile=designName;
-  var clone={};Object.keys(p).forEach(function(k){clone[k]=p[k];});clone.css='';
+  var clone={};Object.keys(p).forEach(function(k){clone[k]=p[k];});clone.css='';clone.head=headClean;
   files.push({name:name+'-nocss.dat',text:await sealObject(keyB64,clone)});
   report.rebuilt=true;report.rebuiltFile=name+'-nocss.dat';
+  report.note='head style আগে + css পরে order-safe merge';
+  return {files:files,report:report};
+}
+function textCounts(t){
+  return {
+    bytes:strBytes(t),lines:countIn(t,/\n/g)+1,
+    styleTags:countIn(t,/<style[\s>]/gi),
+    textContentAssign:countIn(t,/\.textContent\s*=/g),
+    innerHTMLAssign:countIn(t,/\.innerHTML\s*=/g),
+    styleWrites:countIn(t,/\.style\s*[.\[]/g),
+    cssText:countIn(t,/cssText\s*=/g),
+    setProperty:countIn(t,/setProperty\s*\(/g),
+    templateLiterals:countIn(t,/`/g)/2
+  };
+}
+async function transformText(keyB64,name,text){
+  var report={name:name,kind:'js-text',structure:textCounts(text),cssBytes:0,cssRules:0,blocks:0,dynamicBlocks:0,extracted:false,rebuilt:false,note:''};
+  var parts=[];
+  /* শুধু static literal: css/style নামের variable, বা style element-এর
+     textContent/innerHTML-এ সরাসরি বসানো pure CSS / <style>CSS</style>।
+     ${} dynamic, escape, concatenation — ছোঁয়া হয় না, count থাকে। */
+  var re=/((?:var|let|const)\s+[A-Za-z_$][\w$]*(?:css|style)[\w$]*\s*=|\.(?:textContent|innerHTML)\s*=)(\s*)(`[^`\\]*`|'[^'\\]*'|"[^"\\]*")/gi;
+  var rebuilt=String(text).replace(re,function(m,prefix,sp,lit){
+    var inner=lit.slice(1,-1);
+    if(inner.indexOf('${')>=0){report.dynamicBlocks++;return m;}
+    var css=null;
+    var sm=inner.match(/^\s*<style\b[^>]*>([\s\S]*?)<\/style>\s*$/i);
+    if(sm&&cssLike(sm[1]))css=sm[1];
+    else if(cssLike(inner))css=inner;
+    if(css===null)return m;
+    parts.push(css);
+    return prefix+sp+lit[0]+lit[0];
+  });
+  report.blocks=parts.length;
+  var merged=parts.join('\n');
+  report.cssBytes=strBytes(merged);report.cssRules=countIn(merged,/\{/g);
+  report.remaining=textCounts(rebuilt);
+  if(!parts.length){
+    report.note='static style block পাওয়া যায়নি — structure/count only; dynamic/concatenated style source-এ আলাদা করতে হবে';
+    return {files:[],report:report};
+  }
+  try{new Function(rebuilt);}
+  catch(e){
+    report.note='rebuilt JS syntax fail — rebuild বাদ, structure/count only';
+    report.syntaxError=String((e&&e.message)||e);
+    return {files:[],report:report};
+  }
+  var files=[
+    {name:'design-'+name+'.dat',text:await sealObject(keyB64,{css:merged,v:1})},
+    {name:name+'-nocss.dat',text:await sealText(keyB64,rebuilt)}
+  ];
+  report.extracted=true;report.designFile='design-'+name+'.dat';
+  report.rebuilt=true;report.rebuiltFile=name+'-nocss.dat';
+  report.note='static style block '+parts.length+'টা তোলা; dynamic '+report.dynamicBlocks+'টা ছোঁয়া হয়নি';
   return {files:files,report:report};
 }
 var CRC_TABLE=null;
@@ -155,10 +221,10 @@ async function doExport(){
   busy=true;$('sbExportBtn').disabled=true;status('design-bundle.zip তৈরি হচ্ছে… অপেক্ষা করো।');
   var PAYLOADS=[
     {name:'p',path:'js/p.dat',ver:PVER},
-    {name:'lab',path:'js/lab.dat',ver:'2027.01.02z568'},
-    {name:'admin',path:'js/admin.dat',ver:'2027.01.02z568'},
-    {name:'bundle',path:'js/bundle.dat',ver:'2027.01.02z568'},
-    {name:'viva',path:'js/viva.dat',ver:'2027.01.02z568'}
+    {name:'lab',path:'js/lab.dat',ver:'2027.01.02z569'},
+    {name:'admin',path:'js/admin.dat',ver:'2027.01.02z569'},
+    {name:'bundle',path:'js/bundle.dat',ver:'2027.01.02z569'},
+    {name:'viva',path:'js/viva.dat',ver:'2027.01.02z569'}
   ];
   try{
     stage='key';var key=await fetchKey();
@@ -169,9 +235,11 @@ async function doExport(){
         stage=it.name+':fetch';
         var text=await withTimeout(fetch(it.path+'?v='+it.ver).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
         stage=it.name+':decrypt';
-        var p=await openPayload(key,text);
+        var plain=await openPayloadText(key,text);
         stage=it.name+':seal';
-        var out=await transformPayload(key,it.name,p);
+        var out;
+        try{out=await transformPayload(key,it.name,JSON.parse(plain));}
+        catch(je){out=await transformText(key,it.name,plain);}
         out.report.sourceBytes=text.length;
         files=files.concat(out.files);reports.push(out.report);
         status(it.name+' হয়ে গেছে ('+(i+1)+'/'+PAYLOADS.length+')…');
@@ -180,14 +248,14 @@ async function doExport(){
       }
     }
     stage='zip';
-    files.push({name:'report.json',text:JSON.stringify({version:'2027.01.02z568',payloads:reports},null,2)});
+    files.push({name:'report.json',text:JSON.stringify({version:'2027.01.02z569',payloads:reports},null,2)});
     var blob=makeZip(files);
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='design-bundle.zip';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},4000);
     var lines=reports.map(function(r){
       if(r.error)return r.name+': হয়নি ('+r.error+')';
-      return r.name+': css '+r.cssBytes+' byte/'+r.cssRules+' rule'+(r.rebuilt?', no-css তৈরি':', structure only ('+r.note+')');
+      return r.name+': css '+r.cssBytes+' byte/'+r.cssRules+' rule/'+r.blocks+' block'+(r.rebuilt?', no-css তৈরি':', structure only ('+r.note+')');
     });
     status('হয়ে গেছে। design-bundle.zip download হয়েছে। '+lines.join(' | ')+'। এবার zip-টা Muse-কে পাঠিয়ে দাও।');
   }catch(e){

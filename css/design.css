@@ -600,3 +600,21 @@ img.sb-logo-content-big{content:url(../connect-logo-animated.svg?v=2027.01.02z52
 .sb-mr-23{line-height:1.7!important;font-size:14px!important}
 .sb-mr-24{flex:0 0 auto!important;width:auto!important;max-width:44px!important}
 .sb-mr-25{font-weight:700!important;margin:2px 0 8px!important}
+/* ===== z546 delete-pin-fix + two-factor design moved into design.css ===== */
+.sb-pin-status{margin-top:8px}
+.sb-pin-box{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.sb-pin-lab{width:100%;font-weight:600}
+.sb-pin-btn{align-self:flex-start}
+.sb-pin-inp{width:100%;box-sizing:border-box}
+#twoFactorRoot{position:fixed!important;inset:0!important;z-index:2147483647!important;background:#050814!important;color:#f3ead2!important;overflow:auto!important;padding:20px 16px!important;box-sizing:border-box!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
+.sb-tf-btn-p{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #d4af37!important;background:#d4af37!important;color:#14100a!important}
+.sb-tf-btn{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #556!important;background:transparent!important;color:#f3ead2!important}
+.sb-tf-err{color:#f87171!important}
+.sb-tf-ok{color:#4ade80!important}
+.sb-tf-off{display:none!important}
+.sb-tf-1{display:block!important;margin:12px 0 6px!important}
+.sb-tf-2{width:100%!important;box-sizing:border-box!important;padding:13px!important;border-radius:12px!important;border:1px solid #556!important;background:#0b1020!important;color:#f3ead2!important;font-size:20px!important;letter-spacing:4px!important;text-align:center!important}
+.sb-tf-3{max-width:520px!important;margin:24px auto!important}
+.sb-tf-4{margin:0 0 8px!important}
+.sb-tf-5{border-color:#445!important;margin:20px 0!important}
+.sb-tf-6{width:100%!important;box-sizing:border-box!important;padding:12px!important;border-radius:12px!important;border:1px solid #556!important;background:#0b1020!important;color:#f3ead2!important;font-size:16px!important}

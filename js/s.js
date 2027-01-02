@@ -9,7 +9,7 @@
   appId: "1:182770466112:web:96855744ac93d5967fcea5"
 };
   var VER = '2026.12.29z419'; /* z416: old cached index guard is one-shot (sessionStorage turingVerGuard===ver -> never retries), so new index/loader never reach device; but old index bootstrap loads s.js?v=<live ver> fresh. Re-inject loader at live version here (trap is configurable, replaces stale trap before payload defines loader after login) and clear guard flags so next load can self-heal. */
-  try{sessionStorage.removeItem('turingVerGuard');sessionStorage.removeItem('turingVerGuard2');}catch(e){}
+  /* z541: guard cap lives in localStorage turingVerGuard3; s.js must NOT clear guard flags (clearing defeated throttle/cap and looped splash on stale-CDN ver.txt). */
   try{var __sb=document.createElement('script');__sb.async=false;__sb.src='js/supabase-loader.js?v='+encodeURIComponent(VER);document.head.appendChild(__sb);}catch(e){} window.__ITQA_VER = VER; window.__ITQA_PROJECT_ID = CFG.projectId; window.__ITQA_CFG = CFG; /* z402 payload config একই project */
   var gate = document.getElementById('authGate');
   var M = null, auth = null, fdb = null, booted = false, loading = false, loaded = false, wasIn = false;
@@ -268,7 +268,7 @@
       await applyPayload(p);
       try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
       try{var ev=document.createElement('script');ev.src='js/event-mark.js?v='+VER;document.body.appendChild(ev);}catch(e){}
-      try{var rs=document.createElement('script');rs.src='js/roadmap.js?v='+VER;document.body.appendChild(rs);}catch(e){}
+      try{var rs=document.createElement('script');rs.src='js/roadmap.js?v=2027.01.02z541';document.body.appendChild(rs);}catch(e){}
       try{var vs=document.createElement('script');vs.src='js/voice-search.js?v='+VER;document.body.appendChild(vs);}catch(e){}
       try{var gs=document.createElement('script');gs.src='js/game-section.js?v='+VER;document.body.appendChild(gs);}catch(e){}
       try{var ag=document.createElement('script');ag.src='js/admin-game-control.js?v='+VER;document.body.appendChild(ag);}catch(e){}

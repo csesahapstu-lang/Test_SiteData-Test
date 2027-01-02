@@ -163,7 +163,7 @@ function art(id,step){
  else if(id==='cyber')extra='<path d="M60 8 L94 20 V44 C94 64 78 78 60 84 C42 78 26 64 26 44 V20 Z" fill="none" stroke="'+c+'" stroke-width="3.5"/><circle cx="60" cy="42" r="11" fill="'+c+'" opacity=".8"/>';
  else if(id==='academy')extra='<circle cx="50" cy="40" r="24" fill="none" stroke="'+c+'" stroke-width="4"/><line x1="68" y1="58" x2="94" y2="80" stroke="'+c+'" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="40" r="5" fill="'+c+'"/>';
  else extra='<path d="M28 30 Q60 12 92 30 Q92 62 60 80 Q28 62 28 30Z" fill="none" stroke="'+c+'" stroke-width="3.5"/><circle cx="46" cy="42" r="5" fill="'+c+'"/><circle cx="74" cy="42" r="5" fill="'+c+'"/><path d="M46 62 Q60 54 74 62" stroke="'+c+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
- return '<svg viewBox="0 0 120 90" width="150" height="112" aria-hidden="true" style="max-width:60vw;height:auto">'+extra+'</svg>';
+ return '<svg viewBox="0 0 120 90" width="150" height="112" aria-hidden="true" class="sb-cg-art">'+extra+'</svg>';
 }
 function save(){var GS=E.state();GS.saves[cur.id]={kind:'campaign',step:cur.step,score:cur.score,meters:cur.meters,phase:cur.phase,lastCons:cur.lastCons,trail:cur.trail.slice(-40),seed:cur.seed,cast:cur.cast,truth:cur.truth,pending:cur.pending,risky:cur.risky,started:cur.started,at:Date.now()};E.persist()}
 function newRun(id){
@@ -196,7 +196,7 @@ function hud(){
  +'<span class="gm-chip">⚡ '+bn(E.get())+'/'+bn(E.MAX)+'</span></div>'
  +'<div class="gm-meter"><div class="gm-fill" style="width:'+pct+'%"></div></div>'
  +d.meters.map(function(x){var v=Math.max(0,Math.min(100,cur.meters[x[0]]||0));
-   return '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:#dbe4ff;font-size:13px"><span style="min-width:118px">'+x[1]+'</span><div class="gm-meter" style="flex:1;margin:0"><div class="gm-fill" style="width:'+v+'%"></div></div><b>'+bn(v)+'</b></div>'}).join('');
+   return '<div class="sb-cg-stat"><span class="sb-cg-statlab">'+x[1]+'</span><div class="gm-meter sb-cg-meter"><div class="gm-fill" style="width:'+v+'%"></div></div><b>'+bn(v)+'</b></div>'}).join('');
 }
 function applyScore(val){
  var m=cur.meters,id=cur.id;
@@ -234,7 +234,7 @@ function render(){
   var sv=E.state().saves[cur.id];
   body='<div class="gm-scene"><div class="gm-art">'+art(cur.id,0)+'</div>'
   +'<div class="gm-q">'+esc(d.intro)+'</div>'
-  +(cur.id==='insider'?'<p style="color:#b9c4e8">এই রানের দল: '+cur.cast.map(esc).join(', ')+'</p>':'')
+  +(cur.id==='insider'?'<p class="sb-cg-cast">এই রানের দল: '+cur.cast.map(esc).join(', ')+'</p>':'')
   +'<button class="gm-b gold" data-camp-start="1">'+(sv&&sv.phase!=='end'&&sv.step>0?'▶ ধাপ '+bn(sv.step+1)+' থেকে continue (save আছে)':'▶ শুরু করুন (১ ⚡)')+'</button> '
   +(sv&&sv.step>0?'<button class="gm-b" data-camp-new="1">↻ নতুন রান</button>':'')
   +'</div><button class="gm-b" data-camp-home="1">← সব গেম</button>';
@@ -256,15 +256,15 @@ function render(){
  }else{
   var end=ending();
   body='<div class="gm-scene"><div class="gm-art">'+art(cur.id,cur.step)+'</div>'
-  +'<div class="gm-q" style="text-align:center"><b>'+esc(end[0])+'</b><br>'+esc(end[1])
-  +'<br><span style="color:#e8c476;font-weight:700">পয়েন্ট: '+bn(cur.score)+'/'+bn(d.total*2)+'</span></div></div>'
-  +'<h3 style="color:#fff;margin:18px 0 4px">শেষ ধাপগুলোর হিসাব</h3><div class="gm-recap">'
+  +'<div class="gm-q sb-cg-center"><b>'+esc(end[0])+'</b><br>'+esc(end[1])
+  +'<br><span class="sb-cg-points">পয়েন্ট: '+bn(cur.score)+'/'+bn(d.total*2)+'</span></div></div>'
+  +'<h3 class="sb-cg-recaph">শেষ ধাপগুলোর হিসাব</h3><div class="gm-recap">'
   +cur.trail.slice(-18).map(function(t){return '<div class="gm-rrow">'+esc(t)+'</div>'}).join('')+'</div>'
   +'<button class="gm-b gold" data-camp-again="1">↻ নতুন গল্পে আবার খেলি</button> '
   +'<button class="gm-b" data-camp-home="1">সব গেম</button>';
  }
  root.innerHTML='<div class="gm-wrap">'+head+body+'</div>';root.scrollTop=0;
- root.querySelector('#gmClose').onclick=function(){root.style.display='none'};
+ root.querySelector('#gmClose').onclick=function(){if(!root.classList.contains('sb-cg-off'))root.classList.add('sb-cg-off')};
  var hm=root.querySelector('[data-camp-home]');if(hm)hm.onclick=function(){cur=null;if(backFn)backFn()};
  var st=root.querySelector('[data-camp-start]');if(st)st.onclick=function(){
   var sv=E.state().saves[cur.id];

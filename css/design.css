@@ -682,3 +682,13 @@ img.sb-logo-auth{width:min(200px,55vw);height:auto;aspect-ratio:1/1;display:bloc
 .sb-adt-2{margin:0 0 8px!important}
 .sb-adt-3{line-height:1.7!important}
 .sb-adt-4{display:block!important;width:100%!important;margin:10px 0!important;padding:12px!important;border-radius:12px!important;border:1px solid #556!important;cursor:pointer!important;font-size:15px!important;background:transparent!important;color:#f3ead2!important}
+/* ===== z557 campaign-games design in design.css ===== */
+.sb-cg-art{max-width:60vw;height:auto}
+.sb-cg-stat{display:flex;align-items:center;gap:8px;margin-top:6px;color:#dbe4ff;font-size:13px}
+.sb-cg-statlab{min-width:118px}
+.sb-cg-meter{flex:1;margin:0}
+.sb-cg-cast{color:#b9c4e8}
+.sb-cg-center{text-align:center}
+.sb-cg-points{color:#e8c476;font-weight:700}
+.sb-cg-recaph{color:#fff;margin:18px 0 4px}
+.sb-cg-off{display:none!important}

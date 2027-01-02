@@ -655,3 +655,18 @@ img.sb-logo-auth{width:min(200px,55vw);height:auto;aspect-ratio:1/1;display:bloc
 /* ===== z554 quota-options-guard design in design.css ===== */
 #quotaGuardBanner{position:fixed;left:12px;bottom:12px;z-index:2147483643;max-width:78vw;padding:10px 14px;border-radius:12px;border:1px solid #d4af37;background:#14100a;color:#f3ead2;font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45)}
 #quotaGuardBanner.sb-qg-off{display:none}
+/* ===== z555 admin-device design in design.css ===== */
+#adminDeviceRoot{position:fixed!important;inset:0!important;z-index:2147483646!important;background:#050814!important;color:#f3ead2!important;overflow:auto!important;padding:20px 16px!important;box-sizing:border-box!important;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif!important}
+.sb-adv-btn-p{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #d4af37!important;background:#d4af37!important;color:#14100a!important}
+.sb-adv-btn{display:block!important;width:100%!important;margin:10px 0!important;padding:13px!important;border-radius:12px!important;cursor:pointer!important;font-size:16px!important;border:1px solid #556!important;background:transparent!important;color:#f3ead2!important}
+.sb-adv-err{color:#f87171!important}
+.sb-adv-ok{color:#4ade80!important}
+.sb-adv-off{display:none!important}
+.sb-adv-1{border:1px solid #445!important;border-radius:12px!important;padding:12px!important;margin:10px 0!important}
+.sb-adv-2{margin:18px 0 6px!important}
+.sb-adv-3{border-bottom:1px solid #334!important;padding:8px 0!important}
+.sb-adv-4{max-width:520px!important;margin:24px auto!important}
+.sb-adv-5{margin:0 0 8px!important}
+.sb-adv-6{color:#fbbf24!important}
+.sb-adv-7{display:block!important;margin:12px 0 6px!important}
+.sb-adv-8{width:100%!important;box-sizing:border-box!important;padding:13px!important;border-radius:12px!important;border:1px solid #556!important;background:#0b1020!important;color:#f3ead2!important;font-size:20px!important;letter-spacing:4px!important;text-align:center!important}

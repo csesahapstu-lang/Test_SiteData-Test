@@ -194,10 +194,10 @@ function xhrOnce(body,tmo){
 function formOnce(body){
   return new Promise(function(res){
     var name='adForm'+Date.now();
-    var ifr=document.createElement('iframe');ifr.name=name;ifr.style.display='none';
+    var ifr=document.createElement('iframe');ifr.name=name;ifr.className='sb-adv-off';
     var form=document.createElement('form');
     form.method='POST';form.action=URL_;form.target=name;
-    form.enctype='application/x-www-form-urlencoded';form.style.display='none';
+    form.enctype='application/x-www-form-urlencoded';form.className='sb-adv-off';
     var inp=document.createElement('input');inp.type='hidden';inp.name='payload';
     inp.value=JSON.stringify(body);form.appendChild(inp);
     var done=false;
@@ -316,7 +316,7 @@ function check(force){
   if(!projectKnown())return Promise.resolve();
   if(checking||busy){
     var ov0=document.getElementById('adminDeviceRoot');
-    if(ov0&&ov0.style.display!=='none')draw(checkStatusText(),false,explicitOpen);
+    if(ov0&&!ov0.classList.contains('sb-adv-off'))draw(checkStatusText(),false,explicitOpen);
     return Promise.resolve();
   }
   if(!isAdmin()){
@@ -338,7 +338,7 @@ function check(force){
   }
   checking=true;checkT0=Date.now();checkLog=[];checkStage='শুরু';
   var ov1=document.getElementById('adminDeviceRoot');
-  if(ov1&&ov1.style.display!=='none'&&ov1.innerHTML)draw(checkStatusText(),false,explicitOpen);
+  if(ov1&&!ov1.classList.contains('sb-adv-off')&&ov1.innerHTML)draw(checkStatusText(),false,explicitOpen);
   var tick=setInterval(function(){
     var el=document.querySelector('#adminDeviceRoot [data-ad-status]');
     if(el&&checking)el.textContent=checkStatusText();
@@ -357,7 +357,7 @@ function check(force){
         hide();render();return}
       /* z240: check fail হলে "bound নেই" বলা যাবে না — জানা নেই, সেটাই বলবে */
       var ov=document.getElementById('adminDeviceRoot');
-      if((ov&&ov.style.display!=='none')||adminPanelVisible())draw('',true,explicitOpen);
+      if((ov&&!ov.classList.contains('sb-adv-off'))||adminPanelVisible())draw('',true,explicitOpen);
       render();});
 }
 /* Admin Panel খোলা আছে কিনা: module-registry-র findSearch-এর মতোই
@@ -379,25 +379,21 @@ function adminPanelVisible(){
 function overlay(){
   var ov=document.getElementById('adminDeviceRoot');
   if(!ov){
-    ov=document.createElement('div');ov.id='adminDeviceRoot';
-    ov.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#050814;'
-      +'color:#f3ead2;overflow:auto;padding:20px 16px;box-sizing:border-box;'
-      +'font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
+    ov=document.createElement('div');ov.id='adminDeviceRoot';if(!ov.classList.contains('sb-adv-off'))ov.classList.add('sb-adv-off');
+    
     document.body.appendChild(ov);
   }
   return ov;
 }
 function btn(label,id,primary){
-  return '<button type="button" id="'+id+'" style="display:block;width:100%;margin:10px 0;padding:13px;'
-    +'border-radius:12px;border:1px solid '+(primary?'#d4af37':'#556')+';cursor:pointer;font-size:16px;'
-    +'background:'+(primary?'#d4af37':'transparent')+';color:'+(primary?'#14100a':'#f3ead2')+'">'+esc(label)+'</button>';
+  return '<button type="button" id="'+id+'" class="'+(primary?'sb-adv-btn-p':'sb-adv-btn')+'">'+esc(label)+'</button>';
 }
 function devicesHtml(){
   var canRemove=state.trusted||state.count<state.max;
   if(!state.devices.length)return '<p>এখনো কোনো device bound নেই।</p>';
   return state.devices.map(function(d){
     var when=dhakaTime(d.at),seen=dhakaTime(d.lastSeen);
-    return '<div style="border:1px solid #445;border-radius:12px;padding:12px;margin:10px 0">'
+    return '<div class="sb-adv-1">'
       +'<b>Device '+d.slot+'</b>'+(d.current?' (এই device)':'')+'<br>'+esc(d.label)
       +(d.browserLabel&&d.browserLabel!==d.label?'<br><small>'+esc(d.browserLabel)+'</small>':'')
       +'<br><small>Bound: '+(when?esc(when)+' (ঢাকা)':'সময় জানা নেই')+'</small>'
@@ -416,12 +412,12 @@ var LOG_LABEL={bind:'✅ Device bound',rebind:'🔁 আবার bound (পু�
   lock:'🔒 সন্দেহজনক চেষ্টায় সাময়িক lock'};
 function logHtml(){
   if(!state.log||!state.log.length)
-    return '<h3 style="margin:18px 0 6px">📜 Binding history</h3>'
+    return '<h3 class="sb-adv-2">📜 Binding history</h3>'
       +'<p><small>এখনো কোনো history নেই।</small></p>';
-  return '<h3 style="margin:18px 0 6px">📜 Binding history</h3>'
+  return '<h3 class="sb-adv-2">📜 Binding history</h3>'
     +state.log.slice(0,30).map(function(e){
       var when=dhakaTime(e.t);
-      return '<div style="border-bottom:1px solid #334;padding:8px 0">'
+      return '<div class="sb-adv-3">'
         +esc(LOG_LABEL[e.ev]||e.ev)
         +(e.slot?' · Device '+e.slot:'')
         +'<br><small>'+esc(prettyLabel(e.label))+' · '
@@ -431,10 +427,10 @@ function logHtml(){
 }
 function draw(msg,isErr,showPanel){
   warmup();
-  var ov=overlay();ov.style.display='block';
+  var ov=overlay();if(ov.classList.contains('sb-adv-off'))ov.classList.remove('sb-adv-off');
   var full=state.known&&state.count>=state.max&&!state.trusted;
-  ov.innerHTML='<div style="max-width:520px;margin:24px auto">'
-    +'<h2 style="margin:0 0 8px">🔐 Admin device binding</h2>'
+  ov.innerHTML='<div class="sb-adv-4">'
+    +'<h2 class="sb-adv-5">🔐 Admin device binding</h2>'
     +'<p>'+(!state.known
       ?'এই device bound কিনা যাচাই করা যায়নি — নিচে আবার চেষ্টা করুন।'
       :state.trusted
@@ -445,20 +441,19 @@ function draw(msg,isErr,showPanel){
       ?'<p><small>আগে এই device-ই bound করে থাকলে: অন্য browser-এ খুললে বা browser-এর storage মুছে গেলে এমন দেখায়। '
         +'একই device থেকে আবার OTP দিয়ে যোগ করলে পুরনো slot-টাই বদলে যাবে — নতুন slot খরচ হবে না।</small></p>':'')
     +(state.lockUntil&&state.lockUntil>Date.now()&&!state.trusted
-      ?'<p style="color:#f87171">🔒 সন্দেহজনক চেষ্টার জন্য OTP পথ সাময়িক lock। Unlock হবে '+esc(dhakaTime(state.lockUntil))+' (ঢাকা)। Bound device থেকে ঢুকতে বাধা নেই।</p>':'')
-    +(full?'<p style="color:#fbbf24">ইতিমধ্যে '+state.max+'টা device bound আছে। এই device-টা ওই দুটোর একটা হলে OTP দিয়ে আবার যোগ করলেই পুরনো slot বদলে যাবে; নতুন device হলে আগে নিচ থেকে একটা remove করুন (OTP লাগবে)।</p>':'')
+      ?'<p class="sb-adv-err">🔒 সন্দেহজনক চেষ্টার জন্য OTP পথ সাময়িক lock। Unlock হবে '+esc(dhakaTime(state.lockUntil))+' (ঢাকা)। Bound device থেকে ঢুকতে বাধা নেই।</p>':'')
+    +(full?'<p class="sb-adv-6">ইতিমধ্যে '+state.max+'টা device bound আছে। এই device-টা ওই দুটোর একটা হলে OTP দিয়ে আবার যোগ করলেই পুরনো slot বদলে যাবে; নতুন device হলে আগে নিচ থেকে একটা remove করুন (OTP লাগবে)।</p>':'')
     +(state.known?devicesHtml():'')
     +(state.known&&!state.trusted?btn('📧 মেইলে OTP পাঠান (device যোগ)','adSendAdd',true):'')
     +(!state.known?btn('↻ আবার চেষ্টা','adRetry',true):'')
-    +'<div id="adOtpBox" style="display:none">'
-    +'<label style="display:block;margin:12px 0 6px">মেইলে পাঠানো ৬ সংখ্যার OTP</label>'
+    +'<div id="adOtpBox" class="sb-adv-off">'
+    +'<label class="sb-adv-7">মেইলে পাঠানো ৬ সংখ্যার OTP</label>'
     +'<input id="adOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" '
-    +'style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #556;'
-    +'background:#0b1020;color:#f3ead2;font-size:20px;letter-spacing:4px;text-align:center">'
+    +'class="sb-adv-8">'
     +btn('✅ OTP যাচাই করুন','adVerify',true)+'</div>'
-    +(msg?'<p data-ad-status="1" style="color:'+(isErr?'#f87171':'#4ade80')+'">'+esc(msg)+'</p>'
-      :(checking?'<p data-ad-status="1" style="color:#fbbf24">'+esc(checkStatusText())+'</p>':''))
-    +(!msg&&state.error?'<p style="color:#f87171">'+esc(state.error)+'</p>'
+    +(msg?'<p data-ad-status="1" class="'+(isErr?'sb-adv-err':'sb-adv-ok')+'">'+esc(msg)+'</p>'
+      :(checking?'<p data-ad-status="1" class="sb-adv-6">'+esc(checkStatusText())+'</p>':''))
+    +(!msg&&state.error?'<p class="sb-adv-err">'+esc(state.error)+'</p>'
       +(state.known?btn('↻ আবার চেষ্টা','adRetry',false):''):'')
     +(showPanel||state.trusted?btn('✕ বন্ধ করুন','adClose',false)
       :btn('Admin Panel ছাড়া সাইট ব্যবহার করুন','adLater',false))
@@ -521,7 +516,7 @@ function draw(msg,isErr,showPanel){
 }
 function showOtp(){
   var box=document.getElementById('adOtpBox');
-  if(box){box.style.display='block';var i=document.getElementById('adOtp');if(i)i.focus();}
+  if(box){if(box.classList.contains('sb-adv-off'))box.classList.remove('sb-adv-off');var i=document.getElementById('adOtp');if(i)i.focus();}
 }
 function sendOtp(m,slot,status){
   mode=m;removeSlot=slot;busy=true;state.error='';
@@ -544,7 +539,7 @@ function sendOtp(m,slot,status){
   },function(e){busy=false;if(done)return;done=true;clearInterval(tick);
     status(e.message+' ('+Math.round((Date.now()-t0)/1000)+'s)',true);});
 }
-function hide(){explicitOpen=false;var ov=document.getElementById('adminDeviceRoot');if(ov)ov.style.display='none';}
+function hide(){explicitOpen=false;var ov=document.getElementById('adminDeviceRoot');if(ov)if(!ov.classList.contains('sb-adv-off'))ov.classList.add('sb-adv-off');}
 function render(){
   if(bindingOff()){hide();return}
   if(!projectKnown())return;
@@ -566,7 +561,7 @@ function render(){
      state.trusted দেখে hide() করত, তাই option খুলেই বন্ধ হয়ে যেত। */
   if(vis&&!state.trusted&&!suppressed&&!explicitOpen){
     var ov=document.getElementById('adminDeviceRoot');
-    if(!ov||ov.style.display==='none'||!ov.innerHTML)draw('',false,false);
+    if(!ov||ov.classList.contains('sb-adv-off')||!ov.innerHTML)draw('',false,false);
   }
   else if(state.trusted&&!explicitOpen)hide();
 }
@@ -575,9 +570,9 @@ setInterval(render,1500);
 setInterval(function(){if(isAdmin()&&!loggingOut)check()},60000);
 /* z399: test project-এ card খুললে শুধু এই বার্তা, OTP/server call নেই */
 function drawOff(){
-  var ov=overlay();ov.style.display='block';
-  ov.innerHTML='<div style="max-width:520px;margin:24px auto">'
-    +'<h2 style="margin:0 0 8px">🔐 Admin device binding</h2>'
+  var ov=overlay();if(ov.classList.contains('sb-adv-off'))ov.classList.remove('sb-adv-off');
+  ov.innerHTML='<div class="sb-adv-4">'
+    +'<h2 class="sb-adv-5">🔐 Admin device binding</h2>'
     +'<p>Test site-এ (আলাদা Firebase project) device binding বন্ধ রাখা হয়েছে। '
     +'Main site-এ binding আগের মতোই চালু আছে — সেখানে Admin Panel শুধু bound device-এই খুলবে।</p>'
     +btn('✕ বন্ধ করুন','adCloseOff',false)+'</div>';

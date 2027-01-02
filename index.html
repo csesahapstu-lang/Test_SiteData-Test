@@ -1,47 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><script src="load-debug.js"></script><script>window.ITQA_CHUNK_GATE_URL='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';</script><script>window.ITQA_SUPABASE_GATE_URL='https://jrlxqbzsyznfunmhubjw.supabase.co/functions/v1/gate';</script><script>/*z549 boot diagnostic (app-visible=done, splash-stuck only) (tiny, no network/quota): boots/60s + E/ver + stage; overlay only if stuck*/
-(function(){var E='2027.01.02z559',K='turingBootDiag',now=Date.now(),b=[];
-try{b=JSON.parse(localStorage.getItem(K)||'[]')}catch(e){}
-b=b.filter(function(x){return now-x.t<3600000});var cur={t:now,E:E,ver:'',stage:'boot'};b.push(cur);b=b.slice(-20);
-function save(){try{localStorage.setItem(K,JSON.stringify(b))}catch(e){}}
-save();
-window.__bootDiag=function(ver,stage){if(ver)cur.ver=ver;if(stage&&cur.stage!=='login')cur.stage=stage;save()};
-var boots=b.filter(function(x){return now-x.t<60000}).length;
-function vis(el){if(!el||!el.isConnected)return false;try{var s=getComputedStyle(el);return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0}catch(e){return false}}
-function appOk(){
- var tspEl=document.getElementById('tsp');
- var splashVis=vis(tspEl)&&!tspEl.classList.contains('tsp-hide');
- var g=document.getElementById('authGate');
- var gateVis=vis(g);
- var appVis=false;
- if(document.body){var t=document.body.innerText||'';appVis=/Written/.test(t)&&/MCQ/.test(t)&&/Filter/.test(t)}
- return {splashVis:splashVis,gateVis:gateVis,appVis:appVis,ok:gateVis||appVis};
-}
-var iv=setInterval(function(){
- var tsp=window.__tsp;
- if(tsp&&!tsp.__diag){tsp.__diag=1;['auth','login','data','fail'].forEach(function(m){var o=tsp[m];if(o)tsp[m]=function(p){window.__bootDiag('',m==='fail'?'login':m);return o(p)}})}
- var g=document.getElementById('authGate');
- if(g&&g.style.display==='flex'&&cur.stage==='boot')window.__bootDiag('','core');
- var st=appOk();
- if(st.appVis)window.__bootDiag('','data');
- if(st.ok){window.__bootDiag('','login');var d0=document.getElementById('bootDiag');if(d0)d0.remove();clearInterval(iv);return}
- if(cur.stage==='login'||cur.stage==='data'){clearInterval(iv);return}
- var age=Date.now()-now;
- if(((boots>=3&&age>8000)||age>20000)&&(st.splashVis||(!st.gateVis&&!st.appVis))){clearInterval(iv);show()}
-},250);
-function show(){
- if(document.getElementById('bootDiag'))return;
- var txt='Turing boot diag\nboots/60s: '+boots+'\nE: '+E+'\nver: '+(cur.ver||'?')+'\nstage: '+cur.stage+'\nlast: '+b.slice(-5).map(function(x){return new Date(x.t).toLocaleTimeString()+' E='+x.E+' ver='+(x.ver||'?')+' '+x.stage}).join(' | ');
- var d=document.createElement('div');d.id='bootDiag';
- d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;background:#111;color:#fff;border:1px solid #d4af37;border-radius:12px;padding:12px;font:13px monospace;white-space:pre-wrap;word-break:break-all';
- d.textContent=txt;
- var c=document.createElement('button');c.textContent='Copy';c.style.cssText='display:block;margin-top:8px;padding:8px 16px';
- c.onclick=function(){try{navigator.clipboard.writeText(txt)}catch(e){}};
- var x=document.createElement('button');x.textContent='✕';x.style.cssText='margin:8px 0 0 8px;padding:8px 16px';
- x.onclick=function(){d.remove()};
- d.appendChild(c);d.appendChild(x);
- (document.body||document.documentElement).appendChild(d);
-}
-})();</script><script>/*z546 delete-pin+two-factor design; guard/diag z545 kept to z541 phone-ok (z542 reverted); version guard (z541 fix kept): redirect ONLY when ver.txt is NEWER than this index (stale CDN ver<E must never loop); cap in localStorage (s.js no longer clears it)*/(function(){var E='2027.01.02z559';function num(v){var m=/^(\d{4})\.(\d{2})\.(\d{2})z(\d+)$/.exec(String(v||'').trim());return m?((+m[1])*100000000+(+m[2])*1000000+(+m[3])*10000+(+m[4])):0}try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=String(t||'').trim();try{window.__bootDiag&&window.__bootDiag(t,'')}catch(e){}if(!t||num(t)<=num(E))return;var now=Date.now(),g={};try{g=JSON.parse(localStorage.getItem('turingVerGuard3')||'{}')}catch(e){}var n=(g.t===t)?(g.n||0):0;if(g.t===t&&now-(g.at||0)<8000)return;if(n>=5)return;try{localStorage.setItem('turingVerGuard3',JSON.stringify({t:t,at:now,n:n+1}))}catch(e){}location.replace(location.pathname+'?_v='+encodeURIComponent(t)+'&ts='+now+location.hash)}).catch(function(){})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Turing IT Job Solution</title>
+<!DOCTYPE html><html lang="bn"><head><script>window.ITQA_CHUNK_GATE_URL='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';</script><script>window.ITQA_SUPABASE_GATE_URL='https://jrlxqbzsyznfunmhubjw.supabase.co/functions/v1/gate';</script><script>/*z546 delete-pin+two-factor design; guard z545 kept; boot diag overlay + diagnostic files removed z560 to z541 phone-ok (z542 reverted); version guard (z541 fix kept): redirect ONLY when ver.txt is NEWER than this index (stale CDN ver<E must never loop); cap in localStorage (s.js no longer clears it)*/(function(){var E='2027.01.02z560';function num(v){var m=/^(\d{4})\.(\d{2})\.(\d{2})z(\d+)$/.exec(String(v||'').trim());return m?((+m[1])*100000000+(+m[2])*1000000+(+m[3])*10000+(+m[4])):0}try{fetch('js/ver.txt?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=String(t||'').trim();if(!t||num(t)<=num(E))return;var now=Date.now(),g={};try{g=JSON.parse(localStorage.getItem('turingVerGuard3')||'{}')}catch(e){}var n=(g.t===t)?(g.n||0):0;if(g.t===t&&now-(g.at||0)<8000)return;if(n>=5)return;try{localStorage.setItem('turingVerGuard3',JSON.stringify({t:t,at:now,n:n+1}))}catch(e){}location.replace(location.pathname+'?_v='+encodeURIComponent(t)+'&ts='+now+location.hash)}).catch(function(){})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Turing IT Job Solution</title>
 <meta name="theme-color" content="#0b1020">
 <meta property="og:type" content="website"><meta property="og:title" content="Turing IT Job Solution"><meta property="og:image" content="https://csesahapstu-lang.github.io/Test_SiteData-Test/logo.svg?v=2026.12.25z249"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://csesahapstu-lang.github.io/Test_SiteData-Test/logo.svg?v=2026.12.25z249"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://csesahapstu-lang-testsitedata-test-omega.vercel.app" crossorigin>
@@ -190,4 +147,4 @@ var wasVis=false;
 setInterval(function(){var any=false;syncImgs().forEach(function(el){if(visible(el)){any=true;if(!wasVis)restart(el)}});wasVis=any},400);
 setInterval(function(){syncImgs().forEach(function(el){if(visible(el))restart(el)})},4500);
 scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src','class']})})();</script><script defer src="js/admin-device.js?v=2027.01.02z555"></script><script defer src="js/two-factor.js?v=2027.01.02z546"></script><script src="js/quota-meter.js?v=2026.12.25z264"></script><script defer src="src/login-history.js?v=2027.01.02z538"></script><script defer src="js/error-tracking.js?v=2027.01.02z550"></script>
-<script defer src="js/blueprint.js?v=2027.01.02z559"></script><script>(function(){var g=document.getElementById('authGate');if(!g||typeof MutationObserver==='undefined')return;new MutationObserver(function(){if(g.style&&g.style.display==='')g.classList.remove('sb-auth-off')}).observe(g,{attributes:true,attributeFilter:['style']})})();</script></body></html>
+<script defer src="js/blueprint.js?v=2027.01.02z560"></script><script>(function(){var g=document.getElementById('authGate');if(!g||typeof MutationObserver==='undefined')return;new MutationObserver(function(){if(g.style&&g.style.display==='')g.classList.remove('sb-auth-off')}).observe(g,{attributes:true,attributeFilter:['style']})})();</script></body></html>

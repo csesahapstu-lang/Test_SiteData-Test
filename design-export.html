@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Viva Voice Fix Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z585"></head>
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Viva Voice Fix Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z586"></head>
 <body class="sb-export">
 <main class="sb-export-main">
 <h1 class="sb-export-h1">Viva Voice Fix</h1>
@@ -16,7 +16,7 @@
 'use strict';
 var CFG={apiKey:"AIzaSyAcHlX1loFkNfaPmOL35vsZpKHXrxs7Dy8",authDomain:"turing-a2660.firebaseapp.com",projectId:"turing-a2660",storageBucket:"turing-a2660.firebasestorage.app",messagingSenderId:"182770466112",appId:"1:182770466112:web:96855744ac93d5967fcea5"};
 var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
-var V='2027.01.02z585';
+var V='2027.01.02z586';
 var M=null,auth=null,fdb=null,user=null,busy=false;
 function $(id){return document.getElementById(id);}
 function status(t){$('sbExportStatus').textContent=t;}
@@ -150,10 +150,10 @@ async function doExport(){
     stage='viva:decrypt';
     var plain=await openPayloadText(key,text);
     var PATCHES=[
-      ['who=boardWho(who);var female=boardFemale(who);',
-       "var onBoard=!!(root&&root.querySelector('#vsBoard'));who=onBoard?boardWho(who):1;var female=boardFemale(who);"],
-      [' playJoined();',
-       ' if(onBoard)playJoined();else deviceFallback(segments);']
+      ['ttsFetchTimeout(ttsUrl(seg,female),800)','ttsFetchTimeout(ttsUrl(seg,female),30000)'],
+      ['ttsFetchTimeout(ttsFallbackUrl(seg,female),1)','ttsFetchTimeout(ttsFallbackUrl(seg,female),30000)'],
+      ["try{localStorage.setItem('itqa_tts_primary_down',String(Date.now()))}catch(e){}",''],
+      ['while(ttsPrefetchActive<2&&ttsPrefetchQ.length)','while(ttsPrefetchActive<3&&ttsPrefetchQ.length)']
     ];
     var patched=plain,counts=[];
     PATCHES.forEach(function(pr){

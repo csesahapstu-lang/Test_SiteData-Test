@@ -221,14 +221,23 @@
       throw e;
     }
   }
-  async function fetchBlob() {
+  async function fetchBlobPath(path, ver) {
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 20000) : null;
     try {
-      var r = await withTimeout(fetch('js/p.dat?v=' + VER, { signal: ctl ? ctl.signal : undefined }), 25000);
+      var r = await withTimeout(fetch(path + '?v=' + (ver || VER), { signal: ctl ? ctl.signal : undefined }), 25000);
       if (!r.ok) throw new Error('http ' + r.status);
       return await withTimeout(r.text(), 10000);
     } finally { if (timer) clearTimeout(timer); }
+  }
+  function fetchBlob() { return fetchBlobPath('js/p.dat'); }
+  function fetchDesignBlob() {
+    /* z566 duplicate-safe: design.dat parallel fetch, 10s cap,
+       fail/timeout hole '' -> p.css fallback, load atkabe na */
+    return Promise.race([
+      fetchBlobPath('js/design.dat', '2027.01.02z566').catch(function () { return ''; }),
+      new Promise(function (resolve) { setTimeout(function () { resolve(''); }, 10000); })
+    ]);
   }
   async function openPayload(keyB64, blobText) {
     var raw = b64buf(blobText.trim());
@@ -238,9 +247,9 @@
     var text = await withTimeout(new Response(stream).text(), 10000);
     return JSON.parse(text);
   }
-  async function applyPayload(p) {
+  async function applyPayload(p, designCss) {
     if (p.head) { var h = document.createElement('div'); h.innerHTML = p.head; while (h.firstChild) document.head.appendChild(h.firstChild); }
-    var st = document.createElement('style'); st.textContent = p.css; document.head.appendChild(st);
+    var st = document.createElement('style'); st.id = 'sbCoreDesign'; st.textContent = designCss || p.css || ''; document.head.appendChild(st);
     await yieldNow();
     var wrap = document.createElement('div'); wrap.innerHTML = p.body;
     while (wrap.firstChild) document.body.appendChild(wrap.firstChild);
@@ -255,17 +264,19 @@
     loading = true;
     splash('লোড হচ্ছে…');
     try {
-      var res = await Promise.all([fetchKey(), fetchBlob()]);
+      var res = await Promise.all([fetchKey(), fetchBlob(), fetchDesignBlob()]);
       window.__ck = res[0];
       var p;
       try { p = await openPayload(res[0], res[1]); }
       catch (ke) { /* z393 cached key পুরনো হলে মুছে fresh key একবার */
         try { localStorage.removeItem('turingPayloadKeyCache'); } catch (x) {}
-        res = await Promise.all([fetchKey(), fetchBlob()]);
+        res = await Promise.all([fetchKey(), fetchBlob(), fetchDesignBlob()]);
         window.__ck = res[0];
         p = await openPayload(res[0], res[1]);
       }
-      await applyPayload(p);
+      var designCss = '';
+      try { if (res[2]) designCss = (await openPayload(res[0], res[2])).css || ''; } catch (de) { designCss = ''; }
+      await applyPayload(p, designCss);
       try{var mr=document.createElement('script');mr.src='js/module-registry.js?v='+VER;document.body.appendChild(mr);}catch(e){}
       try{var ev=document.createElement('script');ev.src='js/event-mark.js?v='+VER;document.body.appendChild(ev);}catch(e){}
       try{var rs=document.createElement('script');rs.src='js/roadmap.js?v=2027.01.02z541';document.body.appendChild(rs);}catch(e){}

@@ -59,7 +59,7 @@ var CSS='';
 var root=null,openIdx=2;
 function toast(m){
  var t=document.createElement('div');t.textContent=m;
- t.className='sb-rm-toast'; /* design: css/design.css */
+ t.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center';
  document.body.appendChild(t);setTimeout(function(){t.remove()},2600);
 }
 function goBranch(api,go){
@@ -84,15 +84,15 @@ function render(){
  +'<p class="rm-sub">ধাপে ধাপে এগিয়ে যাও, সাফল্য তোমারই হবে। প্রতিটা ধাপ খুললে ভিতরের বিশেষ feature-গুলো শাখা হয়ে দেখা যাবে।</p></div>'
  +'<button class="rm-x" id="rmClose" aria-label="বন্ধ করুন">✕</button></div>'
  +'<div class="rm-prog"><b>'+bn(doneN)+'/'+bn(STEPS.length)+' সম্পন্ন</b>'
- +'<span class="sb-rm-hint"> · ধাপ শেষ হলে নিজে ✓ tick দিন</span>'
- +'<div class="rm-bar"><div class="rm-fill" style="--rmw:'+pct+'%"></div></div></div>'
+ +'<span style="color:#b9c4e8;font-size:13px"> · ধাপ শেষ হলে নিজে ✓ tick দিন</span>'
+ +'<div class="rm-bar"><div class="rm-fill" style="width:'+pct+'%"></div></div></div>'
  +'<div class="rm-path">'
  +STEPS.map(function(st,i){
    return '<section class="rm-step'+(d[i]?' done':'')+(openIdx===i?' open':'')+'">'
    +'<div class="rm-node">'+(d[i]?'✓':st.icon)+'</div>'
    +'<div class="rm-card"><div class="rm-head"><span class="rm-num">০'+bn(i+1)+'</span>'
    +'<span class="rm-title">'+esc(st.title)+'</span>'
-   +(d[i]?'<span class="sb-rm-done">✓ সম্পন্ন</span>':'')
+   +(d[i]?'<span style="color:#e8c476;font-size:12.5px;font-weight:700">✓ সম্পন্ন</span>':'')
    +'</div><div class="rm-note">'+esc(st.note)+'</div>'
    +'<div class="rm-btns">'
    +'<button class="rm-b gold" data-rm-open="'+i+'">▶ শুরু করুন</button>'
@@ -119,19 +119,19 @@ function render(){
    var br=STEPS[+p[0]].branches[+p[1]];goBranch(br[2],br[3])};});
 }
 function open(){
- if(root){root.classList.add('sb-rm-on');render();return}
+ if(root){root.style.display='block';render();return}
  /* design: css/design.css */
- root=document.createElement('div');root.id='rmRoot';root.className='sb-rm-on';root.setAttribute('role','dialog');
+ root=document.createElement('div');root.id='rmRoot';root.setAttribute('role','dialog');
  root.setAttribute('aria-label','Preparation Roadmap');
  document.body.appendChild(root);render();root.scrollTop=0;
 }
-function close(){if(root)root.classList.remove('sb-rm-on')}
+function close(){if(root)root.style.display='none'}
 window.PreparationRoadmap={open:open,close:close};
 
-var RM_ICON='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" data-rm-icon="signpost3" class="sb-rm-icon"><rect x="20" y="2" width="8" height="42" rx="2" fill="#c99b45"/><path fill="#e8c476" d="M6 9h27l9 7-9 7H6a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z"/><path fill="#e8c476" d="M42 25H15l-9 7 9 7h27a3 3 0 0 0 3-3v-8a3 3 0 0 0-3-3z"/><rect x="13" y="43" width="22" height="4" rx="2" fill="#e8c476"/></svg>';
+var RM_ICON='<svg viewBox="0 0 48 48" width="30" height="30" aria-hidden="true" data-rm-icon="signpost3" style="flex:none;vertical-align:middle;width:30px!important;height:30px!important;max-width:none!important;max-height:none!important"><rect x="20" y="2" width="8" height="42" rx="2" fill="#c99b45"/><path fill="#e8c476" d="M6 9h27l9 7-9 7H6a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z"/><path fill="#e8c476" d="M42 25H15l-9 7 9 7h27a3 3 0 0 0 3-3v-8a3 3 0 0 0-3-3z"/><rect x="13" y="43" width="22" height="4" rx="2" fill="#e8c476"/></svg>';
 function setRmIcon(el){
  var old=el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
- var holder=document.createElement('span');holder.innerHTML=RM_ICON;holder.className='sb-rm-holder';
+ var holder=document.createElement('span');holder.innerHTML=RM_ICON;holder.style.cssText='display:inline-flex;flex:none;width:30px;height:30px;align-items:center;justify-content:center';
  if(old&&old.parentNode){old.parentNode.replaceChild(holder,old)}
  else el.insertBefore(holder,el.firstChild);
 }
@@ -180,7 +180,7 @@ document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-go="roadmap"]');
  if(!b)return;
  e.preventDefault();e.stopPropagation();
- if(root&&root.classList.contains('sb-rm-on'))close();else open();
+ if(root&&root.style.display!=='none')close();else open();
 },true);
 injectNav();
 if(window.MutationObserver){
@@ -210,7 +210,7 @@ try{
  if(!seen){
   document.querySelectorAll('[data-go="help"],#helpBtn').forEach(function(b){
    if(!b.querySelector('.gm-newbadge,.rm-newbadge,.vs-newbadge')){
-    var s=document.createElement('span');s.className='rm-newbadge';s.textContent='NEW';/* design: css/design.css .rm-newbadge */if(getComputedStyle(b).position==='static')b.style.position='relative';
+    var s=document.createElement('span');s.className='rm-newbadge';s.textContent='NEW';s.style.cssText='position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2';if(getComputedStyle(b).position==='static')b.style.position='relative';
     b.appendChild(s);
    }
    b.addEventListener('click',function(){

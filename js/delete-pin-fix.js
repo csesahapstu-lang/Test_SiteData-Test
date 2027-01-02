@@ -136,7 +136,7 @@
         all[k].remove();
     st.textContent = msg;
     st.style.color = color || '';
-    st.classList.add('sb-pin-status'); /* design: css/design.css */
+    st.style.marginTop = '8px';
     btn.disabled = false;
   }
 
@@ -146,7 +146,10 @@
     var box = pinBox(btn); if (!box) return;
     if (!box.getAttribute('data-pin-fixed')) {
       box.setAttribute('data-pin-fixed', '1');
-      box.classList.add('sb-pin-box'); /* design: css/design.css */
+      box.style.display = 'flex';
+      box.style.flexDirection = 'column';
+      box.style.alignItems = 'stretch';
+      box.style.gap = '10px';
       /* wrap the loose 'Mail PIN (...)' text node into its own full-width label row */
       var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
       var node;
@@ -154,7 +157,8 @@
         if (/Mail PIN/.test(node.nodeValue || '')) {
           var lab = document.createElement('div');
           lab.textContent = node.nodeValue.trim();
-          lab.className = 'sb-pin-lab';
+          lab.style.width = '100%';
+          lab.style.fontWeight = '600';
           node.parentNode.replaceChild(lab, node);
           /* label directly above the PIN input */
           var input = box.querySelector('input');
@@ -162,9 +166,9 @@
           break;
         }
       }
-      btn.classList.add('sb-pin-btn');
+      btn.style.alignSelf = 'flex-start';
       var inp = box.querySelector('input');
-      if (inp) inp.classList.add('sb-pin-inp');
+      if (inp) { inp.style.width = '100%'; inp.style.boxSizing = 'border-box'; }
     }
     /* watchdog: sending text stuck >30s -> error, never frozen */
     var txt = box.textContent || '';

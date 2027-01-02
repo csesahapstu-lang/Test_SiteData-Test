@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Viva Voice Fix Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z578"></head>
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Viva Voice Fix Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z579"></head>
 <body class="sb-export">
 <main class="sb-export-main">
 <h1 class="sb-export-h1">Viva Voice Fix</h1>
@@ -8,7 +8,7 @@
 <label class="sb-export-label">পাসওয়ার্ড<input id="sbExportPw" class="sb-export-input" type="password" autocomplete="current-password"></label>
 <button id="sbExportGo" class="sb-export-btn" type="submit">লগইন</button>
 </form>
-<button id="sbExportBtn" class="sb-export-btn" type="button" disabled>viva-voice.zip download করো</button>
+<button id="sbExportBtn" class="sb-export-btn" type="button" disabled>viva-voice-fix.zip download করো</button>
 <p id="sbExportStatus" class="sb-export-status">Login যাচাই হচ্ছে…</p>
 </main>
 <script>
@@ -16,7 +16,7 @@
 'use strict';
 var CFG={apiKey:"AIzaSyAcHlX1loFkNfaPmOL35vsZpKHXrxs7Dy8",authDomain:"turing-a2660.firebaseapp.com",projectId:"turing-a2660",storageBucket:"turing-a2660.firebasestorage.app",messagingSenderId:"182770466112",appId:"1:182770466112:web:96855744ac93d5967fcea5"};
 var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
-var V='2027.01.02z578';
+var V='2027.01.02z579';
 var M=null,auth=null,fdb=null,user=null,busy=false;
 function $(id){return document.getElementById(id);}
 function status(t){$('sbExportStatus').textContent=t;}
@@ -128,46 +128,63 @@ async function fetchKey(){
   if(k)return k;
   throw new Error('key ['+errs.join(' | ')+']');
 }
+async function ttsProbe(label,url){
+  var t0=Date.now();
+  try{
+    var r=await withTimeout(fetch(url),25000);
+    var buf=await r.arrayBuffer();
+    var hash='';
+    try{var dg=await crypto.subtle.digest('SHA-256',buf);
+      hash=Array.from(new Uint8Array(dg)).map(function(b){return b.toString(16).padStart(2,'0');}).join('').slice(0,16);}catch(e){}
+    return {label:label,status:r.status,bytes:buf.byteLength,ms:Date.now()-t0,sha256_16:hash,
+      contentType:r.headers.get('content-type')||''};
+  }catch(e){return {label:label,error:String((e&&e.message)||e||'fail'),ms:Date.now()-t0};}
+}
 async function doExport(){
   if(busy||!user)return;
-  busy=true;$('sbExportBtn').disabled=true;status('viva-voice.zip তৈরি হচ্ছে… অপেক্ষা করো।');
-  var PAYLOADS=[{name:'viva',path:'js/viva.dat'},{name:'bundle',path:'js/bundle.dat'},{name:'p',path:'js/p.dat'}];
+  busy=true;$('sbExportBtn').disabled=true;status('viva-voice-fix.zip তৈরি হচ্ছে… অপেক্ষা করো।');
   try{
     stage='key';var key=await fetchKey();
-    var reports=[],allHits=[];
-    for(var i=0;i<PAYLOADS.length;i++){
-      var it=PAYLOADS[i];
-      try{
-        stage=it.name+':fetch';
-        var text=await withTimeout(fetch(it.path+'?v='+V).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
-        stage=it.name+':decrypt';
-        var plain=await openPayloadText(key,text);
-        var hits=[];
-        try{
-          var obj=JSON.parse(plain);
-          if(obj&&Array.isArray(obj.scripts))hits=hits.concat(searchSnippets(it.name+':scripts',obj.scripts.join('\n')));
-          if(obj&&typeof obj.body==='string')hits=hits.concat(searchSnippets(it.name+':body',obj.body));
-          if(obj&&typeof obj.head==='string')hits=hits.concat(searchSnippets(it.name+':head',obj.head));
-        }catch(je){hits=searchSnippets(it.name+':text',plain);}
-        allHits=allHits.concat(hits);
-        reports.push({name:it.name,plainBytes:strBytes(plain),hits:hits.length,
-          markers:hits.map(function(h){return h.where+' '+h.marker;})});
-        status(it.name+' হয়ে গেছে ('+(i+1)+'/'+PAYLOADS.length+')…');
-      }catch(e){
-        reports.push({name:it.name,error:stage+': '+String((e&&e.message)||e||'fail')});
-      }
-    }
+    stage='viva:fetch';
+    var text=await withTimeout(fetch('js/viva.dat?v='+V).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
+    stage='viva:decrypt';
+    var plain=await openPayloadText(key,text);
+    var PATCHES=[
+      ['ttsFetchTimeout(ttsUrl(seg,female),1500)','ttsFetchTimeout(ttsUrl(seg,female),20000)'],
+      ['ttsFetchTimeout(ttsFallbackUrl(seg,female),4000)','ttsFetchTimeout(ttsFallbackUrl(seg,female),20000)'],
+      ['return Date.now()-t<12*3600*1000','return false']
+    ];
+    var patched=plain,counts=[];
+    PATCHES.forEach(function(pr){
+      var c=patched.split(pr[0]).length-1;counts.push(c);
+      if(c!==1)throw new Error('patch count '+c+' for '+pr[0].slice(0,40));
+      patched=patched.replace(pr[0],pr[1]);
+    });
+    stage='viva:syntax';
+    new Function(patched);
+    stage='viva:seal';
+    var sealed=await sealText(key,patched);
+    stage='viva:roundtrip';
+    var back=await openPayloadText(key,sealed);
+    if(back!==patched)throw new Error('roundtrip mismatch');
+    try{localStorage.removeItem('itqa_tts_primary_down');}catch(e){}
+    stage='tts:probe';
+    status('Voice server যাচাই হচ্ছে… একটু অপেক্ষা করো।');
+    var probeText=encodeURIComponent('স্বাগতম। মন দিয়ে প্রশ্ন শুনুন।');
+    var probes=[];
+    probes.push(await ttsProbe('primary-female','https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/tts?female=1&text='+probeText));
+    probes.push(await ttsProbe('primary-male','https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/tts?female=0&text='+probeText));
+    probes.push(await ttsProbe('fallback-female','https://zyraxonai.lovable.app/api/public/tts?text='+probeText+'&voice=en-US-AvaMultilingualNeural'));
+    var report={version:V,plainBytes:strBytes(plain),patchedBytes:strBytes(patched),
+      patchCounts:counts,probes:probes,
+      femaleMaleSameHash:!!(probes[0].sha256_16&&probes[0].sha256_16===probes[1].sha256_16)};
     stage='zip';
-    var files=[{name:'report.json',text:JSON.stringify({version:V,payloads:reports,hits:allHits},null,2)}];
-    var blob=makeZip(files);
-    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='viva-voice.zip';
+    var blob=makeZip([{name:'viva-patched.dat',text:sealed},
+      {name:'report.json',text:JSON.stringify(report,null,2)}]);
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='viva-voice-fix.zip';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},4000);
-    var lines=reports.map(function(r){
-      if(r.error)return r.name+': হয়নি ('+r.error+')';
-      return r.name+': '+r.hits+'টা জায়গা মিলেছে';
-    });
-    status('হয়ে গেছে। viva-voice.zip download হয়েছে। '+lines.join(' | ')+'। এবার zip-টা Muse-কে পাঠিয়ে দাও।');
+    status('হয়ে গেছে। viva-voice-fix.zip download হয়েছে। এবার zip-টা Muse-কে পাঠিয়ে দাও।');
   }catch(e){
     status('হয়নি ('+stage+': '+String((e&&e.message)||e||'fail')+')। এই লেখাটা Muse-কে পাঠাও, আবার button চাপো।');
   }

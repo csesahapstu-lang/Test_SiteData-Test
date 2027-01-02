@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Design Export</title><link rel="stylesheet" href="css/design.css?v=2027.01.02z571"></head>
+<body class="sb-export">
+<main class="sb-export-main">
+<h1 class="sb-export-h1">Design Export</h1>
+<p class="sb-export-p">Login করা থাকলে নিচের button চাপলেই <b>design-bundle.zip</b> download হবে (p+lab+admin+bundle+viva-র static css মিলিয়ে একটাই merged design.dat + no-css payloadগুলো)। Download হওয়া zip-টা Muse-কে পাঠিয়ে দাও।</p>
+<form id="sbExportLogin" class="sb-export-form" hidden>
+<label class="sb-export-label">ইমেইল<input id="sbExportEmail" class="sb-export-input" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+<label class="sb-export-label">পাসওয়ার্ড<input id="sbExportPw" class="sb-export-input" type="password" autocomplete="current-password"></label>
+<button id="sbExportGo" class="sb-export-btn" type="submit">লগইন</button>
+</form>
+<button id="sbExportBtn" class="sb-export-btn" type="button" disabled>design-bundle.zip download করো</button>
+<p id="sbExportStatus" class="sb-export-status">Login যাচাই হচ্ছে…</p>
+</main>
+<script>
+(function(){
+'use strict';
+var CFG={apiKey:"AIzaSyAcHlX1loFkNfaPmOL35vsZpKHXrxs7Dy8",authDomain:"turing-a2660.firebaseapp.com",projectId:"turing-a2660",storageBucket:"turing-a2660.firebasestorage.app",messagingSenderId:"182770466112",appId:"1:182770466112:web:96855744ac93d5967fcea5"};
+var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
+var PVER='2026.12.29z419';
+var M=null,auth=null,fdb=null,user=null,busy=false;
+function $(id){return document.getElementById(id);}
+function status(t){$('sbExportStatus').textContent=t;}
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
+function b64buf(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function bufB64(u){var s='';for(var i=0;i<u.length;i+=32768){s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));}return btoa(s);}
+/*EXPORT-CORE-START*/
+async function openPayloadText(keyB64,blobText){
+  var raw=b64buf(String(blobText).trim());
+  var ck=await crypto.subtle.importKey('raw',b64buf(keyB64),{name:'AES-GCM'},false,['decrypt','encrypt']);
+  var gz=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},ck,raw.slice(12));
+  var stream=new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).text();
+}
+async function openPayload(keyB64,blobText){return JSON.parse(await openPayloadText(keyB64,blobText));}
+async function sealText(keyB64,text){
+  var ck=await crypto.subtle.importKey('raw',b64buf(keyB64),{name:'AES-GCM'},false,['encrypt']);
+  var plain=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+  var gz=await new Response(plain).arrayBuffer();
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  var ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},ck,gz));
+  var out=new Uint8Array(12+ct.length);out.set(iv,0);out.set(ct,12);
+  return bufB64(out);
+}
+async function sealObject(keyB64,obj){return sealText(keyB64,JSON.stringify(obj));}
+function strBytes(s){return new Blob([s]).size;}
+function countIn(s,re){return (String(s||'').match(re)||[]).length;}
+function cssLike(s){
+  if(!s||s.indexOf('<')>=0)return false;
+  var open=countIn(s,/\{/g),close=countIn(s,/\}/g);
+  return open>0&&open===close&&/[.#:@\w\]*]\s*\{/.test(s);
+}
+function structureOf(p){
+  var st={keys:[],fields:{}};
+  if(!p||typeof p!=='object'||Array.isArray(p))return {type:Array.isArray(p)?'array':typeof p};
+  st.keys=Object.keys(p);
+  st.keys.forEach(function(k){
+    var v=p[k];
+    if(typeof v==='string')st.fields[k]={type:'string',bytes:strBytes(v)};
+    else if(Array.isArray(v))st.fields[k]={type:'array',length:v.length,stringBytes:v.reduce(function(a,x){return a+(typeof x==='string'?strBytes(x):0);},0)};
+    else if(v&&typeof v==='object')st.fields[k]={type:'object',keys:Object.keys(v)};
+    else st.fields[k]={type:typeof v};
+  });
+  var scripts=Array.isArray(p.scripts)?p.scripts.join('\n'):'';
+  st.inlineCounts={
+    headStyleTags:countIn(p.head,/<style[\s>]/gi),
+    bodyStyleAttrs:countIn(p.body,/\sstyle\s*=/gi),
+    scriptStyleWrites:countIn(scripts,/\.style\s*[.\[]/g),
+    scriptCssText:countIn(scripts,/cssText\s*=/g),
+    scriptSetProperty:countIn(scripts,/setProperty\s*\(/g),
+    scriptStyleTags:countIn(scripts,/<style[\s>]/gi)
+  };
+  return st;
+}
+async function transformPayload(keyB64,name,p){
+  var report={name:name,kind:'json',structure:structureOf(p),cssBytes:0,cssRules:0,blocks:0,extracted:false,rebuilt:false,note:''};
+  var files=[];
+  if(!p||typeof p!=='object'||Array.isArray(p)){report.note='payload object নয় — structure only';return {files:files,report:report};}
+  var css=(typeof p.css==='string')?p.css:'';
+  /* order-safe: s.js আগে head বসায়, তারপর css style — তাই merged
+     design-এ head style আগে, css পরে, হুবহু আগের cascade order */
+  var headParts=[];
+  var headClean=String(p.head||'').replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi,function(m,inner){headParts.push(inner);return '';});
+  var merged=headParts.join('\n')+(headParts.length&&css?'\n':'')+css;
+  report.cssBytes=strBytes(merged);report.cssRules=countIn(merged,/\{/g);report.blocks=headParts.length+(css?1:0);
+  report.headStyleBytes=strBytes(headParts.join('\n'));
+  if(!merged){report.note='css/head style নেই — structure only, rebuild নয়';return {files:files,report:report};}
+  report.extracted=true;
+  var clone={};Object.keys(p).forEach(function(k){clone[k]=p[k];});clone.css='';clone.head=headClean;
+  files.push({name:name+'-nocss.dat',text:await sealObject(keyB64,clone)});
+  report.rebuilt=true;report.rebuiltFile=name+'-nocss.dat';
+  report.note='head style আগে + css পরে order-safe merge';
+  return {files:files,report:report,css:merged};
+}
+function textCounts(t){
+  return {
+    bytes:strBytes(t),lines:countIn(t,/\n/g)+1,
+    styleTags:countIn(t,/<style[\s>]/gi),
+    textContentAssign:countIn(t,/\.textContent\s*=/g),
+    innerHTMLAssign:countIn(t,/\.innerHTML\s*=/g),
+    styleWrites:countIn(t,/\.style\s*[.\[]/g),
+    cssText:countIn(t,/cssText\s*=/g),
+    setProperty:countIn(t,/setProperty\s*\(/g),
+    templateLiterals:countIn(t,/`/g)/2
+  };
+}
+async function transformText(keyB64,name,text){
+  var report={name:name,kind:'js-text',structure:textCounts(text),cssBytes:0,cssRules:0,blocks:0,dynamicBlocks:0,extracted:false,rebuilt:false,note:''};
+  var parts=[];
+  /* শুধু static literal: css/style নামের variable, বা style element-এর
+     textContent/innerHTML-এ সরাসরি বসানো pure CSS / <style>CSS</style>।
+     ${} dynamic, escape, concatenation — ছোঁয়া হয় না, count থাকে। */
+  var re=/((?:var|let|const)\s+[A-Za-z_$][\w$]*(?:css|style)[\w$]*\s*=|\.(?:textContent|innerHTML)\s*=)(\s*)(`[^`\\]*`|'[^'\\]*'|"[^"\\]*")/gi;
+  var rebuilt=String(text).replace(re,function(m,prefix,sp,lit){
+    var inner=lit.slice(1,-1);
+    if(inner.indexOf('${')>=0){report.dynamicBlocks++;return m;}
+    var css=null;
+    var sm=inner.match(/^\s*<style\b[^>]*>([\s\S]*?)<\/style>\s*$/i);
+    if(sm&&cssLike(sm[1]))css=sm[1];
+    else if(cssLike(inner))css=inner;
+    if(css===null)return m;
+    parts.push(css);
+    return prefix+sp+lit[0]+lit[0];
+  });
+  report.blocks=parts.length;
+  var merged=parts.join('\n');
+  report.cssBytes=strBytes(merged);report.cssRules=countIn(merged,/\{/g);
+  report.remaining=textCounts(rebuilt);
+  if(!parts.length){
+    report.note='static style block পাওয়া যায়নি — structure/count only; dynamic/concatenated style source-এ আলাদা করতে হবে';
+    return {files:[],report:report};
+  }
+  try{new Function(rebuilt);}
+  catch(e){
+    report.note='rebuilt JS syntax fail — rebuild বাদ, structure/count only';
+    report.syntaxError=String((e&&e.message)||e);
+    return {files:[],report:report};
+  }
+  var files=[{name:name+'-nocss.dat',text:await sealText(keyB64,rebuilt)}];
+  report.extracted=true;
+  report.rebuilt=true;report.rebuiltFile=name+'-nocss.dat';
+  report.note='static style block '+parts.length+'টা তোলা; dynamic '+report.dynamicBlocks+'টা ছোঁয়া হয়নি';
+  return {files:files,report:report,css:merged};
+}
+var CRC_TABLE=null;
+function crc32(u){
+  if(!CRC_TABLE){CRC_TABLE=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC_TABLE[n]=c>>>0;}}
+  var crc=0xFFFFFFFF;for(var i=0;i<u.length;i++)crc=CRC_TABLE[(crc^u[i])&255]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function makeZip(files){
+  var enc=new TextEncoder(),chunks=[],central=[],offset=0;
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=(typeof f.text==='string')?enc.encode(f.text):f.data,crc=crc32(data);
+    var h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
+    h.setUint16(26,name.length,true);
+    chunks.push(new Uint8Array(h.buffer),name,data);
+    var c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
+    c.setUint16(28,name.length,true);c.setUint32(42,offset,true);
+    central.push(new Uint8Array(c.buffer),name);
+    offset+=30+name.length+data.length;
+  });
+  var centralSize=central.reduce(function(a,x){return a+x.length;},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,centralSize,true);end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),{type:'application/zip'});
+}
+/*EXPORT-CORE-END*/
+var stage='';
+async function gateAttempt(idt){
+  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var timer=ctl?setTimeout(function(){try{ctl.abort();}catch(e){}},20000):null;
+  try{
+    var r=await withTimeout(fetch(OMEGA,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({path:'content/code-key_json',idToken:idt}),signal:ctl?ctl.signal:undefined}),25000);
+    if(!r||!r.ok)throw new Error('gate-http-'+(r?r.status:'none'));
+    var j=await withTimeout(r.json(),5000);
+    var k=(j&&j.data&&j.data.extra&&j.data.extra.key)||'';
+    if(!k)throw new Error('gate-empty');
+    return k;
+  }finally{if(timer)clearTimeout(timer);}
+}
+async function fetchKey(){
+  try{var ck=localStorage.getItem('turingPayloadKeyCache')||'';if(ck)return ck;}catch(e){}
+  var errs=[];
+  var directP=withTimeout(M.fs.getDoc(M.fs.doc(fdb,'content','code-key_json')),10000)
+    .then(function(snap){var d=snap.exists()?snap.data():null;var k=(d&&d.extra&&d.extra.key)||'';if(!k)throw new Error('direct-empty');return k;})
+    .catch(function(e){errs.push('direct:'+((e&&e.code)||(e&&e.message)||'fail'));return '';});
+  var gateP=(async function(){
+    try{
+      var idt=await withTimeout(user.getIdToken(true),8000);
+      try{return await gateAttempt(idt);}
+      catch(e1){
+        errs.push('gate1:'+((e1&&e1.message)||'fail'));
+        var idt2=await withTimeout(user.getIdToken(true),8000);
+        return await gateAttempt(idt2);
+      }
+    }catch(e){errs.push('gate:'+((e&&e.code)||(e&&e.message)||'fail'));return '';}
+  })();
+  var k=await new Promise(function(resolve){
+    var left=2,done=false;
+    [gateP,directP].forEach(function(pr){pr.then(function(v){
+      if(done)return;
+      if(v){done=true;resolve(v);return;}
+      if(--left===0)resolve('');
+    });});
+  });
+  if(k)return k;
+  throw new Error('key ['+errs.join(' | ')+']');
+}
+async function doExport(){
+  if(busy||!user)return;
+  busy=true;$('sbExportBtn').disabled=true;status('design-bundle.zip তৈরি হচ্ছে… অপেক্ষা করো।');
+  var PAYLOADS=[
+    {name:'lab',path:'js/lab.dat',ver:'2027.01.02z569'},
+    {name:'admin',path:'js/admin.dat',ver:'2027.01.02z569'},
+    {name:'bundle',path:'js/bundle.dat',ver:'2027.01.02z569'},
+    {name:'viva',path:'js/viva.dat',ver:'2027.01.02z569'}
+  ];
+  try{
+    stage='key';var key=await fetchKey();
+    var files=[],reports=[],sections=[];
+    /* p: p.dat এখন nocss (z570), p-র css current design.dat-এ।
+       Merge order: p (core, boot-এ সবার আগে) তারপর lazy
+       lab/admin/bundle/viva — নিজেদের মধ্যে আগের relative order
+       থাকে, কিন্তু lazy css আগে payload load-এর সময় পরে বসত,
+       merged অবস্থায় boot-এই বসবে: পরে inject হওয়া module
+       style-এর কাছে equal-specificity-তে হারতে পারে (cascade
+       risk, report-এ note)। Section comment দিয়ে আলাদা রাখা। */
+    stage='p:fetch';
+    var dtext=await withTimeout(fetch('js/design.dat?v=2027.01.02z570').then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
+    stage='p:decrypt';
+    var dobj=await openPayload(key,dtext);
+    var pcss=(dobj&&typeof dobj.css==='string')?dobj.css:'';
+    if(!pcss)throw new Error('design.dat css empty');
+    sections.push({name:'p',css:pcss});
+    reports.push({name:'p',kind:'design.dat',cssBytes:strBytes(pcss),cssRules:countIn(pcss,/\{/g),blocks:2,rebuilt:true,note:'current design.dat থেকে (head style+css merged)'});
+    stage='p:fetch-nocss';
+    var ptext=await withTimeout(fetch('js/p.dat?v='+PVER).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
+    files.push({name:'p-nocss.dat',text:ptext.trim()});
+    for(var i=0;i<PAYLOADS.length;i++){
+      var it=PAYLOADS[i];
+      try{
+        stage=it.name+':fetch';
+        var text=await withTimeout(fetch(it.path+'?v='+it.ver).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.text();}),30000);
+        stage=it.name+':decrypt';
+        var plain=await openPayloadText(key,text);
+        stage=it.name+':seal';
+        var out;
+        try{out=await transformPayload(key,it.name,JSON.parse(plain));}
+        catch(je){out=await transformText(key,it.name,plain);}
+        out.report.sourceBytes=text.length;
+        if(out.css)sections.push({name:it.name,css:out.css});
+        files=files.concat(out.files);reports.push(out.report);
+        status(it.name+' হয়ে গেছে ('+(i+1)+'/'+PAYLOADS.length+')…');
+      }catch(e){
+        reports.push({name:it.name,error:stage+': '+String((e&&e.message)||e||'fail')});
+      }
+    }
+    stage='merge-seal';
+    var mergedCss=sections.map(function(s){return '/* ===== '+s.name+' ===== */\n'+s.css;}).join('\n');
+    files.unshift({name:'design.dat',text:await sealObject(key,{css:mergedCss,v:2,sections:sections.map(function(s){return s.name;})})});
+    reports.push({name:'merged',cssBytes:strBytes(mergedCss),cssRules:countIn(mergedCss,/\{/g),sections:sections.map(function(s){return s.name;}),note:'order p>lab>admin>bundle>viva; lazy css boot-এ বসবে, পরে inject হওয়া module style equal-specificity-তে জিততে পারে — phone check-এ lab/admin/viva visual দেখতে হবে'});
+    stage='zip';
+    files.push({name:'report.json',text:JSON.stringify({version:'2027.01.02z571',payloads:reports},null,2)});
+    var blob=makeZip(files);
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='design-bundle.zip';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},4000);
+    var lines=reports.map(function(r){
+      if(r.error)return r.name+': হয়নি ('+r.error+')';
+      return r.name+': css '+r.cssBytes+' byte/'+r.cssRules+' rule/'+r.blocks+' block'+(r.rebuilt?', no-css তৈরি':', structure only ('+r.note+')');
+    });
+    status('হয়ে গেছে। design-bundle.zip download হয়েছে। '+lines.join(' | ')+'। এবার zip-টা Muse-কে পাঠিয়ে দাও।');
+  }catch(e){
+    status('হয়নি ('+stage+': '+String((e&&e.message)||e||'fail')+')। এই লেখাটা Muse-কে পাঠাও, আবার button চাপো।');
+  }
+  busy=false;$('sbExportBtn').disabled=false;
+}
+async function boot(){
+  try{
+    var B='https://www.gstatic.com/firebasejs/10.14.1/';
+    var r=await withTimeout(Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]),20000);
+    M={app:r[0],auth:r[1],fs:r[2]};
+  }catch(e){status('লোড হয়নি। ইন্টারনেট সংযোগ দেখে page-টা আবার খোলো।');return;}
+  var app;try{app=M.app.getApp();}catch(e){app=M.app.initializeApp(CFG);}
+  auth=M.auth.getAuth(app);fdb=M.fs.getFirestore(app);
+  M.auth.onAuthStateChanged(auth,function(u){
+    user=(u&&u.emailVerified)?u:null;
+    if(user){$('sbExportLogin').hidden=true;$('sbExportBtn').disabled=false;status('Login আছে। এবার button চাপো।');}
+    else{$('sbExportLogin').hidden=false;$('sbExportBtn').disabled=true;status(u?'ইমেইল যাচাই করা account দিয়ে login করো।':'আগে login করো, তারপর button চালু হবে।');}
+  });
+}
+$('sbExportBtn').onclick=doExport;
+$('sbExportLogin').onsubmit=async function(ev){
+  ev.preventDefault();
+  var email=$('sbExportEmail').value.trim().toLowerCase(),pw=$('sbExportPw').value;
+  if(!email||!pw||!M){status('ইমেইল ও পাসওয়ার্ড দাও।');return;}
+  $('sbExportGo').disabled=true;status('Login হচ্ছে…');
+  try{await withTimeout(M.auth.signInWithEmailAndPassword(auth,email,pw),20000);}
+  catch(e){status('Login হয়নি। ইমেইল/পাসওয়ার্ড দেখে আবার চেষ্টা করো।');}
+  $('sbExportGo').disabled=false;
+};
+boot();
+})();
+</script>
+</body></html>

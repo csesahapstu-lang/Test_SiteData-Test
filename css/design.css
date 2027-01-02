@@ -737,3 +737,14 @@ img.sb-logo-auth{width:min(200px,55vw);height:auto;aspect-ratio:1/1;display:bloc
 body.sb-pagegate{margin:0;font:16px/normal system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;background:#f6efe0;color:#16233f}
 .sb-pagegate-main{text-align:center;padding:24px}
 .sb-pagegate-h1{letter-spacing:.18em}
+/* z562 admin-upload separate page (exact old visual; scoped overrides vs global body/input) */
+html.sb-admin-upload-root{padding:0}
+body.sb-admin-upload{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;background:#fff;color:#000;min-height:auto}
+body.sb-admin-upload,body.sb-admin-upload *{box-sizing:content-box}
+.sb-admin-upload input,.sb-admin-upload button{width:auto;font-size:16px;padding:10px 14px;margin:4px 0;border-radius:10px;border:1px solid #999}
+.sb-admin-upload input{background:#fff;color:#000}
+.sb-admin-upload input:focus{outline:revert;border-color:#999;box-shadow:none}
+.sb-admin-upload button{cursor:pointer}
+.sb-admin-upload-log{background:#111;color:#d6ffd6;padding:14px;border-radius:12px;white-space:pre-wrap;min-height:180px;font-size:14px}
+.sb-admin-upload .warn{background:#fff3cd;border:1px solid #e0c36a;padding:10px 14px;border-radius:12px}
+.sb-admin-upload-pct{font-size:20px;font-weight:700;margin:8px 0}

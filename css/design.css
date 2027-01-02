@@ -733,3 +733,7 @@ img.sb-logo-auth{width:min(200px,55vw);height:auto;aspect-ratio:1/1;display:bloc
 .sb-gs-newbadge{position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2}
 .sb-gs-rel{position:relative}
 .sb-gs-off{display:none!important}
+/* z561 separate page gate (algorithm-lab + syllabus-book placeholder) */
+body.sb-pagegate{margin:0;font:16px/normal system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;background:#f6efe0;color:#16233f}
+.sb-pagegate-main{text-align:center;padding:24px}
+.sb-pagegate-h1{letter-spacing:.18em}

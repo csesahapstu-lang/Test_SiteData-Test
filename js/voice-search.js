@@ -267,7 +267,7 @@ function clickGo(go){
 function scrollToEl(el){
  if(!el)return false;
  try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){el.scrollIntoView()}
- el.classList.add('sb-vs-hl');setTimeout(function(){el.classList.remove('sb-vs-hl')},2200);
+ el.style.outline='2px solid #e8c476';setTimeout(function(){el.style.outline=''},2200);
  return true;
 }
 function laterScroll(sel,text,tries){
@@ -329,8 +329,8 @@ function goItem(c){close();document.body.classList.remove('menu'); /* sidebar-�
   toast('এই অংশটা এখন খোলা যাচ্ছে না — sidebar থেকে খুলুন।');
  },60);
 }
-function toast(m){var t=document.createElement('div');t.className='sb-vs-toast';t.textContent=m;
- 
+function toast(m){var t=document.createElement('div');t.textContent=m;
+ t.style.cssText='position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(20,20,25,.94);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:2147483000;max-width:88vw;text-align:center';
  document.body.appendChild(t);setTimeout(function(){t.remove()},2800);}
 
 var CSS='';
@@ -346,7 +346,7 @@ function stopRec(){
 }
 function renderResults(list,note,source,query){
  var el=root.querySelector('.vs-list');
- el.innerHTML=(note?'<div class="sb-vs-1">'+esc(note)+'</div>':'')
+ el.innerHTML=(note?'<div style="color:#b9c4e8;font-size:13px">'+esc(note)+'</div>':'')
   +list.map(function(x,i){
    return '<button class="vs-item" data-vs-i="'+i+'"><b>'+esc(x.c.t)+'</b><span>'
     +esc(x.why||x.c.n)+'</span></button>'}).join('');
@@ -372,13 +372,13 @@ function renderAiOptions(q,f,seq){
  var aiLabel=adm?'🤖 AI দিয়ে try করুন (admin, limit নেই)'
   :(left>0?'🤖 AI দিয়ে try করুন (আজ আর '+bn(left)+'টা বাকি)'
         :'🤖 আজকের AI try শেষ ('+bn(AI_DAILY_LIMIT)+'/'+bn(AI_DAILY_LIMIT)+')');
- var div=document.createElement('div');div.className='sb-vs-aigrid';
- 
- div.innerHTML='<div class="sb-vs-1">'
+ var div=document.createElement('div');
+ div.style.cssText='display:grid;gap:8px;margin-top:4px';
+ div.innerHTML='<div style="color:#b9c4e8;font-size:13px">'
   +(f.length?'ঠিক মিলটা এখানে না থাকলে:':'পাওয়া যায়নি —')+'</div>'
   +'<button type="button" class="vs-item" data-vs-retry="1"><b>🔁 পাওয়া যায়নি, আবার try করুন</b>'
   +'<span>অন্যভাবে বলে বা লিখে আবার খুঁজুন</span></button>'
-  +'<button type="button" class="vs-item'+((!adm&&left<=0)?' sb-vs-2':'')+'" data-vs-ai="1"'+((!adm&&left<=0)?' disabled':'')
+  +'<button type="button" class="vs-item" data-vs-ai="1"'+((!adm&&left<=0)?' disabled style="opacity:.55"':'')
   +'><b>'+esc(aiLabel)+'</b><span>AI concept বুঝে সাজেশন দেবে, শুধু চাপলেই চলবে</span></button>';
  el.appendChild(div);
  div.querySelector('[data-vs-retry]').onclick=function(){startRec()};
@@ -389,7 +389,7 @@ function renderAiOptions(q,f,seq){
   var key=norm(q),wasCached=!!cache[key];
   aiSuggest(q).then(function(out){
    if(!wasCached&&!adm)aiMarkUsed();
-   if(seq!==searchSeq||!root||!root.classList.contains('sb-vs-on'))return;
+   if(seq!==searchSeq||!root||root.style.display==='none')return;
    var seen={},merged=f.map(function(x){seen[x.c.id]=1;return{c:x.c}});
    out.forEach(function(x){if(!seen[x.c.id]){seen[x.c.id]=1;merged.push({c:x.c,why:x.why,ai:1})}});
    if(merged.length)renderResults(merged.slice(0,6),'এগুলোতে গিয়ে দেখুন:','mixed',q);
@@ -459,7 +459,7 @@ function open(prefill){
   /* design: css/design.css */
   root=document.createElement('div');root.id='vsRoot';root.setAttribute('role','dialog');
   root.setAttribute('aria-label','Voice Search');
-  root.innerHTML='<div class="vs-sheet"><button class="vs-x" aria-label="বন্ধ করুন">✕</button><button class="vs-back sb-vs-3" aria-label="Sidebar-এ ফিরে যান">← Sidebar</button>'
+  root.innerHTML='<div class="vs-sheet"><button class="vs-x" aria-label="বন্ধ করুন">✕</button><button class="vs-back" aria-label="Sidebar-এ ফিরে যান" style="border:1px solid rgba(232,196,118,.5);background:rgba(255,255,255,.05);color:#f3ead2;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">← Sidebar</button>'
    +'<h3>🎤 <b>Voice</b> Search</h3>'
    +'<p class="vs-sub">Topic-এর নাম না জানলেও চলবে — concept-টা বলুন, যেমন “data সাজানোর নিয়মটা” বা “ভুল প্রশ্ন আবার দেখতে চাই”। কোথায় যাবেন সাজিয়ে দিচ্ছি।</p>'
    +'<div class="vs-row"><input type="text" placeholder="বলুন বা লিখুন…" aria-label="খুঁজুন">'
@@ -499,18 +499,18 @@ function open(prefill){
  var nav2=document.getElementById('glossyNav');
  var anchor2=nav2&&nav2.querySelector('[data-go="voicesearch"]');
  if(nav2&&root.parentNode!==nav2){if(anchor2)nav2.insertBefore(root,anchor2.nextSibling);else nav2.appendChild(root)}
- if(nav2)nav2.classList.add('vs-takeover');root.classList.add('sb-vs-on');vsOpenedAt=Date.now();vsActiveAtOpen=vsActiveKey();
+ if(nav2)nav2.classList.add('vs-takeover');root.style.display='block';vsOpenedAt=Date.now();vsActiveAtOpen=vsActiveKey();
  document.querySelectorAll('[data-go="voicesearch"]').forEach(function(el){el.classList.add('active')});
  if(prefill){root.querySelector('input').value=prefill;search(prefill)}
 }
 function vsVisiblyOpen(){
  /* sidebar hide করা থাকলে panel state খোলা থাকলেও চোখে দেখা যায় না —
     তখন icon tap মানে আবার খোলা, বন্ধ করা নয় (অন্য icon-এর মতোই) */
- return !!(root&&root.isConnected&&root.classList.contains('sb-vs-on')
+ return !!(root&&root.isConnected&&root.style.display!=='none'
   &&document.body.classList.contains('menu')
   &&root.offsetParent!==null);
 }
-function close(){vsOpenedAt=0;stopRec();if(root)root.classList.remove('sb-vs-on');var n=document.getElementById('glossyNav');if(n)n.classList.remove('vs-takeover');
+function close(){vsOpenedAt=0;stopRec();if(root)root.style.display='none';var n=document.getElementById('glossyNav');if(n)n.classList.remove('vs-takeover');
  document.querySelectorAll('[data-go="voicesearch"]').forEach(function(el){el.classList.remove('active')})}
 window.VoiceSearch={open:open,close:close,search:function(q){open(q)},fuzzy:fuzzy};
 
@@ -520,35 +520,35 @@ function openAdminAlias(){
  if(!isAdmVs()){toast('এটা শুধু admin-এর জন্য।');return}
  var c=cloud();if(!c){toast('সংযোগ তৈরি হয়নি, একটু পরে আবার।');return}
  var fs=c.M.fs;
- var ov=document.createElement('div');ov.className='sb-vs-alias';
- 
+ var ov=document.createElement('div');
+ ov.style.cssText='position:fixed;inset:0;z-index:2147482600;background:var(--bg,#0a1230);color:var(--fg,#f3ead2);overflow:auto;padding:16px;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
  document.body.appendChild(ov);
  function titleOf(id){var x=CAT.filter(function(y){return y.id===id})[0];return x?x.t:id}
  function draw(msg){
-  ov.innerHTML='<h3 class="sb-vs-4">🎤 Voice search শেখা alias</h3>'
-   +'<p class="sb-vs-5">AI সাজেশনে user tap করলে phrase→target এখানে জমে। '
+  ov.innerHTML='<h3 style="margin:0 0 8px">🎤 Voice search শেখা alias</h3>'
+   +'<p style="opacity:.8;font-size:13.5px">AI সাজেশনে user tap করলে phrase→target এখানে জমে। '
    +'Approve করলেই পরের বার ওইভাবে বললে free fuzzy-তেই মিলবে, AI token লাগবে না। '
    +'শুধু phrase+target জমে — voice বা user-এর পরিচয় নয়। Pending ৯০ দিনের বেশি হলে সরিয়ে দেওয়া হয়।</p>'
    +(msg?'<p><b>'+esc(msg)+'</b></p>':'')
-   +'<div class="sb-vs-6">'
-   +'<h4 class="sb-vs-7">✍️ নিজে Fuzzy train করুন (manual)</h4>'
-   +'<p class="sb-vs-8">Phrase/keyword লিখে target বাছুন — save করলেই সঙ্গে সঙ্গে চালু, approve লাগবে না। '
+   +'<div style="border:1px solid rgba(232,196,118,.5);border-radius:14px;padding:12px;margin:10px 0">'
+   +'<h4 style="margin:0 0 6px">✍️ নিজে Fuzzy train করুন (manual)</h4>'
+   +'<p style="opacity:.8;font-size:13px;margin:0 0 8px">Phrase/keyword লিখে target বাছুন — save করলেই সঙ্গে সঙ্গে চালু, approve লাগবে না। '
    +'User-দের automatic শেখা আগের মতোই pending-এ আসবে, আপনার approve ছাড়া চালু হবে না।</p>'
    +'<input id="vaPhrase" type="text" placeholder="Phrase, যেমন: জিনিস গুছিয়ে রাখা" '
-   +'class="sb-vs-9">'
-   +'<select id="vaTarget" class="sb-vs-9">'
+   +'style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;margin:0 0 8px;font:inherit">'
+   +'<select id="vaTarget" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;margin:0 0 8px;font:inherit">'
    +CAT.filter(function(x){return BASE_IDS[x.id]}).map(function(x){
      return '<option value="'+esc(x.id)+'">'+esc(x.t)+'</option>'}).join('')
    +'</select>'
-   +'<button id="vaAdd" class="sb-vs-10">➕ Train করুন (সঙ্গে সঙ্গে চালু)</button>'
-   +'<h5 class="sb-vs-11">Bulk paste (এক লাইনে একটা)</h5>'
-   +'<p class="sb-vs-8">প্রতি লাইন: <b>phrase -&gt; target-এর নাম বা id</b>। '
+   +'<button id="vaAdd" style="padding:10px 18px;border-radius:10px;font:inherit;font-weight:700">➕ Train করুন (সঙ্গে সঙ্গে চালু)</button>'
+   +'<h5 style="margin:14px 0 6px">Bulk paste (এক লাইনে একটা)</h5>'
+   +'<p style="opacity:.8;font-size:13px;margin:0 0 8px">প্রতি লাইন: <b>phrase -&gt; target-এর নাম বা id</b>। '
    +'যেমন: জিনিস গুছিয়ে রাখা -&gt; Data Structure</p>'
    +'<textarea id="vaBulk" rows="5" placeholder="phrase -> Data Structure" '
-   +'class="sb-vs-12"></textarea>'
-   +'<button id="vaBulkAdd" class="sb-vs-13">➕ Bulk train করুন</button>'
+   +'style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;font:inherit"></textarea>'
+   +'<button id="vaBulkAdd" style="padding:10px 18px;border-radius:10px;font:inherit;font-weight:700;margin-top:8px">➕ Bulk train করুন</button>'
    +'</div><div id="vaBody">আনা হচ্ছে…</div>'
-   +'<p><button id="vaClose" class="sb-vs-14">✕ বন্ধ করুন</button></p>';
+   +'<p><button id="vaClose" style="padding:9px 16px;border-radius:10px">✕ বন্ধ করুন</button></p>';
   ov.querySelector('#vaClose').onclick=function(){ov.remove()};
   Promise.all([
    fs.getDocs(fs.collection(c.fdb,'voiceAliasPending')),
@@ -564,17 +564,17 @@ function openAdminAlias(){
    var body=ov.querySelector('#vaBody');if(!body)return;
    var html='<h4>⏳ Pending ('+order.length+')</h4>';
    html+=order.length?order.map(function(k,i){var g=groups[k];
-    return '<div class="sb-vs-15">'
-     +'“'+esc(g.p)+'” → <b>'+esc(titleOf(g.t))+'</b> <span class="sb-vs-16">('+bn(g.n)+' বার)</span>'
-     +'<div class="sb-vs-17">'
-     +'<button data-va-ok="'+i+'" class="sb-vs-18">✅ Approve</button>'
-     +'<button data-va-no="'+i+'" class="sb-vs-18">✖ Reject</button></div></div>'}).join('')
+    return '<div style="border:1px solid rgba(150,150,180,.4);border-radius:12px;padding:10px;margin:8px 0">'
+     +'“'+esc(g.p)+'” → <b>'+esc(titleOf(g.t))+'</b> <span style="opacity:.7">('+bn(g.n)+' বার)</span>'
+     +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+     +'<button data-va-ok="'+i+'" style="padding:8px 14px;border-radius:9px">✅ Approve</button>'
+     +'<button data-va-no="'+i+'" style="padding:8px 14px;border-radius:9px">✖ Reject</button></div></div>'}).join('')
     :'<p>কোনো pending alias নেই। (Firestore rules-এ voiceAliasPending publish না হলে user-দের candidate এখানে আসবে না — queue তাদের device-এ থাকবে।)</p>';
    html+='<h4>✅ চালু alias ('+approved.length+')</h4>';
    html+=approved.length?approved.map(function(it,i){
-    return '<div class="sb-vs-19">“'+esc(it.p)+'” → <b>'
-     +esc(titleOf(it.t))+'</b> <button data-va-edit="'+i+'" class="sb-vs-20">✏️ বদলান</button>'
-     +' <button data-va-del="'+i+'" class="sb-vs-21">সরান</button></div>'}).join('')
+    return '<div style="padding:6px 0;border-bottom:1px solid rgba(150,150,180,.25)">“'+esc(it.p)+'” → <b>'
+     +esc(titleOf(it.t))+'</b> <button data-va-edit="'+i+'" style="margin-left:8px;padding:4px 10px;border-radius:8px">✏️ বদলান</button>'
+     +' <button data-va-del="'+i+'" style="margin-left:4px;padding:4px 10px;border-radius:8px">সরান</button></div>'}).join('')
     :'<p>এখনো কোনো alias চালু হয়নি।</p>';
    body.innerHTML=html;
    function saveApproved(items){return fs.setDoc(fs.doc(c.fdb,'adminConfig','voiceAliases'),
@@ -662,8 +662,8 @@ window.VoiceSearch.openAdminAlias=openAdminAlias;
    থাকায় sidebar reorder/minus ব্যবস্থা নিজে থেকে তুলে নেয়। */
 function vsSetIcon(el){
  var old=el.querySelector('svg,img,[class*="icon"],[class*="ico"]');
- var holder=document.createElement('span');holder.textContent='🎤';holder.className='sb-vs-holder';
- 
+ var holder=document.createElement('span');holder.textContent='🎤';
+ holder.style.cssText='display:inline-flex;flex:none;font-size:19px;line-height:1';
  if(old&&old.parentNode)old.parentNode.replaceChild(holder,old);
  else el.insertBefore(holder,el.firstChild);
 }
@@ -674,7 +674,7 @@ function injectNav(){
   if(sample){
    var item=sample.cloneNode(true);
    item.setAttribute('data-go','voicesearch');
-   item.removeAttribute('data-sb-hidden');item.style.display='';item.classList.remove('sb-vs-navoff');
+   item.removeAttribute('data-sb-hidden');item.style.display='';
    item.classList.remove('active');
    var walker=document.createTreeWalker(item,NodeFilter.SHOW_TEXT),nodes=[];
    while(walker.nextNode())nodes.push(walker.currentNode);
@@ -692,7 +692,7 @@ function injectNav(){
   if(rs){
    var rb=rs.cloneNode(true);
    rb.setAttribute('data-go','voicesearch');
-   rb.removeAttribute('data-sb-hidden');rb.style.display='';rb.classList.remove('sb-vs-navoff');
+   rb.removeAttribute('data-sb-hidden');rb.style.display='';
    rb.classList.remove('active');
    rb.title='ভয়েস সার্চ';rb.setAttribute('aria-label','ভয়েস সার্চ');
    var rw=document.createTreeWalker(rb,NodeFilter.SHOW_TEXT),rn=[];
@@ -708,7 +708,7 @@ function injectNav(){
    যেকোনো click (Home/menu/module/hide/main body) মানেই panel বন্ধ,
    normal menu ফিরবে — নির্দিষ্ট button-এর তালিকার উপর নির্ভর নয় */
 document.addEventListener('click',function(e){
- if(!root||!root.classList.contains('sb-vs-on'))return;
+ if(!root||root.style.display==='none')return;
  var t=e.target;
  if(t.closest&&t.closest('#vsRoot'))return;
  if(t.closest&&t.closest('[data-go="voicesearch"]'))return;
@@ -734,10 +734,10 @@ document.addEventListener('click',function(e){
 if(window.MutationObserver){
  var vsMoTimer=null;
  var vsMo=new MutationObserver(function(){
-  if(!root||!root.classList.contains('sb-vs-on')||!vsOpenedAt)return;
+  if(!root||root.style.display==='none'||!vsOpenedAt)return;
   clearTimeout(vsMoTimer);
   vsMoTimer=setTimeout(function(){
-   if(!root||!root.classList.contains('sb-vs-on')||!vsOpenedAt)return;
+   if(!root||root.style.display==='none'||!vsOpenedAt)return;
    if(Date.now()-vsOpenedAt<400)return;
    var now=vsActiveKey();
    if(!now)return;
@@ -784,7 +784,7 @@ try{
  if(!seen){
   document.querySelectorAll('[data-go="help"],#helpBtn').forEach(function(b){
    if(!b.querySelector('.gm-newbadge,.rm-newbadge,.vs-newbadge')){
-    var s=document.createElement('span');s.className='vs-newbadge';s.textContent='NEW';if(getComputedStyle(b).position==='static')b.classList.add('sb-vs-rel');b.appendChild(s);}
+    var s=document.createElement('span');s.className='vs-newbadge';s.textContent='NEW';s.style.cssText='position:absolute;top:2px;right:2px;display:inline-block;background:#e8c476;color:#231a05;border-radius:999px;font-size:8px;line-height:1.4;font-weight:800;padding:0 4px;margin:0;vertical-align:middle;pointer-events:none;z-index:2';if(getComputedStyle(b).position==='static')b.style.position='relative';b.appendChild(s);}
    b.addEventListener('click',function(){
     try{localStorage.setItem(GKEY,'1')}catch(e){}
     document.querySelectorAll('.vs-newbadge').forEach(function(x){x.remove()});

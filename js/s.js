@@ -235,7 +235,7 @@
     /* z566 duplicate-safe: design.dat parallel fetch, 10s cap,
        fail/timeout hole '' -> p.css fallback, load atkabe na */
     return Promise.race([
-      fetchBlobPath('js/design.dat', '2027.01.02z570').catch(function () { return ''; }),
+      fetchBlobPath('js/design.dat', '2027.01.02z572').catch(function () { return ''; }),
       new Promise(function (resolve) { setTimeout(function () { resolve(''); }, 10000); })
     ]);
   }
@@ -250,10 +250,12 @@
   async function applyPayload(p, designCss) {
     if (p.head) { var h = document.createElement('div'); h.innerHTML = p.head; while (h.firstChild) document.head.appendChild(h.firstChild); }
     var st = document.createElement('style'); st.id = 'sbCoreDesign';
-    /* z570: p.dat-e css nai (p-nocss), head style+css merged
-       design.dat-i core design-er ekmatro source. design.dat
-       fail hole p.css faka, load atkabe na kintu core design
-       asbe na. */
+    /* z572: merged design.dat (p+lab+admin+bundle+viva static
+       css, order p>lab>admin>bundle>viva) ekmatro design
+       source; lab.dat/admin.dat nocss. bundle/viva payload
+       ekhono ager, tader css duplicate-safe bhabe design.dat-eo
+       ache. design.dat fail hole p.css faka, load atkabe na
+       kintu design asbe na. */
     st.textContent = (designCss && designCss.trim()) ? designCss : (p.css || '');
     document.head.appendChild(st);
     await yieldNow();

@@ -1,11 +1,7 @@
-/* Turing Viva TTS — fixed 2026-12-18 (local hold, not deployed).
-   Root cause of 502 "synthesis stream closed": SSML <lang> elements are
-   rejected by the Edge read-aloud endpoint (verified locally: same text
-   with <lang> -> stream closed, plain -> audio). Fix: send ONE plain
-   utterance to the multilingual voice (Brian/Ava); it reads English and
-   Bengali in the same voice/pitch with no segment split or gap.
-   Pronunciation accuracy comes from the spoken-text dictionary already
-   applied client-side (cyber=সাইবার etc.), unchanged. */
+/* Turing Viva TTS — one multilingual voice (Brian/Ava), plain utterance.
+   z588: 16kHz/32kbps mono MP3 (was 24kHz/48kbps) — same voice, accent and
+   pronunciation, one third smaller download for slow phone networks.
+   Long CDN cache: same text+voice always same audio. */
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -13,7 +9,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 async function synth(text, voice){
   var tts=new MsEdgeTTS({connectionTimeoutMs:8000,synthesisTimeoutMs:20000});
   try{
-    await tts.setMetadata(voice,OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+    await tts.setMetadata(voice,OUTPUT_FORMAT.AUDIO_16KHZ_32KBITRATE_MONO_MP3||'audio-16khz-32kbitrate-mono-mp3');
     var out=tts.toStream(esc(text));
     var chunks=[];
     await new Promise(function(resolve,reject){
@@ -43,7 +39,7 @@ export default async function handler(req,res){
     try{
       var buf=await synth(text,voice);
       res.setHeader('Content-Type','audio/mpeg');
-      res.setHeader('Cache-Control','public, max-age=86400');
+      res.setHeader('Cache-Control','public, max-age=604800, s-maxage=604800, immutable');
       return res.status(200).send(buf);
     }catch(e){lastErr=e}
   }

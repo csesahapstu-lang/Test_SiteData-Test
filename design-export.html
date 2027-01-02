@@ -16,7 +16,7 @@
 'use strict';
 var CFG={apiKey:"AIzaSyAcHlX1loFkNfaPmOL35vsZpKHXrxs7Dy8",authDomain:"turing-a2660.firebaseapp.com",projectId:"turing-a2660",storageBucket:"turing-a2660.firebasestorage.app",messagingSenderId:"182770466112",appId:"1:182770466112:web:96855744ac93d5967fcea5"};
 var OMEGA='https://csesahapstu-lang-testsitedata-test-omega.vercel.app/api/chunk';
-var V='2027.01.02z589';
+var V='2027.01.02z591';
 var M=null,auth=null,fdb=null,user=null,busy=false;
 function $(id){return document.getElementById(id);}
 function status(t){$('sbExportStatus').textContent=t;}
@@ -156,10 +156,16 @@ async function doExport(){
     ];
     var patched=plain,counts=[];
     PATCHES.forEach(function(pr){
-      var c=patched.split(pr[0]).length-1;counts.push(c);
-      if(c!==1)throw new Error('patch count '+c+' for '+pr[0].slice(0,40));
-      patched=patched.replace(pr[0],pr[1]);
+      var c=patched.split(pr[0]).length-1;
+      if(c===1){counts.push(1);patched=patched.replace(pr[0],pr[1]);return;}
+      /* already applied earlier (z586 removed flag-set path): replacement
+         present, or flag logic gone entirely -> skip, do not fail */
+      if(c===0&&(patched.indexOf(pr[1])>=0||patched.indexOf('itqa_tts_primary_down')<0)){
+        counts.push('already');return;}
+      throw new Error('patch count '+c+' for '+pr[0].slice(0,40));
     });
+    /* clear old primary-down flag on this phone right now (same origin) */
+    try{localStorage.removeItem('itqa_tts_primary_down');}catch(e){}
     stage='viva:syntax';
     new Function(patched);
     stage='viva:seal';

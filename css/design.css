@@ -652,3 +652,6 @@ img.sb-logo-content-big{content:url(../connect-logo-animated.svg?v=2027.01.02z52
 /* ===== z553 logo-guard design in design.css (z551 retry, loop-guarded) ===== */
 img.sb-logo-auth{width:min(200px,55vw);height:auto;aspect-ratio:1/1;display:block;margin:0 auto 14px;border-radius:24px}
 .sb-rail-brand{background-image:url(../logo.svg?v=2027.01.01z523)!important;background-size:cover!important;background-position:center!important;color:transparent!important}
+/* ===== z554 quota-options-guard design in design.css ===== */
+#quotaGuardBanner{position:fixed;left:12px;bottom:12px;z-index:2147483643;max-width:78vw;padding:10px 14px;border-radius:12px;border:1px solid #d4af37;background:#14100a;color:#f3ead2;font:700 13px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#quotaGuardBanner.sb-qg-off{display:none}
